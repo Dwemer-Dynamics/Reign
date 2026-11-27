@@ -79,6 +79,8 @@ Ordinary ransom actions and direct Court prisoner decisions retain their native 
 
 For the ordinary route, use the [guarded ordinary ransom fixture](FEATURE_HARNESSES.md#ordinary-ransom-native-replay). It exercises the real execution and retained journal with operator-selected terms on the disposable Current. Use the normal Court audience and sovereign referral separately to verify the paid Court route.
 
+Resolved direct prisoner acceptance checks the typed release against the captured pre-decision custody, exact terms and measured gold, plus one Court history row and zero generic diplomatic actions. The same checks can be repeated with court_life_observe and courtLifeExpectation=resolved after a fresh load without opening an audience or calling a provider. A retained sovereign referral action describes the agreed terms. Accepted trade agreements and normalized diplomatic proposals still require one completed action in the native diplomacy registry.
+
 ## Exact relationship and favor observation (2026-09-08)
 
 Use `reign_get_world_details` with `subsystem="relationship pair"` and `pair="heroA|heroB"` to inspect one exact pair, including a player relationship. Either identifier order is accepted. This avoids the ordinary passive relationship report's player exclusion and recent-row limit; those ordinary report rules remain unchanged. The `reign-relationship-pair-observation-v1` row includes the stored pair, both observer-specific effective attitudes, the family attention mirror, the favor contact clock, and established favor records for those two people, including forgotten records. A missing relationship is explicitly `hasPair=false`; observing it does not create one.
