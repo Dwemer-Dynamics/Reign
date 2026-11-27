@@ -4598,6 +4598,15 @@
     "isolation": "Exact paused armed owned Current, retained recovery checkpoint, native-instance, campaign and timeline alignment, and no save or finalization in progress. Reads one existing managed conception for an exact mother. No conception, birth, acknowledgement hold, retry, provider, time advancement or save.",
     "evidence": "Exact conception, due day and status, native child parent IDs, parent child-ID lists, saved Reign parentage counts, pending report hash, save point and game instance. Compare separate observations from before due day, after ordinary birth and after owned checkpoint reload. Separate server and replay evidence remain required."
   },
+  "ordinaryRansomNativeReplay": {
+    "schema": "reign-native-ordinary-ransom-fixture-v1",
+    "procedure": "docs/agent/testing/FEATURE_HARNESSES.md#ordinary-ransom-native-replay",
+    "entry": "reign_test_structured_actions",
+    "fixture": "fixture.ordinary_ransom",
+    "profiles": ["discover", "run", "replay"],
+    "isolation": "One exact paused armed Current with verified recovery point and native load owner. Requires the matching clean provider-free guard. Only exact eligible adult non-ruler captives, safe NPC captor and payer rulers, and fixed terms. Validates the action and invokes the ordinary production native settlement step directly, without a queued action or Government decision. No provider request, time advancement, or save.",
+    "evidence": "Exact before and after balances and captive state, original roster counts, one local agreement, original journal and fresh-instance same-action replay. Named paid, named free and two releases from a bulk eligible set of three. Government deliberation, paid Court assent, interrupted native attempt and deliberate history pruning evidence remain separate."
+  },
   "globalApiKeysIntegration": {
     "schema": "reign-global-key-local-compatibility-v1",
     "procedure": "docs/agent/testing/DIALOGUE_AND_PROVIDERS.md#repair-integration-local-keys-2026-11-13",

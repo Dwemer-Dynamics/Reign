@@ -596,7 +596,7 @@ namespace ReignBeta.Diplomacy.World
             }
         }
 
-        private static ReignActionResult RansomPackage(Kingdom actor, Kingdom target, ReignWorldActionRecord action)
+        internal static ReignActionResult RansomPackage(Kingdom actor, Kingdom target, ReignWorldActionRecord action)
         {
             var native = new ReignNativeRansom();
             var recorder = ReignServices.AI;
