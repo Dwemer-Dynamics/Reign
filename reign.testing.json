@@ -4603,9 +4603,9 @@
     "procedure": "docs/agent/testing/FEATURE_HARNESSES.md#ordinary-ransom-native-replay",
     "entry": "reign_test_structured_actions",
     "fixture": "fixture.ordinary_ransom",
-    "profiles": ["discover", "run", "replay"],
-    "isolation": "One exact paused armed Current with verified recovery point and native load owner. Requires the matching clean provider-free guard. Only exact eligible adult non-ruler captives, safe NPC captor and payer rulers, and fixed terms. Validates the action and invokes the ordinary production native settlement step directly, without a queued action or Government decision. No provider request, time advancement, or save.",
-    "evidence": "Exact before and after balances and captive state, original roster counts, one local agreement, original journal and fresh-instance same-action replay. Named paid, named free and two releases from a bulk eligible set of three. Government deliberation, paid Court assent, interrupted native attempt and deliberate history pruning evidence remain separate."
+    "profiles": ["discover", "run", "prune", "replay"],
+    "isolation": "One exact paused armed Current with verified recovery point and native load owner. Requires the matching clean provider-free guard. Only exact eligible adult non-ruler captives, safe NPC captor and payer rulers, and fixed terms. Validates the action and invokes the ordinary production native settlement step directly. The named_pruned case records and removes only its own terminal action row. No Government decision, provider request, time advancement, or save.",
+    "evidence": "Exact before and after balances and captive state, original roster counts, one local agreement, original journal and fresh-instance same-action replay. Named paid, named free, and two releases from a bulk eligible set of three. The named_pruned case recovers the same receipt through native lookup after the exact row is removed and Current is reloaded. It checks a wrong ID and retention of unrelated rows. The named_hold_release and named_hold_payment cases retire exact fixture authority after a native effect and verify retained custody, balances, relations, journal and zero publication on replay. Government deliberation and paid Court assent require separate evidence."
   },
   "globalApiKeysIntegration": {
     "schema": "reign-global-key-local-compatibility-v1",

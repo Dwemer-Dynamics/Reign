@@ -7,6 +7,9 @@ public sealed class StructuredActionToolsTests
 {
     [Theory]
     [InlineData("""{"stage":"discover"}""")]
+    [InlineData("""{"stage":"prune","scenario":"named_pruned","actorKingdomId":"empire","targetKingdomId":"aserai","captiveIds":["lord_1"]}""")]
+    [InlineData("""{"stage":"run","scenario":"named_hold_release","actorKingdomId":"empire","targetKingdomId":"aserai","captiveIds":["lord_1"]}""")]
+    [InlineData("""{"stage":"replay","scenario":"named_hold_payment","actorKingdomId":"empire","targetKingdomId":"aserai","captiveIds":["lord_1"]}""")]
     [InlineData("""{"stage":"run","scenario":"named_paid","actorKingdomId":"empire","targetKingdomId":"aserai","captiveIds":["lord_1"]}""")]
     [InlineData("""{"stage":"replay","scenario":"named_free","actorKingdomId":"empire","targetKingdomId":"aserai","captiveIds":["lord_1"]}""")]
     [InlineData("""{"stage":"run","scenario":"bulk_paid","actorKingdomId":"empire","targetKingdomId":"aserai","captiveIds":["lord_1","lord_2","lord_3"]}""")]
@@ -25,6 +28,9 @@ public sealed class StructuredActionToolsTests
     [InlineData("""{"stage":"run","scenario":"bulk_paid","actorKingdomId":"empire","targetKingdomId":"aserai","captiveIds":["lord_1","lord_1","lord_3"]}""")]
     [InlineData("""{"stage":"replay","scenario":"bulk_paid","actorKingdomId":"empire","targetKingdomId":"aserai","captiveIds":["lord_1"]}""")]
     [InlineData("""{"stage":"replay","scenario":"named_free","actorKingdomId":"empire","targetKingdomId":"aserai","captiveIds":["../lord_1"]}""")]
+    [InlineData("""{"stage":"prune","scenario":"named_paid","actorKingdomId":"empire","targetKingdomId":"aserai","captiveIds":["lord_1"]}""")]
+    [InlineData("""{"stage":"prune","scenario":"named_pruned","actorKingdomId":"empire","targetKingdomId":"aserai","captiveIds":["lord_1"],"actionId":"another-action"}""")]
+    [InlineData("""{"stage":"run","scenario":"named_hold_payment","actorKingdomId":"empire","targetKingdomId":"aserai","captiveIds":["lord_1"],"gold":50}""")]
     public void OrdinaryRansomFixtureRejectsUnboundedOrAmbiguousTerms(string arguments) =>
         Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases(OrdinaryRansomCase(arguments)));
 
