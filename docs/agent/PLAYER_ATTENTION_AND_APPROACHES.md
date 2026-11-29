@@ -20,6 +20,8 @@ Successful in-person Reign individual, party, castle and social-event exchanges 
 
 Acquainted, free adults may approach because of observed neglect. Each rival has a separate distinct-day counter since the observer's last successful player conversation. Successful conversation clears current counters and restarts cadence; history remains. Separation pauses cadence; it does not erase neglect. Repeated same-day conversations can reset neglect without duplicating daily observations.
 
+Jealousy and neglect approaches require at least +15 recorded affinity from the NPC toward the player, including exactly +15. Check the threshold before advancing cadence or rolling. Native relation and the player's reverse affinity never substitute for that measurement. Answering a pending invitation rechecks both the recorded invitation affinity and the current directional affinity. A stale or ineligible invitation cancels without a refusal penalty. Committed decisions and conversations retain their existing receipts.
+
 All traits are 0–100, unresolved values default to 50, integer halves round away from zero:
 
 - Sensitivity `F=(0.5+Jealousy/100)*(1.5-Patience/100)`, range 0.25–2.25.
@@ -33,7 +35,7 @@ Concrete examples, all using Boldness 50 unless stated:
 
 | Jealousy / Patience | Cadence | Sensitivity | Witnessed days for one rival | Neglect | Affinity | Approach chance | Refusal loss |
 |---|---:|---:|---:|---|---:|---:|---:|
-| 0 / 100 | 10 shared days | 0.25 | 8 | slight (S=2) | 0 | 13% | 1 |
+| 0 / 100 | 10 shared days | 0.25 | 8 | slight (S=2) | 15 | 14% | 1 |
 | 50 / 50 | 6 shared days | 1 | 4 | moderate (S=4) | 20 | 42% | 2 |
 | 100 / 0, Boldness 75 | 2 shared days | 2.25 | 4 | strong (S=9) | 20 | 73% | 8 |
 | 100 / 0, Boldness 100 | 2 shared days | 2.25 | 5 | huge (S=11.25) | 100 | 80% cap | 8 cap |
