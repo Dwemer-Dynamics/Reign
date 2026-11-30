@@ -16,6 +16,7 @@ using ReignBeta.Persistence.Integration;
 using ReignBeta.Platform.Campaign;
 using ReignBeta.Platform.Integration;
 using ReignBeta.Platform.Runtime;
+using ReignBeta.WorldSimulation.Economy;
 
 namespace ReignBeta.KingdomEvents.Campaign
 {
@@ -223,7 +224,12 @@ namespace ReignBeta.KingdomEvents.Campaign
                         : active && Math.Abs((record.EndDay - record.StartDay) - TimedEventDurationDays) < 0.001f,
                         "The timed event has the expected 30-day active or expired state.", null);
                     AddKingdomEventAssertion(assertions, "kingdom_event_production_modifier", contribution,
-                        "Every current applicable holding in the target kingdom receives the exact production model contribution, including ownership-following lookup.", snapshot["contributions"]);
+                        "The timed getter returns the exact configured contribution for the current target holdings.", snapshot["contributions"]);
+#if !REIGN_EXCLUDE_VERIFICATION
+                    JObject economy = KingdomEventNativeEconomy(kingdomEvents, ledger, record, definition, target, expectExpired);
+                    AddKingdomEventAssertion(assertions, "kingdom_event_native_economy_model", economy.Value<bool>("passed"),
+                        "The registered native economy model was sampled with the exact event present, omitted, and restored.", economy);
+#endif
                 }
                 else
                 {
@@ -267,6 +273,11 @@ namespace ReignBeta.KingdomEvents.Campaign
                         "The native war, peace, or player-safe NPC succession outcome matches the production record.", null);
                 }
             }
+#if !REIGN_EXCLUDE_VERIFICATION
+            else if (definition?.Timed == true)
+                AddKingdomEventAssertion(assertions, "kingdom_event_native_economy_model", false,
+                    "An exact timed record and its current target are required for native economy evidence.", null);
+#endif
             JObject result = KingdomEventTestResult(runId, verifyReload ? "verify_reload" : "observe", assertions);
             result["record"] = record == null ? JValue.CreateNull() : JObject.FromObject(record);
             result["before"] = JObject.Parse(string.IsNullOrWhiteSpace(ledger.BeforeSnapshotJson) ? "{}" : ledger.BeforeSnapshotJson);
@@ -571,6 +582,160 @@ namespace ReignBeta.KingdomEvents.Campaign
                 }
             };
         }
+
+#if !REIGN_EXCLUDE_VERIFICATION
+        private static (float Current, float WithoutEvent, float Restored) SampleNativeEconomy(
+            ReignKingdomEventsCampaignBehavior owner, ReignKingdomEventRecord record, Func<float> read)
+        {
+            float current = ReignVillageProductionCalculatorModel.ObserveWithoutRandomAdvance(read);
+            float without = owner.ReadEconomyWithTimedEventOmitted(record,
+                () => ReignVillageProductionCalculatorModel.ObserveWithoutRandomAdvance(read));
+            return (current, without, ReignVillageProductionCalculatorModel.ObserveWithoutRandomAdvance(read));
+        }
+
+        private static JObject KingdomEventNativeEconomy(ReignKingdomEventsCampaignBehavior owner,
+            ReignKingdomEventTestLedger ledger, ReignKingdomEventRecord record,
+            ReignKingdomEventDefinition definition, Kingdom target, bool expectExpired)
+        {
+            var models = TaleWorlds.CampaignSystem.Campaign.Current?.Models;
+            if (models == null || !ReferenceEquals(ReignServices.KingdomEvents, owner)
+                || !record.WasForced || !Same(ledger.EventId, record.EventId)
+                || !Same(record.ArchetypeId, definition.Id) || !Same(record.KingdomStringId, target.StringId)
+                || !Same(ledger.CampaignId, ReignCampaignIdentity.CurrentCampaignId())
+                || owner._events.Count(x => x != null && Same(x.EventId, record.EventId)) != 1)
+                return new JObject { ["passed"] = false, ["reason"] = "missing_model_or_run_identity" };
+
+            float day = CurrentDay();
+            if (record.IsActiveAt(day) && owner._events.Any(x => x != null && !ReferenceEquals(x, record)
+                && x.IsActiveAt(day) && Same(x.KingdomStringId, record.KingdomStringId)))
+                return new JObject { ["passed"] = false, ["reason"] = "overlapping_timed_event" };
+
+            var towns = Town.AllFiefs.Where(x => x?.OwnerClan?.Kingdom == target)
+                .OrderBy(x => x.StringId, StringComparer.Ordinal);
+            var villages = Settlement.All.Where(x => x?.IsVillage == true && x.MapFaction == target)
+                .Select(x => x.Village).Where(x => x != null).OrderBy(x => x.StringId, StringComparer.Ordinal);
+            float expected = expectExpired ? 0f : definition.Magnitude;
+
+            switch (definition.Id)
+            {
+                case "famine": case "bountiful_harvest":
+                    return WithRegisteredEconomyModel(models.SettlementFoodModel, typeof(ReignSettlementFoodModel), null,
+                        food => NativeEconomyEvidence(owner, record, expected, towns, x => x.StringId,
+                            x => food.CalculateTownFoodStocksChange(x, false, false).ResultNumber,
+                            nameof(food.CalculateTownFoodStocksChange)));
+                case "pestilence": case "population_boom":
+                    return WithRegisteredEconomyModel(models.SettlementProsperityModel, typeof(ReignSettlementProsperityModel),
+                        "NavalDLCSettlementProsperityModel", hearth => NativeEconomyEvidence(owner, record, expected, villages,
+                            x => x.StringId, x => hearth.CalculateHearthChange(x, false).ResultNumber,
+                            nameof(hearth.CalculateHearthChange), x => x.Hearth));
+                case "crime_wave": case "law_and_order":
+                    return WithRegisteredEconomyModel(models.SettlementSecurityModel, typeof(ReignSettlementSecurityModel),
+                        "NavalDLCSettlementSecurityModel", security => NativeEconomyEvidence(owner, record, expected, towns,
+                            x => x.StringId, x => security.CalculateSecurityChange(x, false).ResultNumber,
+                            nameof(security.CalculateSecurityChange)));
+                case "trade_collapse": case "trade_boom":
+                    return WithRegisteredEconomyModel(models.SettlementProsperityModel, typeof(ReignSettlementProsperityModel),
+                        "NavalDLCSettlementProsperityModel", prosperity => NativeEconomyEvidence(owner, record, expected, towns,
+                            x => x.StringId, x => prosperity.CalculateProsperityChange(x, false).ResultNumber,
+                            nameof(prosperity.CalculateProsperityChange)));
+                case "construction_stagnation": case "golden_age":
+                    return WithRegisteredEconomyModel(models.BuildingConstructionModel, typeof(ReignBuildingConstructionModel),
+                        "NavalDLCBuildingConstructionModel", construction => NativeEconomyEvidence(owner, record, expected, towns,
+                            x => x.StringId, x => construction.CalculateDailyConstructionPower(x, false).ResultNumber,
+                            nameof(construction.CalculateDailyConstructionPower)));
+                case "political_unrest": case "national_unity":
+                    return WithRegisteredEconomyModel(models.SettlementLoyaltyModel, typeof(ReignSettlementLoyaltyModel), null,
+                        loyalty => NativeEconomyEvidence(owner, record, expected, towns, x => x.StringId,
+                            x => loyalty.CalculateLoyaltyChange(x, false).ResultNumber,
+                            nameof(loyalty.CalculateLoyaltyChange)));
+            }
+            return new JObject { ["passed"] = false, ["reason"] = "registered_economy_adapter_unavailable" };
+        }
+
+        private static JObject WithRegisteredEconomyModel<TModel>(TModel registered, Type exactReignType,
+            string reviewedNavalWrapper, Func<TModel, JObject> sample)
+        {
+            JObject route = ReignEconomyPatches.ModelRoute(registered, exactReignType, reviewedNavalWrapper);
+            if (route.Value<bool>("healthy") != true)
+                return new JObject { ["passed"] = false, ["reason"] = "registered_economy_adapter_unavailable",
+                    ["modelRoute"] = route };
+
+            // Call through the model the campaign actually registered. The underlying Reign
+            // instance establishes route eligibility and must never replace the outer sample target.
+            JObject evidence = sample(registered);
+            evidence["modelRoute"] = route;
+            return evidence;
+        }
+
+        private static JObject NativeEconomyEvidence<T>(ReignKingdomEventsCampaignBehavior owner,
+            ReignKingdomEventRecord record, float expected, IEnumerable<T> holdings, Func<T, string> id,
+            Func<T, float> read, string model, Func<T, float> hearth = null)
+        {
+            var samples = new JArray();
+            int observed = 0;
+            bool consistent = true;
+            foreach (T holding in holdings)
+            {
+                string status;
+                var sample = new JObject { ["holdingId"] = id(holding) };
+                try
+                {
+                    var (current, without, restored) = SampleNativeEconomy(owner, record, () => read(holding));
+                    status = NativeEconomyOutcome(current, without, restored, expected, hearth?.Invoke(holding));
+                    if (status != "non_finite")
+                    {
+                        sample["current"] = current;
+                        sample["withoutEvent"] = without;
+                        sample["restored"] = restored;
+                        sample["difference"] = current - without;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    status = "measurement_failed";
+                    sample["errorType"] = ex.GetType().Name;
+                }
+                sample["status"] = status;
+                samples.Add(sample);
+                if (status == "observed") observed++;
+                consistent &= status == "observed" || status == "unchanged" || status == "hearth_floor_limited";
+            }
+            return new JObject
+            {
+                ["passed"] = samples.Count > 0 && consistent && (expected == 0f || observed > 0),
+                ["eventId"] = record.EventId,
+                ["model"] = model,
+                ["expectedDirection"] = Math.Sign(expected),
+                ["observedCount"] = observed,
+                ["samples"] = samples
+            };
+        }
+
+        private static string NativeEconomyOutcome(float current, float without, float restored, float expected,
+            float? hearth)
+        {
+            const float tolerance = 0.0001f;
+            float difference = current - without;
+            if (float.IsNaN(difference) || float.IsInfinity(difference) || float.IsNaN(restored)
+                || float.IsInfinity(restored))
+                return "non_finite";
+            if (Math.Abs(current - restored) > tolerance)
+                return "unstable";
+            if (Math.Abs(difference) <= tolerance)
+                return "unchanged";
+            if (expected != 0f && Math.Sign(difference) == Math.Sign(expected))
+                return "observed";
+            // Pestilence caps the event's loss at the hearth floor. The uncapped ordinary
+            // loss can be greater even though the event still behaves as configured.
+            if (expected < 0f && hearth.HasValue)
+            {
+                float floor = Math.Min(0f, ReignEconomyCampaignBehavior.MinimumVillageHearth - hearth.Value);
+                if (without < floor && Math.Abs(current - floor) <= tolerance)
+                    return "hearth_floor_limited";
+            }
+            return "unexpected_direction";
+        }
+#endif
 
         private static bool KingdomEventContributionsMatch(ReignKingdomEventsCampaignBehavior kingdomEvents, ReignKingdomEventDefinition definition, Kingdom kingdom, float expected)
         {

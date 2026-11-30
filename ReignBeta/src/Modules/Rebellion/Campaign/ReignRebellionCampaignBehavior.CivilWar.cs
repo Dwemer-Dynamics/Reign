@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using ReignBeta.World;
@@ -17,6 +18,7 @@ using TaleWorlds.Library;
 using TaleWorlds.Localization;
 using ReignBeta.Characters.Integration;
 using ReignBeta.Dialogue.Integration;
+using ReignBeta.Persistence.Integration;
 using ReignBeta.Platform.Campaign;
 using ReignBeta.Platform.Integration;
 using ReignBeta.Rebellion.Integration;
@@ -35,6 +37,10 @@ namespace ReignBeta.Rebellion.Campaign
         /// can originate only from the saved weekly relationship roll.
         /// </summary>
         public bool TryStartDirectedMovement(Kingdom kingdom, Clan leaderClan, IEnumerable<Clan> supporters, out string result)
+            => TryStartDirectedMovement(kingdom, leaderClan, supporters, out result, null);
+
+        private bool TryStartDirectedMovement(Kingdom kingdom, Clan leaderClan, IEnumerable<Clan> supporters,
+            out string result, Action<ReignRebellionMovementRecord, Kingdom> verifiedFounderFixture)
         {
             result = string.Empty;
             result = DeclarationPreflightFailure(kingdom, leaderClan, kingdom?.Leader);
@@ -43,19 +49,29 @@ namespace ReignBeta.Rebellion.Campaign
                 return false;
             }
 
+            ExpireChangedPreparationAuthority(CurrentDay());
+            ReignRebellionPlotRecord preparedPlot = FindActivePlayerPlot();
             ReignRebellionMovementRecord movement = CreateMovement(kingdom, leaderClan, true, WeekIndex(CurrentDay()));
             AddOrUpdateMember(movement, leaderClan, "rebel", "player_declaration",
                 leaderClan.Leader.GetRelation(leaderClan.Leader), leaderClan.Leader.GetRelation(kingdom.Leader));
             foreach (Clan clan in kingdom.Clans.Where(x => x != null && x != leaderClan).ToList())
                 AddOrUpdateMember(movement, clan, "loyalist", "declaration_loyalist",
                     clan.Leader?.GetRelation(leaderClan.Leader) ?? 0, clan.Leader?.GetRelation(kingdom.Leader) ?? 0);
-            StartCivilWar(movement);
+            ReignRebellionPlotRecord priorTransition = _preparationInNativeTransition;
+            _preparationInNativeTransition = preparedPlot;
+            try
+            {
+                if (verifiedFounderFixture == null) StartCivilWar(movement);
+                else StartCivilWarCore(movement, verifiedFounderFixture);
+            }
+            finally { _preparationInNativeTransition = priorTransition; }
             if (!IsCivilWar(movement))
             {
-                result = "The declaration could not create a valid rebel kingdom.";
+                result = Same(movement.ExecutionPhase, "outbreak_recovery_pending")
+                    ? "The declaration stopped after native campaign changes may have begun. This rebellion is held for review."
+                    : "The declaration could not create a valid rebel kingdom.";
                 return false;
             }
-            ReignRebellionPlotRecord preparedPlot = FindActivePlayerPlot();
             if (preparedPlot != null && !Same(preparedPlot.Status, "active_rebellion"))
             {
                 preparedPlot.Status = "active_rebellion";
@@ -70,6 +86,8 @@ namespace ReignBeta.Rebellion.Campaign
 
         public string DeclarationPreflightFailure(Kingdom kingdom, Clan leaderClan, Hero addressedRuler)
         {
+            if (!PreparationRealmReady(kingdom))
+                return "The current realm and ruler are not ready for a declaration.";
             bool playerLeader = leaderClan == Clan.PlayerClan && leaderClan?.Leader == Hero.MainHero;
             bool validVassal = kingdom != null && leaderClan?.Kingdom == kingdom
                 && leaderClan != kingdom.RulingClan && leaderClan.Leader != null
@@ -114,6 +132,11 @@ namespace ReignBeta.Rebellion.Campaign
                 result = "You must declare and lead an active rebellion before recruiting lords.";
                 return false;
             }
+            if (!CanMutateLiveCivilWar(movement))
+            {
+                result = "Lords can join only while the exact civil war is active and no recognition owns it.";
+                return false;
+            }
             if (targetLord == null || !targetLord.IsLord || targetLord.IsDead || targetLord.IsPrisoner
                 || targetClan == null || targetClan.IsEliminated || targetClan == Clan.PlayerClan)
             {
@@ -149,19 +172,32 @@ namespace ReignBeta.Rebellion.Campaign
 
         public bool TryJoinNpcRebellion(Hero player, Hero rebelLeader, out string result)
         {
+            ReignRebellionMovementRecord movement = _movements.FirstOrDefault(x => IsCivilWar(x) && !x.IsPlayerLed
+                && Same(x.LeaderHeroStringId, rebelLeader?.StringId));
+            return TryJoinNpcRebellion(player, rebelLeader, movement, out result);
+        }
+
+        private bool TryJoinNpcRebellion(Hero player, Hero rebelLeader,
+            ReignRebellionMovementRecord movement, out string result)
+        {
             result = string.Empty;
             if (player != Hero.MainHero || Clan.PlayerClan?.Leader != player)
             {
                 result = "Only the player clan leader can join a rebellion this way.";
                 return false;
             }
-            ReignRebellionMovementRecord movement = _movements.FirstOrDefault(x => IsCivilWar(x) && !x.IsPlayerLed
-                && Same(x.LeaderHeroStringId, rebelLeader?.StringId));
             Kingdom parent = FindKingdom(movement?.ParentKingdomStringId);
             Kingdom rebels = FindKingdom(movement?.RebelKingdomStringId);
-            if (movement == null || parent == null || rebels == null || Clan.PlayerClan?.Kingdom != parent)
+            if (movement == null || movement.IsPlayerLed || rebelLeader == null
+                || !Same(movement.LeaderHeroStringId, rebelLeader.StringId)
+                || parent == null || rebels == null || Clan.PlayerClan?.Kingdom != parent)
             {
                 result = "You can join only the active rebel leader opposing your current kingdom.";
+                return false;
+            }
+            if (!CanMutateLiveCivilWar(movement))
+            {
+                result = "You can join only while the exact civil war is active and no recognition owns it.";
                 return false;
             }
             if (player.IsDead || player.IsPrisoner)
@@ -192,20 +228,30 @@ namespace ReignBeta.Rebellion.Campaign
                 result = "No active rebellion matches this surrender.";
                 return false;
             }
-            if (Same(movement.LeaderHeroStringId, surrenderingLeader?.StringId))
+            if (HasRecognitionAttempt(movement))
             {
-                ResolveCivilWar(movement, false, "rebel_leader_surrendered");
-                result = "The rebel leader surrendered; the loyalists won the rebellion.";
-                return true;
+                result = "An earlier negotiated recognition owns this civil war and must be reconciled.";
+                return false;
             }
-            if (Same(movement.OriginalRulerHeroStringId, surrenderingLeader?.StringId))
+            bool rebelLeaderSurrendered = Same(movement.LeaderHeroStringId, surrenderingLeader?.StringId);
+            bool challengedRulerSurrendered = !rebelLeaderSurrendered
+                && Same(movement.OriginalRulerHeroStringId, surrenderingLeader?.StringId);
+            if (!rebelLeaderSurrendered && !challengedRulerSurrendered)
             {
-                ResolveCivilWar(movement, true, "challenged_ruler_surrendered");
-                result = "The challenged ruler surrendered; the rebels won the throne.";
-                return true;
+                result = "Only the named rebel leader or challenged ruler can surrender the rebellion.";
+                return false;
             }
-            result = "Only the named rebel leader or challenged ruler can surrender the rebellion.";
-            return false;
+
+            string cause = challengedRulerSurrendered ? "challenged_ruler_surrendered" : "rebel_leader_surrendered";
+            if (!ResolveCivilWar(movement, challengedRulerSurrendered, cause))
+            {
+                result = OrdinaryReintegrationUnverified;
+                return false;
+            }
+
+            result = challengedRulerSurrendered ? "The challenged ruler surrendered; the rebels won the throne."
+                : "The rebel leader surrendered; the loyalists won the rebellion.";
+            return true;
         }
 
         public bool SetPlayerClanSide(string movementId, bool joinRebels, out string result)
@@ -216,7 +262,7 @@ namespace ReignBeta.Rebellion.Campaign
                 return true;
             }
             ReignRebellionMovementRecord movement = _movements.FirstOrDefault(x => IsCivilWar(x) && Same(x.MovementId, movementId));
-            return TryJoinNpcRebellion(Hero.MainHero, FindHero(movement?.LeaderHeroStringId), out result);
+            return TryJoinNpcRebellion(Hero.MainHero, FindHero(movement?.LeaderHeroStringId), movement, out result);
         }
 
         private ReignRebellionMovementRecord CreateMovement(Kingdom kingdom, Clan leaderClan, bool playerLed, int weekIndex)
@@ -249,12 +295,22 @@ namespace ReignBeta.Rebellion.Campaign
             return movement;
         }
 
-        private void StartCivilWar(ReignRebellionMovementRecord movement)
+        // The cohort fixture reflects and patches this exact stable entry point.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private void StartCivilWar(ReignRebellionMovementRecord movement) => StartCivilWarCore(movement, null);
+
+        private void StartCivilWarCore(ReignRebellionMovementRecord movement,
+            Action<ReignRebellionMovementRecord, Kingdom> verifiedFounderFixture)
         {
-            Kingdom parent = FindKingdom(movement?.ParentKingdomStringId);
-            Clan leaderClan = FindClan(movement?.LeaderClanStringId);
-            if (movement == null || parent == null || leaderClan?.Leader == null || leaderClan.Leader.IsDead
-                || leaderClan.Leader.IsPrisoner || leaderClan.Kingdom != parent)
+            if (movement == null || movement.ResolutionApplied || !Same(movement.Stage, "declared")
+                || !Same(movement.ExecutionPhase, "idle") || !string.IsNullOrWhiteSpace(movement.RebelKingdomStringId)) return;
+            Kingdom parent = FindKingdom(movement.ParentKingdomStringId);
+            Clan leaderClan = FindClan(movement.LeaderClanStringId);
+            Hero founder = leaderClan?.Leader;
+            Hero challengedRuler = parent?.Leader;
+            if (!string.Equals(founder?.StringId, movement.LeaderHeroStringId, StringComparison.Ordinal)
+                || !string.Equals(challengedRuler?.StringId, movement.OriginalRulerHeroStringId, StringComparison.Ordinal)
+                || !HasOutbreakAuthority(parent, challengedRuler, leaderClan, founder, parent))
             {
                 ResolveWithoutMutation(movement, "failed_preflight");
                 return;
@@ -268,52 +324,177 @@ namespace ReignBeta.Rebellion.Campaign
                     member.OriginalKingdomStringId = clan.Kingdom?.StringId ?? string.Empty;
                 RememberOriginalKingdom(movement, clan.StringId, member.OriginalKingdomStringId);
             }
-            movement.ExecutionPhase = "preflight_complete";
             movement.ExecutionSnapshotJson = BuildExecutionSnapshot(movement, parent).ToString(Newtonsoft.Json.Formatting.None);
             movement.OriginalParentStrongholdIdsCsv = string.Join(",", Settlement.All
                 .Where(x => x?.IsFortification == true && x.MapFaction == parent).Select(x => x.StringId));
-            // Plan against final clan allegiance before native clan-change and
-            // war-declaration handlers can imprison newly hostile residents.
-            if (!EvacuateResidentsBeforeOutbreak(movement, parent))
+            // Keep unverified effects attached to the same movement across saves.
+            // Re-entry is allowed only from the untouched declaration above.
+            movement.ExecutionPhase = "outbreak_applying";
+            string step = "resident_escape";
+            Kingdom rebels;
+            try
             {
-                ResolveWithoutMutation(movement, "failed_resident_escape");
+                if (!EvacuateResidentsBeforeOutbreak(movement, parent, out bool nativeEscapeAttempted))
+                {
+                    if (nativeEscapeAttempted) HoldOutbreak(movement, "resident_escape_unverified");
+                    else ResolveWithoutMutation(movement, "failed_resident_escape");
+                    return;
+                }
+
+                step = "realm_creation";
+                if (!HasOutbreakAuthority(parent, challengedRuler, leaderClan, founder, parent))
+                {
+                    HoldOutbreak(movement, "outbreak_authority_changed");
+                    return;
+                }
+
+                rebels = CreateRebelKingdom(movement, parent, challengedRuler, leaderClan, founder);
+                if (!HasEstablishedOutbreakAuthority(parent, challengedRuler, leaderClan, founder, rebels))
+                {
+                    HoldOutbreak(movement, "rebel_realm_unverified");
+                    return;
+                }
+
+                // Only the guarded disposable campaign fixture supplies a callback.
+                if (verifiedFounderFixture != null)
+                {
+                    verifiedFounderFixture(movement, rebels);
+                    HoldOutbreak(movement, "fixture_verified_founder_interruption");
+                    return;
+                }
+
+                var rebelMembers = MembersOf(movement).Where(x => Same(x.Side, "rebel")).ToList();
+                var verifiedClans = new List<Clan>();
+                foreach (ReignRebellionMembershipRecord member in rebelMembers)
+                {
+                    step = "clan_transfer:" + member.ClanStringId;
+                    Clan clan = FindClan(member.ClanStringId);
+                    if (!HasEstablishedOutbreakAuthority(parent, challengedRuler, leaderClan, founder, rebels))
+                    {
+                        HoldOutbreak(movement, "outbreak_authority_changed");
+                        return;
+                    }
+                    if (clan == null || clan.IsEliminated || (clan.Kingdom != parent && clan.Kingdom != rebels))
+                    {
+                        HoldOutbreak(movement, "outbreak_clan_authority_changed:" + member.ClanStringId);
+                        return;
+                    }
+                    if (clan.Kingdom == parent) MoveClanToKingdom(clan, rebels);
+                    // Native clan changes can notify listeners synchronously. Recheck the
+                    // exact authority and every verified clan before moving another clan.
+                    if (!HasEstablishedOutbreakAuthority(parent, challengedRuler, leaderClan, founder, rebels))
+                    {
+                        HoldOutbreak(movement, "outbreak_authority_changed");
+                        return;
+                    }
+                    verifiedClans.Add(clan);
+                    if (!HasOutbreakAllegiance(verifiedClans, rebels))
+                    {
+                        HoldOutbreak(movement, step);
+                        return;
+                    }
+                    member.IsCommitted = true;
+                    member.LastSwitchDay = CurrentDay();
+                }
+
+                step = "war_declaration";
+                if (!HasEstablishedOutbreakAuthority(parent, challengedRuler, leaderClan, founder, rebels))
+                {
+                    HoldOutbreak(movement, "outbreak_authority_changed");
+                    return;
+                }
+                movement.OriginalRebelStrongholdIdsCsv = string.Join(",", Settlement.All
+                    .Where(x => x?.IsFortification == true && x.MapFaction == rebels).Select(x => x.StringId));
+                if (!HasOutbreakAllegiance(verifiedClans, rebels))
+                {
+                    HoldOutbreak(movement, "outbreak_allegiance_unverified");
+                    return;
+                }
+                if (!rebels.IsAtWarWith(parent))
+                {
+                    if (ReignServices.AI != null)
+                        ReignServices.AI.DeclareWarWithOrigin(rebels, parent, "rebellion",
+                            "Civil war began.", movement.MovementId, string.Empty, true);
+                    else DeclareWarAction.ApplyByRebellion(rebels, parent);
+                }
+                step = "war_stance_verification";
+                if (rebels.IsEliminated || parent.IsEliminated || !rebels.IsAtWarWith(parent))
+                {
+                    HoldOutbreak(movement, "war_stance_unverified");
+                    return;
+                }
+                if (parent.Leader != challengedRuler || rebels.RulingClan != leaderClan
+                    || leaderClan.Leader != founder || leaderClan.Kingdom != rebels
+                    || !HasOutbreakAllegiance(verifiedClans, rebels))
+                {
+                    HoldOutbreak(movement, "outbreak_allegiance_unverified");
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                HoldOutbreak(movement, step);
+                ReignLog.Warn("Rebellion outbreak native transition failed: " + ex.Message);
                 return;
             }
-            Kingdom rebels = CreateRebelKingdom(movement);
-            if (rebels == null)
-            {
-                ResolveWithoutMutation(movement, "failed_to_create_rebel_kingdom");
-                return;
-            }
-            foreach (ReignRebellionMembershipRecord member in MembersOf(movement).Where(x => Same(x.Side, "rebel")).ToList())
-            {
-                Clan clan = FindClan(member.ClanStringId);
-                if (clan != null && clan.Kingdom != rebels) MoveClanToKingdom(clan, rebels);
-                member.IsCommitted = true;
-                member.LastSwitchDay = CurrentDay();
-            }
-            movement.OriginalRebelStrongholdIdsCsv = string.Join(",", Settlement.All
-                .Where(x => x?.IsFortification == true && x.MapFaction == rebels).Select(x => x.StringId));
-            if (!rebels.IsAtWarWith(parent))
-            {
-                if (ReignServices.AI != null)
-                    ReignServices.AI.DeclareWarWithOrigin(rebels, parent, "rebellion",
-                        "Civil war began.", movement.MovementId, string.Empty, true);
-                else DeclareWarAction.ApplyByRebellion(rebels, parent);
-            }
-            movement.RebelKingdomStringId = rebels.StringId;
+
             movement.Stage = "civil_war";
             movement.CivilWarStartedDay = CurrentDay();
             movement.UpdatedDay = CurrentDay();
             movement.ExecutionPhase = "verified";
             EmitHistory(movement, "civil_war_started", "completed", movement.LeaderHeroStringId,
                 rebels.InformalName + " rose against " + parent.InformalName + " for the throne.", false);
+            var history = ReignServices.WorldHistory;
+            if (ReignCampaignIdentity.HasActiveCampaign() && !ReignSaveSyncCoordinator.IsAlignmentPending
+                && history?.TimelineReady == true)
+            {
+                movement.PublicOutbreakCampaignId = ReignCampaignIdentity.CurrentCampaignId();
+                movement.PublicOutbreakTimelineId = history.TimelineId;
+                movement.PublicOutbreakFounderHeroId = founder.StringId;
+                movement.PublicOutbreakRulerHeroId = challengedRuler.StringId;
+            }
             InformationManager.DisplayMessage(new InformationMessage("[Bannerlord Reign] "
                 + rebels.InformalName + " has begun a rebellion against " + parent.InformalName + "."));
         }
 
-        private bool EvacuateResidentsBeforeOutbreak(ReignRebellionMovementRecord movement, Kingdom parent)
+        internal bool TryGetPublicRebellionArrestEvidence(Hero ruler, Hero accused, out string evidence)
         {
+            evidence = string.Empty;
+            var history = ReignServices.WorldHistory;
+            Kingdom parent = ruler?.Clan?.Kingdom;
+            if (parent == null || parent.IsEliminated || parent.Leader != ruler || accused == null
+                || !ReferenceEquals(ReignServices.Rebellion, this) || !ReignCampaignIdentity.HasActiveCampaign()
+                || ReignSaveSyncCoordinator.IsAlignmentPending || history?.TimelineReady != true)
+                return false;
+
+            string campaignId = ReignCampaignIdentity.CurrentCampaignId();
+            foreach (ReignRebellionMovementRecord movement in _movements)
+            {
+                string candidate = movement?.PublicRebellionArrestEvidenceId(campaignId, history.TimelineId,
+                    parent.StringId, ruler.StringId, accused.StringId);
+                if (!string.IsNullOrEmpty(candidate) && FindKingdom(movement.RebelKingdomStringId) is Kingdom rebels
+                    && !rebels.IsEliminated && rebels.IsAtWarWith(parent)
+                    && _movements.Count(row => row?.MovementId == movement.MovementId) == 1)
+                {
+                    evidence = candidate;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private void HoldOutbreak(ReignRebellionMovementRecord movement, string reason)
+        {
+            movement.ExecutionPhase = "outbreak_recovery_pending";
+            movement.ResolutionCause = reason;
+            movement.UpdatedDay = CurrentDay();
+            ReignLog.Warn("Rebellion " + movement.MovementId + " outbreak held at " + reason + ".");
+        }
+
+        private bool EvacuateResidentsBeforeOutbreak(ReignRebellionMovementRecord movement, Kingdom parent,
+            out bool nativeEscapeAttempted)
+        {
+            nativeEscapeAttempted = false;
             var rebelClans = new HashSet<string>(MembersOf(movement)
                 .Where(x => Same(x.Side, "rebel")).Select(x => x.ClanStringId), StringComparer.OrdinalIgnoreCase);
             List<Settlement> holdings = Settlement.All.Where(x => x?.IsFortification == true
@@ -351,7 +532,8 @@ namespace ReignBeta.Rebellion.Campaign
                     ["destinationSettlementId"] = escape.DestinationSettlementId,
                     ["side"] = escape.IsRebel ? "rebel" : "loyalist",
                     ["roll"] = escape.Roll,
-                    ["escaped"] = false
+                    ["escaped"] = false,
+                    ["nativeAttempted"] = false
                 };
                 outcomes.Add(outcome);
                 if (!escape.Escapes) continue; // The native declaration owns capture.
@@ -369,10 +551,21 @@ namespace ReignBeta.Rebellion.Campaign
                 {
                     Hero.CharacterStates previousState = hero.HeroState;
                     bool preserveDormantState = hero.IsNotSpawned || hero.IsDisabled;
-                    if (hero.GovernorOf != null) ChangeGovernorAction.RemoveGovernorOf(hero);
+                    outcome["previousHeroState"] = previousState.ToString();
+                    outcome["originalGovernorshipId"] = hero.GovernorOf?.StringId ?? string.Empty;
+                    outcome["nativeAttempted"] = true;
+                    nativeEscapeAttempted = true;
+                    if (hero.GovernorOf != null)
+                    {
+                        SaveResidentEscapeProgress(movement, outcomes, false);
+                        ChangeGovernorAction.RemoveGovernorOf(hero);
+                    }
                     Settlement destination = holdings.FirstOrDefault(x => Same(x.StringId, escape.DestinationSettlementId)
                         && x.MapFaction == parent && x.SiegeEvent == null && x.Party.MapEvent == null
                         && rebelClans.Contains(x.OwnerClan?.StringId ?? string.Empty) == escape.IsRebel);
+                    outcome["destinationSettlementId"] = destination?.StringId ?? string.Empty;
+                    outcome["wentIntoHiding"] = destination == null;
+                    SaveResidentEscapeProgress(movement, outcomes, false);
                     if (destination != null && preserveDormantState)
                     {
                         // Native TeleportHeroAction activates dormant heroes.
@@ -388,9 +581,6 @@ namespace ReignBeta.Rebellion.Campaign
                             : hero.CurrentSettlement == destination && (!preserveDormantState || hero.HeroState == previousState));
                     if (!escaped) throw new InvalidOperationException("Native resident relocation was not applied.");
                     outcome["escaped"] = true;
-                    outcome["destinationSettlementId"] = destination?.StringId ?? string.Empty;
-                    outcome["wentIntoHiding"] = destination == null;
-                    outcome["previousHeroState"] = previousState.ToString();
                     outcome["heroState"] = hero.HeroState.ToString();
                 }
                 catch (Exception ex)
@@ -402,47 +592,74 @@ namespace ReignBeta.Rebellion.Campaign
                     break;
                 }
             }
-            JObject snapshot = ParseObject(movement.ExecutionSnapshotJson);
-            snapshot["residentEscape"] = new JObject
-            {
-                ["loyalistEscapePercent"] = ReignRebellionResidentEscape.LoyalistEscapePercent,
-                ["completed"] = success,
-                ["outcomes"] = outcomes
-            };
-            movement.ExecutionSnapshotJson = snapshot.ToString(Newtonsoft.Json.Formatting.None);
+            SaveResidentEscapeProgress(movement, outcomes, success);
             ReignLog.Info("Rebellion " + movement.MovementId + " evacuated "
                 + outcomes.Count(x => x.Value<bool>("escaped")) + " of " + plan.Count
                 + " threatened residents before declaration.");
             return success;
         }
 
-        private Kingdom CreateRebelKingdom(ReignRebellionMovementRecord movement)
+        private static void SaveResidentEscapeProgress(ReignRebellionMovementRecord movement, JArray outcomes, bool complete)
         {
-            Kingdom parent = FindKingdom(movement.ParentKingdomStringId);
-            Clan leaderClan = FindClan(movement.LeaderClanStringId);
-            if (parent == null || leaderClan?.Leader == null) return null;
-            Kingdom existing = FindKingdom(movement.RebelKingdomStringId);
-            if (existing != null && !existing.IsEliminated) return existing;
+            JObject snapshot = ParseObject(movement.ExecutionSnapshotJson);
+            snapshot["residentEscape"] = new JObject
+            {
+                ["loyalistEscapePercent"] = ReignRebellionResidentEscape.LoyalistEscapePercent,
+                ["completed"] = complete,
+                ["outcomes"] = outcomes
+            };
+            movement.ExecutionSnapshotJson = snapshot.ToString(Newtonsoft.Json.Formatting.None);
+        }
+
+        private static bool HasOutbreakAuthority(Kingdom parent, Hero challengedRuler,
+            Clan leaderClan, Hero founder, Kingdom founderKingdom)
+        {
+            return parent != null && !parent.IsEliminated && challengedRuler != null && !challengedRuler.IsDead
+                && parent.Leader == challengedRuler && leaderClan != null && !leaderClan.IsEliminated
+                && leaderClan.Kingdom == founderKingdom && founder != null && !founder.IsDead
+                && !founder.IsPrisoner && leaderClan.Leader == founder;
+        }
+
+        private static bool HasEstablishedOutbreakAuthority(Kingdom parent, Hero challengedRuler,
+            Clan leaderClan, Hero founder, Kingdom rebels)
+            => rebels != null && !rebels.IsEliminated && rebels.RulingClan == leaderClan
+                && HasOutbreakAuthority(parent, challengedRuler, leaderClan, founder, rebels);
+
+        private static bool HasOutbreakAllegiance(IEnumerable<Clan> clans, Kingdom rebels)
+            => clans.All(clan => !clan.IsEliminated && clan.Kingdom == rebels
+                && FindClan(clan.StringId) == clan);
+
+        private Kingdom CreateRebelKingdom(ReignRebellionMovementRecord movement, Kingdom parent,
+            Hero challengedRuler, Clan leaderClan, Hero founder)
+        {
             string id = TaleWorlds.CampaignSystem.Campaign.Current.CampaignObjectManager
                 .FindNextUniqueStringId<Kingdom>("reign_rebels_" + SafeId(parent.StringId));
+            if (!HasOutbreakAuthority(parent, challengedRuler, leaderClan, founder, parent)) return null;
+            movement.RebelKingdomStringId = id;
             Kingdom rebels = Kingdom.CreateKingdom(id);
+            if (rebels == null || rebels.IsEliminated
+                || !HasOutbreakAuthority(parent, challengedRuler, leaderClan, founder, parent)) return null;
             TextObject name = new TextObject("{=ReignRebelRealm}{CLAN} Rebellion");
             name.SetTextVariable("CLAN", leaderClan.Name);
             TextObject informal = new TextObject(name.ToString());
             rebels.InitializeKingdom(name, informal, parent.Culture, leaderClan.Banner ?? parent.Banner,
                 parent.Color2, parent.Color, leaderClan.HomeSettlement ?? parent.InitialHomeSettlement,
                 parent.EncyclopediaText, parent.FormalName, parent.EncyclopediaRulerTitle);
+            if (rebels.IsEliminated || !HasOutbreakAuthority(parent, challengedRuler, leaderClan, founder, parent)) return null;
+            // Native creation installs the founder before notifying clan-change listeners.
             ChangeKingdomAction.ApplyByCreateKingdom(leaderClan, rebels, true);
-            rebels.RulingClan = leaderClan;
+            if (!HasEstablishedOutbreakAuthority(parent, challengedRuler, leaderClan, founder, rebels)) return null;
             foreach (PolicyObject policy in parent.ActivePolicies.ToList())
+            {
+                if (!HasEstablishedOutbreakAuthority(parent, challengedRuler, leaderClan, founder, rebels)) return null;
                 if (!rebels.HasPolicy(policy)) rebels.AddPolicy(policy);
-            movement.RebelKingdomStringId = rebels.StringId;
+            }
             return rebels;
         }
 
         private void ReconcileCivilWar(ReignRebellionMovementRecord movement)
         {
-            if (!IsCivilWar(movement)) return;
+            if (!IsCivilWar(movement) || HasRecognitionAttempt(movement)) return;
             // A native heir transition may complete death before the judgment's
             // political resolution resumes on the application tick.
             if (ReignRulerCampaignBehavior.HoldsCivilWar(movement.MovementId)) return;
@@ -505,18 +722,42 @@ namespace ReignBeta.Rebellion.Campaign
             judgment.CivilWar = true; judgment.MovementId = movement.MovementId;
             judgment.RebelVictory = movement.OriginalRulerHeroStringId == judgment.PrisonerId;
         }
+
+        internal IEnumerable<(string ClanId, string LeaderId)> RebelClanAppealTargets(RulerJudgment judgment)
+        {
+            if (!judgment.CivilWar || judgment.RebelVictory || judgment.DefeatedLord) yield break;
+            var movement = _movements.FirstOrDefault(m => IsCivilWar(m) && m.MovementId == judgment.MovementId
+                && m.LeaderHeroStringId == judgment.PrisonerId && m.ParentKingdomStringId == judgment.VictorKingdomId
+                && m.RebelKingdomStringId == judgment.DefeatedKingdomId);
+            if (movement == null || movement.ResolutionApplied || HasRecognitionAttempt(movement)) yield break;
+
+            foreach (var member in MembersOf(movement))
+            {
+                if (!Same(member.Side, "rebel") || member.FateApplied || Same(member.ClanStringId, movement.LeaderClanStringId)) continue;
+                var clan = FindClan(member.ClanStringId);
+                if (clan?.IsEliminated == false && Same(clan.Kingdom?.StringId, movement.RebelKingdomStringId)
+                    && clan.Leader?.IsAlive == true && clan.Leader.StringId != judgment.PrisonerId)
+                    yield return (clan.StringId, clan.Leader.StringId);
+            }
+        }
+
         internal void CompleteRulerJudgment(RulerJudgment judgment)
         {
             var movement = _movements.FirstOrDefault(m => m.MovementId == judgment.MovementId);
             if (movement == null || movement.ResolutionApplied) return;
+            if (HasRecognitionAttempt(movement))
+                throw new InvalidOperationException("An earlier negotiated recognition owns this civil war.");
             var parent = FindKingdom(movement.ParentKingdomStringId);
             var rebels = FindKingdom(movement.RebelKingdomStringId);
             var oldRuler = ReignRulerCampaignBehavior.HeroById(movement.OriginalRulerHeroStringId);
             if (!judgment.RebelVictory)
             {
+                if (OrdinaryResolutionInProgress(movement)) throw new InvalidOperationException(OrdinaryReintegrationUnverified);
                 foreach (var member in MembersOf(movement).Where(m => m.ClanStringId == ReignRulerCampaignBehavior.HeroById(judgment.PrisonerId)?.Clan?.StringId))
                 { member.FateApplied = true; member.FateOutcome = judgment.Verdict.ToString(); }
-                ResolveCivilWar(movement, false, "ruler_judgment"); return;
+                if (!ResolveCivilWar(movement, false, "ruler_judgment", judgment))
+                    throw new InvalidOperationException(OrdinaryReintegrationUnverified);
+                return;
             }
             movement.ExecutionPhase = "resolving_ruler_judgment";
             if (judgment.Verdict == RulerVerdict.Reunification)
@@ -550,7 +791,7 @@ namespace ReignBeta.Rebellion.Campaign
         private void OnHeroPrisonerTaken(PartyBase captor, Hero prisoner)
         {
             Kingdom captorKingdom = captor?.MapFaction as Kingdom;
-            if (captorKingdom == null || prisoner == null) return;
+            if (prisoner == null || !ReignRulerCampaignBehavior.IsSovereignCustody(captor, captorKingdom)) return;
             foreach (ReignRebellionMovementRecord movement in _movements.Where(IsCivilWar).ToList())
             {
                 if (Same(movement.LeaderHeroStringId, prisoner.StringId)
@@ -686,10 +927,15 @@ namespace ReignBeta.Rebellion.Campaign
                 (winner?.InformalName?.ToString() ?? "A side") + " won a battle, but the rebellion remains leadership-bound.", false);
         }
 
-        private void ResolveCivilWar(ReignRebellionMovementRecord movement, bool rebelVictory, string cause)
+        private const string OrdinaryReintegrationUnverified = "The civil-war reintegration is held until its native outcome can be verified.";
+
+        private static bool OrdinaryResolutionInProgress(ReignRebellionMovementRecord movement)
+            => movement.ExecutionPhase?.StartsWith("resolving", StringComparison.OrdinalIgnoreCase) == true;
+
+        private bool ResolveCivilWar(ReignRebellionMovementRecord movement, bool rebelVictory, string cause,
+            RulerJudgment rulerJudgment = null)
         {
-            if (movement == null || movement.ResolutionApplied
-                || movement.ExecutionPhase.StartsWith("resolving", StringComparison.OrdinalIgnoreCase)) return;
+            if (movement == null || movement.ResolutionApplied || OrdinaryResolutionInProgress(movement)) return false;
             Kingdom parent = FindKingdom(movement.ParentKingdomStringId);
             Kingdom rebels = FindKingdom(movement.RebelKingdomStringId);
             movement.ExecutionPhase = "resolving_reunification";
@@ -698,9 +944,8 @@ namespace ReignBeta.Rebellion.Campaign
             List<ReignRebellionMembershipRecord> losingMembers = MembersOf(movement)
                 .Where(x => Same(x.Side, rebelVictory ? "loyalist" : "rebel"))
                 .ToList();
+            if (!RestoreCommittedClans(movement, parent, rebels)) return false;
             foreach (ReignRebellionMembershipRecord member in losingMembers) member.IsDefeated = true;
-
-            RestoreCommittedClans(movement, parent, rebels);
             Clan claimant = FindClan(movement.LeaderClanStringId);
             if (rebelVictory && parent != null && claimant != null && claimant.Kingdom == parent && !claimant.IsEliminated)
                 ChangeRulingClanAction.Apply(parent, claimant);
@@ -712,6 +957,7 @@ namespace ReignBeta.Rebellion.Campaign
             movement.Resolution = rebelVictory ? "rebel_victory" : "loyalist_victory";
             movement.ResolutionCause = cause ?? string.Empty;
             Hero victor = rebelVictory ? FindHero(movement.LeaderHeroStringId) : FindHero(movement.OriginalRulerHeroStringId);
+            if (rulerJudgment != null && parent?.Leader?.IsAlive == true) victor = parent.Leader;
             movement.WinningLeaderHeroStringId = victor?.StringId ?? string.Empty;
             movement.Stage = "judgment";
             movement.UpdatedDay = CurrentDay();
@@ -726,18 +972,19 @@ namespace ReignBeta.Rebellion.Campaign
                     EmitHistory(movement, "civil_war_judgments", "pending", victor.StringId,
                         "The victorious player must decide each defeated clan leader's fate.", false);
                     TryShowNextPlayerJudgment();
-                    return;
+                    return true;
                 }
             }
             else
             {
                 foreach (ReignRebellionMembershipRecord member in losingMembers.Where(x => !x.FateApplied).ToList())
-                    ApplyNpcMercyJudgment(movement, victor, member);
+                    ApplyNpcMercyJudgment(movement, victor, member, rulerJudgment);
             }
             FinalizeResolution(movement);
+            return true;
         }
 
-        private void RestoreCommittedClans(ReignRebellionMovementRecord movement, Kingdom parent, Kingdom rebels)
+        private bool RestoreCommittedClans(ReignRebellionMovementRecord movement, Kingdom parent, Kingdom rebels)
         {
             JObject origins = ParseObject(movement.OriginalClanKingdomsJson);
             foreach (ReignRebellionMembershipRecord member in MembersOf(movement).ToList())
@@ -750,20 +997,42 @@ namespace ReignBeta.Rebellion.Campaign
                 Kingdom destination = FindKingdom(originId);
                 if (destination == null || destination.IsEliminated || Same(originId, movement.RebelKingdomStringId))
                     destination = parent;
-                if (destination != null && clan.Kingdom != destination)
+                bool leaveRebels = destination == null && rebels != null && clan.Kingdom == rebels;
+                if (destination != null)
                     MoveClanToKingdom(clan, destination);
-                else if (destination == null && clan.Kingdom == rebels)
+                else if (leaveRebels)
                     ChangeKingdomAction.ApplyByLeaveKingdom(clan, true);
+                else
+                    continue;
+
+                if (clan.Kingdom != destination)
+                {
+                    movement.ResolutionCause = "clan_reintegration_unverified:" + member.ClanStringId;
+                    movement.UpdatedDay = CurrentDay();
+                    ReignLog.Warn("Rebellion " + movement.MovementId + " reintegration held at " + movement.ResolutionCause + ".");
+                    return false;
+                }
             }
+
+            return true;
         }
 
-        private void ApplyNpcMercyJudgment(ReignRebellionMovementRecord movement, Hero victor, ReignRebellionMembershipRecord member)
+        private void ApplyNpcMercyJudgment(ReignRebellionMovementRecord movement, Hero victor, ReignRebellionMembershipRecord member,
+            RulerJudgment rulerJudgment)
         {
             Hero defeated = CurrentLeader(member);
             if (defeated == null || defeated.IsDead)
             {
                 member.FateOutcome = "dead";
                 member.FateApplied = true;
+                return;
+            }
+            var appealed = ReignRulerPolicy.InfluencedClanVerdict(rulerJudgment, member.ClanStringId, defeated.StringId,
+                victor?.StringId, !CampaignOptions.IsLifeDeathCycleDisabled);
+            if (appealed.HasValue)
+            {
+                ApplyFate(movement, victor, member, appealed == RulerVerdict.Freedom ? "freedom"
+                    : appealed == RulerVerdict.Imprisonment ? "imprisonment" : "execution");
                 return;
             }
             if (member.FateRoll <= 0) member.FateRoll = MBRandom.RandomInt(1, 101);
@@ -896,7 +1165,7 @@ namespace ReignBeta.Rebellion.Campaign
             member.RelationBonusApplied = true;
         }
 
-        private void FinalizeResolution(ReignRebellionMovementRecord movement)
+        private void FinalizeResolution(ReignRebellionMovementRecord movement, float? observedDay = null)
         {
             if (movement == null) return;
             if (!string.IsNullOrWhiteSpace(movement.BackingSponsorKingdomStringId)
@@ -912,14 +1181,15 @@ namespace ReignBeta.Rebellion.Campaign
             movement.Stage = "resolved";
             movement.ResolutionApplied = true;
             movement.ExecutionPhase = "verified";
-            movement.UpdatedDay = CurrentDay();
-            movement.CooldownUntilDay = Math.Max(movement.CooldownUntilDay, CurrentDay() + RealmCooldownDays);
+            movement.UpdatedDay = observedDay ?? CurrentDay();
+            movement.CooldownUntilDay = Math.Max(movement.CooldownUntilDay, movement.UpdatedDay + RealmCooldownDays);
             CloseResolvedPreparationPlots(_plots, _movements);
             EmitHistory(movement, "civil_war_resolved", "completed", movement.WinningLeaderHeroStringId,
                 "The rebellion ended in " + movement.Resolution.Replace('_', ' ')
                     + " because " + (movement.ResolutionCause ?? string.Empty).Replace('_', ' ') + ".", false);
             InformationManager.DisplayMessage(new InformationMessage("[Bannerlord Reign] The rebellion has ended: "
                 + movement.Resolution.Replace('_', ' ') + "."));
+            TryMirrorResolvedRebellions();
         }
 
         private void ResolveWithoutMutation(ReignRebellionMovementRecord movement, string reason)
@@ -938,6 +1208,7 @@ namespace ReignBeta.Rebellion.Campaign
         {
             foreach (ReignRebellionMovementRecord movement in _movements.Where(x => x != null && !x.RelationshipRulesMigrated).ToList())
             {
+                if (HasRecognitionAttempt(movement)) continue;
                 movement.RelationshipRulesMigrated = true;
                 if (IsCivilWar(movement))
                 {
@@ -1032,8 +1303,7 @@ namespace ReignBeta.Rebellion.Campaign
 
         private static bool IsHeldByFaction(Hero hero, Kingdom faction)
         {
-            return hero?.IsPrisoner == true && faction != null
-                && hero.PartyBelongedToAsPrisoner?.MapFaction == faction;
+            return hero?.IsPrisoner == true && ReignRulerCampaignBehavior.IsSovereignCustody(hero.PartyBelongedToAsPrisoner, faction);
         }
 
         private static Hero CurrentLeader(ReignRebellionMembershipRecord member)

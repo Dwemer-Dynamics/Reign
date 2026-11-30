@@ -13,6 +13,7 @@ using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.Naval;
 using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Roster;
 using TaleWorlds.CampaignSystem.Settlements;
 using ReignBeta.Characters.World;
 using ReignBeta.Government.Integration;
@@ -21,7 +22,9 @@ using ReignBeta.Platform.Integration;
 using ReignBeta.Rebellion.Campaign;
 using ReignBeta.Relationships.Campaign;
 using ReignBeta.World;
+using ReignBeta.Shared.Dialogue;
 using ReignBeta.WorldSimulation.Actions;
+using ReignBeta.WorldSimulation.Rulers;
 using ReignBeta.WorldSimulation.World;
 using ReignBeta.Platform.Runtime;
 
@@ -29,8 +32,18 @@ namespace ReignBeta.Diplomacy.World
 {
     public static class ReignDiplomacyExecutor
     {
+        private const string OrdinaryRansomMarker = "ordinaryRansomPackage";
+
         public static ReignActionResult Execute(ReignWorldActionRecord action)
         {
+            // An interrupted ransom can leave a formerly valid captive already released.
+            // Keep its saved attempt authoritative ahead of ordinary validation.
+            ReignActionResult priorRansom = ReadOrdinaryRansom(action, publish: true);
+            if (priorRansom != null) return priorRansom;
+            if (action?.Type == ReignWorldActionType.DiplomacyRansomPackage
+                && (action.IsTerminal || !TryReadRansomExecution(action, out _)))
+                return UnverifiedRansomPackage();
+
             if (!ReignActionValidator.Validate(action, out string validationFailure))
             {
                 return ReignActionResult.DiplomacyValidationFailed(action, validationFailure);
@@ -48,11 +61,17 @@ namespace ReignBeta.Diplomacy.World
                         ReignServices.AI.DeclareWarWithOrigin(actor, target, "direct",
                             action.Reason, action.ActionId, string.Empty, false);
                     else DeclareWarAction.ApplyByKingdomDecision(actor, target);
+                    if (!actor.IsAtWarWith(target))
+                        return ReignActionResult.FailTerminal("Native diplomacy did not establish war between the kingdoms.",
+                            "declare_war_verification_failed", "state_verification");
                     return ReignActionResult.Done(actor.InformalName + " declared war on " + target.InformalName + ".")
                         .WithEffect("war_declared", "kingdom", target.StringId, target.InformalName.ToString(), "actorKingdomId=" + actor.StringId);
 
                 case ReignWorldActionType.DiplomacyMakePeace:
                     MakePeaceAction.ApplyByKingdomDecision(actor, target, 0, 0);
+                    if (actor.IsAtWarWith(target))
+                        return ReignActionResult.FailTerminal("Native diplomacy did not establish peace between the kingdoms.",
+                            "make_peace_verification_failed", "state_verification");
                     return ReignActionResult.Done(actor.InformalName + " made peace with " + target.InformalName + ".")
                         .WithEffect("peace_made", "kingdom", target.StringId, target.InformalName.ToString(), "actorKingdomId=" + actor.StringId);
 
@@ -234,7 +253,8 @@ namespace ReignBeta.Diplomacy.World
             string rebelKingdomId = ReadStringTerm(action.TermsJson, "rebelKingdomId", string.Empty);
             string movementId = ReadStringTerm(action.TermsJson, "movementId", string.Empty);
             Kingdom rebels = ReignObjectResolver.FindKingdom(rebelKingdomId);
-            if (sponsor == null || parent == null || rebels == null || rebels.IsEliminated)
+            var rebellion = ReignServices.Rebellion;
+            if (sponsor == null || rebellion?.FindMutableBackingMovement(movementId, parent, rebels) == null)
                 return ReignActionResult.FailTerminal("Rebellion backing target is obsolete.", "backing_obsolete", "backing_obsolete");
 
             ReignWorldActionRecord agreementAction = new ReignWorldActionRecord
@@ -249,7 +269,8 @@ namespace ReignBeta.Diplomacy.World
             };
             ReignServices.AI?.RecordAgreementFromAction(agreementAction,
                 "rebellion_backing", 0f, true);
-            ReignServices.Rebellion?.RecordForeignBacking(movementId, sponsor.StringId, action.ActionId);
+            if (!rebellion.RecordForeignBacking(movementId, sponsor.StringId, action.ActionId))
+                return ReignActionResult.FailTerminal("Rebellion backing authority changed.", "backing_obsolete", "backing_obsolete");
             if (!sponsor.IsAtWarWith(parent))
             {
                 if (ReignServices.AI != null)
@@ -465,44 +486,302 @@ namespace ReignBeta.Diplomacy.World
 
         private static ReignActionResult ExchangePrisoners(Kingdom actor, Kingdom target, ReignWorldActionRecord action)
         {
+            JObject execution;
+            try { execution = JObject.Parse(string.IsNullOrWhiteSpace(action.ExecutionSnapshotJson) ? "{}" : action.ExecutionSnapshotJson); }
+            catch (Newtonsoft.Json.JsonException) { return UnverifiedPrisonerExchange(); }
+
+            // The saved action and the native prisoners belong to the same campaign.
+            // A save taken mid-exchange must not select a new batch on reload.
+            const string exchangeMarker = "ordinaryPrisonerExchange";
+            if (execution.Property(exchangeMarker) != null) return UnverifiedPrisonerExchange();
+
+            var recorder = ReignServices.AI;
+            Hero actorRuler = actor?.Leader, targetRuler = target?.Leader;
+            bool AuthorityIsCurrent() => recorder != null && ReignServices.AI == recorder
+                && actor != null && target != null && actor != target && !actor.IsEliminated && !target.IsEliminated
+                && actorRuler?.IsAlive == true && targetRuler?.IsAlive == true
+                && actor.Leader == actorRuler && target.Leader == targetRuler;
+            if (!AuthorityIsCurrent())
+                return ReignActionResult.ValidationFailed("The two prisoner exchange authorities are no longer available.");
+
             int maxEachSide = ReadIntTerm(action.TermsJson, "maxEachSide", 3);
-            int releasedActor = ReleasePrisoners(actor, target, maxEachSide, false);
-            int releasedTarget = ReleasePrisoners(target, actor, maxEachSide, false);
-            RecordAgreement(action, "prisoner_exchange", 0f, true);
-            return ReignActionResult.Done(actor.InformalName + " and " + target.InformalName + " exchanged prisoners. Released=" + (releasedActor + releasedTarget) + ".")
-                .WithEffect("prisoners_released", "kingdom", actor.StringId, actor.InformalName.ToString(), "released=" + releasedActor)
-                .WithEffect("prisoners_released", "kingdom", target.StringId, target.InformalName.ToString(), "released=" + releasedTarget)
+            var actorPrisoners = CapturePrisonerExchange(actor, target, maxEachSide);
+            var targetPrisoners = CapturePrisonerExchange(target, actor, maxEachSide);
+            var prisoners = actorPrisoners.Concat(targetPrisoners).ToList();
+            if (prisoners.Count == 0 || prisoners.Any(prisoner => !prisoner.IsInExpectedCustody()))
+                return ReignActionResult.ValidationFailed("No complete, eligible prisoner exchange is available in the current custody rosters.");
+
+            execution[exchangeMarker] = new JObject
+            {
+                ["actorKingdomId"] = actor.StringId, ["targetKingdomId"] = target.StringId,
+                ["actorRulerId"] = actorRuler.StringId, ["targetRulerId"] = targetRuler.StringId,
+                ["actorPrisonerIds"] = new JArray(actorPrisoners.Select(prisoner => prisoner.Hero.StringId)),
+                ["targetPrisonerIds"] = new JArray(targetPrisoners.Select(prisoner => prisoner.Hero.StringId))
+            };
+            action.ExecutionSnapshotJson = execution.ToString(Newtonsoft.Json.Formatting.None);
+
+            try
+            {
+                foreach (PrisonerExchangeRelease prisoner in prisoners)
+                {
+                    if (!AuthorityIsCurrent() || !prisoner.IsInExpectedCustody()) return UnverifiedPrisonerExchange();
+                    EndCaptivityAction.ApplyByPeace(prisoner.Hero, prisoner.HolderKingdom == actor ? actorRuler : targetRuler);
+                    if (!prisoner.WasReleased()) return UnverifiedPrisonerExchange();
+                }
+                if (!AuthorityIsCurrent() || prisoners.Any(prisoner => !prisoner.WasReleased()))
+                    return UnverifiedPrisonerExchange();
+                if (recorder.RecordAgreementFromAction(action, "prisoner_exchange", 0f, true) == null)
+                    return UnverifiedPrisonerExchange();
+            }
+            catch (Exception ex)
+            {
+                ReignLog.Exception("Prisoner exchange interrupted action=" + action.ActionId, ex);
+                return UnverifiedPrisonerExchange();
+            }
+            return ReignActionResult.Done(actor.InformalName + " and " + target.InformalName + " exchanged prisoners. Released=" + prisoners.Count + ".")
+                .WithEffect("prisoners_released", "kingdom", actor.StringId, actor.InformalName.ToString(), "released=" + actorPrisoners.Count)
+                .WithEffect("prisoners_released", "kingdom", target.StringId, target.InformalName.ToString(), "released=" + targetPrisoners.Count)
                 .WithEffect("treaty_recorded", "kingdom", target.StringId, target.InformalName.ToString(), "kind=prisoner_exchange");
         }
 
-        private static ReignActionResult RansomPackage(Kingdom actor, Kingdom target, ReignWorldActionRecord action)
+        private static ReignActionResult UnverifiedPrisonerExchange()
         {
-            string promisedPrisonerId = ReadStringTerm(action.TermsJson, "prisonerHeroStringId", string.Empty);
-            Hero releasedPrisoner = null;
-            int released;
-            if (!string.IsNullOrWhiteSpace(promisedPrisonerId))
+            return ReignActionResult.FailTerminal("The prisoner exchange could not be fully verified. Do not repeat this action automatically.",
+                "prisoner_exchange_unverified", "state_verification");
+        }
+
+        private static List<PrisonerExchangeRelease> CapturePrisonerExchange(Kingdom prisonerKingdom,
+            Kingdom holderKingdom, int maxCount)
+        {
+            return Hero.AllAliveHeroes
+                .Where(hero => hero != null && hero.IsPrisoner && hero.Clan?.Kingdom == prisonerKingdom
+                    && hero.PartyBelongedToAsPrisoner?.MapFaction == holderKingdom)
+                .Take(maxCount <= 0 ? int.MaxValue : maxCount)
+                .Select(hero => new PrisonerExchangeRelease(hero, prisonerKingdom, holderKingdom)).ToList();
+        }
+
+        private sealed class PrisonerExchangeRelease
+        {
+            internal Hero Hero { get; }
+            internal Kingdom HolderKingdom { get; }
+            private readonly Kingdom prisonerKingdom;
+            private readonly PartyBase originalCaptor;
+            private readonly TroopRoster originalRoster;
+            private readonly CharacterObject character;
+
+            internal PrisonerExchangeRelease(Hero hero, Kingdom prisonerKingdom, Kingdom holderKingdom)
             {
-                released = ReleasePackagePrisoner(actor, target, action, out releasedPrisoner);
-            }
-            else
-            {
-                int maxPrisoners = ReadIntTerm(action.TermsJson, "maxPrisoners", 5);
-                released = ReleasePrisoners(target, actor, maxPrisoners, true);
-            }
-            int gold = ReadIntTerm(action.TermsJson, "gold", ReadIntTerm(action.TermsJson, "ransomGold", released * 10000));
-            string goldObservation = ApplyGoldTransfer(target.Leader, actor.Leader, gold);
-            RecordAgreement(action, "ransom_package", 0f, true);
-            ReignActionResult result = ReignActionResult.Done(target.InformalName + " paid ransom for " + released + " noble prisoner(s).")
-                .WithEffect("gold_transfer", "hero", actor.Leader?.StringId ?? string.Empty, actor.Leader?.Name?.ToString() ?? string.Empty, goldObservation)
-                .WithEffect("prisoners_released", "kingdom", target.StringId, target.InformalName.ToString(), "released=" + released)
-                .WithEffect("treaty_recorded", "kingdom", target.StringId, target.InformalName.ToString(), "kind=ransom_package");
-            if (releasedPrisoner != null)
-            {
-                result.WithEffect("prisoner_release", "hero", releasedPrisoner.StringId, releasedPrisoner.Name.ToString(), "method=ransom")
-                    .WithChangedEntity("hero", releasedPrisoner.StringId, releasedPrisoner.Name.ToString(), "prisoner_released");
+                Hero = hero;
+                HolderKingdom = holderKingdom;
+                this.prisonerKingdom = prisonerKingdom;
+                originalCaptor = hero.PartyBelongedToAsPrisoner;
+                originalRoster = originalCaptor?.PrisonRoster;
+                character = hero.CharacterObject;
             }
 
+            internal bool IsInExpectedCustody()
+            {
+                return Hero.IsAlive && Hero.IsPrisoner
+                    && (prisonerKingdom == null || Hero.Clan?.Kingdom == prisonerKingdom)
+                    && originalCaptor != null && Hero.PartyBelongedToAsPrisoner == originalCaptor
+                    && originalCaptor.MapFaction == HolderKingdom && originalRoster != null
+                    && originalCaptor.PrisonRoster == originalRoster && character != null
+                    && originalRoster.GetTroopCount(character) > 0 && !ReignRulerCampaignBehavior.BlocksRelease(Hero);
+            }
+
+            internal bool WasReleased()
+            {
+                return Hero.IsAlive && !Hero.IsPrisoner && Hero.PartyBelongedToAsPrisoner == null
+                    && originalRoster.GetTroopCount(character) == 0;
+            }
+        }
+
+        internal static ReignActionResult RansomPackage(Kingdom actor, Kingdom target, ReignWorldActionRecord action,
+            Func<bool> ownsOperation = null)
+        {
+            var native = new ReignNativeRansom();
+            var recorder = ReignServices.AI;
+            Hero payee = actor?.Leader, payer = target?.Leader;
+            var owner = new NativeRansomWorldAction
+            {
+                CampaignId = native.CampaignId, TimelineId = native.TimelineId, ActionId = action.ActionId,
+                IdentityJson = OrdinaryRansomIdentity(action)
+            };
+            string binding = owner.Binding();
+            bool AuthorityIsCurrent() => recorder != null && ReignServices.AI == recorder
+                && actor != null && target != null && actor != target && !actor.IsEliminated && !target.IsEliminated
+                && payee?.IsAlive == true && payer?.IsAlive == true && payee != payer
+                && actor.Leader == payee && target.Leader == payer && OrdinaryRansomIdentity(action) == owner.IdentityJson
+                && (ownsOperation == null || ownsOperation());
+            if (!native.OwnsLoadedWorld() || !AuthorityIsCurrent() || string.IsNullOrWhiteSpace(action.ActionId))
+                return ReignActionResult.ValidationFailed("The two ransom authorities or the loaded campaign are no longer available.");
+
+            string terms = action.TermsJson;
+            string prisonerId = ReadStringTerm(terms, "prisonerHeroStringId", string.Empty);
+            bool named = !string.IsNullOrWhiteSpace(prisonerId);
+            Hero namedPrisoner = named ? ReignObjectResolver.FindHero(prisonerId) : null;
+            if (named && namedPrisoner == null)
+                return ReignActionResult.ValidationFailed("The named prisoner is unavailable for this ransom.");
+
+            // These aliases separately control the native release reason and the explicit payment.
+            bool byRansom = !named || ReadIntTerm(terms, "gold", ReadIntTerm(terms, "GoldAmount", 0)) > 0;
+            List<Hero> selection = named ? new List<Hero> { namedPrisoner }
+                : CapturePrisonerExchange(target, actor, ReadIntTerm(terms, "maxPrisoners", 5)).Select(leg => leg.Hero).ToList();
+            if (selection.Count == 0)
+                return ReignActionResult.ValidationFailed("The ransom requires prisoners held in the offering kingdom's current custody.");
+
+            string method = byRansom ? "ransom" : "peace";
+            var captives = selection.Select(hero => new ReignNativeRansom.Captive(hero, method,
+                party => party.MapFaction == actor && (named || hero.Clan?.Kingdom == target))).ToList();
+            int gold = Math.Max(0, ReadIntTerm(terms, "gold", ReadIntTerm(terms, "ransomGold", selection.Count * 10000)));
+            string key = NativeRansomWorldAction.Key(owner.CampaignId, owner.TimelineId, owner.ActionId);
+            var material = new JObject
+            {
+                ["actor"] = actor.StringId, ["actorName"] = actor.InformalName.ToString(),
+                ["target"] = target.StringId, ["targetName"] = target.InformalName.ToString(),
+                ["payer"] = payer.StringId, ["payee"] = payee.StringId, ["payeeName"] = payee.Name?.ToString() ?? "",
+                ["namedPrisoner"] = named ? namedPrisoner.StringId : "",
+                ["prisonerName"] = namedPrisoner?.Name?.ToString() ?? "",
+                ["day"] = (float)CampaignTime.Now.ToDays
+            };
+            NativeRansomAttempt attempt = native.Execute(key, binding, material, captives, AuthorityIsCurrent,
+                payee, payer, payee, gold, owner);
+            if (attempt == null)
+                return ReignActionResult.ValidationFailed("The exact rostered custody and ransom payment could not be verified.");
+            if (!native.OwnsLoadedWorld() || !AuthorityIsCurrent()) return UnverifiedRansomPackage();
+            return PresentOrdinaryRansom(action, key, attempt, recorder, publish: true, fresh: true);
+        }
+
+        private static string OrdinaryRansomIdentity(ReignWorldActionRecord action) => new JObject
+        {
+            ["id"] = action.ActionId, ["type"] = action.TypeValue, ["source"] = action.Source,
+            ["actorKingdom"] = action.ActorKingdomStringId, ["targetKingdom"] = action.TargetKingdomStringId,
+            ["actorHero"] = action.ActorHeroStringId, ["targetHero"] = action.TargetHeroStringId,
+            ["actorClan"] = action.ActorClanStringId, ["targetClan"] = action.TargetClanStringId,
+            ["targetSettlement"] = action.TargetSettlementStringId, ["termsHash"] = action.TermsHash,
+            ["authorization"] = action.AuthorizationMode, ["negotiation"] = action.NegotiationId, ["terms"] = action.TermsJson
+        }.ToString(Newtonsoft.Json.Formatting.None);
+
+        internal static ReignActionResult ReadOrdinaryRansom(ReignWorldActionRecord action, bool publish, string requestedActionId = null)
+        {
+            if (action != null && action.Type != ReignWorldActionType.DiplomacyRansomPackage) return null;
+            string id = action?.ActionId ?? requestedActionId;
+            if (string.IsNullOrWhiteSpace(id)) return null;
+            var native = new ReignNativeRansom();
+            if (native.OwnsLoadedWorld())
+            {
+                string key = NativeRansomWorldAction.Key(native.CampaignId, native.TimelineId, id);
+                if (native.Journal.IsRunning(key)) return ReignActionResult.Progress("The native ransom is still being verified.");
+                if (native.Journal.TryFindWorldAction(native.CampaignId, native.TimelineId, id, out NativeRansomAttempt attempt))
+                    return PresentOrdinaryRansom(action, key, attempt, ReignServices.AI, publish && action != null, fresh: false);
+            }
+
+            if (action == null || TryReadRansomExecution(action, out JObject execution)) return null;
+            if (!string.IsNullOrEmpty((execution?[OrdinaryRansomMarker] as JObject)?.Value<string>("receiptId")))
+                return ReignActionResult.Progress("The exact ransom receipt is unavailable in the loaded campaign scope.");
+            // Old terminal actions remain historical. An older interrupted marker
+            // cannot authorize an attempt or acquire a typed completion receipt.
+            return action.Status != ReignWorldActionStatus.Completed ? UnverifiedRansomPackage() : null;
+        }
+
+        private static ReignActionResult PresentOrdinaryRansom(ReignWorldActionRecord action, string key,
+            NativeRansomAttempt attempt, ReignAICampaignBehavior recorder, bool publish, bool fresh)
+        {
+            if (attempt?.WorldAction == null
+                || (action != null && attempt.WorldAction.IdentityJson != OrdinaryRansomIdentity(action))) return UnverifiedRansomPackage();
+            if (!attempt.IsVerified() || attempt.Payment == null)
+                return UnverifiedRansomPackage().WithDiagnostic("ransomPhase", attempt.State.ToString())
+                    .WithDiagnostic("holdReason", attempt.HoldReason);
+            JObject material, identity;
+            try
+            {
+                material = JObject.Parse(attempt.MaterialJson);
+                identity = JObject.Parse(attempt.WorldAction.IdentityJson);
+            }
+            catch (Newtonsoft.Json.JsonException) { return UnverifiedRansomPackage(); }
+            if (identity["type"]?.Type != JTokenType.Integer
+                || identity.Value<int>("type") != (int)ReignWorldActionType.DiplomacyRansomPackage
+                || identity.Value<string>("id") != attempt.WorldAction.ActionId
+                || material.Value<string>("actor") != identity.Value<string>("actorKingdom")
+                || material.Value<string>("target") != identity.Value<string>("targetKingdom")
+                || material.Value<string>("payer") != attempt.Payment.PayerId
+                || material.Value<string>("payee") != attempt.Payment.RecipientId
+                || material["day"]?.Type != JTokenType.Float && material["day"]?.Type != JTokenType.Integer)
+                return UnverifiedRansomPackage();
+
+            string receiptId = "ransom_" + key;
+            if (!string.IsNullOrEmpty(attempt.PublicationId) && attempt.PublicationId != receiptId)
+                return UnverifiedRansomPackage();
+            if (attempt.PublicationId != receiptId)
+            {
+                if (!publish) return ReignActionResult.Progress("The verified ransom receipt is awaiting publication.");
+                try
+                {
+                    if (recorder?.RecordRansomAgreementFromAction(action, receiptId, material.Value<float>("day"), fresh) == null)
+                        return UnverifiedRansomPackage();
+                }
+                catch (Exception ex)
+                {
+                    ReignLog.Exception("Verified ransom receipt awaits publication action=" + action.ActionId, ex);
+                    return ReignActionResult.Progress("The verified ransom receipt is awaiting publication.");
+                }
+                attempt.PublicationId = receiptId;
+            }
+
+            NativeRansomPayment payment = attempt.Payment;
+            string named = material.Value<string>("namedPrisoner") ?? "";
+            if (publish)
+            {
+                JObject execution;
+                try { execution = JObject.Parse(action.ExecutionSnapshotJson ?? "{}"); }
+                catch (Newtonsoft.Json.JsonException) { execution = new JObject(); }
+                execution[OrdinaryRansomMarker] = new JObject
+                {
+                    ["receiptId"] = receiptId, ["releases"] = JArray.FromObject(attempt.Releases),
+                    ["payment"] = ReignNativeRansom.PaymentReceipt(payment)
+                };
+                action.ExecutionSnapshotJson = execution.ToString(Newtonsoft.Json.Formatting.None);
+            }
+            string summary = payment.Amount > 0
+                ? material.Value<string>("targetName") + " paid ransom for " + attempt.Releases.Count + " noble prisoner(s)."
+                : material.Value<string>("actorName") + " released " + attempt.Releases.Count + " noble prisoner(s).";
+            ReignActionResult result = ReignActionResult.Done(summary);
+            if (payment.Amount > 0)
+            {
+                string observation = ObserveGoldTransferBalances(payment.Amount, payment.Before.Payer, payment.After.Payer,
+                    payment.Before.Recipient, payment.After.Recipient, payment.Invoked, true).ToString(Newtonsoft.Json.Formatting.None);
+                result.WithEffect("gold_transfer", "hero", payment.RecipientId, material.Value<string>("payeeName"),
+                    "from=" + payment.PayerId + ";amount=" + payment.Amount.ToString(CultureInfo.InvariantCulture) + ";observation=" + observation);
+            }
+            result.WithEffect("prisoners_released", "kingdom", material.Value<string>("target"),
+                material.Value<string>("targetName"), "released=" + attempt.Releases.Count)
+                .WithEffect("treaty_recorded", "kingdom", material.Value<string>("target"),
+                    material.Value<string>("targetName"), "kind=ransom_package");
+            NativeRansomRelease namedLeg = attempt.Releases.FirstOrDefault(leg => leg.HeroId == named);
+            if (namedLeg != null)
+                result.WithEffect("prisoner_release", "hero", named, material.Value<string>("prisonerName"), "method=" + namedLeg.Method)
+                    .WithChangedEntity("hero", named, material.Value<string>("prisonerName"), "prisoner_released");
             return result;
+        }
+
+
+        private static bool TryReadRansomExecution(ReignWorldActionRecord action, out JObject execution)
+        {
+            execution = null;
+            try { execution = JObject.Parse(string.IsNullOrWhiteSpace(action.ExecutionSnapshotJson) ? "{}" : action.ExecutionSnapshotJson); }
+            catch (Newtonsoft.Json.JsonException) { return false; }
+            return execution.Property(OrdinaryRansomMarker) == null;
+        }
+
+        internal static bool RetainLegacyRansomAttempt(ReignWorldActionRecord action)
+            => action?.Type == ReignWorldActionType.DiplomacyRansomPackage
+                && !TryReadRansomExecution(action, out JObject execution)
+                && string.IsNullOrEmpty((execution?[OrdinaryRansomMarker] as JObject)?.Value<string>("receiptId"));
+
+        private static ReignActionResult UnverifiedRansomPackage()
+        {
+            return ReignActionResult.FailTerminal("The ransom could not be fully verified. Review the prisoner and payment state before any new agreement.",
+                "ordinary_ransom_unverified", "state_verification");
         }
 
         private static ReignActionResult ReturnOccupiedSettlement(Kingdom actor, Kingdom target, ReignWorldActionRecord action)
@@ -707,69 +986,6 @@ namespace ReignBeta.Diplomacy.World
                     package.Clauses.Add(ReignWeddingBargain.Asset("give.ship", from, to, 1, ReignAssetTransfer.ShipId(ship)));
             }
             return package;
-        }
-
-        private static int ReleasePackagePrisoner(Kingdom actor, Kingdom target, ReignWorldActionRecord action, out Hero releasedPrisoner)
-        {
-            releasedPrisoner = null;
-            string prisonerId = ReadStringTerm(action.TermsJson, "prisonerHeroStringId", string.Empty);
-            Hero prisoner = ReignObjectResolver.FindHero(prisonerId);
-            if (prisoner == null || !prisoner.IsPrisoner)
-            {
-                return 0;
-            }
-
-            Hero holderLeader = (prisoner.PartyBelongedToAsPrisoner?.MapFaction == actor ? actor?.Leader : target?.Leader)
-                ?? target?.Leader
-                ?? actor?.Leader;
-            if (holderLeader == null)
-            {
-                return 0;
-            }
-
-            int gold = ReadIntTerm(action.TermsJson, "gold", ReadIntTerm(action.TermsJson, "GoldAmount", 0));
-            if (gold > 0)
-            {
-                EndCaptivityAction.ApplyByRansom(prisoner, holderLeader);
-            }
-            else
-            {
-                EndCaptivityAction.ApplyByPeace(prisoner, holderLeader);
-            }
-
-            if (prisoner.IsPrisoner)
-            {
-                return 0;
-            }
-
-            releasedPrisoner = prisoner;
-            return 1;
-        }
-
-        private static int ReleasePrisoners(Kingdom prisonerKingdom, Kingdom holderKingdom, int maxCount, bool byRansom)
-        {
-            int released = 0;
-            foreach (Hero hero in Hero.AllAliveHeroes
-                         .Where(x => x != null
-                             && x.IsPrisoner
-                             && x.Clan?.Kingdom == prisonerKingdom
-                             && x.PartyBelongedToAsPrisoner?.MapFaction == holderKingdom)
-                         .Take(maxCount <= 0 ? int.MaxValue : maxCount)
-                         .ToList())
-            {
-                if (byRansom)
-                {
-                    EndCaptivityAction.ApplyByRansom(hero, holderKingdom.Leader);
-                }
-                else
-                {
-                    EndCaptivityAction.ApplyByPeace(hero, holderKingdom.Leader);
-                }
-
-                released++;
-            }
-
-            return released;
         }
 
         private static string ApplyGoldTransfer(Hero from, Hero to, int amount)

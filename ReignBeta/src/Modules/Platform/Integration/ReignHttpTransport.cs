@@ -18,10 +18,13 @@ namespace ReignBeta.Platform.Integration
     internal static class ReignHttpTransport
     {
         internal const int InteractiveProviderTimeoutSeconds = 900;
+        private const int PortraitGenerationTimeoutSeconds = 1260;
         internal static readonly HttpClient Client = CreateLocalServerHttpClient(8);
         internal static readonly HttpClient PriorityClient = CreateLocalServerHttpClient(4);
         internal static readonly HttpClient InteractiveClient =
             CreateLocalServerHttpClient(4, InteractiveProviderTimeoutSeconds);
+        private static readonly HttpClient PortraitGenerationClient =
+            CreateLocalServerHttpClient(4, PortraitGenerationTimeoutSeconds);
         internal static readonly HttpClient LiveTestClient = CreateLocalServerHttpClient(4, 5);
         // Terminal action report v1 only: one proven origin, never redirected.
         internal static readonly HttpClient PinnedClient = CreateLocalServerHttpClient(2, 30, false);
@@ -78,6 +81,9 @@ namespace ReignBeta.Platform.Integration
                 || value.StartsWith("/tests/npc-dialogue/request", StringComparison.OrdinalIgnoreCase);
         }
 
+        private static bool IsPortraitGenerationRoute(string route) =>
+            string.Equals(route, "/portraits/generate", StringComparison.OrdinalIgnoreCase);
+
         internal static bool IsProviderBackedInteractiveRoute(string route)
         {
             string value = route ?? string.Empty;
@@ -86,7 +92,7 @@ namespace ReignBeta.Platform.Integration
                 || value.Equals("/tavern-house/respond", StringComparison.OrdinalIgnoreCase)
                 || value.Equals("/tavern-house/scene", StringComparison.OrdinalIgnoreCase)
                 || value.Equals("/family-chambers/scene/generate", StringComparison.OrdinalIgnoreCase)
-                || value.Equals("/portraits/generate", StringComparison.OrdinalIgnoreCase);
+                || IsPortraitGenerationRoute(value);
         }
 
         internal static bool IsHighFrequencyControlRoute(string route)
@@ -105,6 +111,7 @@ namespace ReignBeta.Platform.Integration
             {
                 ["mode"] = "pooled_segmented_utf8_json",
                 ["interactiveProviderTimeoutSeconds"] = InteractiveProviderTimeoutSeconds,
+                ["portraitGenerationTimeoutSeconds"] = PortraitGenerationTimeoutSeconds,
                 ["interactiveProviderRoutes"] = new JArray(
                     "/dialogue/respond",
                     "/party-chat/respond",
@@ -374,12 +381,18 @@ namespace ReignBeta.Platform.Integration
             }
         }
 
-        // Records local provenance only for the two terminal-report import routes. A
-        // redirected response, a path-prefixed base URL or an unobservable final target
-        // proves no origin; such a record stays a pending candidate, never another server's.
+        // Record local provenance for responses followed by a pinned acknowledgment.
+        // Redirected or unobservable final targets and path-prefixed bases prove no origin.
         internal static JObject RecordResponseOrigin(string route, string baseUrl, string requestUrl, HttpResponseMessage response, JObject parsed)
         {
-            if (parsed == null || !(route == "/dialogue/respond" || route.StartsWith("/actions/next?", StringComparison.Ordinal))) return parsed;
+            if (parsed == null || !(route == "/dialogue/respond"
+                || route == "/arrests/evidence/evaluate"
+                || (route == "/arrests/case/apply" && parsed["operation"]?.Type == JTokenType.String
+                    && parsed.Value<string>("operation") == "inspect")
+                || route.StartsWith("/actions/next?", StringComparison.Ordinal)
+                || route.StartsWith("/political-pressure/notices?", StringComparison.Ordinal)
+                || route.StartsWith("/clan-conflicts/notices?", StringComparison.Ordinal)
+                || route == "/relationships/director/poll_actions")) return parsed;
             string origin = PinnableOrigin(baseUrl);
             Uri final = response?.RequestMessage?.RequestUri;
             if (final == null || !Uri.TryCreate(requestUrl, UriKind.Absolute, out Uri requested)
@@ -402,7 +415,11 @@ namespace ReignBeta.Platform.Integration
             if (!Uri.TryCreate(trimmed, UriKind.Absolute, out Uri uri) || uri.UserInfo.Length > 0
                 || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)) return string.Empty;
             string origin = uri.GetLeftPart(UriPartial.Authority);
-            return string.Equals(origin, trimmed, StringComparison.OrdinalIgnoreCase) ? origin : string.Empty;
+            // Uri canonicalizes an explicit default port out of the origin.
+            string explicitDefaultPort = origin + ":" + uri.Port.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return string.Equals(origin, trimmed, StringComparison.OrdinalIgnoreCase)
+                || uri.IsDefaultPort && string.Equals(explicitDefaultPort, trimmed, StringComparison.OrdinalIgnoreCase)
+                ? origin : string.Empty;
         }
 
         // A pinned origin stays usable only while it is one of the currently allowed endpoints.
@@ -428,18 +445,37 @@ namespace ReignBeta.Platform.Integration
         // response body; the caller keeps its exact report pending. requestOwner is a
         // required game-thread predicate, rechecked here (after the caller's readiness gates)
         // and again immediately before dispatch (an abandoned owner sends nothing).
-        internal static async Task<JObject> SendPinnedJsonAsync(string origin, string pathAndQuery, JObject payload, Func<bool> requestOwner)
+        internal static Task<JObject> SendPinnedJsonAsync(string origin, string pathAndQuery, JObject payload, Func<bool> requestOwner)
         {
             if (requestOwner == null) throw new ArgumentNullException(nameof(requestOwner));
-            await EnsureRequestOwnerAsync(requestOwner, "pinned request preparation").ConfigureAwait(false);
+            return SendPinnedRequestAsync(origin, pathAndQuery, payload, stage => EnsureRequestOwnerAsync(requestOwner, stage));
+        }
+
+        // This predicate can only inspect immutable admission data and thread-safe revocation state.
+        // History draining and save registration can run while Bannerlord is blocked in OnBeforeSave.
+        internal static Task<JObject> SendWorkerOwnedPinnedJsonAsync(
+            string origin, string pathAndQuery, JObject payload, Func<bool> workerOwner, HttpClient client = null)
+        {
+            if (workerOwner == null) throw new ArgumentNullException(nameof(workerOwner));
+            return SendPinnedRequestAsync(origin, pathAndQuery, payload, stage =>
+            {
+                if (!workerOwner()) throw new OperationCanceledException("Owned history scope was lost before " + stage + ".");
+                return Task.CompletedTask;
+            }, client);
+        }
+
+        private static async Task<JObject> SendPinnedRequestAsync(
+            string origin, string pathAndQuery, JObject payload, Func<string, Task> ensureOwner, HttpClient client = null)
+        {
+            await ensureOwner("pinned request preparation").ConfigureAwait(false);
             if (!IsAllowedPinnedOrigin(origin))
                 throw new InvalidOperationException("The pinned terminal report origin is no longer an allowed local endpoint.");
             string url = origin + pathAndQuery;
             using (var request = new HttpRequestMessage(payload == null ? HttpMethod.Get : HttpMethod.Post, url))
             {
                 if (payload != null) request.Content = new ReignJsonHttpContent(payload);
-                await EnsureRequestOwnerAsync(requestOwner, "pinned transport dispatch").ConfigureAwait(false);
-                using (HttpResponseMessage response = await PinnedClient.SendAsync(request).ConfigureAwait(false))
+                await ensureOwner("pinned transport dispatch").ConfigureAwait(false);
+                using (HttpResponseMessage response = await (client ?? PinnedClient).SendAsync(request).ConfigureAwait(false))
                 {
                     Uri final = response.RequestMessage?.RequestUri;
                     if (final == null || !string.Equals(final.AbsoluteUri, new Uri(url).AbsoluteUri, StringComparison.Ordinal))
@@ -458,7 +494,7 @@ namespace ReignBeta.Platform.Integration
         // response is parsed, before it is returned.
         internal static async Task<JObject> PostAsync(string route, JObject payload,
             Func<Task<bool>> isCurrentRequest, Func<bool> requestOwner, bool encodeOffThread,
-            Func<JObject, Task> onAccepted, HttpClient requestClient = null)
+            Func<JObject, Task> onAccepted, HttpClient requestClient = null, ReignMainThread.GameScope requestScope = null)
         {
             bool liveTestRoute = route.StartsWith(
                 "/tests/live/", StringComparison.OrdinalIgnoreCase);
@@ -479,6 +515,7 @@ namespace ReignBeta.Platform.Integration
             {
                 HttpClient routeClient = requestClient ?? (liveTestRoute
                     ? LiveTestClient
+                    : IsPortraitGenerationRoute(route) ? PortraitGenerationClient
                     : IsProviderBackedInteractiveRoute(route) ? InteractiveClient
                     : IsPriorityServerRoute(route) ? PriorityClient : Client);
                 JObject result = await WithCandidatesAsync(HttpMethod.Post, route, async (baseUrl, url, attempt) =>
@@ -486,7 +523,7 @@ namespace ReignBeta.Platform.Integration
                     Stopwatch timer = Stopwatch.StartNew();
                     if (isCurrentRequest != null && !await isCurrentRequest().ConfigureAwait(false))
                         throw new OperationCanceledException("Request belongs to a previous loaded save.");
-                    await EnsureRequestOwnerAsync(requestOwner, "request encoding").ConfigureAwait(false);
+                    await EnsureRequestOwnerAsync(requestOwner, "request encoding", requestScope).ConfigureAwait(false);
                     using (ReignJsonHttpContent content = encodeOffThread
                         ? await Task.Run(() => new ReignJsonHttpContent(payload)).ConfigureAwait(false)
                         : new ReignJsonHttpContent(payload ?? new JObject()))
@@ -494,7 +531,7 @@ namespace ReignBeta.Platform.Integration
                     {
                         if (isCurrentRequest != null && !await isCurrentRequest().ConfigureAwait(false))
                             throw new OperationCanceledException("Request belongs to a previous loaded save after encoding.");
-                        await EnsureRequestOwnerAsync(requestOwner, "transport dispatch").ConfigureAwait(false);
+                        await EnsureRequestOwnerAsync(requestOwner, "transport dispatch", requestScope).ConfigureAwait(false);
                         request.Content = content;
                         try
                         {
@@ -563,7 +600,7 @@ namespace ReignBeta.Platform.Integration
         // Court observes the shared breaker. Save Sync owns its readiness gates
         // and continues to report reachability without taking a recovery claim.
         internal static async Task<DirectJsonResponse> PostDirectJsonAsync(HttpClient client, string route,
-            string json, bool checkAvailability = false)
+            string json, bool checkAvailability = false, Func<bool> requestOwner = null)
         {
             long probeClaim = 0;
             if (checkAvailability && !ReignServerEndpoint.TryBeginRequest(out string unavailable, out probeClaim))
@@ -578,8 +615,9 @@ namespace ReignBeta.Platform.Integration
                     {
                         Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json")
                     })
-                    using (HttpResponseMessage response = await attempt.SendAsync(client, request).ConfigureAwait(false))
                     {
+                        await EnsureRequestOwnerAsync(requestOwner, "direct transport dispatch").ConfigureAwait(false);
+                        using HttpResponseMessage response = await attempt.SendAsync(client, request).ConfigureAwait(false);
                         string body = await ReadBodyAsync(response).ConfigureAwait(false);
                         timer.Stop();
                         ReignServerEndpoint.ReportSuccess(baseUrl, probeClaim);
@@ -606,7 +644,7 @@ namespace ReignBeta.Platform.Integration
             }
         }
 
-        private static Task EnsureRequestOwnerAsync(Func<bool> requestOwner, string stage) =>
-            ReignRequestOwnership.EnsureAsync(requestOwner, stage);
+        private static Task EnsureRequestOwnerAsync(Func<bool> requestOwner, string stage, ReignMainThread.GameScope scope = null) =>
+            ReignRequestOwnership.EnsureAsync(requestOwner, stage, scope);
     }
 }

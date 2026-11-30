@@ -4,6 +4,39 @@ namespace Reign.Mcp.Tests.Features.WorldSimulation;
 
 public sealed class ActionConversationPolicyTests
 {
+    [Fact]
+    public void CaptiveRulerAppealIsOneImmediatePlayerSentence()
+    {
+        var definition = ReignActionCatalog.Find(AgreementRules.RulerInfluenceActionId)!;
+        var agreement = new ActionAgreement { PlayerId = "player", NpcId = "ruler", ProposerId = "player",
+            Origin = ActionOrigin.Conversation, Channel = AgreementChannel.InPerson };
+        var clause = new ActionClause { ActionId = definition.Id, ActorId = "player", RecipientId = "ruler",
+            Arguments = new() { ["judgmentId"] = "judgment", ["verdict"] = "Freedom" } };
+        agreement.Clauses.Add(clause);
+        Assert.True(ReignActionConversationPolicy.Allows(definition, true));
+        Assert.False(ReignActionConversationPolicy.Allows(definition, false));
+        Assert.False(ReignActionConversationPolicy.Allows(definition, true, 1));
+        Assert.Empty(AgreementRules.Validate(agreement, ReignActionCatalog.Find, 0));
+        Assert.False(agreement.HasRequiredConsents);
+        agreement.PlayerAcceptedHash = agreement.TermsHash();
+        Assert.True(agreement.HasRequiredConsents);
+        agreement.Channel = AgreementChannel.Correspondence;
+        Assert.NotEmpty(AgreementRules.Validate(agreement, ReignActionCatalog.Find, 0));
+        agreement.Channel = AgreementChannel.InPerson;
+        clause.DueDay = 7;
+        Assert.NotEmpty(AgreementRules.Validate(agreement, ReignActionCatalog.Find, 0));
+        clause.DueDay = 0;
+        agreement.AdvancePayment = true;
+        Assert.NotEmpty(AgreementRules.Validate(agreement, ReignActionCatalog.Find, 0));
+        agreement.AdvancePayment = false;
+        agreement.Clauses.Add(new ActionClause { ActionId = definition.Id, ActorId = "player", RecipientId = "ruler",
+            Arguments = new() { ["judgmentId"] = "other", ["verdict"] = "Imprisonment" } });
+        Assert.NotEmpty(AgreementRules.Validate(agreement, ReignActionCatalog.Find, 0));
+        agreement.Clauses.RemoveAt(1);
+        agreement.ProposerId = "ruler";
+        Assert.NotEmpty(AgreementRules.Validate(agreement, ReignActionCatalog.Find, 0));
+    }
+
     private static ActionAgreement SignedPersonalOffer()
     {
         var offer = new ActionAgreement { Id = "personal-offer", Revision = 3, PlayerId = "player", NpcId = "companion",
@@ -58,10 +91,42 @@ public sealed class ActionConversationPolicyTests
 
     public static IEnumerable<object[]> EveryDefinition() => ReignActionCatalog.All.Select(d => new object[] { d.Id });
 
+    [Theory]
+    [InlineData("npc_life.summon_meeting")]
+    [InlineData("npc_life.change_meeting")]
+    [InlineData("npc_life.cancel_meeting")]
+    public void MeetingRequestsBrowseUnderPersonalRequests(string actionId)
+    {
+        var definition = ReignActionCatalog.Find(actionId)!;
+        Assert.Equal(ActionBrowseCategory.Personal, ReignActionLanguage.BrowseCategory(definition));
+        Assert.Equal("Personal requests", ReignActionLanguage.BrowseCategoryLabel(ActionBrowseCategory.Personal));
+        Assert.True(ReignActionConversationPolicy.Allows(definition, playerActs: false));
+        Assert.False(ReignActionConversationPolicy.Allows(definition, playerActs: true));
+    }
+
+    [Theory]
+    [InlineData("give.prisoner", ActionBrowseCategory.Give)]
+    [InlineData(TavernHouseVisitAction.Id, ActionBrowseCategory.PrivateVisit)]
+    [InlineData("go_to_settlement", ActionBrowseCategory.Campaign)]
+    [InlineData("join_clan", ActionBrowseCategory.Politics)]
+    [InlineData("duel_player", ActionBrowseCategory.Personal)]
+    public void ExistingRoutesKeepTheirBrowseCategory(string actionId, ActionBrowseCategory category)
+        => Assert.Equal(category, ReignActionLanguage.BrowseCategory(ReignActionCatalog.Find(actionId)!));
+
+    [Fact]
+    public void UnrecognizedActionFamiliesStillHaveABrowseCategory()
+    {
+        var definition = new ActionDefinition { Id = "new_action", Family = "new_family" };
+        var category = ReignActionLanguage.BrowseCategory(definition);
+        Assert.Equal(ActionBrowseCategory.Other, category);
+        Assert.Equal("Other actions", ReignActionLanguage.BrowseCategoryLabel(category));
+    }
+
     [Theory, MemberData(nameof(EveryDefinition))]
     public void EveryActionHasImmersiveChoiceAndSentenceWording(string actionId)
     {
         var d = ReignActionCatalog.Find(actionId)!;
+        Assert.False(string.IsNullOrWhiteSpace(ReignActionLanguage.BrowseCategoryLabel(ReignActionLanguage.BrowseCategory(d))));
         foreach (bool playerActs in new[] { false, true })
         {
             Assert.DoesNotMatch(@"(?i)\bplayer\b", ReignActionLanguage.ChoiceLabel(d, playerActs));

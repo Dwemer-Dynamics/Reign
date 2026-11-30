@@ -124,6 +124,63 @@ namespace ReignBeta.Characters.Campaign
             var position = h.PartyBelongedTo?.Position ?? h.CurrentSettlement?.GatePosition ?? MobileParty.MainParty.Position;
             return Math.Max(1d / 24, position.Distance(destination.GatePosition) / (4d * 24d));
         }
+        private enum PersonalTravelStep
+        {
+            None,
+            Interrupt,
+            Depart,
+            Return,
+            Arrive
+        }
+
+        private bool LifeTravelTickDue(double now)
+            => !(_travelTickDay >= 0 && now < _travelTickDay + 1d / 1440);
+
+        private PersonalTravelStep PendingLeaveDeparture(NpcPersonalLeave leave, Hero hero, Settlement destination, double now)
+        {
+            MobileParty playerParty = MobileParty.MainParty;
+            if (hero == null || !hero.IsAlive || hero.IsPrisoner || playerParty == null || hero.PartyBelongedTo != playerParty
+                || !playerParty.MemberRoster.Contains(hero.CharacterObject))
+                return PersonalTravelStep.Interrupt;
+            return now >= leave.DepartureDay.GetValueOrDefault(double.PositiveInfinity) && Free(hero)
+                && SafePlace(hero, destination) && !IsMeetingHeld(hero.StringId)
+                ? PersonalTravelStep.Depart : PersonalTravelStep.None;
+        }
+
+        private static PersonalTravelStep PendingJourneyStep(NpcPersonalJourney journey, Hero hero, Settlement destination, double now)
+        {
+            if (hero == null || !hero.IsAlive || hero.IsPrisoner || !MayReturnFromLifeAbsence(hero, journey.GuestAgreementId)
+                || journey.OriginalClanId.Length > 0 && journey.OriginalClanId != (hero.Clan?.StringId ?? "") && hero.CompanionOf != Clan.PlayerClan)
+                return PersonalTravelStep.Interrupt;
+            if (now >= journey.ReturnDay && Free(hero) && Free(Hero.MainHero))
+                return PersonalTravelStep.Return;
+            return now >= journey.ArrivalDay && hero.CurrentSettlement == null && SafePlace(hero, destination)
+                ? PersonalTravelStep.Arrive : PersonalTravelStep.None;
+        }
+
+        // Report work eligible on this native tick. Future trips and steps
+        // held by the native travel gate do not prevent an idle checkpoint.
+        private int CountDuePersonalTravel()
+        {
+            double now = CampaignTime.Now.ToDays;
+            if (!TravelSafe() || !LifeTravelTickDue(now)) return 0;
+
+            int due = 0;
+            foreach (var leave in State.Leaves)
+            {
+                if (leave.Status != "waiting" || !leave.DepartureDay.HasValue || _personalTravel.ContainsKey(leave.Id))
+                    continue;
+                if (PendingLeaveDeparture(leave, ReignActionService.HeroById(leave.HeroId),
+                    Settlement.Find(leave.DestinationId), now) != PersonalTravelStep.None) due++;
+            }
+            foreach (var journey in _personalTravel.Values)
+            {
+                if (journey.Status == "away" && PendingJourneyStep(journey, ReignActionService.HeroById(journey.HeroId),
+                    Settlement.Find(journey.DestinationId), now) != PersonalTravelStep.None) due++;
+            }
+            return due;
+        }
+
         private void AdvanceLifeTravel()
         {
             MaintainSummonsCamps();
@@ -133,7 +190,7 @@ namespace ReignBeta.Characters.Campaign
             RecordNativeStoryVisits();
             ReconcileStoryBindings();
             double now = CampaignTime.Now.ToDays;
-            if (_travelTickDay >= 0 && now < _travelTickDay + 1d / 1440) return;
+            if (!LifeTravelTickDue(now)) return;
             _travelTickDay = now;
             if (!_startingStoryEncounter)
                 foreach (var entry in _storyEncounters.Where(e => e.Value.Value<string>("status") != "resolved").ToList())
@@ -144,8 +201,8 @@ namespace ReignBeta.Characters.Campaign
             {
                 if (_personalTravel.ContainsKey(leave.Id)) continue;
                 Hero hero = ReignActionService.HeroById(leave.HeroId); Settlement destination = Settlement.Find(leave.DestinationId);
-                if (hero == null || !hero.IsAlive || hero.IsPrisoner || hero.PartyBelongedTo != MobileParty.MainParty
-                    || !MobileParty.MainParty.MemberRoster.Contains(hero.CharacterObject))
+                var step = PendingLeaveDeparture(leave, hero, destination, now);
+                if (step == PersonalTravelStep.Interrupt)
                 {
                     // A captured or departed guest no longer owes a future absence
                     // from this party. A receipt cancels only this leave; it never
@@ -154,8 +211,7 @@ namespace ReignBeta.Characters.Campaign
                         Revision = leave.Revision }, "interrupted", now);
                     continue;
                 }
-                if (now < leave.DepartureDay.Value) continue;
-                if (!Free(hero) || !SafePlace(hero, destination) || hero.PartyBelongedTo != MobileParty.MainParty || IsMeetingHeld(hero.StringId)) continue;
+                if (step != PersonalTravelStep.Depart) continue;
                 double outbound = TripDays(hero, destination);
                 var journey = new NpcPersonalJourney { Id = leave.Id, HeroId = leave.HeroId, DestinationId = leave.DestinationId, Revision = leave.Revision,
                     DepartedDay = now, ArrivalDay = now + outbound, ReturnDay = now + leave.AbsenceDays,
@@ -170,10 +226,10 @@ namespace ReignBeta.Characters.Campaign
             foreach (var journey in _personalTravel.Values.Where(l => l.Status == "away").ToList())
             {
                 Hero hero = ReignActionService.HeroById(journey.HeroId); Settlement destination = Settlement.Find(journey.DestinationId);
-                if (hero == null || !hero.IsAlive || hero.IsPrisoner || !MayReturnFromLifeAbsence(hero, journey.GuestAgreementId)
-                    || journey.OriginalClanId.Length > 0 && journey.OriginalClanId != (hero.Clan?.StringId ?? "") && hero.CompanionOf != Clan.PlayerClan)
+                var step = PendingJourneyStep(journey, hero, destination, now);
+                if (step == PersonalTravelStep.Interrupt)
                 { journey.Status = "interrupted"; QueueLeaveReceipt(journey, "interrupted", now); continue; }
-                if (now >= journey.ReturnDay && Free(hero) && Free(Hero.MainHero))
+                if (step == PersonalTravelStep.Return)
                 {
                     if (hero.CurrentSettlement != null) LeaveSettlementAction.ApplyForCharacterOnly(hero);
                     hero.ChangeState(Hero.CharacterStates.Active);
@@ -183,7 +239,7 @@ namespace ReignBeta.Characters.Campaign
                     journey.Status = "returned"; QueueLeaveReceipt(journey, "returned", now);
                     InformationManager.DisplayMessage(new InformationMessage(hero.Name + " has returned from personal leave."));
                 }
-                else if (now >= journey.ArrivalDay && hero.CurrentSettlement == null && SafePlace(hero, destination))
+                else if (step == PersonalTravelStep.Arrive)
                 {
                     hero.ChangeState(Hero.CharacterStates.Active); EnterSettlementAction.ApplyForCharacterOnly(hero, destination);
                 }
@@ -263,36 +319,93 @@ namespace ReignBeta.Characters.Campaign
                 + " will arrive in " + state.ArrivalDelayDays.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)
                 + " days; both will stay " + state.StayDays.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " days after arrival."));
         }
-        private void AdvanceMeeting(NpcMeetingJourney journey, double now)
+        // The owned save command can temporarily pause this scheduler. The
+        // next eligible native travel tick still owns any release already due.
+        private int CountDueMeetingReleases(out NpcSummonedMeeting singleDueMeeting)
+        {
+            singleDueMeeting = null;
+            double now = CampaignTime.Now.ToDays;
+            if (!TravelSafe() || !LifeTravelTickDue(now)) return 0;
+
+            int due = 0;
+            foreach (var journey in _meetingTravel.Values)
+            {
+                var meeting = journey?.Meeting;
+                if (meeting?.CanComplete(now) != true) continue;
+                Hero issuer = ReignActionService.HeroById(meeting.IssuerId);
+                Hero target = ReignActionService.HeroById(meeting.TargetId);
+                bool canAdvance = CanAdvanceMeeting(journey, issuer, target, out string interruption, out _);
+                if (NpcLivesCheckpointPolicy.MeetingReleaseCanDrain(interruption.Length > 0, canAdvance,
+                    canAdvance && MeetingCampInBattle(meeting, target)))
+                {
+                    due++;
+                    singleDueMeeting = due == 1 ? meeting : null;
+                }
+            }
+            return due;
+        }
+
+        private bool CanAdvanceMeeting(NpcMeetingJourney journey, Hero issuer, Hero target,
+            out string interruption, out bool releaseTargetArmy)
         {
             var meeting = journey.Meeting;
-            Hero issuer = ReignActionService.HeroById(meeting.IssuerId), target = ReignActionService.HeroById(meeting.TargetId);
-            string unavailable = MeetingParticipantProblem(issuer, "The issuer");
-            if (unavailable.Length == 0) unavailable = MeetingParticipantProblem(target, "The summoned person");
-            if (unavailable.Length > 0) { InterruptMeeting(journey, "The meeting was interrupted: " + unavailable); return; }
+            releaseTargetArmy = false;
+            interruption = MeetingParticipantProblem(issuer, "The issuer");
+            if (interruption.Length == 0) interruption = MeetingParticipantProblem(target, "The summoned person");
+            if (interruption.Length > 0)
+            {
+                interruption = "The meeting was interrupted: " + interruption;
+                return false;
+            }
             bool field = FieldMeetingPoint(meeting.DestinationId, out _);
             if (!CanSummon(issuer, target) || !SafeMeetingPlace(issuer, meeting.DestinationId) || !SafeMeetingPlace(target, meeting.DestinationId)
                 || field && !CanHostFieldMeeting(issuer) && issuer.PartyBelongedTo?.MapEvent == null)
-            { InterruptMeeting(journey, "The meeting is no longer possible because its authority or destination changed."); return; }
-            if (!ReignNpcLivesPatches.VerifyReady()) return;
+            {
+                interruption = "The meeting is no longer possible because its authority or destination changed.";
+                return false;
+            }
+            if (!ReignNpcLivesPatches.VerifyReady()) return false;
             // Never move a participant out of a live battle or native transition.
             if (issuer.PartyBelongedTo?.MapEvent != null || target.PartyBelongedTo?.MapEvent != null
                 || issuer.PartyBelongedTo?.IsCurrentlyAtSea == true || target.PartyBelongedTo?.IsCurrentlyAtSea == true
-                || issuer.PartyBelongedTo?.IsTransitionInProgress == true || target.PartyBelongedTo?.IsTransitionInProgress == true) return;
+                || issuer.PartyBelongedTo?.IsTransitionInProgress == true || target.PartyBelongedTo?.IsTransitionInProgress == true) return false;
             if (issuer.PartyBelongedTo?.Army != null)
-            { InterruptMeeting(journey, issuer.Name + " can no longer host the meeting while committed to army duties."); return; }
+            {
+                interruption = issuer.Name + " can no longer host the meeting while committed to army duties.";
+                return false;
+            }
             if (meeting.Status != "meeting" && !meeting.ScheduledArrivalDay.HasValue)
             {
-                InterruptMeeting(journey, "This older summons needs a new agreement with a scheduled arrival date."); return;
+                interruption = "This older summons needs a new agreement with a scheduled arrival date.";
+                return false;
             }
             if (meeting.Status == "meeting" && target.PartyBelongedTo?.Army != null)
             {
                 if (!journey.ReleaseArmy || !CanReleaseMeetingArmy(issuer, target))
-                { InterruptMeeting(journey, target.Name + " cannot remain because army duties prevent an authorized release."); return; }
-                target.PartyBelongedTo.Army = null;
+                {
+                    interruption = target.Name + " cannot remain because army duties prevent an authorized release.";
+                    return false;
+                }
+                releaseTargetArmy = true;
             }
-            if (meeting.SoloAttendance && _lifeDuties.TryGetValue(target.StringId, out var attendance)
-                && attendance.Camp?.Protected == true && LifeParty(attendance.Camp.PartyId)?.MapEvent != null) return;
+            return true;
+        }
+
+        private bool MeetingCampInBattle(NpcSummonedMeeting meeting, Hero target)
+            => meeting.SoloAttendance && _lifeDuties.TryGetValue(target.StringId, out var attendance)
+                && attendance.Camp?.Protected == true && LifeParty(attendance.Camp.PartyId)?.MapEvent != null;
+
+        private void AdvanceMeeting(NpcMeetingJourney journey, double now)
+        {
+            var meeting = journey.Meeting;
+            Hero issuer = ReignActionService.HeroById(meeting.IssuerId), target = ReignActionService.HeroById(meeting.TargetId);
+            if (!CanAdvanceMeeting(journey, issuer, target, out string interruption, out bool releaseTargetArmy))
+            {
+                if (interruption.Length > 0) InterruptMeeting(journey, interruption);
+                return;
+            }
+            if (releaseTargetArmy) target.PartyBelongedTo.Army = null;
+            if (MeetingCampInBattle(meeting, target)) return;
             if (meeting.Status == "meeting")
             {
                 if (meeting.ReleaseDay.HasValue && now < meeting.ReleaseDay.Value)
@@ -554,14 +667,31 @@ namespace ReignBeta.Characters.Campaign
             EnterSettlementAction.ApplyForCharacterOnly(hero, home);
         }
 
+        private static bool WeddingAttendanceNeedsRelease(string ownerId, Hero hero, Settlement town)
+            => ReignServices.Relationship?.OwnsWeddingAttendance(ownerId) != true
+                || !Free(hero) || hero.CurrentSettlement != town || !SafePlace(hero, town);
+
+        private int CountDueWeddingAttendanceReleases()
+        {
+            if (!TravelSafe() || !LifeTravelTickDue(CampaignTime.Now.ToDays)) return 0;
+
+            int due = 0;
+            foreach (var row in _weddingAttendance)
+            {
+                var hero = ReignActionService.HeroById(row.Key);
+                var town = Settlement.Find(row.Value.TownId);
+                if (WeddingAttendanceNeedsRelease(row.Value.OwnerId, hero, town)) due++;
+            }
+            return due;
+        }
+
         private void RefreshWeddingAttendance()
         {
             foreach (var row in _weddingAttendance.ToList())
             {
                 var hero = ReignActionService.HeroById(row.Key);
                 var town = Settlement.Find(row.Value.TownId);
-                if (ReignServices.Relationship?.OwnsWeddingAttendance(row.Value.OwnerId) != true
-                    || !Free(hero) || hero.CurrentSettlement != town || !SafePlace(hero, town))
+                if (WeddingAttendanceNeedsRelease(row.Value.OwnerId, hero, town))
                 {
                     ReleaseWeddingGuest(row.Key, row.Value);
                     continue;

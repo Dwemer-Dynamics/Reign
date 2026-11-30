@@ -165,6 +165,47 @@ public static class CampaignTestTools
         return service.ReportAsync(runId, cancellationToken);
     }
 
+    [McpServerTool(Name = "reign_observe_held_notable_startup", ReadOnly = false,
+        Destructive = false, Idempotent = false, UseStructuredContent = true)]
+    [Description("Starts one read-only native trait observation for a held startup reservation on the exact owned and rolled-back Current. It creates only test evidence and cannot settle the reservation.")]
+    public static async Task<ApiEnvelope> ObserveHeldNotableStartup(
+        CampaignTestService service, ReignApiClient api, ReignMcpOptions options,
+        string campaignId, string runId, string heroId,
+        [Description("Exact text required: observe Reign held notable on disposable save")]
+        string confirmation = "", CancellationToken cancellationToken = default)
+    {
+        if (!options.AllowVerificationControl)
+            throw new InvalidOperationException("Verification control is disabled.");
+        InputGuard.RequireConfirmation(confirmation, "observe Reign held notable on disposable save");
+        heroId = InputGuard.OptionalIdentifier(heroId, nameof(heroId));
+        if (heroId.Length == 0)
+            throw new ArgumentException("An exact notable identifier is required.", nameof(heroId));
+        var (enrollment, checkpoint, gameInstance, clientProcess) =
+            await service.RequireNotableStartupObservationCheckpointAsync(runId, campaignId, cancellationToken).ConfigureAwait(false);
+        const string mode = "notable_startup_observation";
+        return await api.PostAsync("/tests/live/run/start", new
+        {
+            campaignId = enrollment.CampaignId, gameInstanceId = gameInstance,
+            mode, presentation = "headless", effects = "observed", autoCompleteWhenIdle = true,
+            enrollment = new
+            {
+                source = "reign_mcp_notable_startup_observation",
+                campaignId = enrollment.CampaignId,
+                campaignTestRunId = enrollment.CampaignTestRunId,
+                timelineId = enrollment.TimelineId,
+                disposableSaveName = enrollment.CurrentSaveName,
+                protectedBaselineSaveName = enrollment.BaselineSaveName,
+                savePointId = checkpoint.SavePointId,
+                checkpointSha256 = checkpoint.Sha256.ToLowerInvariant(),
+                heroId,
+                gameInstanceId = gameInstance,
+                clientProcessInstanceId = clientProcess,
+                origin = options.ServerBaseUri.GetLeftPart(UriPartial.Authority)
+            },
+            steps = new[] { new { operation = mode } }
+        }, cancellationToken).ConfigureAwait(false);
+    }
+
     [McpServerTool(Name = "reign_cleanup_campaign_test", ReadOnly = false,
         Destructive = true, Idempotent = true, UseStructuredContent = true)]
     [Description("Deletes only exact checkpoints owned by an enrolled run. It refuses the baseline, unrelated saves, and the currently loaded save.")]
@@ -230,17 +271,60 @@ public sealed class CampaignTestService
     // continues to use RequireArmedOwnedSaveAsync and its safe-settlement gate.
     public async Task<CampaignTestAuthorization> RequireArmedOwnedPausedActionSaveAsync(string runId,
         string expectedCampaignId, CancellationToken cancellationToken)
+        => (await RequireArmedOwnedPausedActionCheckpointAsync(runId, expectedCampaignId, false, cancellationToken)
+            .ConfigureAwait(false)).Authorization;
+
+    internal async Task<(CampaignTestAuthorization Authorization, CampaignCheckpointReceipt Checkpoint, JsonElement? LoadOwner)>
+        RequireArmedOwnedPausedActionCheckpointAsync(string runId, string expectedCampaignId, bool bindCheckpoint,
+            CancellationToken cancellationToken, bool postArmCurrentDiagnostic = false)
     {
         CampaignTestState state = RequireArmed(runId);
         expectedCampaignId = RequiredId(expectedCampaignId, nameof(expectedCampaignId));
         if (!string.Equals(state.CampaignId, expectedCampaignId, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("The feature test campaign does not match the guarded campaign-test enrollment.");
-        ControllerCall snapshot = await SnapshotAsync(state, cancellationToken).ConfigureAwait(false);
+        ControllerCall snapshot = await SnapshotAsync(state, cancellationToken, postArmCurrentDiagnostic).ConfigureAwait(false);
         ValidatePausedActionSnapshot(state, snapshot);
-        await VerifyReloadableCurrentAsync(state, cancellationToken).ConfigureAwait(false);
+        CampaignCheckpointReceipt checkpoint = await VerifyReloadableCurrentAsync(state, cancellationToken)
+            .ConfigureAwait(false);
         state = RequireArmed(runId);
         ValidatePausedActionSnapshot(state, snapshot);
-        return CampaignTestAuthorization.From(state);
+        if (bindCheckpoint && Find(state, state.CurrentSaveName) != checkpoint)
+            throw new InvalidOperationException("The enrolled Current checkpoint changed during verification.");
+        JsonElement? loadOwner = postArmCurrentDiagnostic
+            ? ReadPausedActionDiagnosticOwner(state, checkpoint, snapshot)
+            : null;
+        return (CampaignTestAuthorization.From(state), checkpoint, loadOwner);
+    }
+
+    internal async Task<(CampaignTestAuthorization Enrollment, CampaignCheckpointReceipt Checkpoint, string GameInstance, string ClientProcess)>
+        RequireNotableStartupObservationCheckpointAsync(string runId, string campaignId, CancellationToken cancellationToken)
+    {
+        CampaignTestState state = RequireArmed(runId);
+        if (state.CampaignId != RequiredId(campaignId, nameof(campaignId)))
+            throw new InvalidOperationException("The observation campaign differs from the armed enrollment.");
+        await RequireUnifiedHealthAsync(cancellationToken).ConfigureAwait(false);
+        CampaignCheckpointReceipt checkpoint = await VerifyReloadableCurrentAsync(state, cancellationToken).ConfigureAwait(false);
+        ApiEnvelope observed = await _api.GetAsync("/tests/live/runtime",
+            new Dictionary<string, string?> { ["campaignId"] = state.CampaignId }, cancellationToken).ConfigureAwait(false);
+        if (!observed.Ok || observed.Data is not { ValueKind: JsonValueKind.Object } envelope || !IsTrue(envelope, "gameOnline")
+            || !envelope.TryGetProperty("runtime", out JsonElement runtime) || runtime.ValueKind != JsonValueKind.Object
+            || Text(runtime, "campaignId") != state.CampaignId || Text(runtime, "activeSaveName") != state.CurrentSaveName
+            || !runtime.TryGetProperty("saveSync", out JsonElement sync) || sync.ValueKind != JsonValueKind.Object
+            || Text(sync, "timelineId") != state.TimelineId || !IsTrue(sync, "ready")
+            || !sync.TryGetProperty("alignmentPending", out JsonElement pending) || pending.ValueKind != JsonValueKind.False
+            || !runtime.TryGetProperty("executionIdentity", out JsonElement execution) || execution.ValueKind != JsonValueKind.Object)
+            throw new InvalidOperationException("The native heartbeat does not identify the aligned, run-owned Current.");
+
+        string instance = Text(runtime, "gameInstanceId");
+        string client = Text(execution, "clientProcessInstanceId");
+        CampaignTestState retained = RequireArmed(runId);
+        if (instance.Length == 0 || !Guid.TryParseExact(client, "N", out _)
+            || CampaignTestAuthorization.From(state) != CampaignTestAuthorization.From(retained)
+            || Find(retained, retained.CurrentSaveName) != checkpoint)
+            throw new InvalidOperationException("The exact native observation owner changed during checkpoint verification.");
+        // Rollback identity comes from the server's registered receipt. The issued command
+        // then cross-checks that identity against the native coordinator on the game thread.
+        return (CampaignTestAuthorization.From(retained), checkpoint, instance, client);
     }
 
     internal static void ValidatePausedActionSnapshot(CampaignTestState state, ControllerCall snapshot)
@@ -646,9 +730,21 @@ public sealed class CampaignTestService
             });
     }
 
-    public async Task<IReadOnlyDictionary<string, object?>> CheckpointAsync(string runId,
+    public Task<IReadOnlyDictionary<string, object?>> CheckpointAsync(string runId,
         string confirmation, string milestoneLabel, int saveTimeoutSeconds,
-        int catchUpTimeoutSeconds, CancellationToken cancellationToken)
+        int catchUpTimeoutSeconds, CancellationToken cancellationToken) =>
+        CheckpointCoreAsync(runId, confirmation, milestoneLabel, saveTimeoutSeconds,
+            catchUpTimeoutSeconds, cancellationToken);
+
+    internal Task<IReadOnlyDictionary<string, object?>> CheckpointPartyAgencyPhaseAsync(string runId,
+        string campaignId, string confirmation, PartyAgencyCheckpointStage stage, int saveTimeoutSeconds,
+        int catchUpTimeoutSeconds, CancellationToken ct) =>
+        CheckpointCoreAsync(runId, confirmation, "", saveTimeoutSeconds, catchUpTimeoutSeconds, ct, stage, campaignId);
+
+    private async Task<IReadOnlyDictionary<string, object?>> CheckpointCoreAsync(string runId,
+        string confirmation, string milestoneLabel, int saveTimeoutSeconds, int catchUpTimeoutSeconds,
+        CancellationToken cancellationToken, PartyAgencyCheckpointStage? partyAgencyStage = null,
+        string? expectedCampaignId = null)
     {
         RequireControl(confirmation, "save Reign campaign-test checkpoint");
         saveTimeoutSeconds = InputGuard.Range(saveTimeoutSeconds, nameof(saveTimeoutSeconds), 180, 900);
@@ -656,6 +752,8 @@ public sealed class CampaignTestService
             nameof(catchUpTimeoutSeconds), 60, 3600);
         using var operation = AcquireSaveOperation(runId);
         CampaignTestState state = RequireArmed(runId);
+        if (partyAgencyStage is not null && state.CampaignId != expectedCampaignId)
+            throw new InvalidOperationException("The Party Agency stage does not belong to the enrolled campaign.");
         ControllerCall snapshot = await VerifyActiveOwnedSaveAsync(state, cancellationToken).ConfigureAwait(false);
         string saveName = state.CurrentSaveName;
         if (!string.IsNullOrWhiteSpace(milestoneLabel))
@@ -667,7 +765,7 @@ public sealed class CampaignTestService
             if (saveName.Length > 64) throw new ArgumentException("The milestone save name exceeds 64 characters.", nameof(milestoneLabel));
         }
         CampaignCheckpointAttempt attempt = await BeginCheckpointAsync(state, snapshot, saveName,
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken, partyAgencyStage).ConfigureAwait(false);
         ControllerCall result = await RunControllerAsync(new[] { "world-test", "checkpoint",
             "--campaign", state.CampaignId, "--timeline", state.TimelineId,
             "--save", saveName, "--save-timeout", saveTimeoutSeconds.ToString(),
@@ -712,7 +810,8 @@ public sealed class CampaignTestService
             waitSeconds + 600, cancellationToken)
             .ConfigureAwait(false);
         if (!result.Ok) return OperationEnvelope(state, "restart", result);
-        ControllerCall snapshot = await SnapshotAsync(state, cancellationToken).ConfigureAwait(false);
+        ControllerCall snapshot = await SnapshotAsync(state, cancellationToken, postArmCurrentDiagnostic: true)
+            .ConfigureAwait(false);
         VerifyReloadedCurrent(state, snapshot, active);
         string receipt = "campaign_test_restart_" + Guid.NewGuid().ToString("N");
         var evidence = new Dictionary<string, object?>
@@ -720,9 +819,17 @@ public sealed class CampaignTestService
             ["restartReceipt"] = receipt,
             ["saveName"] = state.CurrentSaveName,
             ["savePointId"] = current.SavePointId,
+            ["restartEvidenceSchema"] = "reign-campaign-checkpoint-restart-v1",
+            ["checkpointAttemptId"] = current.Attempt.Id,
+            ["checkpointSha256"] = current.Sha256,
+            ["checkpointGameInstanceId"] = active.FindString("checkpointGameInstanceId"),
+            ["reloadedGameInstanceId"] = snapshot.FindString("checkpointGameInstanceId"),
             ["controller"] = result.Summary(),
             ["reloadedSnapshot"] = snapshot.Summary()
         };
+        var currentObservation = ReadPostArmCurrentObservation(state, current, result, snapshot,
+            active.FindString("checkpointGameInstanceId"), snapshot.FindString("checkpointGameInstanceId"));
+        if (currentObservation is not null) evidence["postArmCurrentObservation"] = currentObservation;
         lock (StateGate)
         {
             state = ReadState(runId);
@@ -781,6 +888,26 @@ public sealed class CampaignTestService
     public CampaignTestAuthorization RequireRestartReceipt(string runId,
         string expectedCampaignId, string restartReceipt)
     {
+        var (state, _, _) = ReadRestartReceipts(runId, expectedCampaignId, restartReceipt);
+        return CampaignTestAuthorization.From(state);
+    }
+
+    internal (CampaignCheckpointReceipt Checkpoint, string ReloadedGameInstanceId)
+        RequirePartyAgencyRestartProof(string runId, string expectedCampaignId, string restartReceipt)
+    {
+        var (state, checkpoint, receipts) = ReadRestartReceipts(runId, expectedCampaignId, restartReceipt);
+        if (receipts.Count != 1)
+            throw new InvalidOperationException("The request did not identify one unambiguous recorded restart.");
+        if (state.CampaignId != expectedCampaignId || checkpoint.Attempt.PartyAgencyStage is not { } stage
+            || stage.GameInstanceId != checkpoint.Attempt.GameInstanceId
+            || !state.PartyAgencyCheckpointStageReceiptIds.Contains(stage.ReceiptId))
+            throw new InvalidOperationException("The reloaded Current checkpoint is missing its durable Party Agency stage binding.");
+        return (checkpoint, ReadRestartedGameInstance(checkpoint, receipts[0]));
+    }
+
+    private (CampaignTestState State, CampaignCheckpointReceipt Checkpoint, List<JsonElement> Receipts)
+        ReadRestartReceipts(string runId, string expectedCampaignId, string restartReceipt)
+    {
         CampaignTestState state = RequireArmed(runId);
         var checkpoint = VerifyOwnedBytes(state, state.CurrentSaveName);
         expectedCampaignId = RequiredId(expectedCampaignId, nameof(expectedCampaignId));
@@ -789,16 +916,18 @@ public sealed class CampaignTestService
                 StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException(
                 "The reload receipt does not belong to the requested campaign test.");
-        bool found = state.Events.Any(item =>
+        var receipts = new List<JsonElement>();
+        foreach (CampaignTestEvent item in state.Events)
         {
-            if (item.Operation != "restart" || item.Evidence is null) return false;
+            if (item.Operation != "restart" || item.Evidence is null) continue;
             JsonElement evidence = JsonSerializer.SerializeToElement(item.Evidence, StateJson);
-            return Text(evidence, "restartReceipt") == restartReceipt
-                && Text(evidence, "savePointId") == checkpoint.SavePointId;
-        });
-        if (!found) throw new InvalidOperationException(
+            if (Text(evidence, "restartReceipt") == restartReceipt
+                && Text(evidence, "savePointId") == checkpoint.SavePointId)
+                receipts.Add(evidence);
+        }
+        if (receipts.Count == 0) throw new InvalidOperationException(
             "The supplied reload receipt was not issued by this guarded campaign test.");
-        return CampaignTestAuthorization.From(state);
+        return (state, checkpoint, receipts);
     }
 
     public async Task<IReadOnlyDictionary<string, object?>> ReportAsync(string runId,
@@ -930,10 +1059,11 @@ public sealed class CampaignTestService
         }, StateJson);
 
     private Task<ControllerCall> SnapshotAsync(CampaignTestState state,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, bool postArmCurrentDiagnostic = false)
     {
-        return RunControllerAsync(new[] { "world-test", "snapshot", "--campaign", state.CampaignId,
-            "--timeline", state.TimelineId }, 180, cancellationToken);
+        string[] args = ["world-test", "snapshot", "--campaign", state.CampaignId, "--timeline", state.TimelineId];
+        if (postArmCurrentDiagnostic) args = [.. args, "--post-arm-current-diagnostic"];
+        return RunControllerAsync(args, 180, cancellationToken);
     }
 
     internal static void ValidateSnapshot(CampaignTestState state, ControllerCall snapshot,
@@ -961,7 +1091,8 @@ public sealed class CampaignTestService
     }
 
     private async Task<CampaignCheckpointAttempt> BeginCheckpointAsync(CampaignTestState state,
-        ControllerCall source, string destination, CancellationToken cancellationToken)
+        ControllerCall source, string destination, CancellationToken cancellationToken,
+        PartyAgencyCheckpointStage? partyAgencyStage = null)
     {
         RequireDistinctBaseline(state.BaselineSaveName, destination);
         string instanceId = source.FindString("checkpointGameInstanceId");
@@ -972,7 +1103,7 @@ public sealed class CampaignTestService
             throw new InvalidOperationException("The native source save is missing.");
 
         var receipt = Find(state, destination);
-        var (point, count) = await ReadCheckpointSlotAsync(state.CampaignId, destination, cancellationToken)
+        var (point, count, _) = await ReadCheckpointSlotAsync(state.CampaignId, destination, cancellationToken)
             .ConfigureAwait(false);
         bool retained = point.HasValue && receipt is not null && MatchesPoint(point.Value, receipt);
         if (point.HasValue && !retained)
@@ -997,11 +1128,15 @@ public sealed class CampaignTestService
         var attempt = new CampaignCheckpointAttempt(Guid.NewGuid().ToString("N"), state.RunId,
             state.CampaignId, state.TimelineId, state.BaselineSaveName, destination, sourceName,
             source.FindString("checkpointSavePointId"), instanceId, receipt?.SavePointId ?? "",
-            receipt?.Sha256 ?? "", DateTime.UtcNow.ToString("O"));
+            receipt?.Sha256 ?? "", DateTime.UtcNow.ToString("O"))
+        {
+            PartyAgencyStage = partyAgencyStage
+        };
         lock (StateGate)
         {
             var latest = ReadState(state.RunId);
             RequireResolved(latest);
+            ReservePartyAgencyStageReceipt(latest, attempt);
             latest.PendingCheckpoint = attempt;
             latest.Status = "checkpoint_pending";
             AddEvent(latest, "checkpoint_intent", "Persisted checkpoint intent before issuing native SaveAs.", attempt);
@@ -1016,13 +1151,26 @@ public sealed class CampaignTestService
         CampaignCheckpointReceipt? receipt = null;
         bool notSubmitted = !result.Ok && result.Data is { ValueKind: JsonValueKind.Object } root
             && Text(root, "checkpointNotSubmitted") == attempt.Id;
+        if (notSubmitted && attempt.PartyAgencyStage is not null)
+        {
+            // The exact no-submit witness alone cannot release a consumed stage.
+            // Recheck the previous registered point and native bytes before reopening it.
+            CampaignCheckpointReceipt? prior = Find(state, attempt.SaveName);
+            notSubmitted = prior is not null && prior.SavePointId == attempt.PreviousDestinationPointId
+                && string.Equals(prior.Sha256, attempt.PreviousDestinationSha256, StringComparison.OrdinalIgnoreCase)
+                && await StillMatchesPriorCheckpointAsync(state, prior, cancellationToken).ConfigureAwait(false);
+        }
         if (result.Ok)
         {
             try
             {
                 receipt = ReadCompletion(attempt, result);
                 VerifyBytes(receipt, NativeHash(attempt.SaveName));
-                await RequireRegisteredPointAsync(state, receipt, cancellationToken).ConfigureAwait(false);
+                var (point, ledgerCampaign) = await RequireRegisteredPointAsync(state, receipt, cancellationToken)
+                    .ConfigureAwait(false);
+                var observed = ObserveRegisteredPoint(receipt, result, point, ledgerCampaign);
+                if (observed is not null)
+                    receipt = receipt with { RegisteredPointEvidence = observed };
             }
             catch (InvalidOperationException error)
             {
@@ -1057,6 +1205,8 @@ public sealed class CampaignTestService
                         : "Checkpoint completion could not be established. The intent remains unresolved.",
                     result.Summary());
             }
+            if (notSubmitted && attempt.PartyAgencyStage is { } stage)
+                state.PartyAgencyCheckpointStageReceiptIds.Remove(stage.ReceiptId);
             if (receipt is not null || notSubmitted)
                 state.PendingCheckpoint = null;
             state.Status = receipt is not null ? "checkpoint_verified"
@@ -1066,22 +1216,33 @@ public sealed class CampaignTestService
         }
     }
 
-    private async Task RequireRegisteredPointAsync(CampaignTestState state,
+    private async Task<bool> StillMatchesPriorCheckpointAsync(CampaignTestState state,
+        CampaignCheckpointReceipt prior, CancellationToken cancellationToken)
+    {
+        var (point, _, _) = await ReadCheckpointSlotAsync(state.CampaignId, prior.Attempt.SaveName, cancellationToken)
+            .ConfigureAwait(false);
+        return point.HasValue && MatchesPoint(point.Value, prior)
+            && string.Equals(NativeHash(prior.Attempt.SaveName), prior.Sha256, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private async Task<(JsonElement Point, string CampaignId)> RequireRegisteredPointAsync(CampaignTestState state,
         CampaignCheckpointReceipt receipt, CancellationToken cancellationToken)
     {
-        var (point, _) = await ReadCheckpointSlotAsync(state.CampaignId, receipt.Attempt.SaveName, cancellationToken)
+        var (point, _, campaign) = await ReadCheckpointSlotAsync(state.CampaignId, receipt.Attempt.SaveName, cancellationToken)
             .ConfigureAwait(false);
         if (!point.HasValue || !MatchesPoint(point.Value, receipt))
             throw new InvalidOperationException("Save Sync did not confirm the exact available finalized checkpoint point.");
+        return (point.Value, campaign);
     }
 
-    private async Task<(JsonElement? Point, int Count)> ReadCheckpointSlotAsync(
+    private async Task<(JsonElement? Point, int Count, string CampaignId)> ReadCheckpointSlotAsync(
         string campaignId, string destination, CancellationToken cancellationToken)
     {
         ApiEnvelope envelope = await _api.GetAsync("/api/save-sync/status",
             new Dictionary<string, string?> { ["campaignId"] = campaignId, ["checkpointSlot"] = destination },
             cancellationToken).ConfigureAwait(false);
-        return ParseCheckpointSlot(envelope, campaignId, destination);
+        var (point, count) = ParseCheckpointSlot(envelope, campaignId, destination);
+        return (point, count, Text(envelope.Data.GetValueOrDefault(), "campaignId"));
     }
 
     internal static (JsonElement? Point, int Count) ParseCheckpointSlot(
@@ -1566,6 +1727,7 @@ public sealed record CampaignTestState
     public string UpdatedUtc { get; set; } = "";
     public List<string> Checkpoints { get; set; } = [];
     public List<CampaignCheckpointReceipt> CheckpointReceipts { get; set; } = [];
+    public HashSet<string> PartyAgencyCheckpointStageReceiptIds { get; set; } = [];
     public CampaignCheckpointAttempt? PendingCheckpoint { get; set; }
     public List<CampaignTestEvent> Events { get; set; } = [];
 }

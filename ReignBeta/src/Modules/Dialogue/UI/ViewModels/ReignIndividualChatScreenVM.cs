@@ -82,6 +82,7 @@ namespace ReignBeta.Dialogue.UI
         private PregnancyDecisionReceipt _lastPregnancyDecisionReceipt;
         private bool _isFinalized;
         private bool _presentationInitializing;
+        private bool _firstMoveChosen;
         private Task<bool> _presentationInitializationTask = Task.FromResult(true);
         internal Task<bool> PresentationInitialization => _presentationInitializationTask;
         private Task<ConversationSessionStart> _conversationSessionTask;
@@ -302,11 +303,9 @@ namespace ReignBeta.Dialogue.UI
                 if (value != _isBusy)
                 {
                     _isBusy = value;
-                    _view?.RefreshAvailability();
+                    RefreshInputAvailability();
                     if (!value && _view != null) _ = _view.RestoreAsync();
                     OnPropertyChangedWithValue(value);
-                    OnPropertyChanged(nameof(InputEnabled));
-                    OnPropertyChanged(nameof(SendButtonText));
                 }
             }
         }
@@ -321,9 +320,16 @@ namespace ReignBeta.Dialogue.UI
                 {
                     _isPregnancyWarningVisible = value;
                     OnPropertyChangedWithValue(value);
-                    OnPropertyChanged(nameof(InputEnabled));
+                    RefreshInputAvailability();
                 }
             }
+        }
+
+        private void RefreshInputAvailability()
+        {
+            _view?.RefreshAvailability();
+            OnPropertyChanged(nameof(InputEnabled));
+            OnPropertyChanged(nameof(SendButtonText));
         }
 
         public async void ExecuteSend()
@@ -335,6 +341,19 @@ namespace ReignBeta.Dialogue.UI
                 BusyText = "Calibration mode does not send dialogue.";
                 return;
             }
+            if (HasAcceptedNpcInvitation || HasPendingNpcLifeOpening)
+            {
+                if (!InputEnabled) return;
+                if (HasPendingNpcLifeOpening && !HasAcceptedNpcInvitation)
+                    await RequestLifeOpeningAsync();
+                else
+                {
+                    var turn = _failedTurn.HasPending ? BeginFailedConversationRetry() : null;
+                    await SendTextAsync(string.Empty, false, correlationId: turn?.CorrelationId,
+                        retrySceneTurnId: turn?.SceneTurnId, retrySavedTurn: turn != null);
+                }
+                return;
+            }
             if (TryRecoverSavedInput() || !_recoveredDraftReview.CanSubmit(DateTime.UtcNow)) return;
             string text = InputText ?? string.Empty;
             if (string.IsNullOrWhiteSpace(text) && _failedTurn.HasPending && !IsBusy && !IsPregnancyWarningVisible)
@@ -344,7 +363,12 @@ namespace ReignBeta.Dialogue.UI
                     actionDraft: _failedActionDraft, retrySceneTurnId: turn.SceneTurnId, retrySavedTurn: true, recoveredInput: _failedRecoveredInput);
                 return;
             }
-            if ((string.IsNullOrWhiteSpace(text) && _conversationContext.Value<bool?>("approachOpening") != true) || IsBusy || IsPregnancyWarningVisible)
+            if (string.IsNullOrWhiteSpace(text) && _recoverableInputs.Count == 0 && CanOfferApproach)
+            {
+                await RequestLifeOpeningAsync();
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(text) || IsBusy || IsPregnancyWarningVisible)
             {
                 return;
             }
@@ -422,8 +446,9 @@ namespace ReignBeta.Dialogue.UI
             if (string.IsNullOrWhiteSpace(correlationId)) correlationId = Guid.NewGuid().ToString("N");
             text = text ?? string.Empty;
             // An accepted invitation has no fabricated player turn, including retries.
-            if (_conversationContext.Value<bool?>("approachOpening") == true) { text = string.Empty; actionDraft = null; clearInput = false; }
-            bool npcOpening = _conversationContext.Value<bool?>("approachOpening") == true && string.IsNullOrWhiteSpace(text);
+            bool npcOpening = IsNpcInvitationOpening(text);
+            if (npcOpening) { text = string.Empty; actionDraft = null; clearInput = false; recoveredInput = null; }
+            bool prepareLifeContext = false;
             string retryScope = "";
             object requestCampaign = null;
             ConversationRequestOwner owner = null;
@@ -444,7 +469,9 @@ namespace ReignBeta.Dialogue.UI
                     return false;
                 }
 
-                if ((_presentationInitializing && !npcOpening) || IsBusy || IsPregnancyWarningVisible || IsOutfitVisible)
+                if ((_presentationInitializing && !npcOpening) || !_loadFence.IsCurrent() || IsBusy
+                    || IsPregnancyWarningVisible || IsOutfitVisible
+                    || (!npcOpening && (HasAcceptedNpcInvitation || HasPendingNpcLifeOpening)))
                 {
                     reply.Error = "Chat is busy.";
                     return false;
@@ -462,6 +489,8 @@ namespace ReignBeta.Dialogue.UI
                         _conversationContext.Value<string>("sessionId") ?? ""); }
                     catch (Exception ex) { reply.Error = "Your message could not be saved locally: " + ex.Message; AddSystemLine(reply.Error); return false; }
                 }
+                prepareLifeContext = !npcOpening && CanStartLifeOpening;
+                _firstMoveChosen = true;
                 if (!npcOpening && !retrySavedTurn) AddChatLine(playerName, text);
                 if (clearInput)
                 {
@@ -505,6 +534,7 @@ namespace ReignBeta.Dialogue.UI
                         return true;
                     }).ConfigureAwait(false))
                     throw new ReignRequestOwnerAbandonedException("The conversation closed before its session was bound.");
+                if (prepareLifeContext) await PrepareLifeOpeningAsync(sessionId, ownerCurrent).ConfigureAwait(false);
                 ReignXpInteraction xp = await ReignXpClient.BeginXpInteractionAsync().ConfigureAwait(false);
                 reply = await ReignServerClient.RequestDialogueResponseAsync(
                     _hero,
@@ -540,9 +570,19 @@ namespace ReignBeta.Dialogue.UI
                     {
                         if (!ownerCurrent()) return false;
                         ClearFailedConversationTurn();
+                        if (npcOpening)
+                        {
+                            _conversationContext["approachOpening"] = false;
+                            if (_conversationContext.Value<bool?>("rescueOpening") == true)
+                            {
+                                ReignServices.RescueConversation?.HeardRescue(_conversationContext["rescueContext"]?.Value<string>("eventId"), _hero);
+                                _conversationContext["rescueOpening"] = false;
+                                _conversationContext.Remove("sceneContextDirective");
+                            }
+                        }
                         return true;
                     }).ConfigureAwait(false);
-                    if (reload) await LoadHistoryAsync(ownerCurrent).ConfigureAwait(false);
+                    if (reload) await LoadHistoryAsync(ownerCurrent, releaseInput: false).ConfigureAwait(false);
                     return reply;
                 }
 
@@ -619,7 +659,7 @@ namespace ReignBeta.Dialogue.UI
                     List<string> statusLines = reply.Ok ? ReignStructuredActionClient.NativeStatusLines(reply.RawResponse) : new List<string>();
                     if (heldDirectiveId != null)
                         statusLines.Add("[unknown: " + ReignBeta.WorldSimulation.Actions.ReignCompletedOrderPolicy.UncertainExecutionMarker + "]");
-                    if (reply.Ok && (!string.IsNullOrWhiteSpace(reply.Text) || statusLines.Count > 0))
+                    if (reply.Ok && (!string.IsNullOrWhiteSpace(reply.Text) || !npcOpening && statusLines.Count > 0))
                     {
                         ClearFailedConversationTurn();
                         if (_conversationContext.Value<bool?>("rescueOpening") == true)
@@ -1102,7 +1142,7 @@ namespace ReignBeta.Dialogue.UI
                 _loadFence.IsCurrent).ConfigureAwait(false);
         }
 
-        private async Task LoadHistoryAsync(Func<bool> requestOwner = null)
+        private async Task LoadHistoryAsync(Func<bool> requestOwner = null, bool releaseInput = true)
         {
             ReignServerClient.RequestFence fence = null;
             Func<bool> historyCurrent = () => !_isFinalized && fence != null && fence.IsCurrent()
@@ -1175,14 +1215,17 @@ namespace ReignBeta.Dialogue.UI
             }
             finally
             {
-                await ReignMainThread.InvokeAsync(() =>
+                if (releaseInput)
                 {
-                    if (!_isFinalized)
+                    await ReignMainThread.InvokeAsync(() =>
                     {
-                        IsBusy = false;
-                        BusyText = string.Empty;
-                    }
-                }).ConfigureAwait(false);
+                        if (historyCurrent())
+                        {
+                            IsBusy = false;
+                            BusyText = string.Empty;
+                        }
+                    }).ConfigureAwait(false);
+                }
             }
         }
 
@@ -1190,7 +1233,16 @@ namespace ReignBeta.Dialogue.UI
         {
             try
             {
-                await OpenNpcInitiatedConversationAsync().ConfigureAwait(false);
+                await EnsureConversationSessionAsync().ConfigureAwait(false);
+                await LoadHistoryAsync().ConfigureAwait(false);
+                // An explicit entry is already the player's decision to hear this NPC.
+                await ReignMainThread.InvokeAsync(() =>
+                {
+                    if (_conversationFinishRequested || !_loadFence.IsCurrent()) return Task.CompletedTask;
+                    if (HasAcceptedNpcInvitation && !_isFinalized)
+                        return SendTextAsync(string.Empty, false);
+                    return HasPendingNpcLifeOpening && !_isFinalized ? RequestLifeOpeningAsync() : Task.CompletedTask;
+                }).Unwrap().ConfigureAwait(false);
                 return !_isFinalized;
             }
             catch (Exception ex)
@@ -1203,42 +1255,108 @@ namespace ReignBeta.Dialogue.UI
                 await ReignMainThread.InvokeAsync(() =>
                 {
                     _presentationInitializing = false;
-                    OnPropertyChanged(nameof(InputEnabled));
+                    RefreshInputAvailability();
                 }).ConfigureAwait(false);
             }
         }
 
-        private async Task OpenNpcInitiatedConversationAsync()
+        private bool HasAcceptedNpcInvitation =>
+            (_conversationContext.Value<bool?>("approachOpening") == true
+                && !string.IsNullOrWhiteSpace(_conversationContext.Value<string>("approachRequestId")))
+            || (_conversationContext.Value<bool?>("rescueOpening") == true
+                && !string.IsNullOrWhiteSpace(_conversationContext["rescueContext"]?.Value<string>("eventId")));
+
+        private bool HasPendingNpcLifeOpening => !_firstMoveChosen
+            && _conversationContext.Value<bool?>("npcLifeInvitationEntry") == true
+            && !string.IsNullOrWhiteSpace(_conversationContext.Value<string>("npcLifeRequestId"));
+
+        private bool IsNpcInvitationOpening(string text) => HasAcceptedNpcInvitation && string.IsNullOrWhiteSpace(text);
+
+        private bool CanStartLifeOpening
         {
-            await LoadHistoryAsync().ConfigureAwait(false);
-            // Only unfinished input in this exact session defers its opener. Older
-            // recovery-only drafts cannot indefinitely suppress fresh NPC approaches.
-            if (ReignRecoveredDraftReview.HasPendingInSession(_recoverableInputs, _conversationContext.Value<string>("sessionId"))
-                && _conversationContext.Value<bool?>("approachOpening") != true) return;
-            if (_conversationContext.Value<bool?>("approachOpening") == true && !_isFinalized)
+            get
             {
-                await SendTextAsync(string.Empty, false).ConfigureAwait(false);
-                return;
+                string mode = _conversationContext.Value<string>("conversationMode") ?? "";
+                return _initializePresentation && !_firstMoveChosen && !_calibrationMode && !_isOfficialAmbassadorMode
+                    && !HasAcceptedNpcInvitation && !HasPendingNpcLifeOpening
+                    && string.IsNullOrWhiteSpace(_conversationContext.Value<string>("approachRequestId"))
+                    && (mode.Length == 0 || mode == "in_person" || mode == "npc_story")
+                    && string.IsNullOrEmpty(_conversationContext.Value<string>("continuationReason"))
+                    && !ReignRecoveredDraftReview.HasPendingInSession(_recoverableInputs, _conversationContext.Value<string>("sessionId"));
             }
-            string mode = _conversationContext.Value<string>("conversationMode") ?? "";
-            if (_isFinalized || _isOfficialAmbassadorMode || _conversationContext.Value<bool?>("rescueOpening") == true
-                || (!string.IsNullOrEmpty(mode) && mode != "in_person" && mode != "npc_story")
-                || !string.IsNullOrEmpty(_conversationContext.Value<string>("continuationReason"))) return;
-            await ReignMainThread.InvokeAsync(() => { if (!_isFinalized) { IsBusy = true; BusyText = "Approaching..."; } }).ConfigureAwait(false);
+        }
+
+        private bool CanOfferApproach => InputEnabled && CanStartLifeOpening
+            && ReignNpcLivesClient.NpcLivesOptions.Allows("approach");
+
+        private async Task PrepareLifeOpeningAsync(string session, Func<bool> requestOwner)
+        {
+            try
+            {
+                await ReignMainThread.InvokeAsync(() => requestOwner()
+                    ? ReignServices.NpcLives?.PrepareLifeConversationAsync(_hero, session, _conversationContext) ?? Task.CompletedTask
+                    : Task.CompletedTask).Unwrap().ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                ReignLog.Warn("NPC life conversation context unavailable: " + ex.Message);
+            }
+        }
+
+        private async Task RequestLifeOpeningAsync()
+        {
+            Func<bool> current = () => !_isFinalized && !_conversationFinishRequested && _loadFence.IsCurrent();
+            if (!current() || IsBusy) return;
+            bool invitation = HasPendingNpcLifeOpening;
+            var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _conversationTurnCompletion = completion;
+            IsBusy = true;
+            BusyText = "Approaching...";
+            string error = null;
             try
             {
                 string session = await EnsureConversationSessionAsync().ConfigureAwait(false);
-                if (session.Length == 0 || _isFinalized) return;
-                var lives = ReignServices.NpcLives;
-                if (lives != null)
-                    await ReignMainThread.InvokeAsync(() => lives.PrepareLifeConversationAsync(_hero, session, _conversationContext)).Unwrap().ConfigureAwait(false);
-                await ReignNpcLivesClient.OpenNpcLifeApproachAsync(_hero, session, _conversationContext, () => !_isFinalized).ConfigureAwait(false);
-                // Reload accepted history once. This also recovers an opener which
-                // finished after the previous screen closed, without speaking twice.
-                if (!_isFinalized) await LoadHistoryAsync().ConfigureAwait(false);
+                if (session.Length == 0)
+                    throw new InvalidOperationException("The conversation could not reconnect. Close and reopen chat to try again.");
+
+                await PrepareLifeOpeningAsync(session, current).ConfigureAwait(false);
+                var response = await ReignNpcLivesClient.OpenNpcLifeApproachAsync(_hero, session, _conversationContext,
+                    requestOwner: current).ConfigureAwait(false);
+                string status = response.Value<string>("status");
+                if (response.Value<bool?>("ok") != true || (status != "opened" && status != "resume"
+                    && (status != "disabled" || invitation)))
+                {
+                    error = FriendlyServerError(response.Value<string>("error"));
+                    return;
+                }
+
+                bool reload = await ReignMainThread.InvokeAsync(() =>
+                {
+                    if (!current()) return false;
+                    _firstMoveChosen = true;
+                    return status != "disabled";
+                }).ConfigureAwait(false);
+                if (reload) await LoadHistoryAsync(current, releaseInput: false).ConfigureAwait(false);
             }
-            catch (Exception ex) { ReignLog.Warn("NPC Approach unavailable: " + ex.Message); }
-            finally { await ReignMainThread.InvokeAsync(() => { if (!_isFinalized) { IsBusy = false; BusyText = ""; } }).ConfigureAwait(false); }
+            catch (ReignRequestOwnerAbandonedException) { }
+            catch (Exception ex)
+            {
+                ReignLog.Warn("NPC Approach unavailable: " + ex.Message);
+                error = FriendlyServerError(ex.Message);
+            }
+            finally
+            {
+                completion.TrySetResult(true);
+                await ReignMainThread.InvokeAsync(() =>
+                {
+                    if (!current()) return;
+                    IsBusy = false;
+                    BusyText = error ?? "";
+                    if (error != null) AddSystemLine(error + (invitation
+                        ? " Select Retry to hear this invitation."
+                        : " Select Approach to try again, or write a message."));
+                }).ConfigureAwait(false);
+            }
         }
 
         private void AddSystemLine(string text)

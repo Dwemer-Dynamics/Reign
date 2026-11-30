@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Actions;
+using ReignBeta.Characters.Integration;
+using ReignBeta.Persistence.Integration;
+using ReignBeta.Platform.Runtime;
 using ReignBeta.Spymaster.Campaign;
 using ReignBeta.WorldSimulation.Actions;
 using ReignBeta.WorldSimulation.Domain;
@@ -39,18 +42,81 @@ namespace ReignBeta.Court.Campaign
         bool ICourtWorldBridge.HasExposedAgentEvidence(Hero accused, out string evidence)
         {
             evidence = string.Empty;
+            string accusedId = accused?.StringId;
+            var history = ReignServices.WorldHistory;
+            if (string.IsNullOrWhiteSpace(accusedId) || !ReignCampaignIdentity.HasActiveCampaign()
+                || ReignSaveSyncCoordinator.IsAlignmentPending || history?.TimelineReady != true
+                || !ReferenceEquals(ReignServices.CourtWorld, this))
+                return false;
+
+            string timeline = history.TimelineId;
             ReignSpymasterState state = SpymasterState;
-            ReignForeignAgentRecord agent = state?.ForeignAgents?.FirstOrDefault(candidate => candidate.Exposed
-                && string.Equals(candidate.AgentHeroStringId, accused?.StringId,
-                    StringComparison.OrdinalIgnoreCase));
+            ReignForeignAgentRecord agent = state?.ForeignAgents?.FirstOrDefault(candidate => candidate?.Exposed == true
+                && !candidate.ExposurePending
+                && string.Equals(candidate.AgentHeroStringId, accusedId, StringComparison.Ordinal)
+                // Older native records can lack assignment scope. A typed assignment must match this timeline.
+                && (string.IsNullOrEmpty(candidate.AssignmentTimelineId)
+                    ? string.IsNullOrEmpty(candidate.AssignmentId)
+                    : string.Equals(candidate.AssignmentTimelineId, timeline, StringComparison.Ordinal)));
             if (agent == null) return false;
-            List<string> ids = new List<string> { "foreign_agent:" + agent.AgentHeroStringId };
-            ids.AddRange((state.ForeignAgentActions ?? new List<ReignForeignAgentActionRecord>())
-                .Where(action => action.Detected && string.Equals(action.AgentHeroStringId,
-                    agent.AgentHeroStringId, StringComparison.OrdinalIgnoreCase))
-                .Select(action => "foreign_agent_action:" + action.ActionId));
-            evidence = string.Join(",", ids.Distinct(StringComparer.OrdinalIgnoreCase));
+            // Detected actions only retain a hero ID, without the assignment or timeline.
+            evidence = "foreign_agent:" + agent.AgentHeroStringId;
             return true;
+        }
+
+        bool ICourtWorldBridge.HasPublicMurderArrestEvidence(Hero accused, out string evidence)
+        {
+            evidence = string.Empty;
+            var history = ReignServices.WorldHistory;
+            if (string.IsNullOrWhiteSpace(accused?.StringId) || !ReignCampaignIdentity.HasActiveCampaign()
+                || ReignSaveSyncCoordinator.IsAlignmentPending || history?.TimelineReady != true
+                || !ReferenceEquals(ReignServices.CourtWorld, this) || _rulerDocketState?.NobleMatters == null)
+                return false;
+
+            string campaignId = ReignCampaignIdentity.CurrentCampaignId();
+            string timelineId = history.TimelineId;
+            foreach (var matter in _rulerDocketState.NobleMatters)
+            {
+                evidence = matter?.PublicMurderArrestEvidenceId(campaignId, timelineId, accused.StringId) ?? string.Empty;
+                if (evidence.Length > 0)
+                    return true;
+            }
+            return false;
+        }
+
+        bool ICourtWorldBridge.HasPublicSabotageArrestEvidence(Hero ruler, Hero accused, out string evidence)
+        {
+            evidence = string.Empty;
+            var history = ReignServices.WorldHistory;
+            Kingdom kingdom = ruler?.Clan?.Kingdom;
+            ReignSpymasterState state = SpymasterState;
+            if (kingdom == null || kingdom.IsEliminated || kingdom.Leader != ruler || accused == null
+                || !ReignCampaignIdentity.HasActiveCampaign() || ReignSaveSyncCoordinator.IsAlignmentPending
+                || history?.TimelineReady != true || !ReferenceEquals(ReignServices.CourtWorld, this)
+                || state?.ForeignAgents == null || state.ForeignAgentActions == null
+                || state.AppliedForeignAgentActionIds == null)
+                return false;
+
+            string campaignId = ReignCampaignIdentity.CurrentCampaignId();
+            string timelineId = history.TimelineId;
+            var agents = state.ForeignAgents.Where(agent => agent?.AgentHeroStringId == accused.StringId
+                && agent.AssignmentTimelineId == timelineId).Take(2).ToArray();
+            if (agents.Length != 1)
+                return false;
+
+            foreach (var action in state.ForeignAgentActions)
+            {
+                string candidate = action?.PublicSabotageArrestEvidenceId(campaignId, timelineId,
+                    kingdom.StringId, accused.StringId, agents[0]);
+                if (!string.IsNullOrEmpty(candidate)
+                    && state.AppliedForeignAgentActionIds.Count(id => id == action.ActionId) == 1
+                    && state.ForeignAgentActions.Count(row => row?.ActionId == action.ActionId) == 1)
+                {
+                    evidence = candidate;
+                    return true;
+                }
+            }
+            return false;
         }
     }
 }

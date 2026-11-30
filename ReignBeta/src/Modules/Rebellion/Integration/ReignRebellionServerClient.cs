@@ -31,19 +31,29 @@ namespace ReignBeta.Rebellion.Integration
 
         internal static async Task<ReignRebellionEvaluationResult> EvaluateRebellionsAsync(
             IReadOnlyList<ReignRebellionMovementRecord> movements,
-            IReadOnlyList<ReignRebellionMembershipRecord> memberships)
+            IReadOnlyList<ReignRebellionMembershipRecord> memberships, string generation, Func<bool> requestOwner)
         {
             ReignRebellionEvaluationResult result = new ReignRebellionEvaluationResult();
             try
             {
-                JObject response = await PostJsonAsync("/rebellions/evaluate", BuildRebellionSnapshot(movements, memberships)).ConfigureAwait(false);
+                JObject payload = BuildRebellionSnapshot(movements, memberships);
+                payload["sharedActivityGeneration"] = generation;
+                JObject response = await PostOwnedJsonAsync("/rebellions/evaluate", payload, requestOwner).ConfigureAwait(false);
                 result.Ok = response.Value<bool?>("ok") == true;
                 result.Error = ReadString(response, "error", string.Empty);
-                if (response["updates"] is JArray updates)
+                if (result.Ok && response["updates"] is JArray updates && updates.Count > 0)
                 {
+                    var owner = response["ownership"] as JObject;
+                    if (!MatchesRebellionEvaluationOwner(owner, payload))
+                    {
+                        result.Ok = false;
+                        result.Error = "The rebellion evaluation did not confirm the requested save owner.";
+                        return result;
+                    }
                     result.Updates.AddRange(updates.OfType<JObject>());
                 }
             }
+            catch (ReignRequestOwnerAbandonedException) { }
             catch (Exception ex)
             {
                 result.Error = ex.Message;
@@ -51,6 +61,33 @@ namespace ReignBeta.Rebellion.Integration
             }
 
             return result;
+        }
+
+        private static bool MatchesRebellionEvaluationOwner(JObject owner, JObject payload)
+            => owner != null
+                && JToken.DeepEquals(owner["campaignId"], payload["campaignId"])
+                && JToken.DeepEquals(owner["timelineId"], payload["timelineId"])
+                && JToken.DeepEquals(owner["sharedActivityGeneration"], payload["sharedActivityGeneration"]);
+
+        internal static async Task<bool> MirrorResolvedRebellionsAsync(string origin, string generation, float worldDay,
+            IReadOnlyList<ReignRebellionMovementRecord> movements, IReadOnlyList<ReignRebellionMembershipRecord> memberships,
+            Func<bool> requestOwner)
+        {
+            var movementIds = new JArray(movements.Select(movement => movement.MovementId));
+            var payload = new JObject
+            {
+                ["intent"] = "mirror_resolved",
+                ["campaignId"] = GetCampaignId(),
+                ["timelineId"] = ReignServices.WorldHistory.TimelineId,
+                ["sharedActivityGeneration"] = generation,
+                ["worldDay"] = worldDay,
+                ["movements"] = BuildMovementRows(movements, memberships)
+            };
+            JObject response = await SendPinnedJsonAsync(origin, "/rebellions/evaluate", payload, requestOwner).ConfigureAwait(false);
+            return response["ok"]?.Type == JTokenType.Boolean && (bool)response["ok"]
+                && response.Value<string>("status") == "resolved_mirrored"
+                && MatchesRebellionEvaluationOwner(response["ownership"] as JObject, payload)
+                && JToken.DeepEquals(response["movementIds"], movementIds);
         }
 
         public static Task<JObject> CreateNegotiationDraftAsync(JObject draft)
@@ -193,6 +230,21 @@ namespace ReignBeta.Rebellion.Integration
                 });
             }
 
+            return new JObject
+            {
+                ["campaignId"] = GetCampaignId(),
+                ["timelineId"] = ReignServices.WorldHistory?.TimelineId ?? "main",
+                ["worldDay"] = TaleWorlds.CampaignSystem.Campaign.Current == null ? 0d : CampaignTime.Now.ToDays,
+                ["campaignStartDay"] = ReignCampaignPreparationCampaignBehavior.AutonomousWorldOriginDay,
+                ["playerKingdomId"] = playerKingdom?.StringId ?? string.Empty,
+                ["kingdoms"] = kingdomRows,
+                ["movements"] = BuildMovementRows(movements, memberships)
+            };
+        }
+
+        private static JArray BuildMovementRows(IReadOnlyList<ReignRebellionMovementRecord> movements,
+            IReadOnlyList<ReignRebellionMembershipRecord> memberships)
+        {
             JArray movementRows = new JArray();
             foreach (ReignRebellionMovementRecord movement in movements ?? Array.Empty<ReignRebellionMovementRecord>())
             {
@@ -219,7 +271,9 @@ namespace ReignBeta.Rebellion.Integration
                     ["originalParentStrongholdIds"] = movement.OriginalParentStrongholdIdsCsv,
                     ["originalRebelStrongholdIds"] = movement.OriginalRebelStrongholdIdsCsv,
                     ["correlationId"] = movement.CorrelationId, ["cooldownUntilDay"] = movement.CooldownUntilDay,
-                    ["resolution"] = movement.Resolution, ["memberships"] = memberRows
+                    ["resolution"] = movement.Resolution, ["memberships"] = memberRows,
+                    ["resolutionCause"] = movement.ResolutionCause, ["resolutionApplied"] = movement.ResolutionApplied,
+                    ["executionPhase"] = movement.ExecutionPhase, ["judgmentsPending"] = movement.JudgmentsPending
                     , ["backingStatus"] = movement.BackingStatus ?? string.Empty
                     , ["backingAskedKingdomId"] = movement.BackingAskedKingdomStringId ?? string.Empty
                     , ["backingSponsorKingdomId"] = movement.BackingSponsorKingdomStringId ?? string.Empty
@@ -229,16 +283,7 @@ namespace ReignBeta.Rebellion.Integration
                 });
             }
 
-            return new JObject
-            {
-                ["campaignId"] = GetCampaignId(),
-                ["timelineId"] = ReignServices.WorldHistory?.TimelineId ?? "main",
-                ["worldDay"] = TaleWorlds.CampaignSystem.Campaign.Current == null ? 0d : CampaignTime.Now.ToDays,
-                ["campaignStartDay"] = ReignCampaignPreparationCampaignBehavior.AutonomousWorldOriginDay,
-                ["playerKingdomId"] = playerKingdom?.StringId ?? string.Empty,
-                ["kingdoms"] = kingdomRows,
-                ["movements"] = movementRows
-            };
+            return movementRows;
         }
 
         private static string SelectRedressSettlementId(Clan clan, Kingdom kingdom)

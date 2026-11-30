@@ -1,10 +1,403 @@
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Xml.Linq;
 using Reign.Mcp.Server;
 
 namespace Reign.Mcp.Tests;
 
 public sealed class PartyAgencyHarnessContractTests
 {
+    [Fact]
+    public void PartyAgencyInstalledNativeVersionMatchesPinnedCatalogAndExactManifestBytes()
+    {
+        const string xml = "<Module><Id value='Native'/><Version value='v1.5.7'/></Module>";
+        byte[] bytes = Encoding.UTF8.GetBytes(xml);
+        using var manifest = new MemoryStream(bytes);
+        Assert.Equal(("v1.5.7", Convert.ToHexStringLower(SHA256.HashData(bytes))),
+            PartyAgencyApprovedArtifacts.ReadNativeManifest(manifest, "v1.5.7"));
+        JsonElement catalog = JsonSerializer.SerializeToElement(new { requiredBannerlordVersion = "v1.5.7" });
+        TestingTools.RequirePartyAgencyNativeCatalogVersion(catalog, "v1.5.7");
+        Assert.Throws<InvalidDataException>(() => TestingTools.RequirePartyAgencyNativeCatalogVersion(catalog, "v1.4.8"));
+        manifest.Position = 0;
+        Assert.Throws<InvalidDataException>(() => PartyAgencyApprovedArtifacts.ReadNativeManifest(manifest, "v1.4.8"));
+    }
+
+    [Theory]
+    [InlineData("<Module><Id value='SandBox'/><Version value='v1.5.7'/></Module>")]
+    [InlineData("<Module><Id value='Native'/><Id value='Native'/><Version value='v1.5.7'/></Module>")]
+    [InlineData("<Module><Id value='Native'/><Version value='v1.4.8'/><Version value='v1.5.7'/></Module>")]
+    public void PartyAgencyInstalledNativeVersionRejectsWrongOrAmbiguousModule(string xml)
+    {
+        using var manifest = new MemoryStream(Encoding.UTF8.GetBytes(xml));
+        Assert.Throws<InvalidDataException>(() => PartyAgencyApprovedArtifacts.ReadNativeManifest(manifest, "v1.5.7"));
+    }
+
+    [Theory]
+    [InlineData("match", "observed_metadata_only", "matches", "matches", true)]
+    [InlineData("client_mismatch", "observed_metadata_only", "differs", "matches", true)]
+    [InlineData("server_mismatch", "observed_metadata_only", "matches", "differs", true)]
+    [InlineData("missing_licensed_observation", "observed_metadata_only", "matches", "matches", false)]
+    [InlineData("licensed_mismatch", "observed_metadata_only", "matches", "matches", true)]
+    [InlineData("wrong_installed_approval", "observed_metadata_only", "matches", "matches", true)]
+    [InlineData("wrong_installed_client_hash", "observed_metadata_only", "matches", "matches", true)]
+    [InlineData("wrong_installed_save", "observed_metadata_only", "matches", "matches", true)]
+    [InlineData("wrong_installed_timeline", "observed_metadata_only", "matches", "matches", true)]
+    [InlineData("wrong_report_timeline", "observed_metadata_only", "matches", "matches", true)]
+    [InlineData("installed_before_approval", "observed_metadata_only", "matches", "matches", true)]
+    [InlineData("installed_after_lease", "observed_metadata_only", "matches", "matches", true)]
+    [InlineData("missing_issue_time", "observed_metadata_only", "matches", "matches", true)]
+    [InlineData("forged_result_mvid", "observed_metadata_only", "unavailable", "matches", true)]
+    [InlineData("no_witness", "no_approved_build_witness", null, null, false)]
+    [InlineData("other_approved_run", "no_approved_build_witness", null, null, false)]
+    [InlineData("foreign_enrollment", "report_scope_unavailable", null, null, false)]
+    [InlineData("legacy_report", "report_scope_unavailable", null, null, false)]
+    [InlineData("wrong_game", "no_bound_completed_send_observation", null, null, false)]
+    [InlineData("superseded_retry", "no_bound_completed_send_observation", null, null, false)]
+    [InlineData("wrong_ack", "no_bound_completed_send_observation", null, null, false)]
+    [InlineData("wrong_transport", "no_bound_completed_send_observation", null, null, false)]
+    [InlineData("duplicate_command", "no_bound_completed_send_observation", null, null, false)]
+    [InlineData("too_many_commands", "report_command_limit_exceeded", null, null, false)]
+    public void PartyAgencyArtifactDiagnosticsOnlyUsePinnedBuildAndOriginalIssuedMetadata(
+        string mutation, string status, string? clientMatch, string? serverMatch, bool licensedObserved)
+    {
+        string hash = new('a', 64);
+        Guid expectedClient = Guid.NewGuid(), expectedServer = Guid.NewGuid();
+        Guid expectedCampaign = Guid.NewGuid(), expectedCore = Guid.NewGuid();
+        var witness = new PartyAgencyApprovedArtifactWitness(PartyAgencyApprovedArtifactWitness.WitnessSchema,
+            mutation == "other_approved_run" ? "other" : "certification",
+            "campaign", "enrollment", "2026-11-24T06:00:00.0000000+00:00", hash, hash, hash, hash,
+            hash, "client-report", hash, hash, "server-report", hash, hash,
+            new PartyAgencyApprovedModule("ReignBeta", expectedClient, hash),
+            new PartyAgencyApprovedModule("ReignServer", expectedServer, hash));
+        var state = new PartyAgencyCertificationState
+        {
+            RunId = "certification", CampaignId = "campaign", CampaignTestRunId = "enrollment",
+            DisposableSaveName = "Test_Current", TimelineId = "branch", BannerlordVersion = "v1.5.7",
+            ApprovedArtifactWitness = mutation == "no_witness" ? null : witness
+        };
+        var installed = new PartyAgencyInstalledArtifactWitness(PartyAgencyInstalledArtifactWitness.WitnessSchema,
+            "certification", "campaign", "enrollment", "branch", "Test_Current", "2026-11-24T06:10:00.0000000+00:00",
+            PartyAgencyApprovedArtifacts.ApprovalWitnessSha256(witness), hash, "20261124114300-1",
+            witness.Client, witness.Server, new PartyAgencyApprovedModule("TaleWorlds.CampaignSystem", expectedCampaign, hash),
+            new PartyAgencyApprovedModule("TaleWorlds.Core", expectedCore, hash), "v1.5.7", hash);
+        installed = mutation switch
+        {
+            "wrong_installed_approval" => installed with { ApprovedWitnessSha256 = new string('b', 64) },
+            "wrong_installed_client_hash" => installed with { Client = installed.Client with { Sha256 = new string('b', 64) } },
+            "wrong_installed_save" => installed with { DisposableSaveName = "Other_Current" },
+            "wrong_installed_timeline" => installed with { TimelineId = "foreign" },
+            "installed_before_approval" => installed with { CapturedUtc = "2026-11-24T05:55:00.0000000+00:00" },
+            "installed_after_lease" => installed with { CapturedUtc = "2026-11-24T06:11:00.0000000+00:00" },
+            _ => installed
+        };
+        string original = Guid.NewGuid().ToString("N"), transport = Guid.NewGuid().ToString("N");
+        string clientProcess = Guid.NewGuid().ToString("N");
+        var command = new
+        {
+            status = "completed", operation = "send", mode = "party_chat", commandId = "native-command",
+            leaseId = transport, executionRetryGeneration = mutation == "superseded_retry" ? 2 : 1,
+            executionEvidence = new
+            {
+                status = "pending_artifact_review",
+                transportLeaseId = mutation == "wrong_transport" ? original : transport,
+                executionObservation = new
+                {
+                    campaignId = "campaign", runId = "live-run", commandId = "native-command",
+                    gameInstanceId = mutation == "wrong_game" ? "reloaded" : "enrolled-game",
+                    leaseId = original, executionRetryGeneration = 1, clientProcessInstanceId = clientProcess,
+                    observedUtc = mutation == "missing_issue_time" ? "" : "2026-11-24T06:10:30.0000000+00:00",
+                    serverProcessInstanceId = Guid.NewGuid().ToString("N"),
+                    serverModuleId = (mutation == "server_mismatch" ? Guid.NewGuid() : expectedServer).ToString("D"),
+                    clientModuleIds = new Dictionary<string, string>
+                    {
+                        ["ReignBeta"] = mutation == "forged_result_mvid" ? ""
+                            : (mutation == "client_mismatch" ? Guid.NewGuid() : expectedClient).ToString("D"),
+                        ["TaleWorlds.CampaignSystem"] = (mutation == "licensed_mismatch" ? Guid.NewGuid() : expectedCampaign).ToString("D"),
+                        ["TaleWorlds.Core"] = mutation == "missing_licensed_observation" ? "" : expectedCore.ToString("D")
+                    }
+                }
+            },
+            partyAgencyAcceptedSendExecution = new
+            {
+                leaseId = mutation == "wrong_ack" ? transport : original,
+                clientProcessInstanceId = clientProcess,
+                retryGeneration = 1
+            },
+            result = new { clientModuleIds = new { ReignBeta = expectedClient }, installedAndLoadedArtifactsAttested = true }
+        };
+        JsonElement report = JsonSerializer.SerializeToElement(new
+        {
+            mode = "party_agency", campaignId = "campaign", runId = "live-run", gameInstanceId = "enrolled-game",
+            executionObservationVersion = mutation == "legacy_report" ? 0 : 1,
+            commands = Enumerable.Repeat(command, mutation switch { "too_many_commands" => 129, "duplicate_command" => 2, _ => 1 }),
+            enrollment = new
+            {
+                campaignId = "campaign", certificationRunId = "certification", disposableSaveName = "Test_Current",
+                campaignTestRunId = mutation == "foreign_enrollment" ? "other" : "enrollment",
+                timelineId = mutation == "wrong_report_timeline" ? "foreign" : "branch"
+            }
+        });
+
+        var diagnostic = TestingTools.ProjectPartyAgencyOriginalModuleDiagnostics(state, "live-run", report);
+        Assert.Equal(status, diagnostic["status"]);
+        Assert.DoesNotContain("installedAndLoadedArtifactsAttested", diagnostic.Keys);
+        var rows = Assert.IsType<List<Dictionary<string, object?>>>(diagnostic["commands"]);
+        Assert.True(installed.MatchesInstallation(installed with { CapturedUtc = "2026-11-24T06:03:00.0000000+00:00" }));
+        Assert.False(installed.MatchesInstallation(installed with { LinuxRuntimeVersion = "20261124060300-567" }));
+        Assert.False(installed.MatchesInstallation(installed with { InstallationRecordSha256 = new string('c', 64) }));
+        var installedDiagnostic = TestingTools.ProjectPartyAgencyOriginalModuleDiagnostics(state, "live-run", report, installed);
+        Assert.DoesNotContain("installedAndLoadedArtifactsAttested", installedDiagnostic.Keys);
+        var installedRows = Assert.IsType<List<Dictionary<string, object?>>>(installedDiagnostic["commands"]);
+        if (clientMatch is null)
+        {
+            Assert.Empty(rows);
+            Assert.Empty(installedRows);
+            return;
+        }
+        var result = Assert.Single(rows);
+        Assert.Equal(original, result["originalLeaseId"]);
+        Assert.Equal(clientMatch, result["reignBetaMvid"]);
+        Assert.Equal(serverMatch, result["reignServerMvid"]);
+        Assert.Equal(licensedObserved, result["licensedMvidsObserved"]);
+
+        if (mutation == "wrong_report_timeline")
+        {
+            Assert.Equal("report_scope_unavailable", installedDiagnostic["status"]);
+            Assert.Empty(installedRows);
+            return;
+        }
+        var installedRow = Assert.Single(installedRows);
+        if (mutation is "wrong_installed_approval" or "wrong_installed_client_hash" or "wrong_installed_save"
+            or "wrong_installed_timeline" or "installed_before_approval")
+        {
+            Assert.Equal("scope_or_approval_mismatch", installedDiagnostic["installedWitness"]);
+            Assert.DoesNotContain("installedMvidComparisons", installedRow.Keys);
+            return;
+        }
+
+        Assert.Equal("bound_to_approved_enrollment", installedDiagnostic["installedWitness"]);
+        Assert.Equal("observed_metadata_only", installedDiagnostic["status"]);
+        if (mutation is "installed_after_lease" or "missing_issue_time")
+        {
+            Assert.DoesNotContain("installedMvidComparisons", installedRow.Keys);
+            return;
+        }
+        var comparisons = Assert.IsType<Dictionary<string, string>>(installedRow["installedMvidComparisons"]);
+        Assert.Equal(4, comparisons.Count);
+        Assert.Equal(clientMatch, comparisons["ReignBeta"]);
+        Assert.Equal(serverMatch, comparisons["ReignServer"]);
+        Assert.Equal(mutation == "licensed_mismatch" ? "differs" : "matches", comparisons["TaleWorlds.CampaignSystem"]);
+        Assert.Equal(licensedObserved ? "matches" : "unavailable", comparisons["TaleWorlds.Core"]);
+        Assert.Equal(clientMatch == "matches" && serverMatch == "matches" && licensedObserved
+            && mutation != "licensed_mismatch", installedRow["allInstalledMvidsMatch"]);
+    }
+
+    [Fact]
+    public void PartyAgencyApprovedArtifactMeasuresHashAndManagedIdentityFromTheSameBytes()
+    {
+        var assembly = typeof(PartyAgencyHarnessContractTests).Assembly;
+        string name = assembly.GetName().Name!;
+        string root = Path.Combine(Path.GetTempPath(), "reign-approved-artifact-" + Guid.NewGuid().ToString("N"));
+        string file = Path.Combine(root, "approved-fixture.dll");
+        Directory.CreateDirectory(root);
+        try
+        {
+            File.Copy(assembly.Location, file);
+            string originalHash = ReignValidationService.FileSha256(file);
+            var approved = PartyAgencyApprovedArtifacts.ReadManagedArtifact(file, name, originalHash);
+            Assert.Equal(new PartyAgencyApprovedModule(name, assembly.ManifestModule.ModuleVersionId, originalHash), approved);
+            Assert.Equal(approved, PartyAgencyApprovedArtifacts.ReadManagedArtifact(file, name));
+            Assert.Throws<InvalidDataException>(() =>
+                PartyAgencyApprovedArtifacts.ReadManagedArtifact(file, "RenamedForeignAssembly", originalHash));
+
+            // A trailing byte changes the approved binary without changing the managed manifest.
+            using (var append = File.Open(file, FileMode.Append))
+                append.WriteByte(0x2a);
+            string changedHash = ReignValidationService.FileSha256(file);
+            Assert.NotEqual(originalHash, changedHash);
+            Assert.Equal(approved.Mvid,
+                PartyAgencyApprovedArtifacts.ReadManagedArtifact(file, name, changedHash).Mvid);
+            Assert.Throws<InvalidDataException>(() =>
+                PartyAgencyApprovedArtifacts.ReadManagedArtifact(file, name, originalHash));
+        }
+        finally
+        {
+            File.Delete(file);
+            Directory.Delete(root);
+        }
+    }
+
+    [Theory]
+    [InlineData("exact")]
+    [InlineData("other_candidate")]
+    [InlineData("other_prior")]
+    [InlineData("other_delta")]
+    [InlineData("missing_path")]
+    [InlineData("duplicate_path")]
+    public void PartyAgencyApprovedArtifactsRequireTheExactRetainedReviewBinding(string mutation)
+    {
+        string candidateSha = new('1', 64), priorSha = new('2', 64), diffSha = new('3', 64);
+        JsonElement candidate = JsonSerializer.SerializeToElement(new
+        {
+            Schema = "reign-deployment-authority-content-v1",
+            PriorAuthoritySha256 = priorSha,
+            DiffSha256 = diffSha,
+            Diff = new[] { new { path = "client/ReignBeta.csproj" } }
+        });
+        string[] paths = mutation switch
+        {
+            "missing_path" => [],
+            "duplicate_path" => ["client/ReignBeta.csproj", "client/ReignBeta.csproj"],
+            _ => ["client/ReignBeta.csproj"]
+        };
+        JsonElement review = JsonSerializer.SerializeToElement(new
+        {
+            CandidateSha256 = mutation == "other_candidate" ? diffSha : candidateSha,
+            PriorAuthoritySha256 = mutation == "other_prior" ? candidateSha : priorSha,
+            DiffSha256 = mutation == "other_delta" ? candidateSha : diffSha,
+            Reason = "Reviewed exact managed build sources.",
+            ReviewedPaths = paths
+        });
+
+        if (mutation == "exact")
+            PartyAgencyApprovedArtifacts.ValidateReviewBinding(candidate, review, candidateSha);
+        else
+            Assert.Throws<InvalidDataException>(() =>
+                PartyAgencyApprovedArtifacts.ValidateReviewBinding(candidate, review, candidateSha));
+    }
+
+    [Fact]
+    public void PartyAgencyApprovedArtifactWitnessRetainsItsRunScopeThroughSerialization()
+    {
+        string sha = new('a', 64);
+        var witness = new PartyAgencyApprovedArtifactWitness(
+            PartyAgencyApprovedArtifactWitness.WitnessSchema, "run", "campaign", "enrollment",
+            "2026-11-24T15:00:00.0000000+00:00", sha, sha, sha, sha, sha,
+            "20261124-150000-12345678", sha, sha, "20261124-150001-12345678", sha, sha,
+            new("ReignBeta", Guid.NewGuid(), sha), new("ReignServer", Guid.NewGuid(), sha));
+        var restored = JsonSerializer.Deserialize<PartyAgencyCertificationState>(
+            JsonSerializer.Serialize(new PartyAgencyCertificationState { ApprovedArtifactWitness = witness }))!;
+        Assert.Equal(witness, restored.ApprovedArtifactWitness);
+        Assert.True(witness.BelongsTo("run", "campaign", "enrollment"));
+        Assert.False(witness.BelongsTo("other-run", "campaign", "enrollment"));
+        Assert.False(witness.BelongsTo("run", "other-campaign", "enrollment"));
+        Assert.False(witness.BelongsTo("run", "campaign", "other-enrollment"));
+        Assert.False((witness with { LinuxManifestSha256 = "release-label" })
+            .BelongsTo("run", "campaign", "enrollment"));
+    }
+
+    [Theory]
+    [InlineData("valid")]
+    [InlineData("legacy")]
+    [InlineData("foreign_campaign")]
+    [InlineData("foreign_run")]
+    [InlineData("duplicate_stage")]
+    [InlineData("wrong_player_load")]
+    [InlineData("wrong_lease")]
+    [InlineData("superseded_execution")]
+    [InlineData("wrong_phase")]
+    [InlineData("wrong_native_command")]
+    [InlineData("wrong_save")]
+    [InlineData("wrong_original_timeline")]
+    [InlineData("missing_original_timeline")]
+    [InlineData("receipt_after_issue")]
+    [InlineData("same_issue_time")]
+    [InlineData("malformed_issue_time")]
+    public void PartyAgencyCheckpointRequiresOneExactAcceptedNativeStage(string mutation)
+    {
+        const string receipt = "party_agency_save_stage_fba930e74e0144a0917b3a91e2e579dd";
+        var command = new
+        {
+            operation = "party_agency_stage_save_phase", status = "completed",
+            commandId = "native-command", caseId = "PA-NATIVE-017", variant = "Active",
+            executionRetryGeneration = mutation == "superseded_execution" ? 2 : 1,
+            executionEvidence = new
+            {
+                status = "pending_artifact_review",
+                executionObservation = new
+                {
+                    commandId = "native-command", campaignId = "target-campaign",
+                    runId = "stage-run", gameInstanceId = "game-before",
+                    leaseId = "original-execution-lease", executionRetryGeneration = 1,
+                    observedUtc = mutation switch
+                    {
+                        "receipt_after_issue" => "2026-11-24T06:10:29.9999999-06:00",
+                        "same_issue_time" => "2026-11-24T06:10:30.0000000-06:00",
+                        "malformed_issue_time" => "invalid",
+                        _ => "2026-11-24T06:10:30.0000001-06:00"
+                    }
+                }
+            },
+            result = new
+            {
+                ok = false, saveRoundtripStageReady = true, receiptId = receipt,
+                operation = "party_agency_stage_save_phase", caseId = "PA-NATIVE-017", variant = "Active",
+                activeSaveName = mutation == "wrong_save" ? "other-Current" : "Test_Current",
+                stagedLiveRunId = "stage-run",
+                stagedCommandId = mutation == "wrong_native_command" ? "other-command" : "native-command",
+                stagedGameInstanceId = mutation == "wrong_player_load" ? "other-game" : "game-before",
+                stagedExecutionLeaseId = mutation == "wrong_lease" ? "current-transport-lease" : "original-execution-lease",
+                stagedRetryGeneration = 1,
+                stagedAgreement = new
+                {
+                    agreementId = "exact-agreement", agreementRevision = 3, heroId = "fixture-guest",
+                    originalClanId = "guest-clan", originalKingdomId = "", sourcePartyId = "guest-party",
+                    phase = mutation == "wrong_phase" ? "Departing" : "Active"
+                }
+            }
+        };
+        JsonElement report = JsonSerializer.SerializeToElement(new
+        {
+            mode = "party_agency", campaignId = "target-campaign", runId = "stage-run", gameInstanceId = "game-before",
+            executionObservationVersion = mutation == "legacy" ? 0 : 1,
+            enrollment = new
+            {
+                campaignId = mutation == "foreign_campaign" ? "other-campaign" : "target-campaign",
+                campaignTestRunId = "campaign-test", certificationRunId = mutation == "foreign_run" ? "other-run" : "cert-run",
+                disposableSaveName = "Test_Current",
+                timelineId = mutation == "wrong_original_timeline" ? "other" : "before"
+            },
+            commands = mutation == "duplicate_stage" ? new[] { command, command } : new[] { command }
+        });
+        if (mutation == "missing_original_timeline")
+        {
+            JsonObject raw = JsonNode.Parse(report.GetRawText())!.AsObject();
+            Assert.True(raw["enrollment"]!.AsObject().Remove("timelineId"));
+            report = JsonSerializer.SerializeToElement(raw);
+        }
+        var observed = TestingTools.ReadPartyAgencyCheckpointStage(report, "target-campaign",
+            "campaign-test", "cert-run", "stage-run", "Active", "Test_Current");
+        if (mutation is "valid" or "same_issue_time" or "receipt_after_issue" or "malformed_issue_time"
+            or "wrong_original_timeline" or "missing_original_timeline")
+        {
+            Assert.NotNull(observed);
+            Assert.Equal("original-execution-lease", observed.ExecutionLeaseId);
+            Assert.Equal("exact-agreement", observed.Agreement.AgreementId);
+            Assert.Equal(3, observed.Agreement.AgreementRevision);
+            string hash = new('a', 64);
+            var client = new PartyAgencyApprovedModule("ReignBeta", Guid.NewGuid(), hash);
+            var server = new PartyAgencyApprovedModule("ReignServer", Guid.NewGuid(), hash);
+            var campaign = new PartyAgencyApprovedModule("TaleWorlds.CampaignSystem", Guid.NewGuid(), hash);
+            var core = new PartyAgencyApprovedModule("TaleWorlds.Core", Guid.NewGuid(), hash);
+            var installed = new PartyAgencyInstalledArtifactWitness(
+                PartyAgencyInstalledArtifactWitness.WitnessSchema,
+                "cert-run", "target-campaign", "campaign-test", "before", "Test_Current",
+                "2026-11-24T06:10:30.0000000-06:00", hash, hash, "20261124000000-1",
+                client, server, campaign, core, "v1.5.7", hash);
+            if (mutation is "valid" or "same_issue_time")
+                TestingTools.RequirePartyAgencyInstalledBeforeStage(installed, report, "target-campaign", observed);
+            else
+                Assert.Throws<InvalidOperationException>(() =>
+                    TestingTools.RequirePartyAgencyInstalledBeforeStage(installed, report, "target-campaign", observed));
+        }
+        else
+        {
+            Assert.Null(observed);
+        }
+    }
     [Theory]
     [InlineData(true, true, 1, true, false, true)]
     [InlineData(true, true, 1, false, true, true)]
@@ -92,23 +485,29 @@ public sealed class PartyAgencyHarnessContractTests
         string[] rules = catalog.RootElement.GetProperty("partyAgency").GetProperty("deterministicAssertions")
             .EnumerateArray().Select(rule => rule.GetString()!).ToArray();
 
-        // Keep the native observation gate consistent with the shipped timing policy and save values.
-        foreach ((string constant, string value) in new[]
+        using JsonDocument manifest = ReadPartyAgencyManifest(root);
+        JsonElement policy = manifest.RootElement.GetProperty("policy");
+        foreach ((string field, string constant, int value) in new[]
         {
-            ("OpenEndedReviewDays", "30"), ("MinimumFixedTermDays", "1"),
-            ("MinimumReturnHours", "1"), ("MaximumReturnHours", "12")
+            ("openEndedReviewDays", "OpenEndedReviewDays", 30),
+            ("fixedTermMinimumDays", "MinimumFixedTermDays", 1),
+            ("minimumReturnHours", "MinimumReturnHours", 1),
+            ("maximumReturnHours", "MaximumReturnHours", 12)
         })
         {
+            Assert.Equal(value, policy.GetProperty(field).GetInt32());
             Assert.Contains($"{constant} = {value}f", behavior, StringComparison.Ordinal);
             Assert.Contains($"ReignTemporaryPartyGuestCampaignBehavior.{constant} == {value}f", host,
                 StringComparison.Ordinal);
         }
+        const int fixedTermMaximumDays = 126;
+        Assert.Equal(fixedTermMaximumDays, policy.GetProperty("fixedTermMaximumDays").GetInt32());
         string calendar = File.ReadAllText(Path.Combine(guestRoot, "Runtime", "ReignCalendarService.cs"));
-        Assert.Contains("DaysPerYear = 126d", calendar, StringComparison.Ordinal);
+        Assert.Contains($"DaysPerYear = {fixedTermMaximumDays}d", calendar, StringComparison.Ordinal);
         Assert.Contains("MaximumFixedTermDays = (float)ReignCalendarService.DaysPerYear", behavior,
             StringComparison.Ordinal);
-        Assert.Contains("ReignTemporaryPartyGuestCampaignBehavior.MaximumFixedTermDays == 126f", host,
-            StringComparison.Ordinal);
+        Assert.Contains($"ReignTemporaryPartyGuestCampaignBehavior.MaximumFixedTermDays == {fixedTermMaximumDays}f",
+            host, StringComparison.Ordinal);
         string[] phases = { "Active", "ReviewDue", "Departing", "Returning", "Completed", "HostileBanishmentPending", "AwaitingStart" };
         for (int index = 0; index < phases.Length; index++)
             Assert.Contains($"{phases[index]} = {index}", record, StringComparison.Ordinal);
@@ -166,14 +565,208 @@ public sealed class PartyAgencyHarnessContractTests
             source, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("same", "utf8", true)]
+    [InlineData("same", "utf8-bom", true)]
+    [InlineData("same", "utf16-bom", true)]
+    [InlineData("newline", "utf8", false)]
+    [InlineData("bom", "utf8", false)]
+    [InlineData("removed", "utf8", false)]
+    [InlineData("swapped", "utf8", false)]
+    [InlineData("legacy", "utf8", false)]
+    [InlineData("native-version", "utf8", true)]
+    [InlineData("timeline", "utf8", true)]
+    [InlineData("legacy-installed", "utf8", true)]
+    public async Task PreparedCatalogGatesReadinessWithoutDiscardingHistoricalReports(
+        string change, string initialEncoding, bool expectedMatch)
+    {
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("reign-party-agency-catalog-");
+        try
+        {
+            const string caseId = "PA-NATIVE-001";
+            const string callerLabel = "caller-catalog-label";
+            const string campaignId = "campaign";
+            const string guardId = "owned-run";
+            const string runId = "catalog-run";
+            const string liveRun = "retained-live-run";
+            string catalog = "{\n  \"requiredBannerlordVersion\": \"v1.5.7\",\n  \"cases\": [{ \"id\": \"PA-NATIVE-001\", \"required\": true }]\n}\n";
+            Encoding encoding = initialEncoding switch
+            {
+                "utf8-bom" => new UTF8Encoding(true),
+                "utf16-bom" => Encoding.Unicode,
+                _ => new UTF8Encoding(false)
+            };
+            if (initialEncoding != "utf8")
+                catalog = catalog.Replace("\n", "\r\n", StringComparison.Ordinal);
+            byte[] preparedBytes = [.. encoding.GetPreamble(), .. encoding.GetBytes(catalog)];
+            string catalogPath = Path.Combine(folder.FullName, "ReignServer", "tests", "ReignLiveTest",
+                "scenarios", "party-agency-manifest.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(catalogPath)!);
+            File.WriteAllBytes(catalogPath, preparedBytes);
+
+            var options = TestOptions.Create(folder.FullName) with { AllowVerificationControl = true };
+            var transport = new PartyAgencyCatalogReportHandler(liveRun);
+            using var http = new HttpClient(transport) { BaseAddress = options.ServerBaseUri };
+            var api = new ReignApiClient(http, options, new SensitiveDataRedactor());
+            var campaigns = new CampaignTestService(options, null!, api, new TestingCatalogService(options));
+            campaigns.Prepare(campaignId, "main", "Immutable", guardId, "Party Agency catalog");
+            IReadOnlyDictionary<string, object?> Prepare() => TestingTools.PreparePartyAgencyTest(
+                options, campaigns, null!, campaignId, guardId, runId,
+                "source", "client", "server", "provider", callerLabel,
+                change == "native-version" ? "v1.4.8" : "v1.5.7");
+            var state = Assert.IsType<PartyAgencyCertificationState>(Prepare()["state"]);
+            string digest = Convert.ToHexStringLower(SHA256.HashData(preparedBytes));
+            Assert.Equal(digest, state.PreparedCatalogSha256);
+            Assert.Equal(callerLabel, state.CatalogFingerprint);
+            Assert.Equal(caseId, Assert.Single(state.RequiredInstances));
+            Assert.Equal(digest, TestingTools.GetPartyAgencyTestManifest(options)["observedCatalogSha256"]);
+
+            string fixtureHash = new('a', 64);
+            state = state with
+            {
+                TimelineId = change == "timeline" ? "expired" : state.TimelineId,
+                ApprovedArtifactWitness = new PartyAgencyApprovedArtifactWitness(
+                    PartyAgencyApprovedArtifactWitness.WitnessSchema, runId, campaignId, guardId,
+                    "2026-01-01T00:00:00.0000000Z", fixtureHash, fixtureHash, fixtureHash, fixtureHash,
+                    fixtureHash, "windows-run", fixtureHash, fixtureHash, "linux-run", fixtureHash, fixtureHash,
+                    new PartyAgencyApprovedModule("ReignBeta", Guid.NewGuid(), fixtureHash),
+                    new PartyAgencyApprovedModule("ReignServer", Guid.NewGuid(), fixtureHash))
+            };
+            state.Executions.Add(new PartyAgencyExecution { CaseId = caseId, LiveRunId = liveRun, StartAccepted = true });
+            string statePath = Path.Combine(folder.FullName, ".codex-live-artifacts", "party-agency", runId + ".json");
+            JsonObject durable = JsonSerializer.SerializeToNode(state, new JsonSerializerOptions(JsonSerializerDefaults.Web))!.AsObject();
+            if (change == "legacy")
+                Assert.True(durable.Remove("preparedCatalogSha256"));
+            File.WriteAllText(statePath, durable.ToJsonString());
+            string? legacyPath = null;
+            string? legacyReceipt = null;
+            if (change == "legacy-installed")
+            {
+                var approval = state.ApprovedArtifactWitness!;
+                var installed = new PartyAgencyInstalledArtifactWitness(
+                    PartyAgencyInstalledArtifactWitness.LegacyWitnessSchema,
+                    state.RunId, state.CampaignId, state.CampaignTestRunId, state.TimelineId,
+                    state.DisposableSaveName, "2026-01-02T00:00:00.0000000Z",
+                    PartyAgencyApprovedArtifacts.ApprovalWitnessSha256(approval), fixtureHash,
+                    "20261124114300-1", approval.Client, approval.Server,
+                    new PartyAgencyApprovedModule("TaleWorlds.CampaignSystem", Guid.NewGuid(), fixtureHash),
+                    new PartyAgencyApprovedModule("TaleWorlds.Core", Guid.NewGuid(), fixtureHash),
+                    "", "");
+                JsonObject historical = JsonSerializer.SerializeToNode(installed,
+                    new JsonSerializerOptions(JsonSerializerDefaults.Web))!.AsObject();
+                Assert.True(historical.Remove("installedNativeVersion"));
+                Assert.True(historical.Remove("installedNativeManifestSha256"));
+                legacyPath = Path.ChangeExtension(statePath, ".installed-artifacts.json");
+                legacyReceipt = historical.ToJsonString();
+                File.WriteAllText(legacyPath, legacyReceipt);
+                Assert.Null(PartyAgencyApprovedArtifacts.ReadInstalledWitness(legacyPath, state));
+                Assert.Contains("Prepare a new certification run",
+                    Assert.Throws<InvalidDataException>(() => PartyAgencyApprovedArtifacts.ReadInstalledWitness(
+                        legacyPath, state, rejectLegacy: true)).Message, StringComparison.Ordinal);
+            }
+            if (change == "newline")
+                File.WriteAllText(catalogPath, catalog.Replace("\n", "\r\n", StringComparison.Ordinal), new UTF8Encoding(false));
+            if (change == "bom")
+                File.WriteAllText(catalogPath, catalog, new UTF8Encoding(true));
+            if (change == "removed")
+                File.WriteAllText(catalogPath, "{\"cases\":[]}");
+            if (change == "swapped")
+                File.WriteAllText(catalogPath, catalog.Replace(caseId, "PA-NATIVE-002", StringComparison.Ordinal));
+
+            string retainedState = File.ReadAllText(statePath);
+            if (change == "timeline")
+                Assert.Contains("changed timeline", Assert.Throws<InvalidOperationException>(() => Prepare()).Message, StringComparison.Ordinal);
+            else if (expectedMatch)
+                Assert.Equal("already_prepared", Prepare()["status"]);
+            else
+                Assert.Contains("exact prepared Party Agency catalog bytes",
+                    Assert.Throws<InvalidOperationException>(() => Prepare()).Message, StringComparison.Ordinal);
+
+            var ready = await TestingTools.EvaluatePartyAgencyReleaseReadiness(api, options, campaigns,
+                campaignId, guardId, runId);
+            Assert.Equal(expectedMatch, ready["preparedCatalogMatches"]);
+            Assert.Equal(expectedMatch && change is not ("native-version" or "timeline" or "legacy-installed"),
+                ready["readyToDeployForNativeCertification"]);
+            Assert.Equal(change == "legacy-installed", ready["legacyInstalledArtifactReceipt"]);
+            Assert.Equal(change != "native-version" && change != "removed", ready["preparedNativeVersionMatches"]);
+            Assert.False(Assert.IsType<bool>(ready["installedArtifactWitnessAvailable"]));
+            Assert.True(Assert.IsType<bool>(ready["approvedArtifactWitnessAvailable"]));
+            Assert.False(Assert.IsType<bool>(ready["installedAndLoadedArtifactsAttested"]));
+            Assert.False(Assert.IsType<bool>(ready["readyToRelease"]));
+            Assert.Equal(1, ready["requiredInstanceCount"]);
+            Assert.Equal(expectedMatch ? 1 : 0, ready["passedInstanceCount"]);
+            var checkedState = Assert.IsType<PartyAgencyCertificationState>(ready["state"]);
+            Assert.Equal(callerLabel, checkedState.CatalogFingerprint);
+            Assert.Equal(change == "legacy" ? null : digest, checkedState.PreparedCatalogSha256);
+            Assert.Equal(caseId, Assert.Single(checkedState.RequiredInstances));
+
+            var retained = Assert.IsType<Dictionary<string, object?>>(Assert.Single(
+                Assert.IsType<List<object?>>(ready["reports"])));
+            Assert.True(Assert.IsType<bool>(retained["completed"]));
+            Assert.Equal(expectedMatch, retained["passed"]);
+            Assert.True(retained.ContainsKey("artifactIdentityDiagnostics"));
+            var original = Assert.IsType<ApiEnvelope>(retained["report"]);
+            Assert.Equal("original-evidence", original.Data!.Value.GetProperty("reportMarker").GetString());
+            if (!expectedMatch)
+            {
+                Assert.Contains(Assert.IsType<List<string>>(ready["blockers"]), blocker =>
+                    blocker.Contains("exact prepared Party Agency catalog bytes", StringComparison.Ordinal));
+                var mismatch = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    TestingTools.CheckpointPartyAgencySaveRoundtrip(api, options, campaigns, campaignId,
+                        guardId, runId, "Active", liveRun, "save Reign campaign-test checkpoint"));
+                Assert.Contains("exact prepared Party Agency catalog bytes", mismatch.Message, StringComparison.Ordinal);
+            }
+            Assert.Equal(1, transport.ReportReads);
+            Assert.Equal(retainedState, File.ReadAllText(statePath));
+            if (legacyPath is not null)
+                Assert.Equal(legacyReceipt, File.ReadAllText(legacyPath));
+        }
+        finally { folder.Delete(recursive: true); }
+    }
+
+    private sealed class PartyAgencyCatalogReportHandler(string runId) : HttpMessageHandler
+    {
+        public int ReportReads { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            Assert.Equal(HttpMethod.Get, request.Method);
+            Assert.Equal("/tests/live/run/report", request.RequestUri!.AbsolutePath);
+            Assert.Contains("runId=" + runId, request.RequestUri.Query, StringComparison.Ordinal);
+            ReportReads++;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(
+                    """{"ok":true,"status":"completed","reportMarker":"original-evidence"}""",
+                    Encoding.UTF8, "application/json")
+            });
+        }
+    }
+
     [Fact]
     public void ManifestOwnsFortyNaturalLanguageAndNativeReleaseCases()
     {
         string root = TestOptions.FindWorkspace();
-        string path = Path.Combine(root, "ReignServer", "tests", "ReignLiveTest", "scenarios",
-            "party-agency-manifest.json");
-        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
+        using JsonDocument document = ReadPartyAgencyManifest(root);
         JsonElement manifest = document.RootElement;
+        using JsonDocument release = JsonDocument.Parse(File.ReadAllText(
+            Path.Combine(root, "ReignServer", "release", "release.json")));
+        string? approvedVersion = release.RootElement.GetProperty("supportedPlatform")
+            .GetProperty("bannerlordVersion").GetString();
+        Assert.False(string.IsNullOrWhiteSpace(approvedVersion));
+        Assert.Equal(approvedVersion, manifest.GetProperty("requiredBannerlordVersion").GetString());
+        XElement nativeDependency = Assert.Single(XDocument.Load(Path.Combine(root, "ReignBeta", "SubModule.xml"))
+            .Descendants("DependedModuleMetadata"), node => (string?)node.Attribute("id") == "Native");
+        Assert.Equal(approvedVersion, (string?)nativeDependency.Attribute("version"));
+
+        string? gameRoot = Environment.GetEnvironmentVariable("REIGN_BANNERLORD_PATH");
+        if (!string.IsNullOrWhiteSpace(gameRoot))
+        {
+            XElement? native = XDocument.Load(Path.Combine(gameRoot, "Modules", "Native", "SubModule.xml")).Root;
+            Assert.Equal(approvedVersion, (string?)native?.Element("Version")?.Attribute("value"));
+        }
+
         Assert.Equal(2, manifest.GetProperty("schemaVersion").GetInt32());
         Assert.False(manifest.GetProperty("preparedOnly").GetBoolean());
         Assert.True(manifest.GetProperty("autonomous").GetBoolean());
@@ -203,6 +796,10 @@ public sealed class PartyAgencyHarnessContractTests
         Assert.Contains(cases, item => item.GetProperty("id").GetString() == "PA-NATIVE-021"
             && item.GetProperty("expected").GetProperty("guestEquipmentProtected").GetBoolean());
     }
+
+    private static JsonDocument ReadPartyAgencyManifest(string root) =>
+        JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "ReignServer", "tests", "ReignLiveTest",
+            "scenarios", "party-agency-manifest.json")));
 
     [Fact]
     public void McpSurfaceDerivesTheDisposableSaveAndProhibitsActionBypass()
@@ -296,12 +893,12 @@ public sealed class PartyAgencyHarnessContractTests
             StringComparison.Ordinal);
         Assert.Contains("affectedSaveRoundtripStateDriver", source,
             StringComparison.Ordinal);
-        Assert.Contains("splitSaveRoundtripEvidence", source,
-            StringComparison.Ordinal);
-        Assert.Contains("transcriptReports.All", source,
-            StringComparison.Ordinal);
-        Assert.Contains("candidate.Data.HasValue && ContainsPartyAgencyTranscriptTurn", source,
-            StringComparison.Ordinal);
+        Assert.Contains("Party Agency save/reload requires a checkpoint bound to a stage in this certification run.",
+            source, StringComparison.Ordinal);
+        Assert.Contains("VerifyPartyAgencyBoundRoundtripAsync(api, state, execution, report.Data.Value",
+            source, StringComparison.Ordinal);
+        Assert.Contains("ReadPartyAgencyLiveReport(api, state.CampaignId, stage.LiveRunId",
+            source, StringComparison.Ordinal);
         Assert.Contains("affectedSimultaneousReviewQueue", source,
             StringComparison.Ordinal);
         Assert.Contains("affectedDepartureLanguage", source,

@@ -1,7 +1,12 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using ReignBeta.Family;
 using ReignBeta.World;
 using Helpers;
@@ -15,6 +20,7 @@ using TaleWorlds.Library;
 using TaleWorlds.Localization;
 using ReignBeta.Characters.Family;
 using ReignBeta.Platform.Integration;
+using ReignBeta.Persistence.Integration;
 using ReignBeta.Relationships.Integration;
 using ReignBeta.WorldSimulation.World;
 using ReignBeta.Platform.Runtime;
@@ -26,6 +32,9 @@ namespace ReignBeta.Characters.Campaign
         private List<ReignConceptionRecord> _conceptions = new List<ReignConceptionRecord>();
         private List<ReignParentageRecord> _parentage = new List<ReignParentageRecord>();
         private bool _reconcilingPregnancyRestrictions;
+        private int _managedBirthReportOffset;
+        private readonly ConcurrentDictionary<ReignConceptionRecord, byte> _managedBirthReportsInFlight =
+            new ConcurrentDictionary<ReignConceptionRecord, byte>();
 
         public static ReignFamilyCampaignBehavior Instance => ReignServices.Family;
 
@@ -59,9 +68,9 @@ namespace ReignBeta.Characters.Campaign
         private void PruneConceptionHistory()
         {
             _conceptions = (_conceptions ?? new List<ReignConceptionRecord>())
-                .Where(x => x != null && string.Equals(x.Status, "active", StringComparison.OrdinalIgnoreCase))
+                .Where(x => x != null && (string.Equals(x.Status, "active", StringComparison.OrdinalIgnoreCase) || HasPendingManagedBirth(x)))
                 .Concat((_conceptions ?? new List<ReignConceptionRecord>())
-                    .Where(x => x != null && !string.Equals(x.Status, "active", StringComparison.OrdinalIgnoreCase))
+                    .Where(x => x != null && !string.Equals(x.Status, "active", StringComparison.OrdinalIgnoreCase) && !HasPendingManagedBirth(x))
                     .OrderByDescending(x => x.ConceptionDay)
                     .Take(128))
                 .Distinct()
@@ -72,6 +81,73 @@ namespace ReignBeta.Characters.Campaign
         public bool IsManagedPregnancy(Hero mother)
         {
             return mother != null && _conceptions.Any(x => x != null && x.Status == "active" && x.MotherId == mother.StringId);
+        }
+
+        internal JObject ObserveManagedBirth(string motherId, string conceptionId)
+        {
+            var matches = _conceptions.Where(candidate => candidate != null && candidate.MotherId == motherId
+                && (conceptionId == null ? candidate.Status == "active" : candidate.ConceptionId == conceptionId))
+                .Take(2).ToArray();
+            if (matches.Length != 1 || string.IsNullOrEmpty(matches[0].ConceptionId)
+                || (matches[0].Status != "active" && matches[0].Status != "born"))
+                throw new InvalidOperationException("Select one existing active or born managed conception for the exact mother.");
+            var record = matches[0];
+            if (_conceptions.Any(candidate => candidate != null && !ReferenceEquals(candidate, record)
+                && candidate.ConceptionId == record.ConceptionId))
+                throw new InvalidOperationException("The managed conception identity is ambiguous.");
+            Hero mother = ManagedBirthObservationHero(motherId);
+            Hero biological = ManagedBirthObservationHero(record.BiologicalFatherId);
+            Hero legal = ManagedBirthObservationHero(record.LegalFatherId);
+            string intendedLegalId = string.IsNullOrEmpty(record.IntendedLegalFatherId)
+                ? record.LegalFatherId : record.IntendedLegalFatherId;
+            Hero intendedLegal = ManagedBirthObservationHero(intendedLegalId);
+            Hero child = string.IsNullOrEmpty(record.ChildId) ? null : ManagedBirthObservationHero(record.ChildId);
+            var forConception = _parentage.Where(row => row != null && row.ConceptionId == record.ConceptionId).ToArray();
+            string pendingHash = string.Empty;
+            if (!string.IsNullOrWhiteSpace(record.PendingManagedBirthReportJson))
+            {
+                using (var sha = SHA256.Create())
+                    pendingHash = BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(record.PendingManagedBirthReportJson)))
+                        .Replace("-", "").ToLowerInvariant();
+            }
+            return new JObject
+            {
+                ["schema"] = "reign-managed-birth-native-observation-v1",
+                ["conceptionId"] = record.ConceptionId, ["status"] = record.Status, ["dueDay"] = record.DueDay,
+                ["motherId"] = motherId, ["motherPregnant"] = mother.IsPregnant,
+                ["biologicalFatherId"] = biological.StringId, ["legalFatherId"] = legal.StringId,
+                ["intendedLegalFatherId"] = intendedLegalId,
+                ["childId"] = record.ChildId ?? "", ["nativeChildMotherId"] = child?.Mother?.StringId ?? "",
+                ["nativeChildFatherId"] = child?.Father?.StringId ?? "",
+                ["motherChildIds"] = ManagedBirthObservationChildren(mother),
+                ["biologicalFatherChildIds"] = ManagedBirthObservationChildren(biological),
+                ["legalFatherChildIds"] = ManagedBirthObservationChildren(legal),
+                ["intendedLegalFatherChildIds"] = ManagedBirthObservationChildren(intendedLegal),
+                ["parentageForConceptionCount"] = forConception.Length,
+                ["parentageForChildCount"] = child == null ? 0
+                    : _parentage.Count(row => row != null && row.ChildId == child.StringId),
+                ["matchingParentageCount"] = child == null ? 0 : forConception.Count(row => row.ChildId == child.StringId
+                    && row.MotherId == motherId && row.BiologicalFatherId == biological.StringId
+                    && row.LegalFatherId == legal.StringId),
+                ["pendingReportSha256"] = pendingHash,
+                ["reportInFlight"] = _managedBirthReportsInFlight.ContainsKey(record)
+            };
+        }
+
+        private static Hero ManagedBirthObservationHero(string id)
+        {
+            var hero = string.IsNullOrEmpty(id) ? null : ReignObjectResolver.FindHero(id);
+            if (hero == null || hero.StringId != id)
+                throw new InvalidOperationException("The managed conception lacks an exact native hero identity.");
+            return hero;
+        }
+
+        private static JArray ManagedBirthObservationChildren(Hero parent)
+        {
+            var children = (parent.Children ?? new List<Hero>()).Where(child => child != null).Take(129).ToArray();
+            if (children.Length > 128 || children.Any(child => string.IsNullOrEmpty(child.StringId)))
+                throw new InvalidOperationException("The native child list cannot be measured within the observation bound.");
+            return new JArray(children.Select(child => child.StringId).OrderBy(id => id, StringComparer.Ordinal));
         }
 
         public IReadOnlyList<Hero> LivingPubliclyAcknowledgedChildren(Hero parent)
@@ -156,7 +232,13 @@ namespace ReignBeta.Characters.Campaign
             }
         }
 
-        public bool TryStartManagedConception(string conceptionId, Hero mother, Hero biologicalFather, Hero legalFather, float conceptionDay, float dueDay, float secrecy, bool playerInvolved, out string error)
+        public bool TryStartManagedConception(string conceptionId, Hero mother, Hero biologicalFather, Hero legalFather,
+            float conceptionDay, float dueDay, float secrecy, bool playerInvolved, out string error)
+            => TryStartManagedConception(conceptionId, mother, biologicalFather, legalFather,
+                conceptionDay, dueDay, secrecy, playerInvolved, out error, null);
+
+        internal bool TryStartManagedConception(string conceptionId, Hero mother, Hero biologicalFather, Hero legalFather,
+            float conceptionDay, float dueDay, float secrecy, bool playerInvolved, out string error, string intendedLegalFatherId)
         {
             error = string.Empty;
             if (mother == null || biologicalFather == null || !mother.IsFemale || biologicalFather.IsFemale || mother.Age < 18f || mother.Age > 45f || !mother.IsAlive || !biologicalFather.IsAlive)
@@ -176,6 +258,8 @@ namespace ReignBeta.Characters.Campaign
                 MotherId = mother.StringId,
                 BiologicalFatherId = biologicalFather.StringId,
                 LegalFatherId = (legalFather ?? biologicalFather).StringId,
+                IntendedLegalFatherId = string.IsNullOrWhiteSpace(intendedLegalFatherId)
+                    ? (legalFather ?? biologicalFather).StringId : intendedLegalFatherId,
                 ConceptionDay = conceptionDay,
                 DueDay = dueDay > conceptionDay ? dueDay : conceptionDay + 36f,
                 Secrecy = secrecy,
@@ -275,6 +359,13 @@ namespace ReignBeta.Characters.Campaign
         {
             if (ReignCampaignInitializationGate.IsPending) return;
             ReconcilePregnancyRestrictions("hourly");
+            var pending = _conceptions.Where(HasPendingManagedBirth).ToList();
+            if (pending.Count == 0) return;
+            int start = _managedBirthReportOffset % pending.Count;
+            int batch = Math.Min(3, pending.Count);
+            _managedBirthReportOffset = (start + batch) % pending.Count;
+            for (int index = 0; index < batch; index++)
+                _ = SendManagedBirthReportAsync(pending[(start + index) % pending.Count]);
         }
 
         private void OnGameLoaded(CampaignGameStarter starter)
@@ -571,56 +662,143 @@ namespace ReignBeta.Characters.Campaign
 
         private void Deliver(ReignConceptionRecord record)
         {
+            if (record.Status != "active") return;
             Hero mother = ReignObjectResolver.FindHero(record.MotherId);
             Hero bioFather = ReignObjectResolver.FindHero(record.BiologicalFatherId);
             Hero legalFather = ReignObjectResolver.FindHero(record.LegalFatherId) ?? bioFather;
             if (mother == null || bioFather == null || legalFather == null || !mother.IsAlive)
             {
-                record.Status = "failed";
-                if (mother != null) mother.IsPregnant = false;
-                _ = ReignRelationshipDirectorClient.ReportConceptionAsync(record, "failed", string.Empty);
+                FailManagedDelivery(record, mother);
                 return;
             }
 
-            try
-            {
-                Hero child = HeroCreator.DeliverOffSpring(mother, legalFather, MBRandom.RandomFloat <= 0.51f);
-                mother.IsPregnant = false;
-                record.Status = "born";
-                record.ChildId = child?.StringId ?? string.Empty;
-                bool illegitimate = record.IsIllegitimate;
-                ReignParentageRecord parentage = new ReignParentageRecord
-                {
-                    ChildId = record.ChildId,
-                    MotherId = mother.StringId,
-                    BiologicalFatherId = bioFather.StringId,
-                    LegalFatherId = legalFather.StringId,
-                    IsIllegitimate = illegitimate,
-                    Revealed = record.FatherExposed || !record.MotherExposed && legalFather == bioFather,
-                    MotherExposed = record.MotherExposed,
-                    FatherExposed = record.FatherExposed,
-                    BastardSurname = illegitimate && mother.Spouse == null ? "Baseborn" : string.Empty,
-                    ConceptionId = record.ConceptionId
-                };
-                _parentage.Add(parentage);
-                if (illegitimate && mother.Spouse == null && child != null) ApplyBastardName(child, parentage.BastardSurname);
-                if (child != null)
-                {
-                    CampaignEventDispatcher.Instance.OnGivenBirth(mother, new List<Hero> { child }, 0);
-                }
-                _ = ReignRelationshipDirectorClient.ReportConceptionAsync(record, "born", record.ChildId);
-                if (record.PlayerInvolved)
-                {
-                    InformationManager.DisplayMessage(new InformationMessage(mother.Name + " has given birth."));
-                }
-            }
+            Hero child;
+            try { child = HeroCreator.DeliverOffSpring(mother, legalFather, MBRandom.RandomFloat <= 0.51f); }
             catch (Exception ex)
             {
-                mother.IsPregnant = false;
-                record.Status = "failed";
-                ReignLog.Warn("Managed birth failed: " + ex.Message);
-                _ = ReignRelationshipDirectorClient.ReportConceptionAsync(record, "failed", string.Empty);
+                ReignLog.Warn("Managed delivery returned no observed child: " + ex.Message);
+                FailManagedDelivery(record, mother);
+                return;
             }
+            if (child == null)
+            {
+                ReignLog.Warn("Managed delivery returned no child for " + record.ConceptionId + ".");
+                FailManagedDelivery(record, mother);
+                return;
+            }
+
+            // A returned child is an irreversible native outcome. Record it before callbacks.
+            record.Status = "born";
+            record.ChildId = child.StringId ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(record.ChildId))
+            {
+                RunManagedBirthFollowUp(record, "clear pregnancy", () => mother.IsPregnant = false);
+                ReignLog.Warn("Managed delivery returned a child without an ID for " + record.ConceptionId + ".");
+                return;
+            }
+
+            ReignParentageRecord parentage = new ReignParentageRecord
+            {
+                ChildId = record.ChildId,
+                MotherId = mother.StringId,
+                BiologicalFatherId = bioFather.StringId,
+                LegalFatherId = legalFather.StringId,
+                IsIllegitimate = record.IsIllegitimate,
+                Revealed = record.FatherExposed || !record.MotherExposed && legalFather == bioFather,
+                MotherExposed = record.MotherExposed,
+                FatherExposed = record.FatherExposed,
+                BastardSurname = record.IsIllegitimate && mother.Spouse == null ? "Baseborn" : string.Empty,
+                ConceptionId = record.ConceptionId
+            };
+            _parentage.Add(parentage);
+            RunManagedBirthFollowUp(record, "capture birth report", () =>
+            {
+                JObject observed = ReignRelationshipDirectorClient.CaptureConceptionReport(record, "born", record.ChildId);
+                if (!string.IsNullOrWhiteSpace(record.IntendedLegalFatherId))
+                    observed["intendedLegalFatherId"] = record.IntendedLegalFatherId;
+                observed["legalFatherId"] = parentage.LegalFatherId;
+                observed["reportOrigin"] = ManagedBirthReportOrigin((string)observed["campaignId"]);
+                record.PendingManagedBirthReportJson = observed.ToString(Formatting.None);
+            });
+
+            RunManagedBirthFollowUp(record, "clear pregnancy", () => mother.IsPregnant = false);
+            if (parentage.BastardSurname.Length > 0)
+                RunManagedBirthFollowUp(record, "name child", () => ApplyBastardName(child, parentage.BastardSurname));
+            RunManagedBirthFollowUp(record, "dispatch birth event",
+                () => CampaignEventDispatcher.Instance.OnGivenBirth(mother, new List<Hero> { child }, 0));
+            if (HasPendingManagedBirth(record)) _ = SendManagedBirthReportAsync(record);
+            if (record.PlayerInvolved)
+                RunManagedBirthFollowUp(record, "display birth notice",
+                    () => InformationManager.DisplayMessage(new InformationMessage(mother.Name + " has given birth.")));
+        }
+
+        private static bool HasPendingManagedBirth(ReignConceptionRecord record)
+            => record?.Status == "born" && !string.IsNullOrWhiteSpace(record.PendingManagedBirthReportJson);
+
+        private static string ManagedBirthReportOrigin(string campaign)
+        {
+            var aligned = ReignSaveSyncCoordinator.CurrentVerifiedLoad;
+            return aligned != null && aligned.CampaignId == campaign
+                ? aligned.Origin
+                : ReignHttpTransport.PinnableOrigin(ReignServerEndpoint.ConfiguredBaseUrl());
+        }
+
+        private async System.Threading.Tasks.Task SendManagedBirthReportAsync(ReignConceptionRecord record)
+        {
+            if (!HasPendingManagedBirth(record) || !_managedBirthReportsInFlight.TryAdd(record, 0)) return;
+            try
+            {
+                string retainedPayload = record.PendingManagedBirthReportJson;
+                JObject payload = JObject.Parse(retainedPayload);
+                string campaign = (string)payload["campaignId"];
+                string timeline = (string)payload["timelineId"];
+                string conception = (string)payload["conceptionId"];
+                string child = (string)payload["childId"];
+                string origin = (string)payload["reportOrigin"];
+                payload.Remove("reportOrigin");
+                string configuredServer = ReignServerEndpoint.ConfiguredBaseUrl();
+                var fence = ReignServerClient.RequestFence.Capture();
+                bool OwnsReport() => ReferenceEquals(Instance, this) && fence.IsCurrentActionPoll()
+                    && configuredServer == ReignServerEndpoint.ConfiguredBaseUrl()
+                    && origin == ManagedBirthReportOrigin(campaign) && ReignHttpTransport.IsAllowedPinnedOrigin(origin)
+                    && HasPendingManagedBirth(record) && _conceptions.Contains(record)
+                    && record.PendingManagedBirthReportJson == retainedPayload
+                    && record.ConceptionId == conception && record.ChildId == child
+                    && campaign == ReignServerClient.GetCampaignId()
+                    && timeline == (ReignServices.WorldHistory?.TimelineId ?? "main");
+                if (string.IsNullOrWhiteSpace(conception) || string.IsNullOrWhiteSpace(child)
+                    || (string)payload["status"] != "born") return;
+                if (campaign != ReignServerClient.GetCampaignId() || timeline != (ReignServices.WorldHistory?.TimelineId ?? "main")
+                    || origin != ManagedBirthReportOrigin(campaign))
+                {
+                    ReignLog.Warn("Managed birth report is retained for its original campaign, timeline, and server.");
+                    return;
+                }
+                if (!OwnsReport()) return;
+                payload["sharedActivityGeneration"] = fence.SharedActivityGeneration;
+                if (await ReignRelationshipDirectorClient.AcknowledgeManagedBirthAsync(origin, payload, OwnsReport).ConfigureAwait(false))
+                    await ReignMainThread.InvokeAsync(() =>
+                    {
+                        if (OwnsReport()) record.PendingManagedBirthReportJson = string.Empty;
+                    }).ConfigureAwait(false);
+            }
+            catch (ReignRequestOwnerAbandonedException) { }
+            catch (Exception ex) { ReignLog.Warn("Managed birth report remains pending: " + ex.Message); }
+            finally { _managedBirthReportsInFlight.TryRemove(record, out _); }
+        }
+
+        private static void FailManagedDelivery(ReignConceptionRecord record, Hero mother)
+        {
+            record.Status = "failed";
+            if (mother != null)
+                RunManagedBirthFollowUp(record, "clear pregnancy", () => mother.IsPregnant = false);
+            _ = ReignRelationshipDirectorClient.ReportConceptionAsync(record, "failed", string.Empty);
+        }
+
+        private static void RunManagedBirthFollowUp(ReignConceptionRecord record, string step, Action followUp)
+        {
+            try { followUp(); }
+            catch (Exception ex) { ReignLog.Warn("Managed delivery " + record.ConceptionId + " could not " + step + ": " + ex.Message); }
         }
 
         private static void ApplyBastardName(Hero child, string surname)

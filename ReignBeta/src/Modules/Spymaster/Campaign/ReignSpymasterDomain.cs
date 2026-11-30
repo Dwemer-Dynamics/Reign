@@ -62,6 +62,7 @@ namespace ReignBeta.Spymaster.Campaign
     public sealed class ReignSpymasterSettlementEffect
     {
         public string EffectId = "spy_effect_" + Guid.NewGuid().ToString("N");
+        public string ForeignAgentActionId = string.Empty;
         public string SettlementStringId = string.Empty;
         public string EffectType = string.Empty;
         public string SourceKingdomStringId = string.Empty;
@@ -69,34 +70,6 @@ namespace ReignBeta.Spymaster.Campaign
         public float StartDay;
         public float EndDay;
         public float Magnitude;
-    }
-
-    public sealed class ReignForeignAgentRecord
-    {
-        public string AgentHeroStringId = string.Empty;
-        public string SponsorKingdomStringId = string.Empty;
-        public string SettlementStringId = string.Empty;
-        public bool IsNotable;
-        public bool Activated;
-        public bool Exposed;
-        public float ExposedDay = -1f;
-        public float RecruitedDay;
-        public float NextActionDay;
-    }
-
-    public sealed class ReignForeignAgentActionRecord
-    {
-        public string ActionId = string.Empty;
-        public string AgentHeroStringId = string.Empty;
-        public string SponsorKingdomStringId = string.Empty;
-        public string SettlementStringId = string.Empty;
-        public string EffectType = string.Empty;
-        public float WorldDay;
-        public float DurationDays;
-        public float Magnitude;
-        public bool Detected;
-        public bool SponsorAttributed;
-        public string Summary = string.Empty;
     }
 
     public sealed class ReignSpymasterOrganicBatchRecord

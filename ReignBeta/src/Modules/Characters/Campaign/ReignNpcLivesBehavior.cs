@@ -43,6 +43,7 @@ namespace ReignBeta.Characters.Campaign
         private Dictionary<string, double> _shownUntil = new Dictionary<string, double>(StringComparer.Ordinal);
         internal int _epoch;
         internal bool _busy, _initialized;
+        private bool _checkpointMutationInFlight;
         private double _real, _nextEvaluation;
         internal double _nextPoll;
         // Process-local announcement delivery hold armed by the test harness; never saved.
@@ -76,7 +77,7 @@ namespace ReignBeta.Characters.Campaign
             if (store.IsLoading)
             {
                 _meetingMovement.Clear();
-                _epoch++; _initialized = _busy = false; Generation = ""; _nextPoll = _nextEvaluation = 0;
+                _epoch++; _initialized = _busy = _checkpointMutationInFlight = false; Generation = ""; _nextPoll = _nextEvaluation = 0;
                 if (_chunks == null || _chunks.Count == 0) return;
                 var saved = JObject.Parse(ReignSavePayloadCodec.Decode(_chunks));
                 if (saved.Value<int>("version") != 1) throw new InvalidOperationException("Unsupported NPC Lives save format.");
@@ -103,7 +104,7 @@ namespace ReignBeta.Characters.Campaign
             if (!Ready() || ReignSaveSyncCampaignBehavior.IsNativeSaveInProgress) return;
             string campaign = ReignServerClient.GetCampaignId(), timeline = ReignServices.WorldHistory?.TimelineId ?? "main";
             if (_campaign != campaign || _timeline != timeline)
-            { _epoch++; _busy = _initialized = false; _campaign = campaign; _timeline = timeline; Generation = ""; _nextPoll = _nextEvaluation = 0; }
+            { _epoch++; _busy = _initialized = _checkpointMutationInFlight = false; _campaign = campaign; _timeline = timeline; Generation = ""; _nextPoll = _nextEvaluation = 0; }
             if (ReignTestHarness.Current.OwnsAutomationSession && !NpcLivesTestOwnsSession
                 && !ReignTestHarness.Current.OwnsPassiveWorldSession) return;
             if (_initialized) { AdvanceCommunicationHosts(); AdvanceLifeTravel(); }
@@ -123,14 +124,37 @@ namespace ReignBeta.Characters.Campaign
             if (QuietMap() && ReignNpcLivesClient.NpcLivesOptionsConfirmed && day >= _nextEvaluation)
             {
                 _nextEvaluation = day + 1d / 24;
-                var p = ReignNpcLivesClient.CaptureNpcLivesContext(Generation, true, leaveDestinations: true); p["locations"] = ReignNpcLivesClient.CaptureNpcStoryLocations();
-                Request("evaluate", p); return;
+                Request("evaluate", CaptureEvaluationContext());
+                return;
             }
             Request("state", ReignNpcLivesClient.CaptureNpcLivesContext(Generation));
         }
+
+        private JObject CaptureEvaluationContext()
+        {
+            var context = ReignNpcLivesClient.CaptureNpcLivesContext(Generation, true, leaveDestinations: true);
+            context["locations"] = ReignNpcLivesClient.CaptureNpcStoryLocations();
+            return context;
+        }
+
+        internal bool TryStartSoloCheckpointEvaluation()
+        {
+            if (!Ready() || _busy || !QuietMap() || !ReignNpcLivesClient.NpcLivesOptionsConfirmed
+                || PassiveCheckpointBlocker(_campaign, _timeline, out _).Length != 0)
+                return false;
+            var context = CaptureEvaluationContext();
+            if (!(context["members"] is JArray { Count: 0 })) return false;
+
+            // Exercise the actual request boundary without scheduling or inventing an NPC commitment.
+            Request("evaluate", context);
+            return _checkpointMutationInFlight;
+        }
         private void Request(string route, JObject payload, string operation = "")
         {
-            _busy = true; NativeCampaign owner = NativeCampaign.Current; int epoch = _epoch;
+            _busy = true;
+            // The state endpoint is read-only, including after the initial snapshot.
+            _checkpointMutationInFlight = route != "state";
+            NativeCampaign owner = NativeCampaign.Current; int epoch = _epoch;
             _ = Run();
             async Task Run()
             {
@@ -169,7 +193,7 @@ namespace ReignBeta.Characters.Campaign
                     }).ConfigureAwait(false);
                 }
                 catch (Exception ex) { ReignLog.Warn("NPC Lives request awaiting retry: " + ex.Message); }
-                finally { await ReignMainThread.InvokeAsync(() => { if (Current(owner, epoch)) _busy = false; }).ConfigureAwait(false); }
+                finally { await ReignMainThread.InvokeAsync(() => { if (Current(owner, epoch)) _busy = _checkpointMutationInFlight = false; }).ConfigureAwait(false); }
             }
         }
         internal void QueueLifeOperation(string route, JObject p, string operation)
@@ -196,6 +220,111 @@ namespace ReignBeta.Characters.Campaign
                 RefreshStoryLocationMenu(hadStoryLocations);
             }).ConfigureAwait(false);
         }
+        internal JObject PassiveCheckpointSnapshot() => PassiveCheckpointTelemetry(ReadPassiveCheckpointWork());
+
+        private JObject PassiveCheckpointTelemetry(
+            (bool Ready, int Rewards, int PersonalTravel, int MeetingReleases, NpcSummonedMeeting SingleDueMeeting,
+                int WeddingAttendanceReleases) sample, bool meetingOnly = false)
+        {
+            var telemetry = new JObject
+            {
+                ["schema"] = meetingOnly ? NpcLivesCheckpointPolicy.MeetingObservationSchema : NpcLivesCheckpointPolicy.Schema,
+                ["campaignId"] = _campaign,
+                ["timelineId"] = _timeline,
+                ["snapshotReady"] = sample.Ready,
+                ["mutationInFlight"] = _checkpointMutationInFlight,
+                ["pendingReceipts"] = _outbox.Count,
+                ["dueNativeRewards"] = sample.Rewards,
+                ["dueNativePersonalTravel"] = sample.PersonalTravel,
+                ["dueNativeMeetingRelease"] = sample.MeetingReleases
+            };
+            if (!meetingOnly)
+                telemetry["dueNativeWeddingAttendanceRelease"] = sample.WeddingAttendanceReleases;
+            return telemetry;
+        }
+
+        internal const string MeetingReleaseCheckpointBlocker = "npc_lives_native_meeting_release_due";
+
+        internal string PassiveCheckpointBlocker(string campaign, string timeline, out NpcSummonedMeeting blockingMeeting)
+        {
+            blockingMeeting = null;
+            if (string.IsNullOrWhiteSpace(campaign) || string.IsNullOrWhiteSpace(timeline)
+                || _campaign != campaign || _timeline != timeline)
+                return NpcLivesCheckpointPolicy.TelemetryUnavailable;
+
+            var sample = ReadPassiveCheckpointWork();
+            string blocker = NpcLivesCheckpointPolicy.Blocker(NpcLivesCheckpointPolicy.Schema, true, sample.Ready,
+                _checkpointMutationInFlight, _outbox.Count, sample.Rewards, sample.PersonalTravel, sample.MeetingReleases,
+                sample.WeddingAttendanceReleases);
+            if (blocker == MeetingReleaseCheckpointBlocker)
+                blockingMeeting = sample.SingleDueMeeting;
+            return blocker;
+        }
+
+        private (bool Ready, int Rewards, int PersonalTravel, int MeetingReleases, NpcSummonedMeeting SingleDueMeeting,
+            int WeddingAttendanceReleases) ReadPassiveCheckpointWork(bool meetingOnly = false)
+        {
+            bool ready = NativeCampaign.Current != null && Current(NativeCampaign.Current, _epoch)
+                && _initialized && Generation.Length > 0 && State.CampaignId == _campaign && State.TimelineId == _timeline;
+            if (!ready) return default;
+            int rewards = CountCheckpointLifeRewards();
+            int personalTravel = CountDuePersonalTravel();
+            int meetings = CountDueMeetingReleases(out var singleDueMeeting);
+            int weddingReleases = meetingOnly ? 0 : CountDueWeddingAttendanceReleases();
+            return (true, rewards, personalTravel, meetings, singleDueMeeting, weddingReleases);
+        }
+
+#if !REIGN_EXCLUDE_VERIFICATION
+        internal JObject ObserveMeetingReleaseCheckpoint(string meetingId, int revision, string campaign, string timeline)
+        {
+            if (_campaign != campaign || _timeline != timeline)
+                throw new InvalidOperationException("Meeting observation requires the exact loaded NPC Lives scope.");
+            var sample = ReadPassiveCheckpointWork(meetingOnly: true);
+            if (!sample.Ready)
+                throw new InvalidOperationException("Meeting observation requires ready NPC Lives state on the exact loaded scope.");
+            var rows = _meetingTravel.Values.Select(journey => journey?.Meeting)
+                .Where(meeting => meeting != null && meeting.Id == meetingId).Take(2).ToArray();
+            if (rows.Length != 1 || rows[0].Revision != revision)
+                throw new InvalidOperationException("The exact retained meeting and revision were unavailable or ambiguous.");
+            return new JObject
+            {
+                ["npcLives"] = PassiveCheckpointTelemetry(sample, meetingOnly: true),
+                ["meeting"] = DescribeCheckpointMeeting(rows[0]),
+                ["selectedMeetingDue"] = sample.MeetingReleases > 1 ? JValue.CreateNull()
+                    : new JValue(ReferenceEquals(rows[0], sample.SingleDueMeeting))
+            };
+        }
+
+        internal static JObject DescribeCheckpointMeeting(NpcSummonedMeeting meeting) => new JObject
+        {
+            ["meetingId"] = meeting.Id, ["revision"] = meeting.Revision,
+            ["issuerId"] = meeting.IssuerId, ["targetId"] = meeting.TargetId, ["proposalId"] = meeting.ProposalId,
+            ["settlementId"] = meeting.DestinationId, ["status"] = meeting.Status,
+            ["arrivalDay"] = meeting.ArrivalDay, ["releaseDay"] = meeting.ReleaseDay
+        };
+#endif
+
+        private int CountCheckpointLifeRewards()
+        {
+            var ids = new List<string>();
+            foreach (var effect in State.Effects)
+            {
+                if (effect == null || effect.Status != "pending" || effect.Kind != "skill_xp"
+                    || ReignActionService.HeroById(effect.HeroId)?.IsAlive != true) continue;
+                if (effect.Amount == 0 || _nativeEffects.Contains(effect.Id)
+                    || effect.Amount > 0 && !string.IsNullOrEmpty(effect.Skill) && ResolveLifeRewardSkill(effect.Skill) != null)
+                    ids.Add(effect.Id);
+            }
+            if (ids.Count == 0) return 0;
+            string operation = LifeRewardReceiptOperationId(ids);
+            return _acceptedOperations.Contains(operation) || _failedOperations.ContainsKey(operation) ? 0 : ids.Count;
+        }
+
+        private static SkillObject ResolveLifeRewardSkill(string name) =>
+            typeof(DefaultSkills).GetProperty(name, System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public)?.GetValue(null) as SkillObject;
+
+        private static string LifeRewardReceiptOperationId(IEnumerable<string> ids) => "xp_ack:" + string.Join("|", ids);
+
         private void ApplyLifeRewards()
         {
             var receipts = new JArray();
@@ -206,7 +335,7 @@ namespace ReignBeta.Characters.Campaign
                 if (effect.Amount == 0) _nativeEffects.Add(effect.Id);
                 if (!_nativeEffects.Contains(effect.Id))
                 {
-                    var skill = typeof(DefaultSkills).GetProperty(effect.Skill, System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public)?.GetValue(null) as SkillObject;
+                    var skill = ResolveLifeRewardSkill(effect.Skill);
                     if (skill == null || effect.Amount <= 0) { ReignLog.Warn("Unsupported personal-story reward: " + effect.Skill); continue; }
                     hero.AddSkillXp(skill, effect.Amount);
                     _nativeEffects.Add(effect.Id);
@@ -216,7 +345,7 @@ namespace ReignBeta.Characters.Campaign
             }
             if (receipts.Count == 0) return;
             var p = ReignNpcLivesClient.CaptureNpcLivesContext(Generation); p["receipts"] = receipts;
-            QueueLifeOperation("acknowledge", p, "xp_ack:" + string.Join("|", receipts.OfType<JObject>().Select(r => r.Value<string>("id"))));
+            QueueLifeOperation("acknowledge", p, LifeRewardReceiptOperationId(receipts.OfType<JObject>().Select(r => r.Value<string>("id"))));
         }
         private void PresentLifeInvitation(string requested)
         {
