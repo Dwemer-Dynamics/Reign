@@ -68,6 +68,7 @@ namespace ReignBeta.WorldSimulation.Rulers
             var saved = JObject.Parse(ReignSavePayloadCodec.Decode(_chunks));
             State = saved["state"]?.ToObject<RulerState>() ?? new RulerState();
             if (State.Version != 1) throw new InvalidOperationException("Unsupported ruler save format.");
+            foreach (var judgment in State.Judgments) ReignRulerPolicy.RestoreDecisionCustodyClock(judgment);
             _relationOutbox = saved["relations"]?.ToObject<List<JObject>>() ?? new List<JObject>();
         }
         private void OnSession(CampaignGameStarter starter)
@@ -95,24 +96,30 @@ namespace ReignBeta.WorldSimulation.Rulers
             if (!ReignRulerClient.RulerOptionsConfirmed) return;
             OptionsChanged();
             if (!_initialized) { InitializeWorld(); _initialized = true; }
+            ReconcileHostileRulerCustody();
             if (_relationOutbox.Count > 0 && !_networkBusy) SendRelations(_relationOutbox[0]);
             foreach (var j in State.Judgments.ToList())
             {
                 if (j.Stage == RulerJudgmentStage.Completed || j.Stage == RulerJudgmentStage.Cancelled) continue;
-                ReignRulerPolicy.EnsureCaptureDay(j, Day);
                 ReignRulerPolicy.EnsureSentenceDeadline(j, Day);
-                if (j.Stage == RulerJudgmentStage.AwaitingDecision && Realm(j.VictorKingdomId)?.Leader?.IsAlive == true)
-                    ReignRulerPolicy.SetDecisionAuthority(j, Realm(j.VictorKingdomId).Leader.StringId);
+                var victorRealm = Realm(j.VictorKingdomId);
+                var authority = victorRealm?.Leader;
+                if (j.Stage == RulerJudgmentStage.AwaitingDecision && authority?.IsAlive == true)
+                    ReignRulerPolicy.SetDecisionAuthority(j, authority.StringId);
                 Hero prisoner = HeroById(j.PrisonerId);
                 if (prisoner == null) { j.Failure = "Prisoner identity is unavailable."; continue; }
-                if (!j.NativeDeathObserved && !j.NativeExecutionRequested && (!prisoner.IsAlive || !prisoner.IsPrisoner || prisoner.PartyBelongedToAsPrisoner?.MapFaction != Realm(j.VictorKingdomId)))
+                var holder = prisoner.PartyBelongedToAsPrisoner;
+                if (!j.NativeDeathObserved && !j.NativeExecutionRequested && (!prisoner.IsAlive || !prisoner.IsPrisoner || holder?.MapFaction != victorRealm))
                 { CancelForLostCustody(j, prisoner.IsAlive, "cancelled"); continue; }
                 if (j.Stage == RulerJudgmentStage.AwaitingAuthority)
                 {
-                    if (Realm(j.VictorKingdomId)?.Leader != Hero.MainHero) continue;
-                    ReignRulerPolicy.SetDecisionAuthority(j, Hero.MainHero.StringId); j.Stage = RulerJudgmentStage.AwaitingDecision;
+                    if (!JudgmentRealmsAtWar(j) || !IsSovereignCustody(holder, victorRealm)) continue;
+                    StartSovereignCustody(j, authority);
                 }
-                if (ReignRulerPolicy.DecisionDue(j, Day) && !_networkBusy)
+                if (j.Stage == RulerJudgmentStage.AwaitingDecision && !j.DecisionCustodyConfirmed
+                    && (j.DefeatedLord || IsSovereignCustody(holder, victorRealm) && JudgmentRealmsAtWar(j)))
+                    ReignRulerPolicy.EnsureCaptureDay(j, Day);
+                if (ReignRulerPolicy.DecisionDue(j, Day) && !_networkBusy && HeldForJudgment(j))
                 {
                     if (HeroById(j.VictorId) == Hero.MainHero) { if (!_presenting) PrepareDecision(j, null); }
                     else PrepareDecision(j, null);
@@ -238,23 +245,70 @@ namespace ReignBeta.WorldSimulation.Rulers
             PartyBase custody = sovereign.PartyBelongedTo?.Party ?? Capital(sovereign.Clan.Kingdom)?.Party; if (custody == null) return;
             prisoner.PartyBelongedToAsPrisoner?.PrisonRoster.RemoveTroop(prisoner.CharacterObject);
             TakePrisonerAction.Apply(custody, prisoner);
-            var j = State.Judgments.LastOrDefault(x => x.PrisonerId == prisoner.StringId && x.Stage == RulerJudgmentStage.AwaitingAuthority);
-            if (j != null) j.Stage = RulerJudgmentStage.AwaitingDecision;
+            if (prisoner.PartyBelongedToAsPrisoner == custody) QueueRulerJudgment(custody, prisoner);
         }
         private void PrisonerTaken(PartyBase captor, Hero prisoner)
+            => QueueRulerJudgment(captor, prisoner);
+
+        private void ReconcileHostileRulerCustody()
         {
-            if (!Enabled(RulerOptions.Judgments) || ApplyingNative || !Sovereign(prisoner) || !(captor?.MapFaction is Kingdom victor) || victor.Leader == null) return;
-            if (State.Judgments.Any(j => j.PrisonerId == prisoner.StringId && j.Stage != RulerJudgmentStage.Completed && j.Stage != RulerJudgmentStage.Cancelled)) return;
+            if (!Enabled(RulerOptions.Judgments) || ApplyingNative) return;
+            foreach (Kingdom realm in Kingdom.All)
+            {
+                Hero ruler = realm.Leader;
+                if (realm.IsEliminated || ruler?.IsPrisoner != true) continue;
+                // Prison roster transfers and existing saves can establish custody without a new capture callback.
+                QueueRulerJudgment(ruler.PartyBelongedToAsPrisoner, ruler);
+            }
+        }
+
+        private static void StartSovereignCustody(RulerJudgment judgment, Hero sovereign)
+        {
+            ReignRulerPolicy.SetDecisionAuthority(judgment, sovereign.StringId);
+            judgment.Stage = RulerJudgmentStage.AwaitingDecision;
+            ReignRulerPolicy.EnsureCaptureDay(judgment, Day);
+        }
+
+        internal static bool IsSovereignCustody(PartyBase holder, Kingdom realm)
+            => realm?.Leader?.IsAlive == true && holder?.MapFaction == realm
+                && (holder.Settlement?.IsFortification == true || holder.MobileParty?.LeaderHero == realm.Leader);
+
+        private void QueueRulerJudgment(PartyBase captor, Hero prisoner)
+        {
+            if (!Enabled(RulerOptions.Judgments) || ApplyingNative || !Sovereign(prisoner)
+                || !(captor?.MapFaction is Kingdom victor) || victor.IsEliminated || victor.Leader?.IsAlive != true) return;
             var loser = prisoner.Clan.Kingdom;
-            if (victor == loser || !victor.IsAtWarWith(loser)) return;
+            if (victor == loser || loser.IsEliminated || !victor.IsAtWarWith(loser)) return;
             var war = GetWar(victor, loser, true);
+            bool awaitingHandover = !IsSovereignCustody(captor, victor);
+            var waiting = State.Judgments.FirstOrDefault(j => j.PrisonerId == prisoner.StringId && j.WarId == war.Id
+                && j.VictorKingdomId == victor.StringId && j.Stage == RulerJudgmentStage.AwaitingAuthority);
+            if (waiting != null)
+            {
+                if (!awaitingHandover) StartSovereignCustody(waiting, victor.Leader);
+                return;
+            }
+
+            // Native captivity identifies a continuous imprisonment for deduplication only.
+            // Its start can predate enemy control of the prisoner.
+            double nativeCaptivityDay = prisoner.CaptivityStartTime.ToDays;
+            if (!(nativeCaptivityDay > 0 && nativeCaptivityDay <= Day)) nativeCaptivityDay = Day;
+            if (HasJudgmentForCustody(prisoner.StringId, war.Id, nativeCaptivityDay)) return;
             var jnew = new RulerJudgment { Id = Guid.NewGuid().ToString("N"), PrisonerId = prisoner.StringId, VictorId = victor.Leader.StringId,
-                DefeatedKingdomId = loser.StringId, VictorKingdomId = victor.StringId, CapturedDay = Day, WarId = war.Id,
-                Stage = captor == PartyBase.MainParty && victor.Leader != Hero.MainHero ? RulerJudgmentStage.AwaitingAuthority : RulerJudgmentStage.AwaitingDecision };
+                DefeatedKingdomId = loser.StringId, VictorKingdomId = victor.StringId, WarId = war.Id,
+                Stage = RulerJudgmentStage.AwaitingAuthority };
             ReignServices.Rebellion?.DescribeRulerJudgment(jnew);
             if (jnew.CivilWar && !Enabled(RulerOptions.CivilWars)) return;
+            if (!awaitingHandover) StartSovereignCustody(jnew, victor.Leader);
             State.Judgments.Add(jnew);
         }
+
+        private bool HasJudgmentForCustody(string prisonerId, string warId, double capturedDay)
+            => State.Judgments.Any(j => j.PrisonerId == prisonerId
+                && (j.Stage == RulerJudgmentStage.Completed
+                    ? j.WarId == warId && Math.Max(j.CapturedDay, j.ResolvedDay) >= capturedDay
+                    : j.Stage != RulerJudgmentStage.Cancelled));
+
         private void PrisonerReleased(Hero prisoner, PartyBase captor, IFaction faction, EndCaptivityDetail detail, bool notification)
         {
             if (ApplyingNative) return;

@@ -6,6 +6,325 @@ namespace Reign.Mcp.Tests;
 public sealed class StructuredActionToolsTests
 {
     [Theory]
+    [InlineData("""{"stage":"discover"}""")]
+    [InlineData("""{"stage":"prune","scenario":"named_pruned","actorKingdomId":"empire","targetKingdomId":"aserai","captiveIds":["lord_1"]}""")]
+    [InlineData("""{"stage":"run","scenario":"named_hold_release","actorKingdomId":"empire","targetKingdomId":"aserai","captiveIds":["lord_1"]}""")]
+    [InlineData("""{"stage":"replay","scenario":"named_hold_payment","actorKingdomId":"empire","targetKingdomId":"aserai","captiveIds":["lord_1"]}""")]
+    [InlineData("""{"stage":"run","scenario":"named_paid","actorKingdomId":"empire","targetKingdomId":"aserai","captiveIds":["lord_1"]}""")]
+    [InlineData("""{"stage":"replay","scenario":"named_free","actorKingdomId":"empire","targetKingdomId":"aserai","captiveIds":["lord_1"]}""")]
+    [InlineData("""{"stage":"run","scenario":"bulk_paid","actorKingdomId":"empire","targetKingdomId":"aserai","captiveIds":["lord_1","lord_2","lord_3"]}""")]
+    public void OrdinaryRansomFixtureRequiresTheExactRetainedCheckpoint(string arguments)
+    {
+        string input = OrdinaryRansomCase(arguments);
+        JsonElement test = Assert.Single(StructuredActionTools.ParseCases(input));
+        Assert.True(StructuredActionTools.RequiresRecoveryCheckpoint(test));
+        Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases(input[..^1] + """,{"caseId":"other","phase":"catalog"}]"""));
+        Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases(input.Replace("\"phase\":\"fixture\"", "\"phase\":\"status\"")));
+    }
+
+    [Theory]
+    [InlineData("""{"stage":"discover","gold":0}""")]
+    [InlineData("""{"stage":"run","scenario":"named_paid","actorKingdomId":"empire","targetKingdomId":"empire","captiveIds":["lord_1"]}""")]
+    [InlineData("""{"stage":"run","scenario":"bulk_paid","actorKingdomId":"empire","targetKingdomId":"aserai","captiveIds":["lord_1","lord_1","lord_3"]}""")]
+    [InlineData("""{"stage":"replay","scenario":"bulk_paid","actorKingdomId":"empire","targetKingdomId":"aserai","captiveIds":["lord_1"]}""")]
+    [InlineData("""{"stage":"replay","scenario":"named_free","actorKingdomId":"empire","targetKingdomId":"aserai","captiveIds":["../lord_1"]}""")]
+    [InlineData("""{"stage":"prune","scenario":"named_paid","actorKingdomId":"empire","targetKingdomId":"aserai","captiveIds":["lord_1"]}""")]
+    [InlineData("""{"stage":"prune","scenario":"named_pruned","actorKingdomId":"empire","targetKingdomId":"aserai","captiveIds":["lord_1"],"actionId":"another-action"}""")]
+    [InlineData("""{"stage":"run","scenario":"named_hold_payment","actorKingdomId":"empire","targetKingdomId":"aserai","captiveIds":["lord_1"],"gold":50}""")]
+    public void OrdinaryRansomFixtureRejectsUnboundedOrAmbiguousTerms(string arguments) =>
+        Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases(OrdinaryRansomCase(arguments)));
+
+    private static string OrdinaryRansomCase(string arguments) => $$"""
+        [{"caseId":"ransom","phase":"fixture","kind":"fixture","operationId":"ransom_once",
+          "actionId":"fixture.ordinary_ransom","arguments":{{arguments}}}]
+        """;
+
+    [Fact]
+    public void NotableStartupFixtureRequiresOneBoundedTownAndRecoveryCheckpoint()
+    {
+        const string fixture = """
+            {"caseId":"notable_seed","phase":"fixture","kind":"fixture","operationId":"stage_notable",
+             "actionId":"fixture.notable_startup_reservation","arguments":{"settlementId":"town_EW2"}}
+            """;
+        var parsed = Assert.Single(StructuredActionTools.ParseCases("[" + fixture + "]"));
+        Assert.True(StructuredActionTools.RequiresRecoveryCheckpoint(parsed));
+
+        string foreignCase = fixture.Replace("notable_seed", "foreign_seed", StringComparison.Ordinal);
+        Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases("[" + fixture + "," + foreignCase + "]"));
+        Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases("[" + fixture.Replace("town_EW2", " town_EW2", StringComparison.Ordinal) + "]"));
+        Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases("[" + fixture.Replace("\"settlementId\"", "\"heroId\"", StringComparison.Ordinal) + "]"));
+        Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases("[" + fixture.Replace("\"phase\":\"fixture\"", "\"phase\":\"status\"", StringComparison.Ordinal) + "]"));
+    }
+
+    [Fact]
+    public void ArrestMurderEvidenceWitnessBindsExactSingleCheckpointObservation()
+    {
+        const string arguments = """{"accusedHeroId":"lord_1","matterId":"noble-murder_1"}""";
+        string input = ArrestMurderEvidenceCase(arguments);
+        var parsed = Assert.Single(StructuredActionTools.ParseCases(input));
+        Assert.True(StructuredActionTools.RequiresRecoveryCheckpoint(parsed));
+        Assert.Equal(arguments, parsed.GetProperty("arguments").GetRawText());
+        Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases(
+            input[..^1] + """,{"caseId":"other","phase":"catalog"}]"""));
+        Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases(
+            input.Replace("\"phase\":\"fixture\"", "\"phase\":\"status\"")));
+    }
+
+    [Fact]
+    public void MurderEvidenceStagingRequiresOneArgumentFreeCaseAndRecoveryCheckpoint()
+    {
+        string request = ArrestMurderEvidenceCase("{}").Replace("_witness", "_stage", StringComparison.Ordinal);
+        Assert.True(StructuredActionTools.RequiresRecoveryCheckpoint(Assert.Single(StructuredActionTools.ParseCases(request))));
+        Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases(request[..^1] + ", {\"caseId\":\"extra\",\"phase\":\"catalog\"}]"));
+        Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases(request.Replace("{}", "{\"accusedHeroId\":\"lord_1\"}", StringComparison.Ordinal)));
+        Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases(request.Replace("{}", "null", StringComparison.Ordinal)));
+        Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases(request.Replace("\"phase\":\"fixture\"", "\"phase\":\"status\"", StringComparison.Ordinal)));
+        Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases(request.Replace("\"arguments\":{}", "\"query\":\"extra\",\"arguments\":{}", StringComparison.Ordinal)));
+    }
+
+    [Theory]
+    [InlineData("prepare")]
+    [InlineData("advance")]
+    [InlineData("observe")]
+    public void ArrestLateEvidenceBindsOneExactActorAndRetainedCheckpoint(string stage)
+    {
+        string json = """
+            [{"caseId":"late","phase":"fixture","kind":"fixture","operationId":"late_once",
+              "actionId":"fixture.arrest_late_evidence","arguments":{"accusedHeroId":"lord_1","stage":"STAGE"}}]
+            """.Replace("STAGE", stage, StringComparison.Ordinal);
+        JsonElement test = Assert.Single(StructuredActionTools.ParseCases(json));
+        Assert.True(StructuredActionTools.RequiresRecoveryCheckpoint(test));
+        Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases(json.Replace("lord_1", "../other", StringComparison.Ordinal)));
+        Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases(json.Replace("\"" + stage + "\"", "\"reset\"", StringComparison.Ordinal)));
+    }
+
+    [Theory]
+    [InlineData("""{"accusedHeroId":"lord_1"}""")]
+    [InlineData("""{"accusedHeroId":" lord_1","matterId":"noble-murder_1"}""")]
+    [InlineData("""{"accusedHeroId":"lord_1","matterId":1}""")]
+    [InlineData("""{"accusedHeroId":"lord_1","accusedHeroId":"lord_2"}""")]
+    [InlineData("""{"accusedHeroId":"lord_1","matterId":"noble-murder_1","evidenceId":"invented"}""")]
+    public void ArrestMurderEvidenceWitnessRejectsUnscopedOrAuthoredEvidence(string arguments) =>
+        Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases(ArrestMurderEvidenceCase(arguments)));
+
+    [Theory]
+    [InlineData("valid")]
+    [InlineData("ordinary_snapshot")]
+    [InlineData("unmarked_result")]
+    [InlineData("missing_idle_owner")]
+    [InlineData("stale_instance")]
+    [InlineData("wrong_point")]
+    [InlineData("invalid_generation")]
+    [InlineData("invalid_session")]
+    [InlineData("invalid_restore")]
+    public void ArrestWitnessDiagnosticBindsExactIdleNativeLoad(string changed)
+    {
+        var (state, _) = PausedActionSnapshot(safeSettlement: true);
+        var checkpoint = state.CheckpointReceipts[0];
+        const string instance = "game-current";
+        const string mode = "post_arm_current_diagnostic";
+        var observation = new
+        {
+            schema = "reign-native-verified-current-observation-v1",
+            campaignId = state.CampaignId, timelineId = state.TimelineId, saveName = state.CurrentSaveName,
+            gameInstanceId = changed == "stale_instance" ? "old-instance" : instance,
+            savePointId = changed == "wrong_point" ? Guid.NewGuid().ToString("N") : checkpoint.SavePointId,
+            nativeProcessId = 1200, clientProcessInstanceId = Guid.NewGuid().ToString("N"),
+            origin = "http://127.0.0.1:8089", loadResult = "no_op",
+            coordinatorGeneration = changed == "invalid_generation" ? 0 : 17,
+            loadSessionSha256 = changed == "invalid_session" ? "" : new string('A', 64),
+            restoreGenerationSha256 = changed == "invalid_restore" ? "" : new string('B', 64)
+        };
+        var snapshot = FixtureCall(new
+        {
+            ok = true, found = true, runId = "run", gameInstanceId = instance, campaignId = state.CampaignId,
+            status = "completed", mode = "passive_world",
+            commands = new[]
+            {
+                new
+                {
+                    runId = "run", commandId = "command", gameInstanceId = instance, campaignId = state.CampaignId,
+                    status = "completed", operation = "world_snapshot", snapshotMode = changed == "ordinary_snapshot" ? "" : mode,
+                    result = new
+                    {
+                        snapshotMode = changed == "unmarked_result" ? "" : mode,
+                        campaignId = state.CampaignId, timelineId = state.TimelineId, activeSaveName = state.CurrentSaveName,
+                        timeMode = "Stop", checkpointGameInstanceId = instance, checkpointSavePointId = checkpoint.SavePointId,
+                        saveSyncReady = true, saveSyncAlignmentPending = false,
+                        verifiedCurrentLoadObservation = changed == "missing_idle_owner" ? null : observation
+                    }
+                }
+            }
+        });
+        if (changed != "valid")
+        {
+            Assert.Throws<InvalidOperationException>(() =>
+                CampaignTestCheckpointOwnership.ReadPausedActionDiagnosticOwner(state, checkpoint, snapshot));
+            return;
+        }
+
+        var owner = CampaignTestCheckpointOwnership.ReadPausedActionDiagnosticOwner(state, checkpoint, snapshot);
+        Assert.True(JsonElement.DeepEquals(owner, JsonSerializer.SerializeToElement(observation)));
+    }
+
+    private static string ArrestMurderEvidenceCase(string arguments) =>
+        """
+        [{"caseId":"evidence","phase":"fixture","kind":"fixture","actionId":"fixture.arrest_murder_evidence_witness",
+        "operationId":"case-1","arguments":ARGUMENTS}]
+        """.Replace("ARGUMENTS", arguments);
+
+    [Theory]
+    [InlineData("espionage", "lord_1", true)]
+    [InlineData("espionage", "lord_2", false)]
+    [InlineData("rebellion", "reb_id", true)]
+    [InlineData("sabotage", "agent_action_1", true)]
+    [InlineData("sabotage", " agent_action_1", false)]
+    [InlineData("treason", "reb_id", false)]
+    [InlineData("murder", "noble_matter_1", false)]
+    public void ScopedArrestWitnessUsesOneTypedExistingSource(string charge, string source, bool accepted)
+    {
+        string args = JsonSerializer.Serialize(new { accusedHeroId = "lord_1", chargeCategory = charge, sourceId = source });
+        string fixture = ArrestMurderEvidenceCase(args).Replace("fixture.arrest_murder_evidence_witness", "fixture.arrest_scoped_evidence_witness");
+        if (!accepted)
+        {
+            Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases(fixture));
+            return;
+        }
+
+        var parsed = Assert.Single(StructuredActionTools.ParseCases(fixture));
+        Assert.True(StructuredActionTools.RequiresRecoveryCheckpoint(parsed));
+        Assert.Equal(args, parsed.GetProperty("arguments").GetRawText());
+        Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases(fixture.Replace("\"phase\":\"fixture\"", "\"phase\":\"status\"")));
+        string entry = fixture[1..^1];
+        Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases("[" + entry + "," + entry.Replace("\"evidence\"", "\"second-case\"") + "]"));
+    }
+
+    [Theory]
+    [InlineData("food")]
+    [InlineData("construction")]
+    [InlineData("security")]
+    [InlineData("loyalty")]
+    public void SpymasterDisruptionObservationPreservesExactSelectorsAndRequiresRecovery(string effectType)
+    {
+        string args = JsonSerializer.Serialize(new { agentHeroId = "lord_1", assignmentId = "agent_1",
+            actionId = "foreign-agent-lord_1-5-" + effectType + "-agent_1", settlementId = "town_1", effectType });
+        var parsed = Assert.Single(StructuredActionTools.ParseCases(SpymasterDisruptionObservationCase(args)));
+        Assert.True(StructuredActionTools.RequiresRecoveryCheckpoint(parsed));
+        Assert.Equal(args, parsed.GetProperty("arguments").GetRawText());
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("{\"agentHeroId\":\"lord_1\",\"assignmentId\":\"agent_1\",\"actionId\":\"foreign_agent_1\",\"settlementId\":\"town_1\",\"effectType\":\"prosperity\"}")]
+    [InlineData("{\"agentHeroId\":\"lord_1\",\"assignmentId\":\" agent_1\",\"actionId\":\"foreign_agent_1\",\"settlementId\":\"town_1\",\"effectType\":\"security\"}")]
+    [InlineData("{\"agentHeroId\":\"lord_1\",\"assignmentId\":\"agent_1\",\"actionId\":\"foreign_agent_1\",\"effectType\":\"security\",\"settlementId\":4}")]
+    [InlineData("{\"agentHeroId\":\"lord_1\",\"assignmentId\":\"agent_1\",\"actionId\":\"foreign_agent_1\",\"effectType\":\"security\",\"settlementId\":\"town_1\",\"settlementId\":\"town_foreign\"}")]
+    [InlineData("{\"agentHeroId\":\"lord_1\",\"assignmentId\":\"agent_1\",\"actionId\":\"foreign_agent_1\",\"effectType\":\"security\",\"settlementId\":\"town_1\",\"dispatch\":true}")]
+    public void SpymasterDisruptionObservationRejectsMalformedOrMutationSelectors(string args)
+    {
+        Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases(SpymasterDisruptionObservationCase(args)));
+    }
+
+    private static string SpymasterDisruptionObservationCase(string args) =>
+        "[{\"caseId\":\"disruption-read\",\"phase\":\"fixture\",\"kind\":\"fixture\"," +
+        "\"operationId\":\"disruption_before\",\"actionId\":\"fixture.spymaster_disruption_observe\",\"arguments\":" + args + "}]";
+
+    [Theory]
+    [InlineData("arm")]
+    [InlineData("observe")]
+    public void SpymasterDisruptionDeliveryRequiresOneExactRecoveryCase(string control)
+    {
+        string args = JsonSerializer.Serialize(new { control, agentHeroId = "lord_1", assignmentId = "agent_1", settlementId = "town_1" });
+        string fixture = SpymasterDisruptionDeliveryCase(args);
+        var parsed = Assert.Single(StructuredActionTools.ParseCases(fixture));
+        Assert.True(StructuredActionTools.RequiresRecoveryCheckpoint(parsed));
+        Assert.Equal(args, parsed.GetProperty("arguments").GetRawText());
+        Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases(fixture.Replace("\"phase\":\"fixture\"", "\"phase\":\"status\"")));
+        string entry = fixture[1..^1];
+        string batch = "[" + entry + "," + entry.Replace("disruption-delivery", "other-case") + "]";
+        Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases(batch));
+    }
+
+    [Theory]
+    [InlineData("{\"control\":\"release\",\"agentHeroId\":\"lord_1\",\"assignmentId\":\"agent_1\",\"settlementId\":\"town_1\"}")]
+    [InlineData("{\"control\":\"arm\",\"agentHeroId\":\"lord_1\",\"assignmentId\":\"agent_1\",\"settlementId\":\"town_1\",\"actionId\":\"chosen\"}")]
+    [InlineData("{\"control\":\"arm\",\"agentHeroId\":\"lord_1\",\"assignmentId\":\" agent_1\",\"settlementId\":\"town_1\"}")]
+    [InlineData("{\"control\":\"arm\",\"agentHeroId\":\"lord_1\",\"assignmentId\":\"agent_1\",\"settlementId\":5}")]
+    public void SpymasterDisruptionDeliveryRejectsOverridesAndInvalidSelectors(string args)
+    {
+        Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases(SpymasterDisruptionDeliveryCase(args)));
+    }
+
+    private static string SpymasterDisruptionDeliveryCase(string args) =>
+        "[{\"caseId\":\"disruption-delivery\",\"phase\":\"fixture\",\"kind\":\"fixture\"," +
+        "\"operationId\":\"disruption_delivery\",\"actionId\":\"fixture.spymaster_disruption_delivery\",\"arguments\":" + args + "}]";
+
+    [Theory]
+    [InlineData("{\"motherId\":\"mother_1\"}")]
+    [InlineData("{\"motherId\":\"mother_1\",\"conceptionId\":\"conception-1\"}")]
+    public void ManagedBirthObservationRequiresRecoveryAndPreservesExactArguments(string args)
+    {
+        var parsed = Assert.Single(StructuredActionTools.ParseCases(ManagedBirthObservationCase(args)));
+        Assert.True(StructuredActionTools.RequiresRecoveryCheckpoint(parsed));
+        Assert.Equal(args, parsed.GetProperty("arguments").GetRawText());
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("{\"conceptionId\":\"only_child\"}")]
+    [InlineData("{\"motherId\":\" mother_1\"}")]
+    [InlineData("{\"motherId\":\"mother_1\",\"conceptionId\":\"\"}")]
+    [InlineData("{\"motherId\":\"mother_1\",\"conceptionId\":5}")]
+    [InlineData("{\"motherId\":\"mother_1\",\"motherId\":\"foreign\"}")]
+    [InlineData("{\"motherId\":\"mother_1\",\"holdAcknowledgement\":true}")]
+    public void ManagedBirthObservationRejectsMissingAmbiguousOrMutationArguments(string args)
+    {
+        Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases(ManagedBirthObservationCase(args)));
+    }
+
+    private static string ManagedBirthObservationCase(string args) =>
+        "[{\"caseId\":\"birth-read\",\"phase\":\"fixture\",\"kind\":\"fixture\"," +
+        "\"operationId\":\"birth_before\",\"actionId\":\"fixture.managed_birth_observe\",\"arguments\":" + args + "}]";
+
+    [Theory]
+    [InlineData("""{"control":"arm","pairKey":"adultA|adultB","revision":3}""", true)]
+    [InlineData("""{"control":"arm_pair","pairKey":"adultA|adultB"}""", true)]
+    [InlineData("""{"control":"arm_pair","pairKey":"adultA|adultB","revision":3}""", false)]
+    [InlineData("""{"control":"arm_pair","pairKey":"adultA|adultB","targetRelation":25}""", false)]
+    [InlineData("""{"control":"arm_pair","pairKey":"adultA|adultB","pairKey":"adultA|adultC"}""", false)]
+    [InlineData("""{"control":"arm_pair","pairKey":"adultA|adultB|adultC"}""", false)]
+    [InlineData("""{"control":"arm_pair","pairKey":"|adultB"}""", false)]
+    [InlineData("""{"control":"arm_pair"}""", false)]
+    [InlineData("""{"control":"observe"}""", true)]
+    [InlineData("""{"control":"release"}""", true)]
+    [InlineData("""{"control":"arm","pairKey":"adultA|adultB","revision":0}""", false)]
+    [InlineData("""{"control":"arm","pairKey":"adultA|adultB","revision":"3"}""", false)]
+    [InlineData("""{"control":"arm","pairKey":"adultA|adultB","revision":2147483648}""", false)]
+    [InlineData("""{"control":"arm","pairKey":"|adultB","revision":3}""", false)]
+    [InlineData("""{"control":"arm","pairKey":"adultA|adultB ","revision":3}""", false)]
+    [InlineData("""{"control":"arm","pairKey":"adultA|adultB","revision":3,"response":"invented"}""", false)]
+    [InlineData("""{"control":"observe","control":"release"}""", false)]
+    [InlineData("""{"control":"release","pairKey":"adultA|adultB"}""", false)]
+    public void RelationshipPullControlRequiresOneExactCaseAndRecoveryCheckpoint(string arguments, bool accepted)
+    {
+        string single = """
+            [{"caseId":"one","phase":"fixture","kind":"fixture","actionId":"fixture.relationship_native_pull",
+            "operationId":"response-1","arguments":ARGUMENTS}]
+            """.Replace("ARGUMENTS", arguments);
+        if (!accepted)
+        {
+            Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases(single));
+            return;
+        }
+        var parsed = Assert.Single(StructuredActionTools.ParseCases(single));
+        Assert.True(StructuredActionTools.RequiresRecoveryCheckpoint(parsed));
+        Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases(
+            single[..^1] + """,{"caseId":"two","phase":"catalog"}]"""));
+        Assert.Throws<ArgumentException>(() => StructuredActionTools.ParseCases(
+            single.Replace("\"phase\":\"fixture\"", "\"phase\":\"status\"")));
+    }
+
+    [Theory]
     [InlineData(1)]
     [InlineData(80)]
     public void AcceptedGuideStepKeepsExactTermsAndRequiresRetainedRecovery(int length)
@@ -441,6 +760,399 @@ public sealed class StructuredActionToolsTests
         else
             Assert.Throws<InvalidOperationException>(() => CampaignTestCheckpointOwnership.ReadCompletion(attempt, controller));
     }
+
+    [Theory]
+    [InlineData(0L, "")]
+    [InlineData(42L, "native-head")]
+    public void CampaignCheckpointRetainsExactRegisteredPointHistoryObservation(long history, string head)
+    {
+        var (receipt, controller, point, ledgerCampaign) = RegisteredPointFixture("valid", history, head);
+        var observation = CampaignTestCheckpointOwnership.ObserveRegisteredPoint(receipt, controller, point, ledgerCampaign);
+        Assert.Equal(new CampaignRegisteredPointEvidence("reign-campaign-test-registered-point-evidence-v1",
+            receipt.Attempt.CampaignId, receipt.Attempt.TimelineId, receipt.SavePointId, 14L, history, head), observation);
+        var retained = receipt with { RegisteredPointEvidence = observation };
+        string json = JsonSerializer.Serialize(retained, JsonSerializerOptions.Web);
+        Assert.Contains("\"registeredPointEvidence\"", json, StringComparison.Ordinal);
+        Assert.Equal(retained, JsonSerializer.Deserialize<CampaignCheckpointReceipt>(json, JsonSerializerOptions.Web));
+    }
+
+    [Theory]
+    [InlineData("absent")]
+    [InlineData("null")]
+    [InlineData("wrong_native_metadata_type")]
+    [InlineData("wrong_schema")]
+    [InlineData("wrong_campaign")]
+    [InlineData("wrong_timeline")]
+    [InlineData("wrong_point")]
+    [InlineData("old_native_sequence")]
+    [InlineData("newer_save_started")]
+    [InlineData("different_completed_sequence")]
+    [InlineData("string_native_sequence")]
+    [InlineData("string_history_sequence")]
+    [InlineData("negative_history_sequence")]
+    [InlineData("invalid_head_pair")]
+    [InlineData("missing_head")]
+    [InlineData("non_string_head")]
+    [InlineData("foreign_ledger_campaign")]
+    [InlineData("foreign_ledger_timeline")]
+    [InlineData("wrong_ledger_point")]
+    [InlineData("missing_ledger_sequence")]
+    [InlineData("different_ledger_sequence")]
+    public void CampaignCheckpointOmitsUnprovedRegisteredPointHistoryWithoutRejectingTheReceipt(string mutation)
+    {
+        var (receipt, controller, point, ledgerCampaign) = RegisteredPointFixture(mutation, 42L, "native-head");
+        Assert.Null(CampaignTestCheckpointOwnership.ObserveRegisteredPoint(receipt, controller, point, ledgerCampaign));
+        Assert.DoesNotContain("\"registeredPointEvidence\"",
+            JsonSerializer.Serialize(receipt, JsonSerializerOptions.Web), StringComparison.Ordinal);
+        Assert.Equal(receipt.SavePointId, CampaignTestCheckpointOwnership.ReadCompletion(receipt.Attempt, controller).SavePointId);
+    }
+
+    private static (CampaignCheckpointReceipt Receipt, ControllerCall Controller, JsonElement Point, string LedgerCampaign)
+        RegisteredPointFixture(string mutation, long history, string head)
+    {
+        var (state, _) = PausedActionSnapshot(safeSettlement: true);
+        var checkpoint = state.CheckpointReceipts[0];
+        var attempt = checkpoint.Attempt with { SourcePointId = Guid.NewGuid().ToString("N") };
+        var observed = new Dictionary<string, object?>
+        {
+            ["schema"] = mutation == "wrong_schema" ? "other" : "reign-campaign-test-native-registered-point-v1",
+            ["campaignId"] = mutation == "wrong_campaign" ? attempt.CampaignId + "-other" : attempt.CampaignId,
+            ["timelineId"] = mutation == "wrong_timeline" ? attempt.TimelineId + "-other" : attempt.TimelineId,
+            ["savePointId"] = mutation == "wrong_point" ? attempt.SourcePointId : checkpoint.SavePointId,
+            ["nativeSaveSequence"] = mutation switch { "old_native_sequence" => 13L, "string_native_sequence" => "14", _ => 14L },
+            ["worldHistorySequence"] = mutation switch
+            {
+                "string_history_sequence" => "42", "negative_history_sequence" => -1L, _ => history
+            },
+            ["nativeHistoryHeadEventId"] = mutation switch { "invalid_head_pair" => "", "non_string_head" => 1, _ => head }
+        };
+        if (mutation == "missing_head") observed.Remove("nativeHistoryHeadEventId");
+        var ownership = new Dictionary<string, object?>
+        {
+            ["id"] = attempt.Id, ["runId"] = attempt.RunId, ["gameInstanceId"] = attempt.GameInstanceId,
+            ["saveName"] = attempt.SaveName, ["savePointId"] = checkpoint.SavePointId, ["sha256"] = checkpoint.Sha256
+        };
+        if (mutation != "absent")
+            ownership["nativeRegisteredPoint"] = mutation switch
+            {
+                "null" => null, "wrong_native_metadata_type" => "unavailable", _ => observed
+            };
+
+        var controller = FixtureCall(new
+        {
+            ok = true,
+            postSaveRuntimeQuiesced = true,
+            save = new
+            {
+                ok = true, saveName = attempt.SaveName,
+                nativeSave = new
+                {
+                    succeeded = true, saveName = attempt.SaveName,
+                    sequence = mutation == "newer_save_started" ? 15L : 14L,
+                    completedSequence = mutation == "different_completed_sequence" ? 13L : 14L
+                },
+                saveFinalization = new { succeeded = true, completedSaveName = attempt.SaveName },
+                checkpointOwnership = ownership
+            }
+        });
+        var registered = new Dictionary<string, object?>
+        {
+            ["savePointId"] = mutation == "wrong_ledger_point" ? attempt.SourcePointId : checkpoint.SavePointId,
+            ["timelineId"] = mutation == "foreign_ledger_timeline" ? attempt.TimelineId + "-other" : attempt.TimelineId,
+            ["worldHistorySequence"] = mutation == "different_ledger_sequence" ? history + 1L : history,
+            ["nativeSaveName"] = attempt.SaveName,
+            ["status"] = "ready",
+            ["snapshotAvailable"] = true,
+            ["saveFinalizedUtc"] = "2026-11-25T20:00:00Z"
+        };
+        if (mutation == "missing_ledger_sequence") registered.Remove("worldHistorySequence");
+        return (CampaignTestCheckpointOwnership.ReadCompletion(attempt, controller), controller,
+            JsonSerializer.SerializeToElement(registered),
+            mutation == "foreign_ledger_campaign" ? attempt.CampaignId + "-other" : attempt.CampaignId);
+    }
+
+    [Theory]
+    [InlineData("valid")]
+    [InlineData("legacy")]
+    [InlineData("foreign_checkpoint")]
+    [InlineData("foreign_save")]
+    [InlineData("foreign_point")]
+    [InlineData("wrong_sha")]
+    [InlineData("wrong_original_load")]
+    [InlineData("same_load")]
+    [InlineData("missing_reload")]
+    public void CampaignCheckpointRestartBindsBytesAndTheTwoNativeLoads(string mutation)
+    {
+        var (state, _) = PausedActionSnapshot(safeSettlement: true);
+        var receipt = state.CheckpointReceipts[0];
+        const string reloaded = "reloaded-game";
+        var evidence = JsonSerializer.SerializeToElement(new
+        {
+            restartEvidenceSchema = mutation == "legacy" ? "" : "reign-campaign-checkpoint-restart-v1",
+            saveName = mutation == "foreign_save" ? "foreign-save" : receipt.Attempt.SaveName,
+            savePointId = mutation == "foreign_point" ? "foreign-point" : receipt.SavePointId,
+            checkpointAttemptId = mutation == "foreign_checkpoint" ? "foreign-attempt" : receipt.Attempt.Id,
+            checkpointSha256 = mutation == "wrong_sha" ? "wrong-sha" : receipt.Sha256,
+            checkpointGameInstanceId = mutation == "wrong_original_load" ? "wrong-game" : receipt.Attempt.GameInstanceId,
+            reloadedGameInstanceId = mutation == "same_load" ? receipt.Attempt.GameInstanceId
+                : mutation == "missing_reload" ? "" : reloaded
+        });
+
+        if (mutation == "valid")
+            Assert.Equal(reloaded, CampaignTestCheckpointOwnership.ReadRestartedGameInstance(receipt, evidence));
+        else
+            Assert.Throws<InvalidOperationException>(() =>
+                CampaignTestCheckpointOwnership.ReadRestartedGameInstance(receipt, evidence));
+    }
+
+    [Theory]
+    [InlineData("valid")]
+    [InlineData("legacy")]
+    [InlineData("armed_baseline")]
+    [InlineData("pending_checkpoint")]
+    [InlineData("foreign_attempt")]
+    [InlineData("same_instance")]
+    [InlineData("foreign_run")]
+    [InlineData("foreign_command")]
+    [InlineData("duplicate_commands")]
+    [InlineData("not_stopped")]
+    [InlineData("alignment_pending")]
+    [InlineData("stale_live_point")]
+    [InlineData("foreign_observed_generation")]
+    [InlineData("foreign_observed_point")]
+    [InlineData("foreign_origin")]
+    [InlineData("origin_with_path")]
+    [InlineData("unverified_load")]
+    [InlineData("malformed_session_digest")]
+    [InlineData("ordinary_snapshot")]
+    [InlineData("unmarked_snapshot_result")]
+    [InlineData("already_running")]
+    [InlineData("restart_missing_save")]
+    [InlineData("restart_missing_runtime")]
+    [InlineData("restart_not_running")]
+    [InlineData("restart_not_ready")]
+    [InlineData("restart_offline")]
+    [InlineData("restart_other_instance")]
+    [InlineData("restart_other_timeline")]
+    [InlineData("restart_other_process_nonce")]
+    [InlineData("restart_other_pid")]
+    [InlineData("restart_duplicate_pid")]
+    [InlineData("snapshot_invalid_pid")]
+    public void PostArmCurrentObservationRequiresTheExactPausedReloadAndIsDiagnosticOnly(string mutation)
+    {
+        var (state, _) = PausedActionSnapshot(safeSettlement: true);
+        var receipt = state.CheckpointReceipts[0];
+        string original = receipt.Attempt.GameInstanceId;
+        string processInstance = Guid.NewGuid().ToString("N");
+        const int nativeProcessId = 38192;
+        string reloaded = mutation == "same_instance" ? original : "fresh-native-instance";
+        if (mutation == "pending_checkpoint") state.PendingCheckpoint = receipt.Attempt;
+        if (mutation == "foreign_attempt")
+            receipt = receipt with { Attempt = receipt.Attempt with { Id = Guid.NewGuid().ToString("N") } };
+        string scope = mutation == "armed_baseline" ? state.BaselineSaveName : state.CurrentSaveName;
+        string alternate = Guid.NewGuid().ToString("N");
+        string origin = mutation == "foreign_origin" ? "http://example.com"
+            : mutation == "origin_with_path" ? "http://127.0.0.1:8089/api" : "http://127.0.0.1:8089";
+        var observation = new
+        {
+            schema = "reign-native-verified-current-observation-v1", campaignId = state.CampaignId,
+            timelineId = state.TimelineId, saveName = scope, gameInstanceId = reloaded,
+            savePointId = mutation == "foreign_observed_point" ? alternate : receipt.SavePointId,
+            nativeProcessId = mutation == "snapshot_invalid_pid" ? 0 : nativeProcessId, clientProcessInstanceId = processInstance,
+            origin, coordinatorGeneration = mutation == "foreign_observed_generation" ? 0 : 17,
+            loadResult = mutation == "unverified_load" ? "degraded" : "no_op",
+            loadSessionSha256 = mutation == "malformed_session_digest" ? alternate : new string('A', 64),
+            restoreGenerationSha256 = new string('B', 64)
+        };
+        var command = new
+        {
+            runId = mutation == "foreign_command" ? "elsewhere" : "live-run", commandId = "snapshot-command",
+            campaignId = state.CampaignId, gameInstanceId = reloaded, operation = "world_snapshot", status = "completed",
+            snapshotMode = mutation == "ordinary_snapshot" ? "" : "post_arm_current_diagnostic",
+            result = new
+            {
+                campaignId = state.CampaignId, timelineId = state.TimelineId, activeSaveName = scope,
+                checkpointGameInstanceId = reloaded, checkpointSavePointId = mutation == "stale_live_point" ? alternate : receipt.SavePointId,
+                timeMode = mutation == "not_stopped" ? "StoppablePlay" : "Stop", saveSyncReady = true,
+                saveSyncAlignmentPending = mutation == "alignment_pending",
+                snapshotMode = mutation == "unmarked_snapshot_result" ? "" : "post_arm_current_diagnostic",
+                verifiedCurrentLoadObservation = mutation == "legacy" ? null : observation
+            }
+        };
+        var native = FixtureCall(new
+        {
+            ok = true, found = true, runId = "live-run", campaignId = state.CampaignId, mode = "passive_world",
+            status = "completed", gameInstanceId = mutation == "foreign_run" ? "old-instance" : reloaded,
+            commands = mutation == "duplicate_commands" ? new[] { command, command } : new[] { command }
+        });
+        var restartedRuntime = new
+        {
+            ok = true, gameOnline = mutation != "restart_offline",
+            runtime = new
+            {
+                campaignId = state.CampaignId, gameInstanceId = mutation == "restart_other_instance" ? "separate-instance" : reloaded,
+                activeSaveName = scope,
+                saveSync = new { ready = mutation != "restart_not_ready", alignmentPending = false,
+                    timelineId = mutation == "restart_other_timeline" ? "other-timeline" : state.TimelineId },
+                executionIdentity = new { clientProcessInstanceId = mutation == "restart_other_process_nonce" ? alternate : processInstance }
+            }
+        };
+        var restart = FixtureCall(new
+        {
+            ok = true, status = mutation == "already_running" ? "already_running" : "restarted",
+            running = mutation != "restart_not_running", saveName = mutation == "restart_missing_save" ? "" : state.CurrentSaveName,
+            processIds = mutation == "restart_duplicate_pid" ? new[] { nativeProcessId, nativeProcessId }
+                : new[] { mutation == "restart_other_pid" ? nativeProcessId + 1 : nativeProcessId },
+            runtime = mutation == "restart_missing_runtime" ? null : restartedRuntime
+        });
+        var read = CampaignTestCheckpointOwnership.ReadPostArmCurrentObservation(state, receipt, restart, native, original, reloaded);
+        if (mutation != "valid")
+        {
+            Assert.Null(read);
+            return;
+        }
+        JsonElement evidence = JsonSerializer.SerializeToElement(read);
+        Assert.True(evidence.GetProperty("diagnosticOnly").GetBoolean());
+        Assert.Equal(receipt.Attempt.Id, evidence.GetProperty("checkpointAttemptId").GetString());
+        Assert.Equal(receipt.Sha256, evidence.GetProperty("checkpointSha256").GetString());
+        Assert.Equal(reloaded, evidence.GetProperty("reloadedGameInstanceId").GetString());
+        Assert.Equal(17, evidence.GetProperty("coordinatorGeneration").GetInt32());
+        Assert.Equal(nativeProcessId, evidence.GetProperty("nativeProcessId").GetInt32());
+        Assert.False(evidence.TryGetProperty("clientProcessInstanceId", out _));
+        Assert.False(evidence.TryGetProperty("loadSessionId", out _));
+        Assert.False(evidence.TryGetProperty("restoreGeneration", out _));
+    }
+
+    [Fact]
+    public void ExplicitCurrentDiagnosticBypassesHarnessActivationOnFreshCompletionAndReplay()
+    {
+        string root = TestOptions.FindWorkspace();
+        string campaign = Path.Combine(root, "ReignBeta", "src", "Modules", "WorldSimulation", "Campaign");
+        string host = File.ReadAllText(Path.Combine(campaign, "ReignLiveInteractionTestHost.cs"));
+        string passive = File.ReadAllText(Path.Combine(campaign, "ReignLiveInteractionPassiveWorldHost.cs"));
+        string controller = File.ReadAllText(Path.Combine(root, "ReignServer", "tests", "ReignLiveTest",
+            "Features", "WorldSimulation", "PassiveWorldControl.cs"));
+
+        int guard = host.IndexOf("private static bool IsPostArmCurrentDiagnosticSnapshot", StringComparison.Ordinal);
+        int activate = host.IndexOf("private static void ActivateHarnessRun", StringComparison.Ordinal);
+        string predicate = host[guard..activate];
+        Assert.Contains("== \"world_snapshot\"", predicate);
+        Assert.Contains("== \"passive_world\"", predicate);
+        Assert.Contains("command[\"snapshotMode\"]?.Type == JTokenType.String", predicate);
+        int earlyExit = host.IndexOf("if (IsPostArmCurrentDiagnosticSnapshot(command)) return;", activate, StringComparison.Ordinal);
+        int ownership = host.IndexOf("_activeRunId =", activate, StringComparison.Ordinal);
+        Assert.InRange(earlyExit, activate + 1, ownership - 1);
+        Assert.Contains("if (completed.Status == \"completed\")", host);
+        Assert.Contains("if (result.Status == \"completed\")", host);
+        Assert.Contains("if (IsPostArmCurrentDiagnosticSnapshot(command))", passive);
+        Assert.Contains("if (postArmCurrentDiagnostic) snapshotFields[\"snapshotMode\"]", controller);
+    }
+
+    [Theory]
+    [InlineData("ordinary")]
+    [InlineData("matching_stage")]
+    [InlineData("missing_stage")]
+    [InlineData("foreign_run")]
+    [InlineData("foreign_command")]
+    [InlineData("foreign_receipt")]
+    [InlineData("foreign_lease")]
+    [InlineData("wrong_generation")]
+    [InlineData("different_agreement")]
+    [InlineData("different_agreement_revision")]
+    [InlineData("different_hero")]
+    [InlineData("different_phase")]
+    public void CampaignCheckpointStageReceiptMustEchoTheExactStageAndAgreement(string mutation)
+    {
+        var (state, _) = PausedActionSnapshot(safeSettlement: true);
+        var receipt = state.CheckpointReceipts[0];
+        var stage = FixturePartyAgencyStage(receipt.Attempt.GameInstanceId);
+        var attempt = receipt.Attempt with { PartyAgencyStage = mutation == "ordinary" ? null : stage };
+        var echoed = mutation switch
+        {
+            "ordinary" or "missing_stage" => null,
+            "foreign_run" => stage with { LiveRunId = "foreign-run" },
+            "foreign_command" => stage with { CommandId = "foreign-command" },
+            "foreign_receipt" => stage with { ReceiptId = "foreign-receipt" },
+            "foreign_lease" => stage with { ExecutionLeaseId = "foreign-lease" },
+            "wrong_generation" => stage with { RetryGeneration = stage.RetryGeneration + 1 },
+            "different_agreement" => stage with { Agreement = stage.Agreement with { AgreementId = "other-agreement" } },
+            "different_agreement_revision" => stage with { Agreement = stage.Agreement with { AgreementRevision = 3 } },
+            "different_hero" => stage with { Agreement = stage.Agreement with { HeroId = "other-hero" } },
+            "different_phase" => stage with { Agreement = stage.Agreement with { Phase = "Returning" } },
+            _ => stage
+        };
+        var controller = FixtureCall(new
+        {
+            ok = true,
+            postSaveRuntimeQuiesced = true,
+            save = new
+            {
+                ok = true,
+                saveName = attempt.SaveName,
+                nativeSave = new { succeeded = true, saveName = attempt.SaveName },
+                saveFinalization = new { succeeded = true, completedSaveName = attempt.SaveName },
+                checkpointOwnership = new
+                {
+                    id = attempt.Id, runId = attempt.RunId, gameInstanceId = attempt.GameInstanceId,
+                    saveName = attempt.SaveName, savePointId = receipt.SavePointId, sha256 = receipt.Sha256,
+                    partyAgencyStage = echoed is null ? (JsonElement?)null
+                        : JsonSerializer.SerializeToElement(echoed, JsonSerializerOptions.Web)
+                }
+            }
+        });
+
+        if (mutation is "ordinary" or "matching_stage")
+            Assert.Equal(attempt, CampaignTestCheckpointOwnership.ReadCompletion(attempt, controller).Attempt);
+        else
+            Assert.Throws<InvalidOperationException>(() => CampaignTestCheckpointOwnership.ReadCompletion(attempt, controller));
+    }
+
+    [Fact]
+    public void CampaignCheckpointStageReservationSurvivesCurrentCheckpointReplacement()
+    {
+        var (state, _) = PausedActionSnapshot(safeSettlement: true);
+        var current = state.CheckpointReceipts[0];
+        var attempt = current.Attempt with
+        {
+            SourceSaveName = state.CurrentSaveName,
+            PartyAgencyStage = FixturePartyAgencyStage(current.Attempt.GameInstanceId)
+        };
+        CampaignTestCheckpointOwnership.ReservePartyAgencyStageReceipt(state, attempt);
+        state.PendingCheckpoint = attempt;
+        var restored = JsonSerializer.Deserialize<CampaignTestState>(JsonSerializer.Serialize(state))!;
+        Assert.Equal(attempt, restored.PendingCheckpoint);
+        restored.PendingCheckpoint = null;
+        // A later ordinary save replaces the only Current checkpoint receipt.
+        restored.CheckpointReceipts[0] = current;
+        Assert.Throws<InvalidOperationException>(() =>
+            CampaignTestCheckpointOwnership.ReservePartyAgencyStageReceipt(restored, attempt));
+        Assert.Single(restored.PartyAgencyCheckpointStageReceiptIds);
+    }
+
+    [Theory]
+    [InlineData("different_source")]
+    [InlineData("different_destination")]
+    [InlineData("different_native_load")]
+    public void CampaignCheckpointStageRequiresTheOwnedCurrentOnItsRecordedNativeLoad(string mutation)
+    {
+        var (state, _) = PausedActionSnapshot(safeSettlement: true);
+        var current = state.CheckpointReceipts[0];
+        var attempt = current.Attempt with
+        {
+            SourceSaveName = mutation == "different_source" ? state.BaselineSaveName : state.CurrentSaveName,
+            SaveName = mutation == "different_destination" ? "some_milestone" : state.CurrentSaveName,
+            PartyAgencyStage = FixturePartyAgencyStage(
+                mutation == "different_native_load" ? "other-native-load" : current.Attempt.GameInstanceId)
+        };
+        Assert.Throws<InvalidOperationException>(() =>
+            CampaignTestCheckpointOwnership.ReservePartyAgencyStageReceipt(state, attempt));
+        Assert.Empty(state.PartyAgencyCheckpointStageReceiptIds);
+    }
+
+    private static PartyAgencyCheckpointStage FixturePartyAgencyStage(string gameInstanceId) =>
+        new("certification-run", "PA-NATIVE-017", "Completed", "stage-live-run", "stage-command",
+            "party_agency_save_stage_123", gameInstanceId, "issued-lease", 2,
+            new PartyAgencyCheckpointAgreement("party_guest_456", 2, "hero", "clan", "kingdom", "source", "Completed"));
 
     private static string PlayerEncounterCase(string args) => "[{\"caseId\":\"entry\",\"phase\":\"fixture\",\"kind\":\"fixture\",\"operationId\":\"entry_1\",\"actionId\":\"fixture.player_settlement_encounter\",\"arguments\":" + args + "}]";
     private static Dictionary<string, object> PlayerEncounterArguments() => new()

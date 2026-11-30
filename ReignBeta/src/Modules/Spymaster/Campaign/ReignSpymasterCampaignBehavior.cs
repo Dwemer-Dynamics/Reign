@@ -12,6 +12,7 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using ReignBeta.Characters.Integration;
+using ReignBeta.Persistence.Integration;
 using ReignBeta.Platform.Integration;
 using ReignBeta.Platform.Runtime;
 using ReignBeta.Spymaster.Campaign;
@@ -25,6 +26,7 @@ namespace ReignBeta.Court.Campaign
         internal const int OrganicLedgerMaxObservations = 16;
         internal const int OrganicLedgerMaxStoredJsonChars = 2048;
         private bool _spymasterAgentTickInFlight;
+        private readonly HashSet<ReignForeignAgentRecord> _foreignAgentExposuresInFlight = new HashSet<ReignForeignAgentRecord>();
         private readonly HashSet<ReignSpymasterMission> _mitigationRequestsInFlight = new HashSet<ReignSpymasterMission>();
 
         public CourtOfficeAssignment ActiveSpymasterAssignment =>
@@ -723,6 +725,66 @@ namespace ReignBeta.Court.Campaign
         public float GetSpymasterSecurityDelta(Town town) => GetSettlementEffect(town, "security");
         public float GetSpymasterLoyaltyDelta(Town town) => GetSettlementEffect(town, "loyalty");
 
+#if !REIGN_EXCLUDE_VERIFICATION
+        internal bool CanArmForeignAgentDelivery(string agentId, string assignmentId, string settlementId, string timelineId)
+        {
+            if (_spymasterAgentTickInFlight || _spymasterState?.ForeignAgents == null) return false;
+            var rows = _spymasterState.ForeignAgents.Where(row => row != null && row.AgentHeroStringId == agentId).ToArray();
+            if (rows.Length != 1) return false;
+            var agent = rows[0];
+            return agent.Activated && !agent.Exposed && !agent.ExposurePending
+                && agent.AssignmentId == assignmentId && agent.AssignmentTimelineId == timelineId
+                && agent.SettlementStringId == settlementId;
+        }
+
+        internal JObject ObserveForeignAgentDisruption(Town town, string agentId, string assignmentId,
+            string actionId, string effectType)
+        {
+            var state = _spymasterState;
+            if (state?.ForeignAgents == null || state.ForeignAgentActions == null
+                || state.AppliedForeignAgentActionIds == null || state.Effects == null)
+                throw new InvalidOperationException("The native Spymaster state is unavailable for observation.");
+            string settlementId = town.Settlement.StringId;
+            float day = CurrentDayFloat();
+            bool SameAction(string value) => string.Equals(value, actionId, StringComparison.OrdinalIgnoreCase);
+            var actions = state.ForeignAgentActions.Where(row => row != null && SameAction(row.ActionId)).ToArray();
+            var effects = state.Effects.Where(row => row != null && SameAction(row.ForeignAgentActionId)).ToArray();
+            var agents = state.ForeignAgents.Where(row => row != null && row.AgentHeroStringId == agentId).ToArray();
+            var agent = agents.Length == 1 ? agents[0] : null;
+            return new JObject
+            {
+                ["schema"] = "reign-foreign-agent-disruption-observation-v1",
+                ["worldDay"] = day, ["actionId"] = actionId, ["agentHeroId"] = agentId,
+                ["expectedAssignmentId"] = assignmentId, ["settlementId"] = settlementId, ["effectType"] = effectType,
+                ["agentCount"] = agents.Length, ["currentAssignmentId"] = agent?.AssignmentId ?? "",
+                ["assignmentMatches"] = agent != null && agent.AssignmentId == assignmentId
+                    && agent.SettlementStringId == settlementId,
+                ["assignmentTimelineId"] = agent?.AssignmentTimelineId ?? "",
+                ["agentExposed"] = agent?.Exposed, ["agentActivated"] = agent?.Activated, ["nextActionDay"] = agent?.NextActionDay,
+                ["actionCount"] = actions.Length, ["matchingActionCount"] = actions.Count(row => row.ActionId == actionId
+                    && row.AgentHeroStringId == agentId && row.SettlementStringId == settlementId && row.EffectType == effectType),
+                ["action"] = actions.Length == 1 ? new JObject
+                {
+                    ["issuedDay"] = actions[0].WorldDay, ["durationDays"] = actions[0].DurationDays, ["magnitude"] = actions[0].Magnitude
+                } : null,
+                ["effectCount"] = effects.Length, ["matchingEffectCount"] = effects.Count(row => row.ForeignAgentActionId == actionId
+                    && row.AgentHeroStringId == agentId && row.SettlementStringId == settlementId && row.EffectType == effectType),
+                ["effect"] = effects.Length == 1 ? new JObject
+                {
+                    ["effectId"] = effects[0].EffectId, ["startDay"] = effects[0].StartDay,
+                    ["endDay"] = effects[0].EndDay, ["magnitude"] = effects[0].Magnitude
+                } : null,
+                ["appliedMarkerCount"] = state.AppliedForeignAgentActionIds.Count(SameAction),
+                ["exactAppliedMarkerCount"] = state.AppliedForeignAgentActionIds.Count(id => id == actionId),
+                ["activeOtherEffectCount"] = state.Effects.Count(row => row != null && !SameAction(row.ForeignAgentActionId)
+                    && row.EndDay > day && string.Equals(row.SettlementStringId, settlementId, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(row.EffectType, effectType, StringComparison.OrdinalIgnoreCase)),
+                ["currentNativeModifier"] = GetSettlementEffect(town, effectType),
+                ["actualFoodStocks"] = town.FoodStocks, ["actualSecurity"] = town.Security, ["actualLoyalty"] = town.Loyalty
+            };
+        }
+#endif
+
         private float GetSettlementEffect(Town town, string type)
         {
             var settlement = town?.Settlement;
@@ -752,8 +814,11 @@ namespace ReignBeta.Court.Campaign
 
         private int ExposeForeignAgentNetwork(float day)
         {
+            string timeline = ReignServices.WorldHistory?.TimelineId ?? "main";
             List<ReignForeignAgentRecord> candidates = EnsureSpymasterState().ForeignAgents
-                .Where(x => x.Activated && !x.Exposed).OrderBy(x => x.RecruitedDay)
+                .Where(x => x.Activated && !x.Exposed
+                    && (string.IsNullOrEmpty(x.AssignmentTimelineId) || x.AssignmentTimelineId == timeline))
+                .OrderBy(x => x.RecruitedDay)
                 .Take(1 + Math.Max(0, ActiveSpymaster?.GetSkillValue(DefaultSkills.Roguery) ?? 0) / 100).ToList();
             foreach (ReignForeignAgentRecord agent in candidates)
             {
@@ -763,6 +828,7 @@ namespace ReignBeta.Court.Campaign
                 agent.Activated = false;
                 agent.Exposed = true;
                 agent.ExposedDay = day;
+                agent.ExposurePending = true;
                 foreach (ReignForeignAgentActionRecord action in EnsureSpymasterState().ForeignAgentActions
                     .Where(x => string.Equals(x.AgentHeroStringId, agent.AgentHeroStringId, StringComparison.OrdinalIgnoreCase)))
                 {
@@ -770,7 +836,7 @@ namespace ReignBeta.Court.Campaign
                     action.SponsorAttributed = true;
                     action.Summary = "Counterintelligence exposed the agent and attributed the network to " + agent.SponsorKingdomStringId + ".";
                 }
-                _ = ReignSpymasterServerClient.ExposeForeignAgentAsync(agent.AgentHeroStringId, "player_counterintelligence");
+                _ = ConfirmForeignAgentExposureAsync(agent);
             }
             return candidates.Count;
         }
@@ -799,20 +865,89 @@ namespace ReignBeta.Court.Campaign
             }
         }
 
+        internal const string ForeignAgentAssignmentSchema = "reign-spymaster-foreign-agent-v1";
+        internal const string ForeignAgentDisruptionReplaySchema = "reign-spymaster-disruption-replay-v1";
+
+        private bool StillOwnsForeignAgentRequest(ReignServerClient.RequestFence fence)
+            => fence.IsCurrentActionPoll() && ReferenceEquals(Instance, this);
+
+        private async System.Threading.Tasks.Task ConfirmForeignAgentExposureAsync(ReignForeignAgentRecord agent)
+        {
+            string campaign = ReignCampaignIdentity.CurrentCampaignId();
+            string timeline = ReignServices.WorldHistory?.TimelineId ?? "main";
+            string assignment = agent.AssignmentId;
+            if (!agent.Exposed || !agent.ExposurePending || string.IsNullOrEmpty(assignment)
+                || agent.AssignmentTimelineId != timeline || !_foreignAgentExposuresInFlight.Add(agent))
+                return;
+
+            var fence = ReignServerClient.RequestFence.Capture();
+            bool OwnsRequest() => StillOwnsForeignAgentRequest(fence) && agent.AssignmentId == assignment
+                && agent.Exposed && agent.ExposurePending && _spymasterState.ForeignAgents.Contains(agent);
+            try
+            {
+                JObject response = await ReignSpymasterServerClient.ExposeForeignAgentAsync(
+                    agent.AgentHeroStringId, assignment, agent.ExposedDay, fence.SharedActivityGeneration, OwnsRequest).ConfigureAwait(false);
+                await ReignMainThread.InvokeAsync(() =>
+                {
+                    if (OwnsRequest() && IsBoundForeignAgentExposureReceipt(response, campaign, timeline,
+                            fence.SharedActivityGeneration, agent.AgentHeroStringId, assignment))
+                        agent.ExposurePending = false;
+                }).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception ex) { ReignLog.Warn("Foreign agent exposure confirmation unavailable: " + ex.Message); }
+            finally
+            {
+                await ReignMainThread.InvokeAsync(() => { _foreignAgentExposuresInFlight.Remove(agent); }).ConfigureAwait(false);
+            }
+        }
+
+        private static bool IsBoundForeignAgentResponse(JObject response, string campaign, string timeline, string generation)
+            => response?.Value<bool?>("ok") == true && (string)response["schema"] == ForeignAgentAssignmentSchema
+                && (string)response["campaignId"] == campaign && (string)response["timelineId"] == timeline
+                && (string)response["restoreGeneration"] == generation;
+
+        private static bool IsBoundForeignAgentExposureReceipt(JObject response, string campaign, string timeline,
+            string generation, string agentId, string assignment)
+            => IsBoundForeignAgentResponse(response, campaign, timeline, generation)
+                && (string)response["agentHeroId"] == agentId && (string)response["assignmentId"] == assignment
+                && (string)response["status"] == "exposed" && response["exposureRevision"]?.Type == JTokenType.Integer
+                && (int)response["exposureRevision"] == 1;
+
         private async System.Threading.Tasks.Task TickForeignAgentsAsync(float day)
         {
             _spymasterAgentTickInFlight = true;
+            var fence = ReignServerClient.RequestFence.Capture();
+            string campaign = ReignCampaignIdentity.CurrentCampaignId();
+            string timeline = ReignServices.WorldHistory?.TimelineId ?? "main";
+            bool OwnsRequest() => StillOwnsForeignAgentRequest(fence);
             try
             {
-                JObject response = await ReignSpymasterServerClient.TickForeignAgentsAsync(BuildForeignAgentSnapshot(day)).ConfigureAwait(false);
+                JObject response = await ReignSpymasterServerClient.TickForeignAgentsAsync(
+                    BuildForeignAgentSnapshot(day), fence.SharedActivityGeneration, OwnsRequest).ConfigureAwait(false);
                 await ReignMainThread.InvokeAsync(() =>
                 {
-                    ApplyForeignAgentResponse(response, day);
-                    ReignTestHarness.Current.Spymaster.RecordForeignAgentActionReceipt(response?["controlledAgentAction"] as JObject);
+                    if (!OwnsRequest()) return;
+                    bool typed = IsBoundForeignAgentResponse(response, campaign, timeline, fence.SharedActivityGeneration);
+                    if (typed || (response?.Value<bool?>("ok") == true && response["schema"] == null))
+                    {
+                        float observationDay = (string)response["disruptionReplay"] == ForeignAgentDisruptionReplaySchema
+                            ? CurrentDayFloat() : day;
+                        if (typed) ReignTestHarness.Current.Spymaster.ExerciseForeignAgentDelivery(response, day);
+                        ApplyForeignAgentResponse(response, observationDay);
+                        ReignTestHarness.Current.Spymaster.RecordForeignAgentActionReceipt(response["controlledAgentAction"] as JObject);
+                    }
+                    foreach (ReignForeignAgentRecord agent in _spymasterState.ForeignAgents)
+                        if (agent.ExposurePending)
+                            _ = ConfirmForeignAgentExposureAsync(agent);
                 }).ConfigureAwait(false);
             }
+            catch (OperationCanceledException) { }
             catch (Exception ex) { ReignLog.Warn("Foreign agent tick failed: " + ex.Message); }
-            finally { _spymasterAgentTickInFlight = false; }
+            finally
+            {
+                await ReignMainThread.InvokeAsync(() => { _spymasterAgentTickInFlight = false; }).ConfigureAwait(false);
+            }
         }
 
         private static bool IsSpymasterMitigation(ReignSpymasterMission mission)
@@ -992,7 +1127,8 @@ namespace ReignBeta.Court.Campaign
                 .Select(x => new JObject { ["kingdomId"] = x.StringId, ["rulerId"] = x.Leader?.StringId ?? string.Empty,
                     ["isAtWar"] = true }));
             JObject snapshot = new JObject { ["worldDay"] = day, ["playerKingdomId"] = player?.StringId ?? string.Empty,
-                ["playerRulerId"] = ruler?.StringId ?? string.Empty, ["candidates"] = candidates, ["enemyKingdoms"] = enemies };
+                ["playerRulerId"] = ruler?.StringId ?? string.Empty, ["candidates"] = candidates, ["enemyKingdoms"] = enemies,
+                ["disruptionReplay"] = ForeignAgentDisruptionReplaySchema };
             JObject controlledAction = ReignTestHarness.Current.Spymaster.PendingForeignAgentActionControl();
             if (controlledAction != null) snapshot["controlledAgentAction"] = controlledAction;
             return snapshot;
@@ -1012,54 +1148,145 @@ namespace ReignBeta.Court.Campaign
         {
             if (response == null || response.Value<bool?>("ok") != true) return;
             ReignSpymasterState state = EnsureSpymasterState();
-            foreach (JObject row in response["agents"] as JArray ?? new JArray())
+            bool typed = (string)response["schema"] == ForeignAgentAssignmentSchema;
+            bool timedDisruption = typed && (string)response["disruptionReplay"] == ForeignAgentDisruptionReplaySchema;
+            string timeline = typed ? (string)response["timelineId"] : string.Empty;
+            foreach (var row in (response["agents"] as JArray ?? new JArray()).OfType<JObject>())
+                ApplyForeignAgentAssignment(state, row, timeline, typed, exposed: false, day);
+            if (typed)
+                foreach (var row in (response["exposedAgents"] as JArray ?? new JArray()).OfType<JObject>())
+                    ApplyForeignAgentAssignment(state, row, timeline, typed, exposed: true, day);
+            foreach (var row in (response["actions"] as JArray ?? new JArray()).OfType<JObject>())
             {
                 string agentId = (string)row["agentHeroStringId"] ?? string.Empty;
-                string sponsorId = (string)row["sponsorKingdomStringId"] ?? string.Empty;
-                ReignForeignAgentRecord existing = state.ForeignAgents.FirstOrDefault(x => string.Equals(x.AgentHeroStringId, agentId, StringComparison.OrdinalIgnoreCase));
-                if (existing == null)
-                {
-                    existing = new ReignForeignAgentRecord { AgentHeroStringId = agentId, SponsorKingdomStringId = sponsorId };
-                    state.ForeignAgents.Add(existing);
-                }
-                existing.SponsorKingdomStringId = sponsorId;
-                existing.SettlementStringId = (string)row["settlementStringId"] ?? string.Empty;
-                existing.IsNotable = (bool?)row["isNotable"] == true;
-                existing.Activated = (bool?)row["activated"] == true;
-                existing.Exposed = false;
-                existing.ExposedDay = -1f;
-                existing.RecruitedDay = (float?)row["recruitedDay"] ?? existing.RecruitedDay;
-                existing.NextActionDay = (float?)row["nextActionDay"] ?? day + 1f;
-            }
-            foreach (JObject row in response["actions"] as JArray ?? new JArray())
-            {
+                ReignForeignAgentRecord agent = state.ForeignAgents.FirstOrDefault(x =>
+                    string.Equals(x.AgentHeroStringId, agentId, StringComparison.OrdinalIgnoreCase));
+                if (agent?.Exposed == true || (typed && (agent == null || !agent.Activated
+                    || agent.AssignmentTimelineId != timeline || !string.Equals(agent.AgentHeroStringId, agentId, StringComparison.Ordinal)
+                    || !HasForeignAgentRevision(row, agent.AssignmentId, 0))))
+                    continue;
                 string actionId = (string)row["actionId"] ?? string.Empty;
                 if (string.IsNullOrWhiteSpace(actionId))
+                {
+                    if (timedDisruption) continue;
                     actionId = "legacy_agent_action_" + ((string)row["agentHeroStringId"] ?? string.Empty) + "_" + day.ToString("0.000") + "_" + ((string)row["effectType"] ?? "security");
-                if (state.AppliedForeignAgentActionIds.Contains(actionId, StringComparer.OrdinalIgnoreCase)) continue;
-                state.AppliedForeignAgentActionIds.Add(actionId);
+                }
+                if (state.AppliedForeignAgentActionIds.Contains(actionId, StringComparer.OrdinalIgnoreCase)
+                    || state.Effects.Any(effect => string.Equals(effect.ForeignAgentActionId, actionId, StringComparison.OrdinalIgnoreCase)))
+                    continue;
                 float duration = (float?)row["durationDays"] ?? 10f;
+                float startDay = day, endDay = day + duration;
+                if (timedDisruption && !TryReadForeignAgentDisruptionWindow(row, day, out startDay, out endDay))
+                    continue;
                 float magnitude = (float?)row["magnitude"] ?? -1f;
-                state.Effects.Add(new ReignSpymasterSettlementEffect { SettlementStringId = (string)row["settlementStringId"] ?? string.Empty,
-                    EffectType = (string)row["effectType"] ?? "security", SourceKingdomStringId = (string)row["sponsorKingdomStringId"] ?? string.Empty,
-                    AgentHeroStringId = (string)row["agentHeroStringId"] ?? string.Empty, StartDay = day,
-                    EndDay = day + duration, Magnitude = magnitude });
-                state.ForeignAgentActions.Add(new ReignForeignAgentActionRecord
+                var effect = new ReignSpymasterSettlementEffect
+                {
+                    SettlementStringId = (string)row["settlementStringId"] ?? string.Empty,
+                    EffectType = (string)row["effectType"] ?? "security",
+                    SourceKingdomStringId = (string)row["sponsorKingdomStringId"] ?? string.Empty,
+                    AgentHeroStringId = agentId,
+                    StartDay = startDay,
+                    EndDay = endDay,
+                    ForeignAgentActionId = actionId,
+                    Magnitude = magnitude
+                };
+                var record = new ReignForeignAgentActionRecord
                 {
                     ActionId = actionId,
                     AgentHeroStringId = (string)row["agentHeroStringId"] ?? string.Empty,
                     SponsorKingdomStringId = (string)row["sponsorKingdomStringId"] ?? string.Empty,
                     SettlementStringId = (string)row["settlementStringId"] ?? string.Empty,
                     EffectType = (string)row["effectType"] ?? "security",
-                    WorldDay = day,
-                    DurationDays = duration,
+                    WorldDay = startDay,
+                    DurationDays = timedDisruption ? endDay - startDay : duration,
                     Magnitude = magnitude,
                     Detected = (bool?)row["detected"] == true,
                     SponsorAttributed = (bool?)row["sponsorAttributed"] == true,
                     Summary = (string)row["summary"] ?? "A hidden foreign agent disrupted the settlement."
-                });
+                };
+                var history = ReignServices.WorldHistory;
+                if (timedDisruption && ReignCampaignIdentity.HasActiveCampaign() && !ReignSaveSyncCoordinator.IsAlignmentPending
+                    && history?.TimelineReady == true && history.TimelineId == timeline
+                    && agent.SettlementStringId == effect.SettlementStringId
+                    && FindSettlement(effect.SettlementStringId)?.MapFaction is Kingdom targetKingdom)
+                {
+                    record.AssignmentCampaignId = ReignCampaignIdentity.CurrentCampaignId();
+                    record.AssignmentTimelineId = timeline;
+                    record.AssignmentId = agent.AssignmentId;
+                    record.TargetKingdomStringId = targetKingdom.StringId;
+                }
+                state.Effects.Add(effect);
+                state.ForeignAgentActions.Add(record);
+                state.AppliedForeignAgentActionIds.Add(actionId);
             }
             StateChanged?.Invoke();
+        }
+
+        internal static bool TryReadForeignAgentDisruptionWindow(JObject row, float day, out float issued, out float expires)
+        {
+            issued = expires = 0f;
+            if (row["issuedDay"]?.Type is not (JTokenType.Integer or JTokenType.Float)
+                || row["expiresDay"]?.Type is not (JTokenType.Integer or JTokenType.Float))
+                return false;
+            issued = (float)row["issuedDay"];
+            expires = (float)row["expiresDay"];
+            return !float.IsInfinity(issued) && !float.IsInfinity(expires) && issued <= day && day < expires;
+        }
+
+        private static bool HasForeignAgentRevision(JObject row, string assignment, int revision)
+            => !string.IsNullOrEmpty(assignment) && (string)row["assignmentId"] == assignment
+                && row["exposureRevision"]?.Type == JTokenType.Integer && (int)row["exposureRevision"] == revision;
+
+        private static void ApplyForeignAgentAssignment(ReignSpymasterState state, JObject row,
+            string timeline, bool typed, bool exposed, float day)
+        {
+            string agentId = (string)row["agentHeroStringId"] ?? string.Empty;
+            string sponsor = (string)row["sponsorKingdomStringId"] ?? string.Empty;
+            string assignment = typed ? (string)row["assignmentId"] : string.Empty;
+            if (string.IsNullOrWhiteSpace(agentId) || (typed && (string.IsNullOrEmpty(timeline)
+                || !HasForeignAgentRevision(row, assignment, exposed ? 1 : 0))))
+                return;
+            float? recruitedDay = (float?)row["recruitedDay"];
+            var agent = state.ForeignAgents.FirstOrDefault(x =>
+                string.Equals(x.AgentHeroStringId, agentId, StringComparison.OrdinalIgnoreCase));
+
+            if (agent != null && !typed && (!string.IsNullOrEmpty(agent.AssignmentId) || agent.Exposed))
+                return;
+            if (agent != null && typed && string.IsNullOrEmpty(agent.AssignmentId) && agent.Exposed)
+            {
+                // Old native saves only recorded the immutable recruitment fields.
+                // Keep their exposure unless the server can bind that exact record.
+                if (row["legacyOccurrence"]?.Type != JTokenType.Boolean || !(bool)row["legacyOccurrence"]
+                    || agent.AgentHeroStringId != agentId || agent.SponsorKingdomStringId != sponsor
+                    || !recruitedDay.HasValue || agent.RecruitedDay != recruitedDay.Value)
+                    return;
+                agent.AssignmentId = assignment;
+                agent.AssignmentTimelineId = timeline;
+                agent.ExposurePending = !exposed;
+            }
+            if (agent != null && agent.AssignmentId == assignment && agent.Exposed)
+            {
+                if (exposed) agent.ExposurePending = false;
+                return;
+            }
+            if (agent == null)
+            {
+                agent = new ReignForeignAgentRecord();
+                state.ForeignAgents.Add(agent);
+            }
+
+            agent.AgentHeroStringId = agentId;
+            agent.SponsorKingdomStringId = sponsor;
+            agent.SettlementStringId = (string)row["settlementStringId"] ?? string.Empty;
+            agent.IsNotable = (bool?)row["isNotable"] == true;
+            agent.AssignmentId = assignment;
+            agent.AssignmentTimelineId = timeline;
+            agent.ExposurePending = false;
+            agent.Exposed = exposed;
+            agent.ExposedDay = exposed ? (float?)row["exposedDay"] ?? -1f : -1f;
+            agent.Activated = !exposed && (bool?)row["activated"] == true;
+            agent.RecruitedDay = recruitedDay ?? agent.RecruitedDay;
+            agent.NextActionDay = (float?)row["nextActionDay"] ?? day + 1f;
         }
 
         internal static Settlement ResolveNotableFortification(Hero hero)

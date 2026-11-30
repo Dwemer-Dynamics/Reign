@@ -53,11 +53,14 @@ namespace ReignBeta.Diplomacy.Campaign
         private float _pendingPressureGenerationDay = -1000f;
         private float _pendingEvaluationDay = -1000f;
         private bool _outageShown;
+        private bool _providerQueueDeferred;
         private int _consecutiveEvaluationFailures;
         private string _lastError = string.Empty;
         private List<string> _processedPressureNoticeIds = new List<string>();
         private List<string> _processedPressureEffectIds = new List<string>();
         private List<string> _processedClanConflictNoticeIds = new List<string>();
+
+        private bool EvaluationRetryPending => _providerQueueDeferred || !string.IsNullOrWhiteSpace(_lastError);
 
         public bool EvaluationInFlight => _evaluationInFlight;
         public bool AnnouncementPollInFlight => _announcementPollInFlight;
@@ -84,6 +87,7 @@ namespace ReignBeta.Diplomacy.Campaign
             dataStore.SyncData("_reignDiplomacy_lastPressureGenerationAttemptDay",
                 ref _lastPressureGenerationAttemptDay);
             dataStore.SyncData("_reignDiplomacy_lastRetryDay", ref _lastRetryDay);
+            dataStore.SyncData("_reignDiplomacy_providerQueueDeferred", ref _providerQueueDeferred);
             dataStore.SyncData("_reignDiplomacy_lastSuccessfulEvaluationDay", ref _lastSuccessfulEvaluationDay);
             dataStore.SyncData("_reignDiplomacy_processedPressureNotices", ref _processedPressureNoticeIds);
             dataStore.SyncData("_reignDiplomacy_processedPressureEffects", ref _processedPressureEffectIds);
@@ -131,7 +135,7 @@ namespace ReignBeta.Diplomacy.Campaign
                 RememberPendingEvaluationDay(now);
                 return;
             }
-            if (now - _lastEvaluationDay < 0.9f)
+            if (EvaluationRetryPending || now - _lastEvaluationDay < 0.9f)
             {
                 return;
             }
@@ -160,13 +164,13 @@ namespace ReignBeta.Diplomacy.Campaign
             TrySchedulePoliticalPressureGeneration(now);
             if (_evaluationInFlight)
                 RememberPendingEvaluationDay(now);
-            if (!string.IsNullOrWhiteSpace(_lastError) && !_evaluationInFlight && now - _lastRetryDay >= 0.25f)
+            if (!_evaluationInFlight && EvaluationRetryPending && now - _lastRetryDay >= 0.25f)
             {
                 _lastRetryDay = now;
                 _evaluationInFlight = true;
                 _ = EvaluateAsync(true);
             }
-            else if (string.IsNullOrWhiteSpace(_lastError) && !_evaluationInFlight
+            else if (!_evaluationInFlight && !EvaluationRetryPending
                 && now - _lastEvaluationDay >= 0.9f)
             {
                 // A model request can span several campaign days at maximum map
@@ -213,10 +217,14 @@ namespace ReignBeta.Diplomacy.Campaign
 
         private async Task EvaluatePoliticalPressureAsync(float requestedDay)
         {
+            var fence = ReignServerClient.RequestFence.Capture();
+            string server = ReignServerEndpoint.ConfiguredBaseUrl();
+            bool OwnsProducer() => ReferenceEquals(Instance, this) && fence.IsCurrentActionPoll()
+                && server == ReignServerEndpoint.ConfiguredBaseUrl();
             try
             {
                 ReignDiplomacyEvaluationResult result =
-                    await ReignDiplomacyServerClient.EvaluatePoliticalPressureAsync()
+                    await ReignDiplomacyServerClient.EvaluatePoliticalPressureAsync(fence.SharedActivityGeneration, OwnsProducer)
                         .ConfigureAwait(false);
                 if (!result.Ok)
                 {
@@ -225,7 +233,10 @@ namespace ReignBeta.Diplomacy.Campaign
                             ? result.Status : result.Error));
                     return;
                 }
-                _lastPressureGenerationDay = requestedDay;
+                await ReignMainThread.InvokeAsync(() =>
+                {
+                    if (OwnsProducer()) _lastPressureGenerationDay = requestedDay;
+                }).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -244,7 +255,9 @@ namespace ReignBeta.Diplomacy.Campaign
                 if (pendingDay - _lastPressureGenerationDay >= 0.9f)
                 {
                     await ReignMainThread.InvokeAsync(() =>
-                        TrySchedulePoliticalPressureGeneration(pendingDay))
+                    {
+                        if (OwnsProducer()) TrySchedulePoliticalPressureGeneration(pendingDay);
+                    })
                         .ConfigureAwait(false);
                 }
             }
@@ -257,10 +270,16 @@ namespace ReignBeta.Diplomacy.Campaign
                 ReignDiplomacyEvaluationResult result = await ReignDiplomacyServerClient.EvaluateWorldDiplomacyAsync(retry).ConfigureAwait(false);
                 if (!result.Ok)
                 {
+                    if (result.Status == "provider_queue_timeout")
+                    {
+                        _providerQueueDeferred = true;
+                        return;
+                    }
                     RecordEvaluationFailure(result.Error);
                     return;
                 }
 
+                _providerQueueDeferred = false;
                 _lastError = string.Empty;
                 _consecutiveEvaluationFailures = 0;
                 _outageShown = false;
@@ -293,8 +312,7 @@ namespace ReignBeta.Diplomacy.Campaign
                     pendingDay = _pendingEvaluationDay;
                     _pendingEvaluationDay = -1000f;
                 }
-                if (string.IsNullOrWhiteSpace(_lastError)
-                    && pendingDay - _lastEvaluationDay >= 0.9f)
+                if (!EvaluationRetryPending && pendingDay - _lastEvaluationDay >= 0.9f)
                 {
                     await ReignMainThread.InvokeAsync(() =>
                     {
@@ -319,6 +337,7 @@ namespace ReignBeta.Diplomacy.Campaign
 
         private void RecordEvaluationFailure(string error)
         {
+            _providerQueueDeferred = false;
             _lastError = string.IsNullOrWhiteSpace(error)
                 ? "The Reign diplomacy service did not return a usable response."
                 : error;
@@ -403,45 +422,53 @@ namespace ReignBeta.Diplomacy.Campaign
         {
             try
             {
-                List<ReignPoliticalPressureNotice> notices =
-                    await ReignDiplomacyServerClient.FetchPoliticalPressureNoticesAsync().ConfigureAwait(false);
-                foreach (ReignPoliticalPressureNotice notice in notices.Where(x => x != null))
+                var owner = await ReignMainThread.InvokeAsync(() => (
+                    Fence: ReignServerClient.RequestFence.Capture(),
+                    CampaignId: ReignServerClient.GetCampaignId(),
+                    TimelineId: ReignServices.WorldHistory?.TimelineId ?? "main",
+                    ConfiguredServer: ReignServerEndpoint.ConfiguredBaseUrl(),
+                    ObservedDay: CampaignTime.Now.ToDays)).ConfigureAwait(false);
+                bool OwnsPoll() => ReferenceEquals(Instance, this) && owner.Fence.IsCurrentActionPoll()
+                    && owner.ConfiguredServer == ReignServerEndpoint.ConfiguredBaseUrl();
+                await ReignRequestOwnership.EnsureAsync(OwnsPoll, "political pressure notice polling").ConfigureAwait(false);
+
+                var pressure = await ReignDiplomacyServerClient.FetchPoliticalPressureNoticesAsync(
+                    owner.CampaignId, owner.TimelineId, owner.Fence.SharedActivityGeneration, owner.ObservedDay, OwnsPoll)
+                    .ConfigureAwait(false);
+                bool OwnsPressure() => OwnsPoll() && ReignHttpTransport.IsAllowedPinnedOrigin(pressure.Origin);
+                foreach (ReignPoliticalPressureNotice notice in pressure.Notices)
                 {
-                    if (_processedPressureNoticeIds.Contains(notice.IncidentId,
-                        StringComparer.OrdinalIgnoreCase))
+                    var applied = await ReignMainThread.InvokeAsync(() =>
                     {
-                        JArray replayReceipts = await ReignMainThread
-                            .InvokeAsync(() => ApplyPoliticalPressureNotice(
-                                notice, displayNotice: false))
-                            .ConfigureAwait(false);
-                        await ReignDiplomacyServerClient.AcknowledgePoliticalPressureNoticeAsync(
-                            notice.IncidentId, notice.TimelineId, CurrentDay(),
-                            replayReceipts)
-                            .ConfigureAwait(false);
-                        continue;
-                    }
-                    JArray receipts = await ReignMainThread.InvokeAsync(() =>
-                        ApplyPoliticalPressureNotice(notice)).ConfigureAwait(false);
-                    await ReignDiplomacyServerClient.AcknowledgePoliticalPressureNoticeAsync(
-                        notice.IncidentId, notice.TimelineId, CurrentDay(), receipts)
-                        .ConfigureAwait(false);
+                        ReignRequestOwnership.Ensure(OwnsPressure, "political pressure notice application");
+                        bool display = !_processedPressureNoticeIds.Contains(
+                            notice.IncidentId, StringComparer.OrdinalIgnoreCase);
+                        return (Receipts: ApplyPoliticalPressureNotice(notice, display), Day: CurrentDay());
+                    }).ConfigureAwait(false);
+                    await ReignDiplomacyServerClient.AcknowledgePoliticalPressureNoticeAsync(pressure.Origin,
+                        owner.CampaignId, owner.TimelineId, owner.Fence.SharedActivityGeneration, notice.IncidentId,
+                        applied.Day, applied.Receipts, OwnsPressure).ConfigureAwait(false);
                 }
-                List<ReignClanConflictNotice> clanNotices =
-                    await ReignDiplomacyServerClient.FetchClanConflictNoticesAsync().ConfigureAwait(false);
-                foreach (ReignClanConflictNotice notice in clanNotices.Where(x => x != null))
+
+                await ReignRequestOwnership.EnsureAsync(OwnsPoll, "clan conflict notice polling").ConfigureAwait(false);
+                var clan = await ReignDiplomacyServerClient.FetchClanConflictNoticesAsync(
+                    owner.CampaignId, owner.TimelineId, owner.Fence.SharedActivityGeneration).ConfigureAwait(false);
+                bool OwnsClan() => OwnsPoll() && ReignHttpTransport.IsAllowedPinnedOrigin(clan.Origin);
+                foreach (ReignClanConflictNotice notice in clan.Notices)
                 {
-                    bool display = !_processedClanConflictNoticeIds.Contains(
-                        notice.IncidentId, StringComparer.OrdinalIgnoreCase);
-                    if (display)
+                    float day = await ReignMainThread.InvokeAsync(() =>
                     {
-                        await ReignMainThread.InvokeAsync(() =>
-                            ApplyClanConflictNotice(notice)).ConfigureAwait(false);
-                    }
-                    await ReignDiplomacyServerClient.AcknowledgeClanConflictNoticeAsync(
-                        notice.IncidentId, notice.TimelineId, CurrentDay())
-                        .ConfigureAwait(false);
+                        ReignRequestOwnership.Ensure(OwnsClan, "clan conflict notice application");
+                        if (!_processedClanConflictNoticeIds.Contains(notice.IncidentId, StringComparer.OrdinalIgnoreCase))
+                            ApplyClanConflictNotice(notice);
+                        return CurrentDay();
+                    }).ConfigureAwait(false);
+                    await ReignDiplomacyServerClient.AcknowledgeClanConflictNoticeAsync(clan.Origin,
+                        owner.CampaignId, owner.TimelineId, owner.Fence.SharedActivityGeneration,
+                        notice.IncidentId, day, OwnsClan).ConfigureAwait(false);
                 }
             }
+            catch (ReignRequestOwnerAbandonedException) { }
             catch (Exception ex)
             {
                 ReignLog.Warn("Political pressure notice poll failed: " + ex.Message);

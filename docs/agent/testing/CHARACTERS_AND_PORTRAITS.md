@@ -2,6 +2,26 @@
 
 Read only the procedure relevant to the current task. Existing provider, campaign, and deployment gates remain authoritative. Dated procedure history was retained during the 2026-09-12 guide split.
 
+## Retained ownership in stock notable startup
+
+A stock startup batch can include a notable with a retained startup reservation
+or typed native command. The server returns that hero with a defer flag and no
+native trait material. The client skips the setter and requires the server to
+acknowledge exactly the deferred observations it sent. The ordinary assignment
+and confirmation stay the same for heroes without a retained marker. An old
+client may stop startup on the held entry. It has no trait grant for that hero.
+
+Run the named stock fallback cases in `contracts.notable_mbti` or
+`pipeline.notable_mbti` on the same successful isolated Release artifact. Check
+that forged trait or obsolete observations leave the marker and files intact,
+that the background and failed-hero paths preserve held rows, and that ordinary
+legacy work still completes. Deferred observations do not settle the retained
+operation or authorize its replay. A retained manual editor authority or revision
+also holds stock work for that notable. The construction entry points check
+before upserting or writing traits. A false request flag cannot erase a stored
+notable profile or SQL row. An already-ready profile can be read while held
+without changing its files. Forced generation of a held profile is deferred.
+
 ## Entire pregenerated roster completeness (2026-11-12)
 
 The shipped catalogs must cover all 453 native Sandbox/War Sails nobles and all
@@ -154,6 +174,8 @@ Known adult female portrait subjects (ageYears >= 18) with physical confidence >
 `contracts.image_generation_profiles` includes the provider-free adult portrait contracts in Verification Lab quick/offline. These cover thresholds, age/gender, prompt separation, shared catalog parity, serialization independence, retired-provider migration, reference handoff and failure fallback. Run through `reign_run_offline_verification` or canonical validation; do not invoke test executables directly. `generationStages` and `warning` are additive response and stored product-receipt evidence; stage source/output hashes describe the chain while the existing native-source/base-prompt receipt hashes stay compatible. Shared batch status exposes warnings separately from failures.
 
 Provider-free success does not prove face fidelity. Bounded live examples require existing provider-cost gates and visual review of the full body and face against the normal image; prompting alone does not enforce identical pixels. Native acceptance, if performed, uses an enrolled disposable campaign. The web profile controls have no registered native raster reference; inspect their responsive layout, focus, provider changes and full option catalogs against the modern palette, and report native raster contracts as inapplicable to these HTML settings controls.
+
+For Local Text Based, the provider-free portrait vision contract checks the four-field loopback request, the existing native physique and wardrobe layers, ordinary resident outfit retention, tavern wardrobe, image validation, and exact substituted prompt. The browser contract checks the saved option and portrait profile visibility without contacting Desk or refreshing the cloud vision catalog. The licensed end-to-end case uses a separately authorized portrait on a disposable campaign after Qwen Vision and Qwen Image are available in Desk. Require one Desk operation, accepted portrait and receipt, and restoration of any previously running Orion slot.
 
 The portrait contracts export the actual rendered HTML to the run's data/tests/verification/portrait-profiles/control-center.html. Run ReignServer/src/Modules/Portraits/portrait-profile-ui-contract.mjs with that HTML path and an evidence directory using Node and Playwright (REIGN_PLAYWRIGHT_MODULE may select a bundled package). The harness intercepts every request and never connects to the installed server; it verifies all four catalogs, provider visibility, independent save/reload, and captures 1672-, 1024-, and 600-pixel layouts for each provider.
 

@@ -113,28 +113,73 @@ namespace ReignBeta.Relationships.Campaign
             _ = DrainRelationshipDirectorActionsAsync();
         }
 
+        private sealed class DirectorReceiptBatch
+        {
+            internal ReignRelationshipDirectorClient.DirectorActionOwner Owner;
+            internal string Origin;
+            internal JArray Receipts;
+        }
+
+        private DirectorReceiptBatch _pendingDirectorReceipts;
+
         private async Task DrainRelationshipDirectorActionsAsync()
         {
             try
             {
-                List<ReignDirectorAction> actions =
-                    await ReignRelationshipDirectorClient.PollRelationshipDirectorActionsAsync()
-                        .ConfigureAwait(false);
-                if (actions.Count == 0) return;
-                JArray receipts = new JArray();
+                var owner = new ReignRelationshipDirectorClient.DirectorActionOwner();
+                bool Owns(ReignRelationshipDirectorClient.DirectorActionOwner captured) =>
+                    ReferenceEquals(Instance, this) && captured.IsCurrent();
+                bool OwnsBatch(DirectorReceiptBatch batch) => Owns(batch.Owner)
+                    && ReignHttpTransport.IsAllowedPinnedOrigin(batch.Origin);
+
+                var batch = await ReignMainThread.InvokeAsync(() =>
+                {
+                    if (_pendingDirectorReceipts != null && !OwnsBatch(_pendingDirectorReceipts))
+                        _pendingDirectorReceipts = null;
+                    return _pendingDirectorReceipts;
+                }).ConfigureAwait(false);
+
+                if (batch == null)
+                {
+                    var poll = await ReignRelationshipDirectorClient.PollOwnedDirectorActionsAsync(
+                        owner, () => Owns(owner)).ConfigureAwait(false);
+                    if (poll.Actions.Count == 0) return;
+                    batch = await ReignMainThread.InvokeAsync(() =>
+                    {
+                        var pending = new DirectorReceiptBatch { Owner = owner, Origin = poll.Origin, Receipts = new JArray() };
+                        try
+                        {
+                            foreach (ReignDirectorAction action in poll.Actions)
+                            {
+                                if (!OwnsBatch(pending)) return null;
+                                pending.Receipts.Add(ApplyDirectorAction(action));
+                            }
+                        }
+                        catch
+                        {
+                            // A later native callback can fail after earlier effects were observed.
+                            if (pending.Receipts.Count > 0 && OwnsBatch(pending))
+                                _pendingDirectorReceipts = pending;
+                            throw;
+                        }
+                        if (!OwnsBatch(pending)) return null;
+                        return _pendingDirectorReceipts = pending;
+                    }).ConfigureAwait(false);
+                }
+                if (batch == null) return;
+
+                // After a transport failure, keep these observed results and retry
+                // the same endpoint before polling actions that may already have run.
+                await ReignRelationshipDirectorClient.ReportOwnedDirectorActionsAsync(
+                    batch.Owner, batch.Origin, batch.Receipts, () => OwnsBatch(batch)).ConfigureAwait(false);
                 await ReignMainThread.InvokeAsync(() =>
                 {
-                    if(!ReferenceEquals(Instance,this))return;
-                    foreach (ReignDirectorAction action in actions)
-                        receipts.Add(ApplyDirectorAction(action));
+                    if (ReferenceEquals(_pendingDirectorReceipts, batch)) _pendingDirectorReceipts = null;
                 }).ConfigureAwait(false);
-                await ReignRelationshipDirectorClient.ReportRelationshipDirectorActionsAsync(receipts)
-                    .ConfigureAwait(false);
             }
             catch (Exception ex)
             {
-                ReignLog.Warn("Real-time relationship director action poll failed: "
-                    + ex.Message);
+                ReignLog.Warn("Real-time relationship director action poll failed: " + ex.Message);
             }
             finally
             {
@@ -404,6 +449,8 @@ namespace ReignBeta.Relationships.Campaign
                 }
 
                 bool applied = false, alreadyAligned = false, obsolete = false;
+                bool nativeSetterInvoked = false;
+                int? nativeBefore = null, nativeAfter = null;
                 int observedRelation = 0;
                 string error = string.Empty;
                 try
@@ -417,14 +464,18 @@ namespace ReignBeta.Relationships.Campaign
                     else
                     {
                         observedRelation = actor.GetRelation(other);
+                        nativeBefore = observedRelation;
+                        nativeAfter = observedRelation;
                         if (observedRelation == target.TargetRelation)
                         {
                             alreadyAligned = true;
                         }
                         else
                         {
-                            SetRelationWithoutGameplayRewards(actor, other, target.TargetRelation);
+                            nativeAfter = null;
+                            SetRelationWithoutGameplayRewards(actor, other, target.TargetRelation, out nativeSetterInvoked);
                             observedRelation = actor.GetRelation(other);
+                            nativeAfter = observedRelation;
                             if (observedRelation != target.TargetRelation)
                                 throw new InvalidOperationException("Bannerlord did not retain the projected native relation.");
                             applied = true;
@@ -435,6 +486,10 @@ namespace ReignBeta.Relationships.Campaign
                 {
                     error = ex.Message;
                 }
+
+                string disposition = applied ? "applied" : alreadyAligned ? "already_aligned" : obsolete ? "obsolete" : "failed";
+                ReignTestHarness.Current.ObserveNativeRelationshipTarget(this, target, nativeSetterInvoked,
+                    nativeBefore, nativeAfter, disposition);
 
                 lock (_nativeSyncLock)
                 {
@@ -467,7 +522,7 @@ namespace ReignBeta.Relationships.Campaign
                     {
                         ["pairKey"] = target.PairKey,
                         ["revision"] = target.Revision,
-                        ["status"] = applied ? "applied" : alreadyAligned ? "already_aligned" : obsolete ? "obsolete" : "failed",
+                        ["status"] = disposition,
                         ["observedRelation"] = applied || alreadyAligned ? target.TargetRelation : observedRelation,
                         ["error"] = error ?? string.Empty
                     });
@@ -839,7 +894,8 @@ namespace ReignBeta.Relationships.Campaign
                             action.Payload?.Value<float?>("conceptionDay") ?? (float)CampaignTime.Now.ToDays,
                             action.Payload?.Value<float?>("dueDay") ?? (float)CampaignTime.Now.ToDays + 36f,
                             action.Payload?.Value<float?>("secrecy") ?? 0f,
-                            action.Payload?.Value<bool?>("playerInvolved") == true, out error))
+                            action.Payload?.Value<bool?>("playerInvolved") == true, out error,
+                            action.Payload?.Value<string>("legalFatherId")))
                     {
                         if (IsObsoleteManagedConceptionError(error, mother, bio))
                             status = "obsolete";
@@ -979,11 +1035,16 @@ namespace ReignBeta.Relationships.Campaign
             return true;
         }
 
-        private static void SetRelationWithoutGameplayRewards(Hero first, Hero second, int target)
+        private static void SetRelationWithoutGameplayRewards(Hero first, Hero second, int target) =>
+            SetRelationWithoutGameplayRewards(first, second, target, out _);
+
+        private static void SetRelationWithoutGameplayRewards(Hero first, Hero second, int target, out bool nativeSetterInvoked)
         {
+            nativeSetterInvoked = false;
             if (first == null || second == null || first == second || TaleWorlds.CampaignSystem.Campaign.Current == null) return;
             TaleWorlds.CampaignSystem.Campaign.Current.Models.DiplomacyModel.GetHeroesForEffectiveRelation(first, second, out Hero effectiveFirst, out Hero effectiveSecond);
             if (effectiveFirst == null || effectiveSecond == null || effectiveFirst == effectiveSecond) return;
+            nativeSetterInvoked = true;
             effectiveFirst.SetPersonalRelation(effectiveSecond, Math.Max(-100, Math.Min(100, target)));
         }
 

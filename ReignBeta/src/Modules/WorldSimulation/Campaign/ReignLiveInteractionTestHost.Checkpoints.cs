@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.IO;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
@@ -19,6 +20,7 @@ using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Engine;
+using ReignBeta.Characters.Campaign;
 using ReignBeta.Characters.Integration;
 using ReignBeta.Dialogue.Integration;
 using ReignBeta.Dialogue.Runtime;
@@ -27,6 +29,7 @@ using ReignBeta.Diplomacy.Campaign;
 using ReignBeta.Diplomacy.UI;
 using ReignBeta.Persistence.Campaign;
 using ReignBeta.Persistence.Integration;
+using ReignBeta.Shared.Characters;
 using ReignBeta.Platform.Campaign;
 using ReignBeta.Platform.Integration;
 using ReignBeta.Platform.Settings;
@@ -55,6 +58,8 @@ namespace ReignBeta.WorldSimulation.Campaign
                 return LiveCommandResult.Failed("A valid save name is required.");
 
             JObject ownership = command["checkpointOwnership"] as JObject;
+            JToken partyAgencyStage = ownership?["partyAgencyStage"];
+            bool hasPartyAgencyStage = partyAgencyStage != null && partyAgencyStage.Type != JTokenType.Null;
             if (saveName.StartsWith("ReignTest_", StringComparison.OrdinalIgnoreCase) || ownership != null)
             {
                 if (ownership == null || requested != saveName
@@ -165,6 +170,9 @@ namespace ReignBeta.WorldSimulation.Campaign
             }
 
             long expectedSequence = (nativeBefore.Value<long?>("sequence") ?? 0L) + 1L;
+            string npcLivesBlocker = string.Empty;
+            JObject meetingReleaseWitness = null;
+            JObject npcLivesEvaluationWitness = null;
             bool queued = await ReignMainThread.InvokeAsync(() =>
             {
                 // A periodic scheduling hold never grants permission to save over real work.
@@ -177,8 +185,45 @@ namespace ReignBeta.WorldSimulation.Campaign
                     return false;
                 if (ownership != null && !ValidCheckpointDestination(ownership, saveName))
                     return false;
+                if (hasPartyAgencyStage && !PartyAgencyCheckpointMatchesStage(partyAgencyStage as JObject, saveName))
+                    return false;
                 if (ownership != null)
+                {
+                    NpcSummonedMeeting blockingMeeting = null;
+                    try
+                    {
+#if !REIGN_EXCLUDE_VERIFICATION
+                        npcLivesEvaluationWitness = ExerciseNpcLivesCheckpointEvaluation(ownership, saveName);
+#endif
+                        npcLivesBlocker = ReignServices.NpcLives?.PassiveCheckpointBlocker(
+                            ownership.Value<string>("campaignId"), ownership.Value<string>("timelineId"), out blockingMeeting)
+                            ?? NpcLivesCheckpointPolicy.TelemetryUnavailable;
+                    }
+                    catch (Exception ex)
+                    {
+                        ReignLog.Warn("NPC Lives checkpoint work could not be observed: " + ex.Message);
+                        npcLivesBlocker = NpcLivesCheckpointPolicy.TelemetryUnavailable;
+                    }
+                    if (npcLivesBlocker.Length > 0)
+                    {
+#if !REIGN_EXCLUDE_VERIFICATION
+                        if (blockingMeeting != null && npcLivesBlocker == ReignNpcLivesBehavior.MeetingReleaseCheckpointBlocker)
+                        {
+                            try
+                            {
+                                meetingReleaseWitness = CaptureCheckpointMeetingRefusal(command, ownership, saveName,
+                                    npcLivesBlocker, blockingMeeting);
+                            }
+                            catch (Exception ex)
+                            {
+                                ReignLog.Warn("NPC Lives meeting refusal witness unavailable: " + ex.GetType().Name);
+                            }
+                        }
+#endif
+                        return false;
+                    }
                     expectedSequence = ReignSaveSyncCampaignBehavior.NativeSaveObservation().Value<long>("sequence") + 1L;
+                }
                 // Save Sync registers before Bannerlord's completion callback
                 // reveals the SaveAs name. Supplying the intended name here lets
                 // the server treat an overwrite as a rotation and reserve the
@@ -197,6 +242,14 @@ namespace ReignBeta.WorldSimulation.Campaign
             }).ConfigureAwait(false);
             if (!queued)
             {
+                if (npcLivesBlocker.Length > 0)
+                {
+                    var evidence = new JObject { ["npcLivesCheckpointBlocker"] = npcLivesBlocker };
+                    if (meetingReleaseWitness != null) evidence["npcLivesMeetingReleaseWitness"] = meetingReleaseWitness;
+                    if (npcLivesEvaluationWitness != null) evidence["npcLivesCheckpointEvaluationWitness"] = npcLivesEvaluationWitness;
+                    return LiveCommandResult.Failed("NPC Lives was not idle at checkpoint submission. No native save was queued.",
+                        CheckpointNotQueuedEvidence(ownership, evidence));
+                }
                 if (ownership != null)
                     return CheckpointNotQueued(ownership, "Native saving, in-flight work, or a changed checkpoint identity prevented SaveAs.");
                 return LiveCommandResult.Failed(
@@ -230,15 +283,26 @@ namespace ReignBeta.WorldSimulation.Campaign
                     JObject checkpointReceipt = null;
                     if (ownership != null)
                     {
-                        string point = await ReignMainThread.InvokeAsync(() =>
+                        var (point, nativePoint) = await ReignMainThread.InvokeAsync(() =>
                         {
                             string actual = ReignServices.SaveSync?.CurrentSavePointId;
-                            return completedSequence == expectedSequence
-                                && CheckpointScopeMatches(ownership)
-                                && CheckpointNamesEqual(ActiveSaveName(), saveName)
-                                && !string.IsNullOrWhiteSpace(actual)
-                                && NativeSaveHasPoint(saveName, ownership.Value<string>("campaignId"), actual)
-                                ? actual : null;
+                            if (completedSequence != expectedSequence
+                                || !CheckpointScopeMatches(ownership)
+                                || !CheckpointNamesEqual(ActiveSaveName(), saveName)
+                                || string.IsNullOrWhiteSpace(actual)
+                                || !NativeSaveHasPoint(saveName, ownership.Value<string>("campaignId"), actual))
+                                return (Point: (string)null, Observation: (JObject)null);
+
+                            JObject observation = null;
+                            try
+                            {
+                                observation = ObserveRegisteredNativePoint(ownership, saveName, actual, expectedSequence);
+                            }
+                            catch (Exception ex)
+                            {
+                                ReignLog.Warn("Optional registered checkpoint metadata was unavailable: " + ex.GetType().Name);
+                            }
+                            return (Point: actual, Observation: observation);
                         }).ConfigureAwait(false);
                         string hash = point == null ? null : NativeCheckpointHash(saveName);
                         if (hash == null)
@@ -251,6 +315,10 @@ namespace ReignBeta.WorldSimulation.Campaign
                             ["gameInstanceId"] = ownership.Value<string>("gameInstanceId"),
                             ["saveName"] = saveName, ["savePointId"] = point, ["sha256"] = hash
                         };
+                        if (hasPartyAgencyStage)
+                            checkpointReceipt["partyAgencyStage"] = partyAgencyStage.DeepClone();
+
+                        if (nativePoint != null) checkpointReceipt["nativeRegisteredPoint"] = nativePoint;
                     }
                     _lastAutomationSaveName = saveName;
                     _lastAutomationSaveCompletedUtc = DateTime.UtcNow;
@@ -350,6 +418,53 @@ namespace ReignBeta.WorldSimulation.Campaign
                 && metadata["ReignSavePointId"] == point;
         }
 
+        private static JObject ObserveRegisteredNativePoint(JObject ownership, string saveName,
+            string point, long expectedSequence)
+        {
+            var native = ReignSaveSyncCampaignBehavior.NativeSaveObservation();
+            string campaign = ownership.Value<string>("campaignId");
+            string timeline = ownership.Value<string>("timelineId");
+            if (!CheckpointScopeMatches(ownership)
+                || ReignCampaignIdentity.CurrentCampaignId() != campaign
+                || (ReignServices.WorldHistory?.TimelineId ?? "main") != timeline
+                || ReignServices.SaveSync?.CurrentSavePointId != point
+                || ReignSaveSyncCampaignBehavior.IsNativeSaveInProgress
+                || !CheckpointNamesEqual(ActiveSaveName(), saveName)
+                || expectedSequence <= 0
+                || native.Value<long>("sequence") != expectedSequence
+                || native.Value<long>("completedSequence") != expectedSequence
+                || native.Value<bool?>("succeeded") != true
+                || !CheckpointNamesEqual(native.Value<string>("saveName"), saveName))
+                return null;
+
+            var metadata = MBSaveLoad.GetSaveFileWithName(saveName)?.MetaData;
+            if (metadata == null || metadata["ReignCampaignId"] != campaign
+                || metadata["ReignSavePointTimelineId"] != timeline
+                || metadata["ReignSavePointId"] != point
+                || metadata["ReignSavePointKind"] != "native_save"
+                || metadata["ReignSavePointRegistered"] != "true")
+                return null;
+
+            string sequence = metadata["ReignSavePointHistorySequence"];
+            string head = metadata["ReignSavePointHistoryHead"];
+            if (!long.TryParse(sequence, NumberStyles.None, CultureInfo.InvariantCulture, out long historySequence)
+                || sequence != historySequence.ToString(CultureInfo.InvariantCulture)
+                || head == null || head != head.Trim() || head.Any(char.IsControl)
+                || (historySequence == 0) != (head.Length == 0))
+                return null;
+
+            return new JObject
+            {
+                ["schema"] = "reign-campaign-test-native-registered-point-v1",
+                ["campaignId"] = campaign,
+                ["timelineId"] = timeline,
+                ["savePointId"] = point,
+                ["nativeSaveSequence"] = expectedSequence,
+                ["worldHistorySequence"] = historySequence,
+                ["nativeHistoryHeadEventId"] = head
+            };
+        }
+
         private static string NativeCheckpointHash(string name)
         {
             if (SanitizeSaveName(name) != name || string.IsNullOrWhiteSpace(name))
@@ -368,6 +483,36 @@ namespace ReignBeta.WorldSimulation.Campaign
             }
             catch (FileNotFoundException) { return null; }
         }
+
+#if !REIGN_EXCLUDE_VERIFICATION
+        private static JObject CaptureCheckpointMeetingRefusal(JObject command, JObject ownership, string saveName,
+            string blocker, NpcSummonedMeeting meeting)
+        {
+            string active = ActiveSaveName();
+            string point = ReignServices.SaveSync?.CurrentSavePointId ?? "";
+            if (!_armed || !active.EndsWith("_Current", StringComparison.Ordinal) || saveName != active
+                || ownership.Value<string>("sourceSaveName") != active
+                || !Guid.TryParseExact(point, "N", out _) || ownership.Value<string>("sourcePointId") != point
+                || ownership.Value<string>("gameInstanceId") != _gameInstanceId
+                || command.Value<string>("gameInstanceId") != _gameInstanceId)
+                return null;
+
+            JObject native = ReignSaveSyncCampaignBehavior.NativeSaveObservation();
+            return new JObject
+            {
+                ["schema"] = "reign-npc-lives-meeting-release-refusal-v1",
+                ["campaignTestRunId"] = ownership.Value<string>("runId"),
+                ["checkpointAttemptId"] = ownership.Value<string>("id"), ["commandId"] = command.Value<string>("commandId"),
+                ["campaignId"] = ReignCampaignIdentity.CurrentCampaignId(),
+                ["timelineId"] = ReignServices.WorldHistory?.TimelineId ?? "main",
+                ["gameInstanceId"] = _gameInstanceId, ["activeSaveName"] = active, ["savePointId"] = point,
+                ["worldDay"] = CampaignTime.Now.ToDays, ["nativeSaveSequence"] = native.Value<long>("sequence"),
+                ["nativeCompletedSequence"] = native.Value<long>("completedSequence"),
+                ["npcLivesSchema"] = NpcLivesCheckpointPolicy.MeetingObservationSchema, ["dueNativeMeetingRelease"] = 1,
+                ["blocker"] = blocker, ["meeting"] = ReignNpcLivesBehavior.DescribeCheckpointMeeting(meeting)
+            };
+        }
+#endif
 
         private static JObject CheckpointNotQueuedEvidence(JObject ownership, JObject evidence)
         {

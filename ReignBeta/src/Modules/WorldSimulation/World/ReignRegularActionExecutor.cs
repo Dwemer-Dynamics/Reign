@@ -327,7 +327,14 @@ namespace ReignBeta.WorldSimulation.World
             Workshop workshop = ReignObjectResolver.FindWorkshop(ReadStringTerm(action.TermsJson, "workshopId", ReadStringTerm(action.TermsJson, "workshop", string.Empty)));
             Hero to = ReignObjectResolver.FindHero(ReadStringTerm(action.TermsJson, "toHeroStringId", string.Empty)) ?? target ?? Hero.MainHero;
             Hero oldOwner = workshop.Owner;
+            if (oldOwner == to)
+                return ReignActionResult.ValidationFailed("The workshop already belongs to the requested recipient.");
+
             ChangeOwnerOfWorkshopAction.ApplyByWar(workshop, to, workshop.WorkshopType);
+            if (workshop.Owner != to)
+                return ReignActionResult.FailTerminal("Native ownership did not move to the requested workshop recipient.",
+                    "workshop_transfer_verification_failed", "state_verification");
+
             return ReignActionResult.Done((oldOwner?.Name?.ToString() ?? "A workshop owner") + " transferred " + workshop.Name + " to " + to.Name + ".")
                 .WithEffect("workshop_transfer", "workshop", ReignObjectResolver.WorkshopId(workshop), workshop.Name.ToString(), "from=" + (oldOwner?.StringId ?? string.Empty) + ";to=" + to.StringId)
                 .WithChangedEntity("hero", to.StringId, to.Name.ToString(), "workshop_received");
@@ -337,8 +344,17 @@ namespace ReignBeta.WorldSimulation.World
         {
             Hero prisoner = ReignObjectResolver.FindHero(ReadStringTerm(action.TermsJson, "prisonerHeroStringId", action.TargetHeroStringId));
             Hero facilitator = ReignObjectResolver.FindHero(ReadStringTerm(action.TermsJson, "toHeroStringId", string.Empty)) ?? actor ?? Hero.MainHero;
+            TroopRoster originalRoster = prisoner.PartyBelongedToAsPrisoner?.PrisonRoster;
+            CharacterObject prisonerCharacter = prisoner.CharacterObject;
             EndCaptivityAction.ApplyByReleasedByChoice(prisoner, facilitator);
-            return ReignActionResult.Done(prisoner.Name + " was released or transferred by agreement.")
+            if (prisoner.IsPrisoner || prisoner.PartyBelongedToAsPrisoner != null
+                || (originalRoster?.GetTroopCount(prisonerCharacter) ?? 0) != 0)
+            {
+                return ReignActionResult.FailTerminal("Native release did not clear the prisoner's custody.",
+                    "prisoner_release_verification_failed", "state_verification");
+            }
+
+            return ReignActionResult.Done(prisoner.Name + " was released from captivity by agreement.")
                 .WithEffect("prisoner_release", "hero", prisoner.StringId, prisoner.Name.ToString(), "facilitator=" + facilitator.StringId)
                 .WithChangedEntity("hero", prisoner.StringId, prisoner.Name.ToString(), "released_from_captivity");
         }

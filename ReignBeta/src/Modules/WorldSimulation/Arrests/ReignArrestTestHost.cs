@@ -15,9 +15,13 @@ using TaleWorlds.Core;
 using ReignBeta.Campaign;
 using ReignBeta.Characters.Integration;
 using ReignBeta.Persistence.Campaign;
+using ReignBeta.Persistence.Integration;
 using ReignBeta.Platform.Integration;
 using ReignBeta.WorldSimulation.Arrests;
 using ReignBeta.Platform.Runtime;
+#if !REIGN_EXCLUDE_COURT && !REIGN_EXCLUDE_VERIFICATION
+using ReignBeta.Court.Campaign;
+#endif
 
 namespace ReignBeta.WorldSimulation.Campaign
 {
@@ -28,6 +32,306 @@ namespace ReignBeta.WorldSimulation.Campaign
                 "evidence", "reputation", "town", "castle", "player_party", "surrender",
                 "escape", "duel", "battle", "sovereignty", "evaluation", "cleanup" },
             StringComparer.OrdinalIgnoreCase);
+
+        private static async Task<LiveCommandResult> ObserveOrAdvanceLateArrestAsync(JObject command)
+        {
+            const string fixture = "fixture.arrest_late_evidence";
+            try
+            {
+                JObject test = command["testCase"] as JObject;
+                JObject enrollment = command["enrollment"] as JObject;
+                JObject args = test?["arguments"] as JObject;
+                string phase = args?["stage"]?.Type == JTokenType.String ? args.Value<string>("stage") : "";
+                if (test?.Count != 6 || test.Value<string>("phase") != "fixture" || test.Value<string>("kind") != "fixture"
+                    || test.Value<string>("actionId") != fixture || args?.Count != 2 || phase is not ("prepare" or "advance" or "observe")
+                    || !TryReadArrestWitnessId(args["accusedHeroId"], out string accusedId))
+                    return LiveCommandResult.Failed("The late-evidence fixture requires one exact accused hero and a supported stage.");
+
+                string campaignId = enrollment?.Value<string>("campaignId");
+                string timeline = enrollment?.Value<string>("timelineId");
+                string save = enrollment?.Value<string>("disposableSaveName");
+                string baseline = enrollment?.Value<string>("protectedBaselineSaveName");
+                string point = enrollment?.Value<string>("checkpointSavePointId");
+                string hash = enrollment?.Value<string>("checkpointSha256");
+                string run = enrollment?.Value<string>("campaignTestRunId");
+                if (!_armed || enrollment?.Value<string>("source") != "reign_mcp_structured_actions"
+                    || enrollment.Value<bool?>("recoveryCheckpointVerified") != true || string.IsNullOrEmpty(run)
+                    || string.IsNullOrEmpty(save) || string.IsNullOrEmpty(baseline) || save == baseline
+                    || !Guid.TryParseExact(point, "N", out _) || hash?.Length != 64
+                    || command.Value<string>("campaignId") != campaignId || command.Value<string>("gameInstanceId") != _gameInstanceId)
+                    return LiveCommandResult.Failed("The fixture requires one exact retained checkpoint on the paused enrolled Current.");
+
+                var admitted = await ReignMainThread.InvokeAsync(() =>
+                {
+                    var campaign = TaleWorlds.CampaignSystem.Campaign.Current;
+                    var gameScope = ReignMainThread.CurrentGameScope;
+                    var behavior = ReignServices.Arrest;
+                    if (campaign?.TimeControlMode != CampaignTimeControlMode.Stop || gameScope == null || behavior == null)
+                        throw new InvalidOperationException("The fixture requires the exact paused native campaign.");
+                    var expectedOwner = enrollment["checkpointLoadOwner"] as JObject;
+                    var observed = ObservePassiveWorldCurrentLoad(command, campaign, campaignId, timeline, save, point);
+                    if (expectedOwner == null || !JToken.DeepEquals(expectedOwner, observed)
+                        || !NativeSaveHasPoint(save, campaignId, point) || NativeCheckpointHash(save) != hash
+                        || ReignServices.SaveSync?.CurrentSavePointId != point || ReignSaveSyncCoordinator.IsAlignmentPending)
+                        throw new InvalidOperationException("The fixture load owner or retained Current checkpoint could not be verified.");
+                    var hero = Hero.FindFirst(candidate => candidate.StringId == accusedId);
+                    if (hero == null || !hero.IsAlive || hero == Hero.MainHero)
+                        throw new InvalidOperationException("The exact living accused is unavailable.");
+                    return (Campaign: campaign, GameScope: gameScope, Behavior: behavior, Hero: hero,
+                        Alignment: ReignSaveSyncCoordinator.CampaignGeneration, LoadOwner: observed);
+                }).ConfigureAwait(false);
+
+                bool Current() => _armed && ReferenceEquals(admitted.GameScope, ReignMainThread.CurrentGameScope)
+                    && ReferenceEquals(admitted.Campaign, TaleWorlds.CampaignSystem.Campaign.Current)
+                    && admitted.Campaign.TimeControlMode == CampaignTimeControlMode.Stop
+                    && ReferenceEquals(admitted.Behavior, ReignServices.Arrest)
+                    && ReignSaveSyncCoordinator.CampaignGeneration == admitted.Alignment
+                    && ReignServices.SaveSync?.CurrentSavePointId == point && !ReignSaveSyncCampaignBehavior.IsNativeSaveInProgress
+                    && ActiveSaveName() == save && ReignCampaignIdentity.CurrentCampaignId() == campaignId
+                    && ReignServices.WorldHistory?.TimelineId == timeline && command.Value<string>("gameInstanceId") == _gameInstanceId;
+
+                string ownedCaseId = admitted.Behavior.LateEvidenceFixtureCaseId(run);
+                var item = await ReignMainThread.InvokeAsync(() =>
+                {
+                    if (!Current()) throw new InvalidOperationException("The fixture lost its current native owner.");
+                    var existing = admitted.Behavior.Cases.SingleOrDefault(candidate => candidate.CaseId == ownedCaseId);
+                    if (phase != "prepare")
+                    {
+                        if (existing?.AccusedHeroStringId != accusedId)
+                            throw new InvalidOperationException("The exact run-owned arrest case is missing.");
+                        return existing;
+                    }
+                    if (existing != null || admitted.Hero.IsPrisoner
+                        || admitted.Behavior.Cases.Any(candidate => candidate.IsOpen && candidate.AccusedHeroStringId == accusedId))
+                        throw new InvalidOperationException("The fixture requires an unused case and an accused free of other arrest cases.");
+                    var created = admitted.Behavior.PrepareNativeAcceptanceFixture(run,
+                        ReignArrestCampaignBehavior.LateEvidenceFixtureSuffix, admitted.Hero,
+                        ReignArrestPhase.AwaitingConfirmation, ReignArrestContextKind.PlayerParty, null, true, false);
+                    if (created == null || created.CaseId != ownedCaseId)
+                        throw new InvalidOperationException("The fixture did not create the expected arrest case. Restore the checkpoint.");
+                    TakePrisonerAction.Apply(PartyBase.MainParty, admitted.Hero);
+                    if (created.Phase != ReignArrestPhase.Captured
+                        || !admitted.Hero.IsPrisoner || admitted.Hero.PartyBelongedToAsPrisoner != PartyBase.MainParty
+                        || !admitted.Behavior.PrepareLateEvidenceFixture(created, admitted.Hero, run))
+                        throw new InvalidOperationException("The native capture, measured prior effect, or fixture evidence admission failed. Restore the checkpoint.");
+                    return created;
+                }).ConfigureAwait(false);
+
+                string before = await ReignMainThread.InvokeAsync(() => item.DailyLateEvidenceIntentJson ?? "").ConfigureAwait(false);
+                if (phase == "advance")
+                    await admitted.Behavior.AdvanceLateEvidenceFixtureAsync(item, run, Current).ConfigureAwait(false);
+
+                return await ReignMainThread.InvokeAsync(() =>
+                {
+                    if (!Current() || !JToken.DeepEquals(admitted.LoadOwner,
+                        ObservePassiveWorldCurrentLoad(command, admitted.Campaign, campaignId, timeline, save, point)))
+                        return LiveCommandResult.Failed("The native load owner changed during the late-evidence fixture.");
+                    string after = item.DailyLateEvidenceIntentJson ?? "";
+                    if (phase == "advance" && before == after)
+                        return LiveCommandResult.Failed("The owned late-evidence transition did not advance at this checkpoint.");
+                    JObject journal = after.Length == 0 ? new JObject() : JObject.Parse(after);
+                    var history = ReignServices.WorldHistory;
+                    return LiveCommandResult.Completed("Observed the exact run-owned late-evidence transition.", new JObject
+                    {
+                        ["schema"] = "reign-arrest-late-evidence-native-v1", ["stage"] = phase,
+                        ["campaignTestRunId"] = run, ["campaignId"] = campaignId, ["timelineId"] = timeline,
+                        ["gameInstanceId"] = _gameInstanceId, ["saveName"] = save, ["savePointId"] = point,
+                        ["checkpointSha256"] = hash, ["caseId"] = item.CaseId, ["accusedHeroId"] = accusedId,
+                        ["nativePhase"] = item.Phase.ToString(), ["causeEstablished"] = item.CauseEstablished,
+                        ["relationshipEffectSynchronized"] = item.RelationshipEffectSynchronized,
+                        ["reputationSynchronized"] = item.ReputationSynchronized,
+                        ["appliedRelationshipDelta"] = item.RelationshipDeltaApplied,
+                        ["journalPhase"] = journal.Value<string>("phase") ?? "",
+                        ["discoveryEventId"] = journal["facts"]?.Value<string>("eventId") ?? "",
+                        ["effectIntentId"] = journal["effectRequest"]?.Value<string>("effectIntentId") ?? "",
+                        ["settlementEventId"] = journal["effectReceipt"]?.Value<string>("eventId") ?? "",
+                        ["worldHistorySequence"] = history?.Sequence ?? 0L,
+                        ["worldHistoryHeadEventId"] = history?.HeadEventId ?? "",
+                        ["prisonerInPlayerCustody"] = admitted.Hero.IsPrisoner && admitted.Hero.PartyBelongedToAsPrisoner == PartyBase.MainParty,
+                        ["evidenceSource"] = "run_owned_fixture"
+                    });
+                }).ConfigureAwait(false);
+            }
+            catch (Exception ex) { return LiveCommandResult.Failed(ex.Message); }
+        }
+
+#if !REIGN_EXCLUDE_COURT && !REIGN_EXCLUDE_VERIFICATION
+        private static LiveCommandResult StageMurderArrestEvidence(JObject command, JObject test, JObject enrollment)
+        {
+            var campaign = TaleWorlds.CampaignSystem.Campaign.Current;
+            var court = ReignServices.Court;
+            var arrest = ReignServices.Arrest;
+            var gameScope = ReignMainThread.CurrentGameScope;
+            string run = enrollment.Value<string>("campaignTestRunId");
+            string campaignId = enrollment.Value<string>("campaignId");
+            string timeline = enrollment.Value<string>("timelineId");
+            string save = enrollment.Value<string>("disposableSaveName");
+            string point = enrollment.Value<string>("checkpointSavePointId");
+            string hash = enrollment.Value<string>("checkpointSha256");
+            var expectedOwner = enrollment["checkpointLoadOwner"] as JObject;
+            bool OwnsLoadedPoint() => ReferenceEquals(gameScope, ReignMainThread.CurrentGameScope)
+                && ReferenceEquals(court, ReignServices.Court) && ReferenceEquals(arrest, ReignServices.Arrest)
+                && ActiveSaveName() == save && ReignServices.WorldHistory?.TimelineId == timeline
+                && ReignServices.SaveSync?.CurrentSavePointId == point
+                && JToken.DeepEquals(expectedOwner, ObservePassiveWorldCurrentLoad(command, campaign, campaignId, timeline, save, point));
+            if (test.Count != 6 || test["arguments"] is not JObject arguments || arguments.HasValues
+                || campaign == null || court == null || arrest == null || gameScope == null || string.IsNullOrEmpty(run)
+                || enrollment.Value<bool?>("recoveryCheckpointVerified") != true
+                || expectedOwner == null || !Guid.TryParseExact(point, "N", out _) || !OwnsLoadedPoint()
+                || hash?.Length != 64 || !NativeSaveHasPoint(save, campaignId, point) || NativeCheckpointHash(save) != hash)
+                return LiveCommandResult.Failed("Murder evidence staging requires an empty argument object and the exact reloaded recovery checkpoint.");
+
+            double day = CampaignTime.Now.ToDays;
+            var existingCases = arrest.Cases.ToArray();
+            var matter = ReignCourtTestControls.PrepareMurderArrestEvidenceFixture(court, run, save, _gameInstanceId);
+            var chain = matter.Evidence.SingleOrDefault(row => row.EvidenceId == "complete_chain");
+            var suspects = matter.Participants.Select(row => Hero.FindFirst(hero => hero.StringId == row.HeroId)).ToArray();
+            var accused = suspects.FirstOrDefault(hero => hero?.StringId == chain?.ImplicatesHeroId);
+            var victim = Hero.FindFirst(hero => hero.StringId == matter.VictimHeroId);
+            if (matter.CampaignId != campaignId || matter.TimelineId != timeline || !matter.IsMurder
+                || !ReignCourtCampaignBehavior.IsProtectedMurderVictim(victim) || suspects.Contains(victim)
+                || chain == null || !chain.Reliable || !chain.CompleteChain || chain.Revealed || accused == null
+                || chain.ImplicatesHeroId != matter.ActualCulpritHeroId || suspects.Length != 4
+                || suspects.Any(hero => hero == null || !hero.IsAlive || hero == Hero.MainHero)
+                || suspects.Distinct().Count() != suspects.Length)
+                return LiveCommandResult.Failed("The production template did not retain one hidden complete chain and four distinct living suspects. Restore the checkpoint.");
+
+            var custody = suspects.Select(hero => (Prisoner: hero.IsPrisoner, Owner: hero.PartyBelongedToAsPrisoner)).ToArray();
+            string EvidenceFor(Hero hero, string category) => ReignArrestCampaignBehavior.TryGetLocalEvidence(
+                new ReignArrestCase { AccusedHeroStringId = hero.StringId, ChargeCategory = category,
+                    PlayerHeroStringId = Hero.MainHero.StringId }, hero, out string evidence) ? evidence : string.Empty;
+            if (!OwnsLoadedPoint())
+                return LiveCommandResult.Failed("The fixture lost its native recovery owner before activation.");
+            if (!court.TryActivateNobleMatter(matter.MatterId, out string activationError))
+                return LiveCommandResult.Failed("Production matter activation failed. Restore the checkpoint. " + activationError);
+            if (!OwnsLoadedPoint() || victim.IsAlive || !matter.ActivationCommitted
+                || string.IsNullOrEmpty(matter.ActivationReceiptId) || matter.State != ReignNobleMatterState.Active
+                || suspects.Any(hero => EvidenceFor(hero, "murder").Length != 0))
+                return LiveCommandResult.Failed("The hidden chain or another public matter already established murder evidence. Restore the checkpoint.");
+
+            int DisclosureCount() => court.RulerDocketState.History.Count(row => row.PetitionId == matter.MatterId
+                && row.Type == "noble_matter" && row.Outcome == "evidence_revealed");
+            var otherClues = matter.Evidence.Where(row => row != chain).Select(row => (Clue: row, row.Revealed)).ToArray();
+            if (DisclosureCount() != 0)
+                return LiveCommandResult.Failed("The exact matter has an unexpected prior disclosure. Restore the checkpoint.");
+            court.RevealNobleEvidence(matter.MatterId, chain.EvidenceId);
+            string evidenceId = "noble_murder:" + matter.MatterId + ":complete_chain";
+            if (!OwnsLoadedPoint() || !chain.Revealed || DisclosureCount() != 1 || EvidenceFor(accused, "murder") != evidenceId
+                || EvidenceFor(accused, "treason").Length != 0 || suspects.Any(hero => hero != accused && EvidenceFor(hero, "murder").Length != 0)
+                || otherClues.Any(clue => clue.Clue.Revealed != clue.Revealed) || !existingCases.SequenceEqual(arrest.Cases)
+                || suspects.Where((hero, index) => hero.IsPrisoner != custody[index].Prisoner
+                    || !ReferenceEquals(hero.PartyBelongedToAsPrisoner, custody[index].Owner)).Any()
+                || CampaignTime.Now.ToDays != day)
+                return LiveCommandResult.Failed("The controlled disclosure did not pass its evidence and isolation checks. Restore the checkpoint.");
+
+            return LiveCommandResult.Completed("Observed hidden and public murder evidence across one controlled Court disclosure.", new JObject
+            {
+                ["schema"] = "reign-arrest-murder-evidence-stage-v1", ["campaignTestRunId"] = run,
+                ["gameInstanceId"] = _gameInstanceId, ["saveName"] = save, ["savePointId"] = point, ["checkpointSha256"] = hash,
+                ["matterId"] = matter.MatterId, ["accusedHeroId"] = accused.StringId, ["victimHeroId"] = matter.VictimHeroId,
+                ["activationReceiptId"] = matter.ActivationReceiptId, ["arrestEvidenceId"] = evidenceId,
+                ["hiddenChainRejected"] = true, ["otherSuspectsRejected"] = new JArray(suspects.Where(hero => hero != accused).Select(hero => hero.StringId)),
+                ["treasonRejected"] = true, ["disclosures"] = 1, ["custodyUnchanged"] = true, ["arrestsUnchanged"] = true,
+                ["worldDay"] = day, ["origin"] = "controlled_court_disclosure"
+            });
+        }
+#endif
+
+        private static LiveCommandResult ObserveLocalArrestEvidence(JObject command, JObject test, JObject enrollment)
+        {
+            bool murder = test.Value<string>("actionId") == "fixture.arrest_murder_evidence_witness";
+            JObject arguments = test["arguments"] as JObject;
+            if (test.Count != 6 || arguments?.Count != (murder ? 2 : 3)
+                || !TryReadArrestWitnessId(arguments["accusedHeroId"], out string accusedId)
+                || !TryReadArrestWitnessId(arguments[murder ? "matterId" : "sourceId"], out string sourceId))
+                return LiveCommandResult.Failed("The witness requires one exact accused hero and existing evidence source.");
+
+            string chargeCategory = murder ? "murder" : (string)arguments["chargeCategory"];
+            string expectedEvidence = chargeCategory switch
+            {
+                "murder" when murder => "noble_murder:" + sourceId + ":complete_chain",
+                "espionage" when sourceId == accusedId => "foreign_agent:" + sourceId,
+                "rebellion" => "rebellion_founder:" + sourceId,
+                "sabotage" => "foreign_agent_sabotage:" + sourceId,
+                _ => string.Empty
+            };
+            if (expectedEvidence.Length == 0)
+                return LiveCommandResult.Failed("The witness requires an exact supported charge and source ID.");
+
+            var campaign = TaleWorlds.CampaignSystem.Campaign.Current;
+            string campaignId = enrollment.Value<string>("campaignId");
+            string timelineId = enrollment.Value<string>("timelineId");
+            string save = enrollment.Value<string>("disposableSaveName");
+            string baseline = enrollment.Value<string>("protectedBaselineSaveName");
+            string point = enrollment.Value<string>("checkpointSavePointId");
+            string hash = enrollment.Value<string>("checkpointSha256");
+            ReignArrestCampaignBehavior behavior = ReignServices.Arrest;
+            var gameScope = ReignMainThread.CurrentGameScope;
+            if (campaign == null || behavior == null || gameScope == null
+                || enrollment.Value<bool?>("recoveryCheckpointVerified") != true
+                || string.Equals(save, baseline, StringComparison.OrdinalIgnoreCase)
+                || ReignServices.SaveSync?.CurrentSavePointId != point)
+                return LiveCommandResult.Failed("The witness requires the exact paused, verified Current checkpoint and loaded point.");
+
+            var expectedOwner = enrollment["checkpointLoadOwner"] as JObject;
+            var loadOwner = ObservePassiveWorldCurrentLoad(command, campaign, campaignId, timelineId, save, point);
+            if (expectedOwner == null || loadOwner == null || !JToken.DeepEquals(loadOwner, expectedOwner)
+                || hash?.Length != 64 || !NativeSaveHasPoint(save, campaignId, point) || NativeCheckpointHash(save) != hash)
+                return LiveCommandResult.Failed("The witness requires the same idle native load owner and Current checkpoint as its diagnostic.");
+
+            Hero accused = Hero.FindFirst(hero => string.Equals(hero.StringId, accusedId, StringComparison.Ordinal));
+            if (accused == null || accused == Hero.MainHero || !accused.IsAlive)
+                return LiveCommandResult.Failed("The exact living non-player accused is unavailable.");
+
+            int caseCount = behavior.Cases.Count;
+            bool wasPrisoner = accused.IsPrisoner;
+            PartyBase custody = accused.PartyBelongedToAsPrisoner;
+            // Use only the native evidence predicate. Neither candidate is registered as an arrest.
+            var charge = new ReignArrestCase { AccusedHeroStringId = accusedId, ChargeCategory = chargeCategory,
+                PlayerHeroStringId = Hero.MainHero?.StringId ?? string.Empty };
+            bool established = ReignArrestCampaignBehavior.TryGetLocalEvidence(charge, accused, out string evidence)
+                && evidence == expectedEvidence;
+            charge.ChargeCategory = "treason";
+            bool rejectedWrongCharge = !ReignArrestCampaignBehavior.TryGetLocalEvidence(charge, accused, out string wrongEvidence)
+                && string.IsNullOrEmpty(wrongEvidence);
+            bool unchanged = behavior.Cases.Count == caseCount && accused.IsPrisoner == wasPrisoner
+                && ReferenceEquals(custody, accused.PartyBelongedToAsPrisoner);
+            if (!ReferenceEquals(gameScope, ReignMainThread.CurrentGameScope) || ReignServices.SaveSync?.CurrentSavePointId != point
+                || !JToken.DeepEquals(loadOwner, ObservePassiveWorldCurrentLoad(command, campaign, campaignId, timelineId, save, point)))
+                return LiveCommandResult.Failed("The Current load owner or save finalization changed during observation.");
+            if (!established || !rejectedWrongCharge || !unchanged)
+                return LiveCommandResult.Failed("The exact disclosed evidence or unchanged-custody control did not pass.");
+
+            return LiveCommandResult.Completed("Observed exact local arrest evidence and the wrong-charge negative.", new JObject
+            {
+                ["schema"] = murder ? "reign-arrest-public-evidence-witness-v1" : "reign-arrest-scoped-evidence-witness-v1",
+                ["caseId"] = test.Value<string>("caseId"),
+                ["operationId"] = test.Value<string>("operationId"),
+                ["campaignTestRunId"] = enrollment.Value<string>("campaignTestRunId"),
+                ["campaignId"] = campaignId,
+                ["timelineId"] = timelineId,
+                ["gameInstanceId"] = _gameInstanceId,
+                ["saveName"] = save,
+                ["savePointId"] = point,
+                ["checkpointSha256"] = hash,
+                ["checkpointLoadOwner"] = loadOwner,
+                ["accusedHeroId"] = accusedId,
+                [murder ? "matterId" : "sourceId"] = sourceId,
+                ["before"] = new JObject { ["caseCount"] = caseCount, ["isPrisoner"] = wasPrisoner, ["hasCustodian"] = custody != null },
+                ["after"] = new JObject { ["caseCount"] = behavior.Cases.Count, ["isPrisoner"] = accused.IsPrisoner,
+                    ["hasCustodian"] = accused.PartyBelongedToAsPrisoner != null, ["custodyOwnerUnchanged"] = true },
+                ["positive"] = new JObject { ["chargeCategory"] = chargeCategory, ["causeEstablished"] = true, ["evidenceId"] = evidence },
+                ["negative"] = new JObject { ["chargeCategory"] = "treason", ["causeEstablished"] = false, ["evidenceId"] = string.Empty }
+            });
+        }
+
+        private static bool TryReadArrestWitnessId(JToken token, out string id)
+        {
+            id = token?.Type == JTokenType.String ? token.Value<string>() : null;
+            return id != null && id.Length >= 1 && id.Length <= 128
+                && id.All(ch => (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z')
+                    || (ch >= '0' && ch <= '9') || ch == '_' || ch == '-');
+        }
 
         private static async Task<LiveCommandResult> ExecuteArrestTestAsync(JObject command)
         {
