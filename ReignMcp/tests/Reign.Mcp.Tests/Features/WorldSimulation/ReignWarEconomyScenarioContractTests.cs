@@ -20,6 +20,7 @@ public sealed class ReignWarEconomyScenarioContractTests
     [InlineData("funding_probe", "reset_treasury")]
     [InlineData("funding_trace", "advance")]
     [InlineData("market_food_probe", "gold_barter")]
+    [InlineData("market_opinion_probe", "set_opinion")]
     [InlineData("household_probe", "gold_barter")]
     [InlineData("civilian_crew_probe", "gold_barter")]
     [InlineData("raid_setup", "gold_barter")]
@@ -45,6 +46,8 @@ public sealed class ReignWarEconomyScenarioContractTests
     [InlineData("funding_probe", "")]
     [InlineData("market_food_probe", "")]
     [InlineData("market_food_probe", "town;reset")]
+    [InlineData("market_opinion_probe", "")]
+    [InlineData("market_opinion_probe", "../foreign")]
     [InlineData("household_probe", "")]
     [InlineData("household_probe", "../foreign")]
     [InlineData("civilian_crew_probe", "")]
@@ -59,7 +62,7 @@ public sealed class ReignWarEconomyScenarioContractTests
     {
         var options = TestOptions.Create() with { AllowVerificationControl = true };
         await Assert.ThrowsAsync<ArgumentException>(() => TestingTools.StartWarEconomyTest(null!, options, null!,
-            "campaign", "run", profile: profile, settlementId: locality,
+            "campaign", "run", profile: profile, partyId: profile == "market_opinion_probe" ? "real_lord" : "", settlementId: locality,
             confirmation: "start Reign war economy test on disposable save"));
     }
     [Theory]
@@ -94,6 +97,27 @@ public sealed class ReignWarEconomyScenarioContractTests
         await Assert.ThrowsAsync<ArgumentException>(() => TestingTools.StartWarEconomyTest(null!, options, null!,
             "campaign", "run", profile: "replacement_setup", partyId: party,
             confirmation: "start Reign war economy test on disposable save"));
+    }
+
+    [Fact]
+    public async Task NativeMarketProbeRequiresAnExactActorAndMatchingManifest()
+    {
+        var options = TestOptions.Create() with { AllowVerificationControl = true };
+        foreach (string actor in new[] { "", "../foreign", "party;reset" })
+            await Assert.ThrowsAsync<ArgumentException>(() => TestingTools.StartWarEconomyTest(null!, options, null!,
+                "campaign", "run", profile: "market_opinion_probe", partyId: actor, settlementId: "town",
+                confirmation: "start Reign war economy test on disposable save"));
+        string root = TestOptions.FindWorkspace();
+        using var catalog = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "reign.testing.json")));
+        var economy = catalog.RootElement.GetProperty("warEconomy");
+        using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, economy.GetProperty("manifest").GetString()!)));
+        foreach (var config in new[] { economy, manifest.RootElement })
+        {
+            var market = config.GetProperty("localMarketOpinions");
+            Assert.Equal("market_opinion_probe", market.GetProperty("nativeProfile").GetString());
+            Assert.Equal(new[] { -100, -50, 0, 50, 100 }, market.GetProperty("levels").EnumerateArray().Select(x => x.GetInt32()));
+            Assert.True(market.GetProperty("restoreCurrentAfterBranch").GetBoolean());
+        }
     }
 
     [Fact]

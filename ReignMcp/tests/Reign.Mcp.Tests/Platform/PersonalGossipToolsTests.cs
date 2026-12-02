@@ -6,6 +6,39 @@ namespace Reign.Mcp.Tests;
 public sealed class PersonalGossipToolsTests
 {
     [Fact]
+    public void StagedCrowdKeepsPreparationReadbackAndProductionSpeechSeparate()
+    {
+        var cases = PersonalGossipTestTools.ParseCases("""
+            [{"caseId":"small","phase":"event_crowd","eventFixtureId":"five","guestCount":5},
+             {"caseId":"medium","phase":"event_crowd","eventFixtureId":"twentyfive","guestCount":25,"observerHeroId":"notable"},
+             {"caseId":"large","phase":"event_crowd","eventFixtureId":"fifty","guestCount":50,"actorHeroId":"speaker","observerHeroId":"notable"},
+             {"caseId":"read","phase":"snapshot","eventFixtureId":"fifty"},
+             {"caseId":"speak","phase":"conversation","eventFixtureId":"fifty","actorHeroId":"speaker","conversationMode":"social_event","playerTurns":["You kept faith with the town."]}]
+            """);
+        Assert.Equal(5, cases.Count);
+        foreach (var prepared in cases.Take(4)) Assert.False(prepared.TryGetProperty("playerTurns", out _));
+        var manifest = PersonalGossipTestTools.GetManifest(TestOptions.Create(TestOptions.FindWorkspace())).GetProperty("witnessedEventCrowds");
+        Assert.Equal(new[] { 5, 25, 50 }, manifest.GetProperty("guestCounts").EnumerateArray().Select(n => n.GetInt32()));
+        Assert.Equal(5, manifest.GetProperty("maximumActiveSpeakers").GetInt32());
+    }
+
+    [Theory]
+    [InlineData("""{"phase":"event_crowd","eventFixtureId":"x","guestCount":26}""")]
+    [InlineData("""{"phase":"event_crowd","eventFixtureId":"x","guestCount":"25"}""")]
+    [InlineData("""{"phase":"event_crowd","eventFixtureId":"../foreign","guestCount":25}""")]
+    [InlineData("""{"phase":"event_crowd","eventFixtureId":"x","guestCount":5,"observerHeroId":"b"}""")]
+    [InlineData("""{"phase":"event_crowd","eventFixtureId":"x","guestCount":25,"actorHeroId":"b","observerHeroId":"b"}""")]
+    [InlineData("""{"phase":"event_crowd","eventFixtureId":"x","guestCount":50,"conduct":"public_accusation"}""")]
+    [InlineData("""{"phase":"snapshot","eventFixtureId":"x","guestCount":25}""")]
+    [InlineData("""{"phase":"conversation","eventFixtureId":"x","actorHeroId":"a","conversationMode":"party_chat","participantHeroIds":["a","b"],"playerTurns":["Hello."]}""")]
+    [InlineData("""{"phase":"conversation","eventFixtureId":"x","actorHeroId":"a","conversationMode":"social_event","participantHeroIds":["a","b","c","d","e","f"],"playerTurns":["Hello."]}""")]
+    public void StagedCrowdRejectsUnsupportedSizeRoleOrAuthority(string fields)
+    {
+        Assert.ThrowsAny<ArgumentException>(() => PersonalGossipTestTools.ParseCases(
+            "[{\"caseId\":\"bad\"," + fields[1..] + "]"));
+    }
+
+    [Fact]
     public void CompositionProbeRequiresExactFrozenJobAndAcceptsNoOverrides()
     {
         Assert.Single(PersonalGossipTestTools.ParseCases("""

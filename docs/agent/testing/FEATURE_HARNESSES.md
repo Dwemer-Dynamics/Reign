@@ -13,6 +13,8 @@ request alone does not establish any of those outcomes. Use the passive
 Spymaster intelligence details to compare issued orders, discoveries and
 outcomes. Restore the pre-investigation checkpoint and recheck the picker.
 
+The native `spymaster` screen accepts `ui_action` names `intelligence`, `people`, `select-target`, `select-action` and `begin`. Use `person_rumors` for **Investigate rumors & reputation**. On the **Reputation** page, select the same person, choose `spread_known_rumor` or `embellish_known_rumor`, and inspect the report and its audience before using `select-social-item` and `begin`. Each known report carries its number, version and current or wider audience. The separate `controlled_social_success` profile exercises fabrication. A successful fabrication alone supplies no prior-discovery proof for exploitation. When testing prior discovery, verify the actual completed investigation, that office's report, the funded mission, and the eventual listener. Failed/pending investigations, correction before resolution, competing orders and an uncertain reply each need their own receipts.
+
 Fund one invention against the target. Check the invented account number in the
 office outcome and observe which messengers reach a listener. Complete a second
 Person Rumors investigation. Check that the office can challenge the discovered
@@ -56,6 +58,38 @@ sixth qualifying player-ruler exchange. Inspect the two draws, the contact day,
 the neglect factor and the actual losses. A repeated exchange or inherited week
 must yield the same number of rows. The `observer` filter accepts either person
 in a court decision. Filter `status` by `gain`, `loss` or `zero_change`.
+
+### Witnessed social event crowds
+
+Use `reign_test_personal_gossip` with the exact enrolled, paused and armed Current, its retained recovery checkpoint, `campaignId`, `campaignTestRunId`, a unique `batchId`, and confirmation `test personal gossip on disposable save`. Pass each bounded array as the string `casesJson`. Choose a town outside siege. A provider-free stage accepts the following case with observed native IDs substituted for the example roles.
+
+```json
+[{"caseId":"stage25","phase":"event_crowd","eventFixtureId":"praise25","guestCount":25,"actorHeroId":"SPEAKER_ID","observerHeroId":"NOTABLE_ID"}]
+```
+
+The stage selects active, living guests using the ordinary town eligibility rules. Its result lists the event ID, eligible guest count, invitations, present heroes, present notables and five suggested speakers. The optional actor goes first. An optional observer occupies the sixth invitation in a 25- or 50-guest event. A small crowd takes five guests. If the venue is too sparse, a failed stage reports its current residents and a bounded list of possible placements. Use the existing `prepare` in separate cases of at most sixteen distinct heroes each with verified destinations. Restore the retained checkpoint to discard these changes. Reusing a fixture ID preserves its original invitation order and rejects a different requested venue, size or selected role.
+
+Use a passive same-fixture read before and after a real departure or arrival.
+
+For 5-, 25- and 50-guest snapshots, record `attendanceCaptureMs` and `attendanceThreadAllocatedBytes` on the same game instance. These measure the production attendance filter on the game thread. A null allocation value means that runtime has no per-thread counter. Use the ordinary accepted-turn and provider counters to measure the complete conversation separately.
+
+```json
+[{"caseId":"present25","phase":"snapshot","eventFixtureId":"praise25"}]
+```
+
+To compare public and private speech, obtain the ordinary provider authorization for a visible native conversation. Set `allowProviderCalls=true` only for this phase. Omit `participantHeroIds` to use the five suggested speakers, or provide two to five exact present participants including the actor. Use the same five speakers and observed notable across matched 25- and 50-guest events. Test one positive and one negative exchange per size. An example player turn is shown below. Match praise to a real accomplishment recorded for the person.
+
+```json
+[{"caseId":"speak25","phase":"conversation","conversationMode":"social_event","eventFixtureId":"praise25","actorHeroId":"SPEAKER_ID","playerTurns":["You kept the road open when the town needed you."]}]
+```
+
+Compare `eventCrowdBeforeSend` with the real accepted unit, source number and credited person in passive World Test. The production event chooses which active speakers reply. For public endearment, a ruler insult, reciprocal married flirting, praise or an unsupported accusation, check the accepted exact words, identity and original evidence. For a private test, whisper naturally to one named participant and confirm the public incident is absent. Keep a fixed invitee out of town for one snapshot and back at the venue for another. Check the actual witness rows against the physical attendance at the applicable turn. Leave each accepted turn intact if a later observation fails.
+
+For a calibrated comparison, use the existing journaled `prepare.traitProfiles` with `reserved` and `excitable`, plus `honest_loyal` and an observed protective bond in the negative case. Use the same role holders and venue across runs. In World Test compare the excluded protected witnesses, eligible onward contacts, the three highest-ranked eligible gossip rolls, and the first successful seed or zero seeds after misses. Follow actual campaign time to delivery under guarded advancement. Count proof for an innocent or implicated relative, independent confirmation, correction or a relation bound only when the source and the affected person's before/after receipts establish it. Keep organic chance observations distinct from prepared location, trait and affinity settings.
+
+### Release to Me
+
+Speak in person with the exact holder of a named adult prisoner. In actions, choose **Release a prisoner to me** (`release_to_me`), select a prisoner from that captor's current party or dungeon, and obtain both signatures. Capture the exact custodian, agreement and prisoner before closing the conversation. On the paused map allow the native handoff to run. Verify the original prison roster loses the named person exactly once. At the freed prisoner's native choice, select **You are free to go.** on one run or **You are free. Let us speak.** on a separate restored copy. The latter opens an NPC-first conversation. A separately accepted `accept_temporary_party_guest` starts the 15-day term on joining. Compare freedom, roster membership, agreement history and term after reload. Check a refusal and changed custody or a pending judgment on separate restored copies.
 
 ## Duel training (2026-11-02)
 
