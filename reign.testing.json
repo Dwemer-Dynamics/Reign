@@ -804,6 +804,7 @@
     },
     "nativeClockPump": "Current campaign/timeline/initialization generation; one in-flight request per scope; one-second bounded120-second post-conversation/composition watch (including late applied relationship receipts), coalesced wake revision protection, five-second transport backoff and independently checked cached native due deadlines and30-second disabled-settings probes. Production captures serialize the complete stable roster directly into a raw JSON array; no audience filtering or timing exclusion for production serialization. Heartbeat retains at most256 roster-capture samples plus count/p95/max. Campaign checkpoints block pending/generating/awaiting-clock/due work, never future transit alone. Native-immutable-snapshot-main-thread-v2 captures all value fields coherently in one frame into an exclusively owned pooled buffer, owned until return or transfer to one bounded worker content-cache entry; sorting/JSON/UTF-8 encoding runs on workers with no retained native objects. Capture and encoding timing windows/counts/last/max/p95 and encoded character size are separate. Recheck capture generation/campaign/timeline before sending after encoding. No roster capture for idle readiness or disabled conversation input; ordinary source payload producers materialize once after readiness. Readiness failure can retain fresh source presence without acknowledging unseen results. Every capture still reads every native field. Worker content reuse requires complete14-field value equality and exact campaign/timeline/generation; headers/clock proof are always fresh. Single cached JSON max4,194,304 UTF-16 characters and8192 value rows; at most2 writer buffers max4,194,304-character capacity each, pooled stable-sort indices, cleared displaced arrays. The content lock is worker-only. encodingContentReuseCount and generation0/1/2 collection overlap counts are observational; capture timing scope stays v2.",
     "nativeAcceptancePending": true,
+    "nativeWitnessCrowds": "reign_test_personal_gossip event_crowd stages 5, 25 or 50 physically present town guests, up to 16 fixtures per enrolled run and timeline. An optional actor leads the suggested five speakers; a distinct optional observer takes invitation six. Reuse eventFixtureId with snapshot to compare invitations with actual presence, or with a provider-authorized social_event conversation to observe speakers and the audience before sending. Staging does not submit conduct, quotations or witnesses to the ledger. Compare accepted sources, rolls and reactions in passive World Test. See FEATURE_HARNESSES.md#witnessed-social-event-crowds.",
     "publicWitnessOrigins": {
       "nativeCutoverReceipt": "The save_sync fixture rejects conversion when the durable dirty marker cannot be published, retries the same receipt, restores the original database and rejects a finalize from the former load. During licensed native acceptance match checkpointReceipt and rollbackSavePointId to the retained native and database pair.",
       "worldTestReadback": "The read-only reign_get_world_details tool retrieves witnessed incidents, ruler correspondence, court attention and Spymaster intelligence for the selected campaign and timeline. The incident and observer filters select recorded evidence. Its MCP host contract checks one GET, restored timeline identity, bounded pages and filter validation.",
@@ -1032,7 +1033,7 @@
     "limits": "Native skill accounting, learning modifiers, save/reload and human UI acceptance remain manual Testing work. Existing native campaign, runtime, deployment and cleanup gates remain authoritative."
   },
   "temporaryGuestDialogue": {
-    "negotiatedRelease": "Use an enrolled disposable save with a named prisoner and their present lawful captor. Inspect signed custody, exact native roster removal, the speak-or-leave handoff, the guest's separate consent and review day. Repeat with a transferred or adjudicated prisoner and read both native rosters. DIALOGUE_AND_PROVIDERS.md owns the procedure.",
+    "negotiatedRelease": "On the armed, paused Current with a retained checkpoint use reign_test_structured_actions, fixture.negotiated_release, one discover, observe or leave case. The provider-free fixture reports reign-native-negotiated-release-v1 with actual party/dungeon identity, signed pledge and native release counts, enabled departure, original clan, membership and guest review dates. Only the separate provider-authorized reign_test_action_conversations route may select the native speak option and attach to the original NPC-first conversation. Pass negotiatedReleaseAgreementId for exactly one accept_temporary_party_guest invitation with ordinary consent. Record both real holders, refusal and departure, a fifteen-day review, fresh-instance reload, and transferred or adjudicated prisoner controls. DIALOGUE_AND_PROVIDERS.md owns the procedure.",
     "schema": "reign-temporary-guest-dialogue-v1",
     "suite": "prompt_efficiency",
     "check": "pipeline.prompt_caching",
@@ -1595,6 +1596,7 @@
     "acceptance": "Deployment and real managed server/worker stop/start with localhost access remain separate and require runtime ownership recheck. configure-web restarts the dedicated Apache service after enabling cgid; graceful reload alone does not start a newly enabled CGI daemon (live AH01257 regression). Verify /reign-control/status and the actual off/reload/on browser flow. The launcher starts the dedicated distro; the on/off button controls only reignserver.service while Apache remains available. No native Bannerlord interface changes."
   },
   "controlCenterNavigation": {
+    "localMarketObservations": "Three-width War Economy card coverage for native quote and named volunteer seller samples, snapshot freshness, score source, missing and cross-timeline evidence, reported zero counts, and zero additional requests. The only input is the selected World Test overview.",
     "schema": "reign-control-center-navigation-ui-v1",
     "witnessedProfiles": "At each viewport the production character renderer displays separate NPC and player knowledge, literal evidence text, learned versions and a collapsed read-only archive. The legacy campaign fixture still exercises the original editor.",
     "verification": "Existing quick/offline interaction_architecture suite: control_center_navigation_contract, control_center_retired_tools_absent and control_center_navigation_preview. The latter emits control-center-navigation/control-center.html beneath the isolated VerificationDir.",
@@ -2644,6 +2646,7 @@
     "saveNameLimit": 64,
     "saveSyncUniqueStateLimit": 15,
     "defaultCheckpointPolicy": "Overwrite one rolling Current checkpoint.",
+    "completedCheckpointRecovery": "For a completed rolling Current overwrite that remains pending, pass completedLiveRunId to reign_checkpoint_campaign_test. The existing enrollment, quiescence receipt, original native save command, paused live game, native file header and bytes, and finalized Save Sync point must agree. Historical rollback registrations keep their original slot names and count toward capacity. Recovery performs no new save.",
     "requiredGate": "REIGN_MCP_ALLOW_VERIFICATION_CONTROL=true",
     "requiredLifecycle": "Healthy installed ReignServer WSL runtime at the configured loopback endpoint, with matching managedBy/distro identity and current database schema. The legacy visible unified Control Center lifetime remains accepted when its two health flags are present.",
     "controllerArtifact": "Guarded campaign operations execute only the ReignLiveTest.exe sibling built by the same successful validation report as the running MCP assembly. The retired ReignBeta/server/app Windows package is not a controller source.",
@@ -3900,6 +3903,9 @@
   "warEconomy": {
     "schema": "reign-war-economy-native-test-v2",
     "localMarketOpinions": {
+      "nativeProfile": "market_opinion_probe",
+      "levels": [-100, -50, 0, 50, 100],
+      "restoreCurrentAfterBranch": true,
       "scope": "After witnessed-opinion activation, town prices use local notables and the owner's directed opinion of the actual trading party leader. Volunteer access uses the named notable's opinion of the actual recruiter.",
       "offline": "mbti_relationships covers directional PostgreSQL reads, inactive and unrelated branches, self exclusion, neutral observers, interpolation and the same-item reversal ceiling.",
       "native": "Use an enrolled disposable campaign. Inspect World Test warEconomy.localMarketOpinions for actual buy, sell, recruitment and cold-cache observations. Compare matched player, lord and caravan quotes and wallet, item stock and tariff changes across five opinion levels. Verify restore and roster changes."
@@ -3958,6 +3964,7 @@
       "relief_probe",
       "funding_probe",
       "market_food_probe",
+      "market_opinion_probe",
       "household_probe",
       "raid_food_probe",
       "raid_partial_setup",

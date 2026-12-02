@@ -16,10 +16,11 @@ public static class StructuredActionTools
     private const string ArrestLateEvidenceFixture = "fixture.arrest_late_evidence";
     private const string NotableStartupReservationFixture = "fixture.notable_startup_reservation";
     private const string OrdinaryRansomFixture = "fixture.ordinary_ransom";
+    private const string NegotiatedReleaseFixture = "fixture.negotiated_release";
 
     [McpServerTool(Name = "reign_test_structured_actions", ReadOnly = false,
         Destructive = true, Idempotent = false, UseStructuredContent = true)]
-    [Description("Runs 1–8 bounded structured action catalog/entity, preview, operator-run, fixed ship-damage, siege-setup, player-settlement-encounter, ruler, government-player-flow, arranged-wedding, accepted-guide-player-step, Spymaster disruption observation, managed-birth observation, public arrest evidence witness or relationship native pull fixture, or status cases on the exact paused, armed, verified campaign-test Current. Stable IDs prevent replay; bounded native observations include combat, orders and treaties. Siege, player encounter, ruler, government and guide fixtures require a retained recovery checkpoint. Wedding fixtures observe native state or stage one exact eligible pair through the ordinary offer evaluator. Government fixtures visit the actual safe friendly capital or open the real unsent builder in an already-open ordinary member chat. Guide steps only catch the on-foot player up to the exact live mutually accepted ordinary-chat guide, at most twenty metres; no coordinates, NPC movement, destination change or completion. Spymaster disruption observation requires the retained checkpoint and reads one exact action, assignment and settlement. Disruption delivery accepts one arm or observe case on that exact reloaded Current with a matching clean provider guard, and skips at most one newly issued typed response action for the observed active assignment. Managed birth observation requires a retained recovery checkpoint and reads one existing conception for an exact mother. The arrest evidence witnesses require the exact reloaded Current checkpoint and observe existing murder, espionage, rebellion or sabotage evidence for one exact accused and a wrong-charge negative without preparing an arrest. The murder evidence staging case takes empty arguments on the reloaded recovery checkpoint with a matching clean provider guard, activates one run-owned native Court matter and publishes its existing complete chain once. The late-evidence arrest fixture captures one exact run-owned accused and prepares, advances one transition, or observes the saved arrest on the same verified Current. The fixed relationship native pull fixture accepts one exact-revision arm, exact-pair arm, observe or release case on the same verified Current and can hold one genuine response across a same-process load. It requires a retained recovery checkpoint. The Notable startup fixture accepts one town ID and requires the reloaded recovery point and matching provider-free guard. It creates one merchant with an unconfirmed startup reservation. The ordinary ransom fixture discovers safe parties, exercises fixed complete or held settlements, and can remove its own exact terminal row for a replay check. It requires a matching clean provider guard and a reloaded checkpoint. No provider, time advance or save. Fixture preparation and execution are not semantic proof or NPC consent.")]
+    [Description("Runs 1–8 bounded structured action catalog/entity, preview, operator-run, fixed ship-damage, siege-setup, player-settlement-encounter, ruler, government-player-flow, arranged-wedding, accepted-guide-player-step, Spymaster disruption observation, managed-birth observation, public arrest evidence witness or relationship native pull fixture, or status cases on the exact paused, armed, verified campaign-test Current. Stable IDs prevent replay; bounded native observations include combat, orders and treaties. Siege, player encounter, ruler, government and guide fixtures require a retained recovery checkpoint. Wedding fixtures observe native state or stage one exact eligible pair through the ordinary offer evaluator. Government fixtures visit the actual safe friendly capital or open the real unsent builder in an already-open ordinary member chat. Guide steps only catch the on-foot player up to the exact live mutually accepted ordinary-chat guide, at most twenty metres; no coordinates, NPC movement, destination change or completion. Spymaster disruption observation requires the retained checkpoint and reads one exact action, assignment and settlement. Disruption delivery accepts one arm or observe case on that exact reloaded Current with a matching clean provider guard, and skips at most one newly issued typed response action for the observed active assignment. Managed birth observation requires a retained recovery checkpoint and reads one existing conception for an exact mother. The arrest evidence witnesses require the exact reloaded Current checkpoint and observe existing murder, espionage, rebellion or sabotage evidence for one exact accused and a wrong-charge negative without preparing an arrest. The murder evidence staging case takes empty arguments on the reloaded recovery checkpoint with a matching clean provider guard, activates one run-owned native Court matter and publishes its existing complete chain once. The late-evidence arrest fixture captures one exact run-owned accused and prepares, advances one transition, or observes the saved arrest on the same verified Current. The fixed relationship native pull fixture accepts one exact-revision arm, exact-pair arm, observe or release case on the same verified Current and can hold one genuine response across a same-process load. It requires a retained recovery checkpoint. The Notable startup fixture accepts one town ID and requires the reloaded recovery point and matching provider-free guard. It creates one merchant with an unconfirmed startup reservation. The ordinary ransom fixture discovers safe parties, exercises fixed complete or held settlements, and can remove its own exact terminal row for a replay check. It requires a matching clean provider guard and a reloaded checkpoint. Negotiated release can discover local captives, observe a signed release, or select its enabled native departure on the retained Current. No provider, time advance or save. Fixture preparation and execution are not semantic proof or NPC consent.")]
     public static async Task<IReadOnlyDictionary<string, object?>> TestStructuredActions(
         ReignApiClient api, ReignMcpOptions options, CampaignTestService campaignTests,
         string campaignId, string campaignTestRunId, string batchId, string casesJson,
@@ -39,7 +40,7 @@ public static class StructuredActionTools
         bool spymasterDelivery = cases.Count == 1 && IsSpymasterDisruptionDelivery(cases[0]);
         bool ransomFixture = cases.Count == 1 && IsOrdinaryRansomFixture(cases[0]);
         bool requireLoadOwner = arrestWitness || murderStage || arrestLateEvidence || notableFixture || ransomFixture;
-        bool bindCheckpoint = requireLoadOwner || spymasterDelivery
+        bool bindCheckpoint = requireLoadOwner || spymasterDelivery || cases.Any(IsNegotiatedReleaseFixture)
             || (cases.Count == 1 && IsRelationshipPullFixture(cases[0]));
         var (auth, checkpoint, loadOwner) = await campaignTests.RequireArmedOwnedPausedActionCheckpointAsync(
             campaignTestRunId, campaignId, bindCheckpoint, cancellationToken,
@@ -124,6 +125,8 @@ public static class StructuredActionTools
                 throw new ArgumentException("The Notable reservation requires the fixed fixture phase and kind.");
             if (IsOrdinaryRansomFixture(item) && (phase != "fixture" || Text("kind") != "fixture"))
                 throw new ArgumentException("Ordinary ransom requires the fixed fixture phase and kind.");
+            if (IsNegotiatedReleaseFixture(item) && (phase != "fixture" || Text("kind") != "fixture"))
+                throw new ArgumentException("Negotiated release requires the fixed fixture phase and kind.");
             if (phase is "preview" or "run" or "status" or "fixture")
             {
                 string operation = Required(Text("operationId"), "operationId");
@@ -159,6 +162,16 @@ public static class StructuredActionTools
                         ValidateNotableStartupReservationFixture(fixtureArgs, document.RootElement.GetArrayLength());
                     else if (IsOrdinaryRansomFixture(item))
                         ValidateOrdinaryRansomFixture(item, fixtureArgs, document.RootElement.GetArrayLength());
+                    else if (IsNegotiatedReleaseFixture(item))
+                    {
+                        if (document.RootElement.GetArrayLength() != 1 || names.Count != 6 || fixtureArgs.ValueKind != JsonValueKind.Object
+                            || !fixtureArgs.TryGetProperty("stage", out var stage) || stage.ValueKind != JsonValueKind.String
+                            || stage.GetString() is not ("discover" or "observe" or "leave")
+                            || (stage.GetString() == "discover" ? fixtureArgs.EnumerateObject().Count() != 1
+                                : fixtureArgs.EnumerateObject().Count() != 3 || !ExactReleaseId(fixtureArgs, "prisonerId")
+                                    || !ExactReleaseId(fixtureArgs, "agreementId")))
+                            throw new ArgumentException("Supply one negotiated-release discovery, or the exact prisonerId and agreementId for observation or departure.");
+                    }
                     else if (Text("actionId") is "fixture.government_capital_visit" or "fixture.government_action_composer")
                         ValidateGovernmentFixtureArguments(Text("actionId"), fixtureArgs);
                     else throw new ArgumentException("Choose a registered fixed structured fixture.");
@@ -211,7 +224,14 @@ public static class StructuredActionTools
             or "fixture.arranged_wedding" or "fixture.spymaster_disruption_observe" or "fixture.spymaster_disruption_delivery"
             or "fixture.managed_birth_observe"
             or RelationshipPullFixture or ArrestMurderEvidenceWitness or ArrestScopedEvidenceWitness
-            or ArrestMurderEvidenceStage or ArrestLateEvidenceFixture or NotableStartupReservationFixture or OrdinaryRansomFixture;
+            or ArrestMurderEvidenceStage or ArrestLateEvidenceFixture or NotableStartupReservationFixture or OrdinaryRansomFixture or NegotiatedReleaseFixture;
+
+    private static bool IsNegotiatedReleaseFixture(JsonElement item) =>
+        item.TryGetProperty("actionId", out var id) && id.ValueKind == JsonValueKind.String && id.GetString() == NegotiatedReleaseFixture;
+
+    internal static bool ExactReleaseId(JsonElement item, string key) => item.TryGetProperty(key, out var id)
+        && id.ValueKind == JsonValueKind.String && id.GetString() is { Length: > 0 and <= 80 } value
+        && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');
 
     private static bool IsArrestMurderEvidenceStage(JsonElement testCase) =>
         testCase.TryGetProperty("actionId", out var action) && action.ValueKind == JsonValueKind.String

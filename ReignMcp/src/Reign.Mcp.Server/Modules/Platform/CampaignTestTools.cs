@@ -111,7 +111,7 @@ public static class CampaignTestTools
 
     [McpServerTool(Name = "reign_checkpoint_campaign_test", ReadOnly = false,
         Destructive = true, Idempotent = false, UseStructuredContent = true)]
-    [Description("Drains queues and saves either the rolling Current checkpoint or a capacity-checked milestone inside the exact enrolled test namespace.")]
+    [Description("Drains queues and saves the rolling Current or a capacity-checked milestone. An explicit completedLiveRunId reconciles a previously completed ordinary Current overwrite from native evidence.")]
     public static Task<IReadOnlyDictionary<string, object?>> CheckpointCampaignTest(
         CampaignTestService service,
         string runId,
@@ -123,10 +123,12 @@ public static class CampaignTestTools
         int saveTimeoutSeconds = 420,
         [Description("Queue catch-up timeout in seconds, from 60 through 3600.")]
         int catchUpTimeoutSeconds = 900,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [Description("Exact retained native save run ID for reconciling a completed, uncertain Current overwrite. Leave empty for a new checkpoint.")]
+        string completedLiveRunId = "")
     {
         return service.CheckpointAsync(runId, confirmation, milestoneLabel,
-            saveTimeoutSeconds, catchUpTimeoutSeconds, cancellationToken);
+            saveTimeoutSeconds, catchUpTimeoutSeconds, cancellationToken, completedLiveRunId);
     }
 
     [McpServerTool(Name = "reign_restart_campaign_test", ReadOnly = false,
@@ -732,9 +734,9 @@ public sealed class CampaignTestService
 
     public Task<IReadOnlyDictionary<string, object?>> CheckpointAsync(string runId,
         string confirmation, string milestoneLabel, int saveTimeoutSeconds,
-        int catchUpTimeoutSeconds, CancellationToken cancellationToken) =>
+        int catchUpTimeoutSeconds, CancellationToken cancellationToken, string completedLiveRunId = "") =>
         CheckpointCoreAsync(runId, confirmation, milestoneLabel, saveTimeoutSeconds,
-            catchUpTimeoutSeconds, cancellationToken);
+            catchUpTimeoutSeconds, cancellationToken, completedLiveRunId: completedLiveRunId);
 
     internal Task<IReadOnlyDictionary<string, object?>> CheckpointPartyAgencyPhaseAsync(string runId,
         string campaignId, string confirmation, PartyAgencyCheckpointStage stage, int saveTimeoutSeconds,
@@ -744,13 +746,20 @@ public sealed class CampaignTestService
     private async Task<IReadOnlyDictionary<string, object?>> CheckpointCoreAsync(string runId,
         string confirmation, string milestoneLabel, int saveTimeoutSeconds, int catchUpTimeoutSeconds,
         CancellationToken cancellationToken, PartyAgencyCheckpointStage? partyAgencyStage = null,
-        string? expectedCampaignId = null)
+        string? expectedCampaignId = null, string completedLiveRunId = "")
     {
         RequireControl(confirmation, "save Reign campaign-test checkpoint");
         saveTimeoutSeconds = InputGuard.Range(saveTimeoutSeconds, nameof(saveTimeoutSeconds), 180, 900);
         catchUpTimeoutSeconds = InputGuard.Range(catchUpTimeoutSeconds,
             nameof(catchUpTimeoutSeconds), 60, 3600);
         using var operation = AcquireSaveOperation(runId);
+        if (completedLiveRunId != "")
+        {
+            if (!string.IsNullOrEmpty(milestoneLabel) || partyAgencyStage is not null)
+                throw new ArgumentException("Completed checkpoint recovery applies only to an ordinary rolling Current overwrite.");
+            return await ReconcileCompletedCheckpointAsync(runId, RequiredId(completedLiveRunId, nameof(completedLiveRunId)),
+                cancellationToken).ConfigureAwait(false);
+        }
         CampaignTestState state = RequireArmed(runId);
         if (partyAgencyStage is not null && state.CampaignId != expectedCampaignId)
             throw new InvalidOperationException("The Party Agency stage does not belong to the enrolled campaign.");
@@ -786,6 +795,44 @@ public sealed class CampaignTestService
         {
             ["saveName"] = saveName
         });
+    }
+
+    private async Task<IReadOnlyDictionary<string, object?>> ReconcileCompletedCheckpointAsync(string runId,
+        string completedLiveRunId, CancellationToken cancellationToken)
+    {
+        var state = RequireArmed(runId, allowPendingCheckpoint: true);
+        var (attempt, originalController, recordedUtc) = ReadCompletedCheckpointIntent(state);
+        var report = await _api.GetAsync("/tests/live/run/report",
+            new Dictionary<string, string?> { ["campaignId"] = state.CampaignId, ["runId"] = completedLiveRunId },
+            cancellationToken).ConfigureAwait(false);
+        var save = ReadCompletedCheckpointReport(attempt, completedLiveRunId, report, originalController, recordedUtc);
+        var receipt = ReadNativeCompletion(attempt, save) with { CompletedUtc = Text(report.Data!.Value, "completedUtc") };
+        var snapshot = await SnapshotAsync(state, cancellationToken).ConfigureAwait(false);
+        RequireCompletedCheckpointSnapshot(receipt, save, snapshot);
+        receipt = await VerifyCompletedCheckpointAsync(state, receipt, save, cancellationToken).ConfigureAwait(false);
+        if (receipt.RegisteredPointEvidence is null)
+            throw new InvalidOperationException("The completed native header and exact Save Sync history are required to reconcile this attempt.");
+
+        var evidence = new
+        {
+            completedLiveRunId, checkpointAttemptId = attempt.Id, savePointId = receipt.SavePointId,
+            sha256 = receipt.Sha256, snapshotRunId = Text(snapshot.Data!.Value, "runId"),
+            originalController
+        };
+        lock (StateGate)
+        {
+            state = ReadState(runId);
+            if (ReadCompletedCheckpointIntent(state).Attempt != attempt)
+                throw new InvalidOperationException("The pending checkpoint changed during reconciliation.");
+            RetainVerifiedCheckpoint(state, receipt);
+            state.PendingCheckpoint = null;
+            state.Status = "checkpointed";
+            AddEvent(state, "checkpoint_reconciled", "Matched the retained native save command to the pending intent and active Current.", evidence);
+            AddEvent(state, "checkpoint", $"Verified the previously completed {attempt.SaveName} save.", originalController);
+            WriteState(state);
+        }
+        return new Dictionary<string, object?> { ["ok"] = true, ["operation"] = "checkpoint_reconciled",
+            ["state"] = state, ["saveName"] = attempt.SaveName, ["evidence"] = evidence };
     }
 
     public async Task<IReadOnlyDictionary<string, object?>> RestartAsync(string runId,
@@ -961,7 +1008,9 @@ public sealed class CampaignTestService
         string active = snapshot.FindString("activeSaveName");
         if (string.IsNullOrWhiteSpace(active) || state.Checkpoints.Any(save => SameName(save, active)))
             throw new InvalidOperationException("Cleanup requires a known loaded save outside the run's checkpoints.");
-        CampaignCheckpointReceipt[] receipts = state.Checkpoints.Select(save => VerifyOwnedBytes(state, save)).ToArray();
+        var receipts = state.Checkpoints.Select(save => RequireOwnedReceipt(state, save)).ToArray();
+        foreach (var receipt in receipts)
+            await RequireRegisteredPointAsync(state, receipt, cancellationToken).ConfigureAwait(false);
         var deleted = new List<object?>();
         foreach (CampaignCheckpointReceipt receipt in receipts)
         {
@@ -1014,15 +1063,18 @@ public sealed class CampaignTestService
     {
         ControllerCall snapshot = await SnapshotAsync(state, cancellationToken).ConfigureAwait(false);
         ValidateSnapshot(state, snapshot, allowBaseline: false);
-        var receipt = VerifyOwnedBytes(state, snapshot.FindString("activeSaveName"));
+        var receipt = RequireOwnedReceipt(state, snapshot.FindString("activeSaveName"));
         await RequireRegisteredPointAsync(state, receipt, cancellationToken).ConfigureAwait(false);
         return snapshot;
     }
 
+    private static CampaignCheckpointReceipt RequireOwnedReceipt(CampaignTestState state, string name) =>
+        Find(state, name) ?? throw new InvalidOperationException(
+            $"No durable campaign-test ownership receipt identifies {name}.");
+
     private static CampaignCheckpointReceipt VerifyOwnedBytes(CampaignTestState state, string name)
     {
-        var receipt = Find(state, name) ?? throw new InvalidOperationException(
-            $"No durable campaign-test ownership receipt identifies {name}.");
+        var receipt = RequireOwnedReceipt(state, name);
         VerifyBytes(receipt, NativeHash(name));
         return receipt;
     }
@@ -1044,7 +1096,7 @@ public sealed class CampaignTestService
     private async Task<CampaignCheckpointReceipt> VerifyReloadableCurrentAsync(CampaignTestState state,
         CancellationToken cancellationToken)
     {
-        var receipt = VerifyOwnedBytes(state, state.CurrentSaveName);
+        var receipt = RequireOwnedReceipt(state, state.CurrentSaveName);
         await RequireRegisteredPointAsync(state, receipt, cancellationToken).ConfigureAwait(false);
         return receipt;
     }
@@ -1103,27 +1155,21 @@ public sealed class CampaignTestService
             throw new InvalidOperationException("The native source save is missing.");
 
         var receipt = Find(state, destination);
-        var (point, count, _) = await ReadCheckpointSlotAsync(state.CampaignId, destination, cancellationToken)
+        var (point, count, _) = await ReadCheckpointSlotAsync(state.CampaignId, destination, receipt, cancellationToken)
             .ConfigureAwait(false);
         bool retained = point.HasValue && receipt is not null && MatchesPoint(point.Value, receipt);
         if (point.HasValue && !retained)
             RequireVacant(destination, nativeHash: null, registered: true);
 
-        string? destinationHash = NativeHash(destination);
         if (receipt is null)
         {
-            RequireVacant(destination, destinationHash, registered: false);
             if (state.Checkpoints.Any(name => SameName(name, destination)))
                 throw new InvalidOperationException("A legacy checkpoint name in this run has no provable creation receipt.");
             if (count >= SaveSyncLimit)
                 throw new InvalidOperationException("Save Sync already retains 15 unique states. A new checkpoint requires available capacity.");
         }
-        else
-        {
-            VerifyBytes(receipt, destinationHash);
-            if (!retained)
-                throw new InvalidOperationException("The destination's run-owned Save Sync point is no longer available.");
-        }
+        else if (!retained)
+            throw new InvalidOperationException("The destination's run-owned Save Sync point is no longer available.");
 
         var attempt = new CampaignCheckpointAttempt(Guid.NewGuid().ToString("N"), state.RunId,
             state.CampaignId, state.TimelineId, state.BaselineSaveName, destination, sourceName,
@@ -1162,23 +1208,31 @@ public sealed class CampaignTestService
         }
         if (result.Ok)
         {
+            string failureStage = "controller_completion";
             try
             {
                 receipt = ReadCompletion(attempt, result);
-                VerifyBytes(receipt, NativeHash(attempt.SaveName));
-                var (point, ledgerCampaign) = await RequireRegisteredPointAsync(state, receipt, cancellationToken)
-                    .ConfigureAwait(false);
-                var observed = ObserveRegisteredPoint(receipt, result, point, ledgerCampaign);
-                if (observed is not null)
-                    receipt = receipt with { RegisteredPointEvidence = observed };
+                failureStage = "native_file_verification";
+                receipt = await VerifyCompletedCheckpointAsync(state, receipt, result.Data!.Value.GetProperty("save"),
+                    cancellationToken).ConfigureAwait(false);
             }
             catch (InvalidOperationException error)
             {
                 lock (StateGate)
                 {
                     state = ReadState(state.RunId);
+                    if (state.PendingCheckpoint != attempt) throw;
                     state.Status = "checkpoint_uncertain";
-                    AddEvent(state, "checkpoint_uncertain", error.Message, result.Summary());
+                    var failure = result.Summary();
+                    failure["checkpointAttemptId"] = attempt.Id;
+                    failure["checkpointFailureStage"] = error is CheckpointRegistrationReadbackException ? "registration_readback" : failureStage;
+                    if (receipt is not null)
+                    {
+                        failure["postSaveRuntimeQuiesced"] = IsTrue(result.Data!.Value, "postSaveRuntimeQuiesced");
+                        failure["completedSavePointId"] = receipt.SavePointId;
+                        failure["completedNativeSha256"] = receipt.Sha256;
+                    }
+                    AddEvent(state, "checkpoint_uncertain", error.Message, failure);
                     WriteState(state);
                 }
                 throw;
@@ -1191,19 +1245,16 @@ public sealed class CampaignTestService
             if (state.PendingCheckpoint != attempt)
                 throw new InvalidOperationException("The durable pending checkpoint changed while the native operation was running.");
             if (receipt is not null)
-            {
-                state.CheckpointReceipts.RemoveAll(item => SameName(item.Attempt.SaveName, attempt.SaveName));
-                state.CheckpointReceipts.Add(receipt);
-                if (!state.Checkpoints.Any(name => SameName(name, attempt.SaveName)))
-                    state.Checkpoints.Add(attempt.SaveName);
-                AddEvent(state, "checkpoint_receipt", "Verified native bytes and the finalized Save Sync point.", receipt);
-            }
+                RetainVerifiedCheckpoint(state, receipt);
             else
             {
+                var outcome = result.Summary();
+                outcome["checkpointAttemptId"] = attempt.Id;
+                outcome["checkpointFailureStage"] = notSubmitted ? "not_submitted" : "controller_execution";
                 AddEvent(state, notSubmitted ? "checkpoint_not_submitted" : "checkpoint_uncertain",
                     notSubmitted ? "The controller refused before submitting SaveAs."
                         : "Checkpoint completion could not be established. The intent remains unresolved.",
-                    result.Summary());
+                    outcome);
             }
             if (notSubmitted && attempt.PartyAgencyStage is { } stage)
                 state.PartyAgencyCheckpointStageReceiptIds.Remove(stage.ReceiptId);
@@ -1216,39 +1267,89 @@ public sealed class CampaignTestService
         }
     }
 
+    private static void RetainVerifiedCheckpoint(CampaignTestState state, CampaignCheckpointReceipt receipt)
+    {
+        string saveName = receipt.Attempt.SaveName;
+        state.CheckpointReceipts.RemoveAll(item => SameName(item.Attempt.SaveName, saveName));
+        state.CheckpointReceipts.Add(receipt);
+        if (!state.Checkpoints.Any(name => SameName(name, saveName)))
+            state.Checkpoints.Add(saveName);
+        AddEvent(state, "checkpoint_receipt", "Verified native bytes and the finalized Save Sync point.", receipt);
+    }
+
+    private async Task<CampaignCheckpointReceipt> VerifyCompletedCheckpointAsync(CampaignTestState state,
+        CampaignCheckpointReceipt receipt, JsonElement save, CancellationToken cancellationToken)
+    {
+        var observed = receipt with { RegisteredPointEvidence = ReadNativeRegisteredPoint(receipt, save) };
+        var (point, campaign) = await RequireRegisteredPointAsync(state, observed, cancellationToken).ConfigureAwait(false);
+        return MatchesRegisteredHistory(observed, point, campaign) ? observed : receipt;
+    }
+
     private async Task<bool> StillMatchesPriorCheckpointAsync(CampaignTestState state,
         CampaignCheckpointReceipt prior, CancellationToken cancellationToken)
     {
-        var (point, _, _) = await ReadCheckpointSlotAsync(state.CampaignId, prior.Attempt.SaveName, cancellationToken)
-            .ConfigureAwait(false);
-        return point.HasValue && MatchesPoint(point.Value, prior)
-            && string.Equals(NativeHash(prior.Attempt.SaveName), prior.Sha256, StringComparison.OrdinalIgnoreCase);
+        try
+        {
+            await RequireRegisteredPointAsync(state, prior, cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (InvalidOperationException) { return false; }
     }
 
     private async Task<(JsonElement Point, string CampaignId)> RequireRegisteredPointAsync(CampaignTestState state,
         CampaignCheckpointReceipt receipt, CancellationToken cancellationToken)
     {
-        var (point, _, campaign) = await ReadCheckpointSlotAsync(state.CampaignId, receipt.Attempt.SaveName, cancellationToken)
+        var (point, _, campaign) = await ReadCheckpointSlotAsync(state.CampaignId, receipt.Attempt.SaveName, receipt, cancellationToken)
             .ConfigureAwait(false);
         if (!point.HasValue || !MatchesPoint(point.Value, receipt))
-            throw new InvalidOperationException("Save Sync did not confirm the exact available finalized checkpoint point.");
+            throw new CheckpointRegistrationReadbackException("Save Sync did not confirm the exact available finalized checkpoint point.");
         return (point.Value, campaign);
     }
 
     private async Task<(JsonElement? Point, int Count, string CampaignId)> ReadCheckpointSlotAsync(
-        string campaignId, string destination, CancellationToken cancellationToken)
+        string campaignId, string destination, CampaignCheckpointReceipt? receipt, CancellationToken cancellationToken)
     {
-        ApiEnvelope envelope = await _api.GetAsync("/api/save-sync/status",
-            new Dictionary<string, string?> { ["campaignId"] = campaignId, ["checkpointSlot"] = destination },
-            cancellationToken).ConfigureAwait(false);
-        var (point, count) = ParseCheckpointSlot(envelope, campaignId, destination);
-        return (point, count, Text(envelope.Data.GetValueOrDefault(), "campaignId"));
+        var query = CheckpointSlotQuery(campaignId, destination, receipt, NativeHash(destination));
+        ApiEnvelope envelope = await _api.GetAsync("/api/save-sync/status", query, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var (point, count) = ParseCheckpointSlot(envelope, campaignId, destination, receipt);
+            return (point, count, Text(envelope.Data.GetValueOrDefault(), "campaignId"));
+        }
+        catch (InvalidOperationException error)
+        {
+            throw new CheckpointRegistrationReadbackException(error.Message, error);
+        }
+    }
+
+    private sealed class CheckpointRegistrationReadbackException(string message, Exception? inner = null)
+        : InvalidOperationException(message, inner) { }
+
+    internal static Dictionary<string, string?> CheckpointSlotQuery(string campaignId, string destination,
+        CampaignCheckpointReceipt? receipt, string? nativeHash)
+    {
+        var query = new Dictionary<string, string?> { ["campaignId"] = campaignId, ["checkpointSlot"] = destination };
+        if (receipt is null)
+            RequireVacant(destination, nativeHash, registered: false);
+        else
+        {
+            if (receipt.Attempt.CampaignId != campaignId || !SameName(receipt.Attempt.SaveName, destination))
+                throw new InvalidOperationException("The observed native checkpoint belongs to a different campaign or destination.");
+            VerifyBytes(receipt, nativeHash);
+            if (HasNativeRegisteredPoint(receipt))
+            {
+                query["observedSavePointId"] = receipt.SavePointId;
+                query["observedNativeSha256"] = nativeHash;
+            }
+        }
+        return query;
     }
 
     internal static (JsonElement? Point, int Count) ParseCheckpointSlot(
-        ApiEnvelope envelope, string campaignId, string destination)
+        ApiEnvelope envelope, string campaignId, string destination, CampaignCheckpointReceipt? receipt = null)
     {
         if (!envelope.Ok || envelope.Data is not { ValueKind: JsonValueKind.Object } root
+            || (root.TryGetProperty("ok", out var ok) && ok.ValueKind != JsonValueKind.True)
             || !IsTrue(root, "enabled") || !SameName(Text(root, "campaignId"), campaignId)
             || !SameName(Text(root, "checkpointSlot"), destination)
             || !root.TryGetProperty("foreignRegistration", out var foreign)
@@ -1257,9 +1358,24 @@ public sealed class CampaignTestService
 
         int count = ExactCount(root, "registrationUniqueStateCount");
         int registrations = ExactCount(root, "registrationCount");
-        if (foreign.GetBoolean() || registrations > 1)
+        if (foreign.GetBoolean())
             RequireVacant(destination, nativeHash: null, registered: true);
         bool hasPoint = root.TryGetProperty("point", out var point);
+        if (registrations > 1)
+        {
+            if (registrations > 3 || receipt is null || !hasPoint || !MatchesPoint(point, receipt)
+                || receipt.Attempt.CampaignId != campaignId || !SameName(receipt.Attempt.SaveName, destination)
+                || !MatchesRegisteredHistory(receipt, point, Text(root, "campaignId"))
+                || !point.TryGetProperty("worldHistoryHeadEventId", out var head) || head.ValueKind != JsonValueKind.String
+                || head.GetString() != receipt.RegisteredPointEvidence!.NativeHistoryHeadEventId
+                || ExactCount(root, "nativeOwnerCount") != 1 || ExactCount(root, "detachedRollbackCount") != registrations - 1
+                || !string.Equals(Text(root, "observedNativeSha256"), receipt.Sha256, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Save Sync did not prove one native owner and every distinct detached rollback registration.");
+            return (point, count);
+        }
+        if (root.TryGetProperty("nativeOwnerCount", out _) || root.TryGetProperty("detachedRollbackCount", out _)
+            || root.TryGetProperty("observedNativeSha256", out _))
+            throw new InvalidOperationException("Save Sync returned inconsistent rollback registration counts.");
         if (registrations == 0 && !hasPoint)
             return (null, count);
         if (registrations != 1 || !hasPoint || point.ValueKind != JsonValueKind.Object
@@ -1786,7 +1902,7 @@ internal sealed class ControllerCall
         };
     }
 
-    public object Summary()
+    public Dictionary<string, object?> Summary()
     {
         return new Dictionary<string, object?>
         {

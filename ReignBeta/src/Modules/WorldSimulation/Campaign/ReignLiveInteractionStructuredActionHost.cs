@@ -75,6 +75,8 @@ namespace ReignBeta.WorldSimulation.Campaign
 #endif
                 if (c.Value<string>("actionId") == "fixture.ordinary_ransom")
                     return ExerciseOrdinaryRansomFixture(command, c, enrollment, id);
+                if (c.Value<string>("actionId") == "fixture.negotiated_release")
+                    return ObserveNegotiatedRelease(command, c, enrollment);
                 if (phase == "fixture" && kind == "fixture" && c.Value<string>("actionId") == "fixture.spymaster_disruption_observe")
                     return LiveCommandResult.Completed("Measured the exact disruption markers and native settlement modifier.",
                         ObserveStructuredSpymasterDisruption(c, enrollment));

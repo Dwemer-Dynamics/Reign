@@ -337,6 +337,17 @@ namespace ReignBeta.WorldSimulation.Campaign
 
         public ReignSocialEventSession CreateLiveTestSocialEvent(IEnumerable<Hero> requestedHeroes, string templateId, out string error)
         {
+            var record = CreateLiveTestEventRecord(requestedHeroes, templateId, "reign_live_test_event_" + Guid.NewGuid().ToString("N"), out error);
+            if (record == null) return null;
+            _currentSession = new ReignSocialEventSession(record);
+            return _currentSession;
+        }
+
+        internal bool CanOpenLiveTestEvent(string eventId) =>
+            !ReignSocialEventScreenManager.IsOpen && (_currentSession == null || _currentSession.Record.EventId == eventId);
+
+        internal SocialEventRecord CreateLiveTestEventRecord(IEnumerable<Hero> requestedHeroes, string templateId, string eventId, out string error)
+        {
             error = string.Empty;
             Settlement settlement = Settlement.CurrentSettlement ?? MobileParty.MainParty?.CurrentSettlement;
             if (settlement?.Town == null || !settlement.IsTown)
@@ -358,7 +369,7 @@ namespace ReignBeta.WorldSimulation.Campaign
             float now = CurrentCampaignDay();
             SocialEventRecord record = new SocialEventRecord
             {
-                EventId = "reign_live_test_event_" + Guid.NewGuid().ToString("N"),
+                EventId = eventId,
                 TemplateId = template.TemplateId,
                 DisplayName = template.DisplayName,
                 SettlementStringId = settlement.StringId,
@@ -372,8 +383,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                 AnnouncementSent = true
             };
             _events.Add(record);
-            _currentSession = new ReignSocialEventSession(record);
-            return _currentSession;
+            return record;
         }
 
         public async Task<ReignSocialEventSession> StartLiveTestWildernessEventAsync(
@@ -1282,7 +1292,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                 && x.ExpiresDay < cutoff && !recentWilderness.Contains(x));
         }
 
-        private static List<Hero> FindSafeAttendees(Settlement settlement)
+        internal static List<Hero> FindSafeAttendees(Settlement settlement)
         {
             List<Hero> attendees = new List<Hero>();
             if (settlement == null)

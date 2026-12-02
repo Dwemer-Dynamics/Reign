@@ -39,7 +39,8 @@ namespace ReignBeta.Relationships.Campaign
         private static bool _marketHooks;
         [ThreadStatic] private static bool _readingBuyCeiling;
         private long _nativeBuyQuotes, _nativeSellQuotes, _nativeRecruitChecks, _coldMarketReads;
-        private string _lastMarketPlace, _lastMarketTrader, _lastMarketAction;
+        private bool _marketProbeActive, _lastMarketControlled;
+        private string _lastMarketPlace, _lastMarketTrader, _lastMarketAction, _lastMarketNotable;
         private int _lastNativeValue, _lastOpinionValue;
 
         private void RegisterMarketOpinions()
@@ -75,7 +76,8 @@ namespace ReignBeta.Relationships.Campaign
             _marketTimeline = "";
             _marketStatus = "waiting";
             _nativeBuyQuotes = _nativeSellQuotes = _nativeRecruitChecks = _coldMarketReads = 0;
-            _lastMarketPlace = _lastMarketTrader = _lastMarketAction = "";
+            _lastMarketPlace = _lastMarketTrader = _lastMarketAction = _lastMarketNotable = "";
+            _marketProbeActive = _lastMarketControlled = false;
             _lastNativeValue = _lastOpinionValue = 0;
         }
 
@@ -183,14 +185,50 @@ namespace ReignBeta.Relationships.Campaign
             ["buyQuotes"] = _nativeBuyQuotes, ["sellQuotes"] = _nativeSellQuotes,
             ["recruitChecks"] = _nativeRecruitChecks, ["coldReads"] = _coldMarketReads,
             ["lastPlace"] = _lastMarketPlace, ["lastTrader"] = _lastMarketTrader, ["lastAction"] = _lastMarketAction,
+            ["lastNotable"] = _lastMarketNotable, ["lastControlled"] = _lastMarketControlled,
             ["lastInput"] = _lastNativeValue, ["lastOutput"] = _lastOpinionValue
         };
 
-        private void ObserveQuote(LocalMarket market, string action, int input, int output)
+        // Native fixture admission can request an ordinary asynchronous projection, then inspect
+        // the exact live roster. It cannot activate a policy, bypass alignment or issue score writes.
+        internal JObject ReadMarketForProbe(Settlement place, Hero trader)
+        {
+            ObserveMarket(place, trader);
+            var market = CachedMarket(place, trader);
+            return new JObject { ["ready"] = market != null, ["active"] = _marketPolicy, ["status"] = _marketStatus,
+                ["timeline"] = _marketTimeline, ["place"] = place.StringId, ["trader"] = trader.StringId,
+                ["initializationPending"] = ReignCampaignInitializationGate.IsPending, ["alignmentPending"] = ReignSaveSyncCoordinator.IsAlignmentPending,
+                ["owner"] = market?.OwnerId, ["opinion"] = market?.Opinion,
+                ["notables"] = market == null ? null : JObject.FromObject(market.Scores) };
+        }
+
+        internal void WithMarketProbeOpinions(Settlement place, Hero trader, int level, Hero contraryNotable, Action observe)
+        {
+            if (TaleWorlds.CampaignSystem.Campaign.Current?.TimeControlMode != CampaignTimeControlMode.Stop
+                || !(level == -100 || level == -50 || level == 0 || level == 50 || level == 100))
+                throw new InvalidOperationException("A paused native market and fixed opinion are required.");
+            var market = CachedMarket(place, trader) ?? throw new InvalidOperationException("The native market projection is cold.");
+            var originalScores = market.Scores;
+            double originalOpinion = market.Opinion;
+            bool previousProbe = _marketProbeActive;
+            try
+            {
+                _marketProbeActive = true;
+                market.Scores = originalScores.ToDictionary(pair => pair.Key, pair =>
+                    pair.Key == contraryNotable?.StringId ? -level : level, StringComparer.Ordinal);
+                market.Opinion = ReignMarketOpinion.TownOpinion(market.Scores.Values, market.OwnerId.Length == 0 ? (int?)null : level);
+                observe();
+            }
+            finally { market.Scores = originalScores; market.Opinion = originalOpinion; _marketProbeActive = previousProbe; }
+        }
+
+        private void ObserveQuote(LocalMarket market, string action, int input, int output, Hero seller = null)
         {
             _lastMarketPlace = market.Place.StringId;
             _lastMarketTrader = market.Trader.StringId;
             _lastMarketAction = action;
+            _lastMarketNotable = seller?.StringId ?? "";
+            _lastMarketControlled = _marketProbeActive;
             _lastNativeValue = input;
             _lastOpinionValue = output;
         }
@@ -202,7 +240,7 @@ namespace ReignBeta.Relationships.Campaign
             if (market != null && market.Scores.TryGetValue(sellerHero.StringId,out int opinion))
             {
                 Instance._nativeRecruitChecks++;
-                Instance.ObserveQuote(market, "recruit", useValueAsRelation, opinion);
+                Instance.ObserveQuote(market, "recruit", useValueAsRelation, opinion, sellerHero);
                 useValueAsRelation = opinion;
             }
         }

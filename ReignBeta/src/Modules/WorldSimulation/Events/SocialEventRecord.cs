@@ -3,6 +3,7 @@ using System.Linq;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.SaveSystem;
+using ReignBeta.WorldSimulation.Campaign;
 using ReignBeta.WorldSimulation.Events;
 
 namespace ReignBeta.Events
@@ -160,6 +161,14 @@ namespace ReignBeta.Events
                 && hero != null
                 && !string.IsNullOrWhiteSpace(GeneratedExternalHeroStringId)
                 && hero.StringId == GeneratedExternalHeroStringId;
+        }
+
+        internal List<Hero> GetPresentAttendees()
+        {
+            var venue = GetSettlement();
+            return GetAttendees().Where(hero => IsGeneratedWildernessEvent || (venue != null &&
+                (IsWedding ? hero.CurrentSettlement == venue && !hero.IsPrisoner :
+                    ReignSocialEventsCampaignBehavior.IsSafeAttendee(hero, venue)))).ToList();
         }
 
         public IEnumerable<Hero> GetAttendees()

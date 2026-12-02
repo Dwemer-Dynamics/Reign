@@ -1319,6 +1319,10 @@ Save with the server running. Reign prepares the matching snapshot and warns if 
 
 Copying or renaming a native save does not invent a fresh Save Sync identity. Loading an older protected point restores the associated Reign timeline; later memories should not bleed into an earlier world.
 
+**Starting witnessed reputation.** Save Sync is on by default in **Campaign Backups**. In a new campaign, or one Reign has never protected, make a protected save and load it. In an older campaign that already has a protected save, load that save. Your next eligible protected save starts witnessed reputation. Unresolved court or social business can delay the switch. Once the switch happens, save again to keep the new reputation log when you return. Loading the save that started the switch takes you back to the earlier rules.
+
+With Save Sync off, a campaign still using the old rules continues under them. Reign keeps up to two protected pre-switch copies per campaign. If you go back again after both are occupied, load a save made after the switch to continue with witnessed reputation.
+
 ![Diagram — A protected save links Bannerlord state and Reign state; restoring an old point restores that matching pair.](assets/save-pair.svg)
 
 ### Capacity and safe housekeeping

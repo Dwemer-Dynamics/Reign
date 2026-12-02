@@ -51,11 +51,7 @@ namespace ReignBeta.Platform.Integration
                         .Distinct()
                         .Take(ReignSocialEventSession.MaxActiveParticipants)
                         .ToList();
-                    var venue = session.Record.GetSettlement();
-                    attendees = session.Record.GetAttendees().Where(hero =>
-                        session.Record.IsGeneratedWildernessEvent || (venue != null &&
-                        (session.Record.IsWedding ? hero.CurrentSettlement == venue && !hero.IsPrisoner :
-                            ReignSocialEventsCampaignBehavior.IsSafeAttendee(hero, venue)))).ToList();
+                    attendees = session.Record.GetPresentAttendees();
                     speakers = speakers.Where(attendees.Contains).ToList();
                     relationBehavior = ReignServices.Relationship;
                     playerIsFemale = Hero.MainHero?.IsFemale ?? false;

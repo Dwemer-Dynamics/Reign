@@ -249,10 +249,17 @@ namespace ReignBeta.WorldSimulation.Economy
             string profile = command.Value<string>("profile") ?? "snapshot";
             var state = ReignWarEconomyTransactions.State ?? throw new InvalidOperationException("Economy state unavailable.");
             string key = (command.Value<string>("fixtureRunId") ?? "") + ":" + (command.Value<string>("operationId") ?? "");
-            bool fixture = profile == "raid_food_probe" || profile == "raid_partial_setup" || profile == "recruitment" || profile == "production_probe" || profile == "relief_probe" || profile == "funding_probe" || profile == "market_food_probe" || profile == "household_probe" || profile == "raid_setup" || profile == "readiness_probe" || profile == "civilian_crew_probe" || profile == "ship_funding_probe" || profile == "replacement_setup" || profile == "npc_caravan_probe" || profile == "household_stipend_probe";
+            bool fixture = profile == "market_opinion_probe" || profile == "raid_food_probe" || profile == "raid_partial_setup" || profile == "recruitment" || profile == "production_probe" || profile == "relief_probe" || profile == "funding_probe" || profile == "market_food_probe" || profile == "household_probe" || profile == "raid_setup" || profile == "readiness_probe" || profile == "civilian_crew_probe" || profile == "ship_funding_probe" || profile == "replacement_setup" || profile == "npc_caravan_probe" || profile == "household_stipend_probe";
             if (fixture && state.NativeTestReceipts.TryGetValue(key, out string previous))
             {
                 var retained = JObject.Parse(previous);
+                if ((profile == "market_opinion_probe" || retained.Value<string>("profile") == "market_opinion_probe")
+                    && (retained.Value<string>("profile") != profile || retained.Value<string>("status") == "interrupted"
+                        || retained.Value<string>("settlementId") != command.Value<string>("settlementId")
+                        || retained.Value<string>("partyId") != command.Value<string>("partyId")
+                        || retained.Value<string>("nativePartyId") != MobileParty.All.SingleOrDefault(
+                            party => party.StringId == command.Value<string>("partyId"))?.Id.ToString()))
+                    throw new InvalidOperationException("Market opinion fixture identity changed or was interrupted. Restore Current.");
                 if ((profile == "raid_food_probe" || profile == "raid_partial_setup" || retained.Value<string>("profile") == "raid_food_probe" || retained.Value<string>("profile") == "raid_partial_setup")
                     && (retained.Value<string>("profile") != profile || retained.Value<string>("villageId") != command.Value<string>("settlementId")
                         || (profile == "raid_partial_setup" && (retained.Value<int>("damagePercent") != (command.Value<int?>("damagePercent") ?? 10)
@@ -294,9 +301,12 @@ namespace ReignBeta.WorldSimulation.Economy
             {
                 if (state.NativeTestReceipts.Count >= 128) throw new InvalidOperationException("Fixture receipt limit reached; restore the run-owned checkpoint.");
                 // Reserve before invoking native code. An interrupted fixture is never silently replayed.
-                state.NativeTestReceipts[key] = new JObject { ["ok"] = false, ["status"] = "interrupted",
-                    ["operationId"] = key, ["activeSaveName"] = active }.ToString(Formatting.None);
-                result = profile == "civilian_crew_probe" ? ProbeCivilianCrews(command)
+                var reservation = new JObject { ["ok"] = false, ["status"] = "interrupted",
+                    ["operationId"] = key, ["activeSaveName"] = active };
+                if (profile == "market_opinion_probe") reservation["profile"] = profile;
+                state.NativeTestReceipts[key] = reservation.ToString(Formatting.None);
+                result = profile == "market_opinion_probe" ? ReignMarketOpinionTestHost.Probe(command)
+                    : profile == "civilian_crew_probe" ? ProbeCivilianCrews(command)
                     : profile == "npc_caravan_probe" ? ReignNpcCaravanTestHost.Probe(command)
                     : profile == "household_stipend_probe" ? ReignHouseholdStipends.Probe(command)
                     : profile == "replacement_setup" ? SetupReplacementLoss(command)
@@ -334,7 +344,9 @@ namespace ReignBeta.WorldSimulation.Economy
             result["activeSaveName"] = active; result["gameInstanceId"] = gameInstanceId;
             result["campaignTestRunId"] = command.Value<string>("campaignTestRunId");
             result["nativeGameplayAcceptanceComplete"] = false;
-            if (fixture) state.NativeTestReceipts[key] = result.ToString(Formatting.None);
+            if (profile == "market_opinion_probe" && result.Value<string>("status") == "market_cache_pending")
+                state.NativeTestReceipts.Remove(key); // Only requested asynchronous score reads. No transaction ran.
+            else if (fixture) state.NativeTestReceipts[key] = result.ToString(Formatting.None);
             return result;
         }
 
@@ -1206,6 +1218,7 @@ namespace ReignBeta.WorldSimulation.Economy
                     var stress = ReignWarEconomyTransactions.Stress(x); stress["kingdomId"] = x.StringId; return stress; })) };
             if (detailed)
             {
+                result["marketOpinionCandidates"] = ReignMarketOpinionTestHost.Candidates();
                 result["shipFundingProbeCandidates"] = new JArray(MobileParty.AllLordParties.Where(p => p.IsActive
                     && p.ActualClan != null && p.ActualClan != Clan.PlayerClan && p.ActualClan.Leader != null
                     && p.MapEvent == null && p.SiegeEvent == null && p.LeaderHero?.PartyBelongedTo == p

@@ -82,16 +82,24 @@ internal static class CampaignTestCheckpointOwnership
     internal static void RequireVacant(string name, string? nativeHash, bool registered)
     {
         if (nativeHash is not null || registered)
-            throw new InvalidOperationException(
-                $"The checkpoint destination {name} already exists without a current run-owned receipt. Preserve it and choose a different run id.");
+            throw new InvalidOperationException(UnownedDestinationMessage(name));
     }
+
+    private static string UnownedDestinationMessage(string name) =>
+        $"The checkpoint destination {name} already exists without a current run-owned receipt. Preserve it and choose a different run id.";
 
     internal static CampaignCheckpointReceipt ReadCompletion(CampaignCheckpointAttempt attempt, ControllerCall call)
     {
         if (!call.Ok || call.Data is not { ValueKind: JsonValueKind.Object } result || !IsTrue(result, "ok")
             || !IsTrue(result, "postSaveRuntimeQuiesced")
-            || !result.TryGetProperty("save", out JsonElement save) || save.ValueKind != JsonValueKind.Object
-            || !IsTrue(save, "ok") || !SameName(Text(save, "saveName"), attempt.SaveName)
+            || !TryObject(result, "save", out var save) || !IsTrue(save, "ok"))
+            throw new InvalidOperationException("The checkpoint controller did not confirm a completed, quiesced save.");
+        return ReadNativeCompletion(attempt, save);
+    }
+
+    internal static CampaignCheckpointReceipt ReadNativeCompletion(CampaignCheckpointAttempt attempt, JsonElement save)
+    {
+        if (!SameName(Text(save, "saveName"), attempt.SaveName)
             || !save.TryGetProperty("nativeSave", out var native) || native.ValueKind != JsonValueKind.Object
             || !IsTrue(native, "succeeded") || !SameName(Text(native, "saveName"), attempt.SaveName)
             || !save.TryGetProperty("saveFinalization", out var final) || final.ValueKind != JsonValueKind.Object
@@ -118,34 +126,163 @@ internal static class CampaignTestCheckpointOwnership
         return new CampaignCheckpointReceipt(attempt, pointId, sha256, DateTime.UtcNow.ToString("O"));
     }
 
-    // This optional observation runs after the existing checkpoint ownership, byte and ledger checks.
-    internal static CampaignRegisteredPointEvidence? ObserveRegisteredPoint(
-        CampaignCheckpointReceipt receipt, ControllerCall call, JsonElement registeredPoint, string ledgerCampaign)
+    internal static CampaignRegisteredPointEvidence? ReadNativeRegisteredPoint(CampaignCheckpointReceipt receipt, JsonElement save)
     {
         var attempt = receipt.Attempt;
-        if (!call.Ok || call.Data is not { ValueKind: JsonValueKind.Object } result
-            || !TryObject(result, "save", out var save) || !TryObject(save, "nativeSave", out var native)
+        if (!TryObject(save, "nativeSave", out var native)
             || !TryObject(save, "checkpointOwnership", out var ownership)
             || !TryObject(ownership, "nativeRegisteredPoint", out var observed)
             || Text(observed, "schema") != "reign-campaign-test-native-registered-point-v1"
-            || Text(observed, "campaignId") != attempt.CampaignId || ledgerCampaign != attempt.CampaignId
-            || Text(observed, "timelineId") != attempt.TimelineId || Text(registeredPoint, "timelineId") != attempt.TimelineId
-            || Text(observed, "savePointId") != receipt.SavePointId || Text(registeredPoint, "savePointId") != receipt.SavePointId
+            || Text(observed, "campaignId") != attempt.CampaignId || Text(observed, "timelineId") != attempt.TimelineId
+            || Text(observed, "savePointId") != receipt.SavePointId
             || !TryInt64(observed, "nativeSaveSequence", out long sequence) || sequence <= 0
             || !TryInt64(native, "sequence", out long started) || started != sequence
             || !TryInt64(native, "completedSequence", out long completed) || completed != sequence
             || !TryInt64(observed, "worldHistorySequence", out long history) || history < 0
-            || !TryInt64(registeredPoint, "worldHistorySequence", out long ledgerHistory) || ledgerHistory != history
             || !observed.TryGetProperty("nativeHistoryHeadEventId", out var headValue)
             || headValue.ValueKind != JsonValueKind.String)
             return null;
 
         string head = headValue.GetString()!;
-        if (head != head.Trim() || head.Any(char.IsControl) || (history == 0) != (head.Length == 0))
+        if (!ValidHistoryHead(history, head))
             return null;
 
         return new CampaignRegisteredPointEvidence("reign-campaign-test-registered-point-evidence-v1",
             attempt.CampaignId, attempt.TimelineId, receipt.SavePointId, sequence, history, head);
+    }
+
+    private static bool ValidHistoryHead(long sequence, string? head) =>
+        sequence >= 0 && head is not null && head == head.Trim() && !head.Any(char.IsControl)
+        && (sequence == 0) == (head.Length == 0);
+
+    internal static bool HasNativeRegisteredPoint(CampaignCheckpointReceipt receipt) =>
+        receipt.RegisteredPointEvidence is { Schema: "reign-campaign-test-registered-point-evidence-v1" } observed
+        && observed.CampaignId == receipt.Attempt.CampaignId && observed.TimelineId == receipt.Attempt.TimelineId
+        && observed.SavePointId == receipt.SavePointId && Guid.TryParseExact(observed.SavePointId, "N", out _)
+        && receipt.Sha256 is { Length: 64 } && receipt.Sha256.All(char.IsAsciiHexDigit)
+        && observed.NativeSaveSequence > 0 && ValidHistoryHead(observed.WorldHistorySequence, observed.NativeHistoryHeadEventId);
+
+    internal static bool MatchesRegisteredHistory(CampaignCheckpointReceipt receipt, JsonElement point, string ledgerCampaign) =>
+        HasNativeRegisteredPoint(receipt) && ledgerCampaign == receipt.Attempt.CampaignId
+        && Text(point, "timelineId") == receipt.Attempt.TimelineId && Text(point, "savePointId") == receipt.SavePointId
+        && TryInt64(point, "worldHistorySequence", out long sequence) && sequence == receipt.RegisteredPointEvidence!.WorldHistorySequence;
+
+    internal static (CampaignCheckpointAttempt Attempt, JsonElement Controller, DateTimeOffset RecordedUtc)
+        ReadCompletedCheckpointIntent(CampaignTestState state)
+    {
+        var attempt = state.PendingCheckpoint;
+        var prior = Find(state, state.CurrentSaveName);
+        if (!state.Armed || state.Status != "checkpoint_uncertain" || attempt is null || prior is null
+            || !Guid.TryParseExact(attempt.Id, "N", out _) || attempt.PartyAgencyStage is not null
+            || attempt.RunId != state.RunId || attempt.CampaignId != state.CampaignId || attempt.TimelineId != state.TimelineId
+            || attempt.BaselineSaveName != state.BaselineSaveName || state.CurrentSaveName != state.SavePrefix + "_Current"
+            || attempt.SaveName != state.CurrentSaveName || attempt.SourceSaveName != state.CurrentSaveName
+            || attempt.SourcePointId != prior.SavePointId || attempt.PreviousDestinationPointId != prior.SavePointId
+            || !SameName(attempt.PreviousDestinationSha256, prior.Sha256) || string.IsNullOrWhiteSpace(attempt.GameInstanceId)
+            || state.Events.Count < 2 || state.Events[^2].Operation != "checkpoint_intent"
+            || state.Events[^1].Operation != "checkpoint_uncertain")
+            throw new InvalidOperationException("Recovery requires the unresolved ordinary overwrite of this armed Current checkpoint.");
+
+        var intent = JsonSerializer.SerializeToElement(state.Events[^2].Evidence, JsonSerializerOptions.Web);
+        var controller = JsonSerializer.SerializeToElement(state.Events[^1].Evidence, JsonSerializerOptions.Web);
+        if (!JsonElement.DeepEquals(intent, JsonSerializer.SerializeToElement(attempt, JsonSerializerOptions.Web))
+            || !IsTrue(controller, "ok") || !controller.TryGetProperty("timedOut", out var timedOut) || timedOut.ValueKind != JsonValueKind.False
+            || Text(controller, "status") != "completed" || Text(controller, "activeSaveName") != attempt.SaveName
+            || !controller.TryGetProperty("error", out var error) || error.ValueKind != JsonValueKind.String || error.GetString() != ""
+            || !IsCompletedRegistrationReadbackFailure(state.Events[^1], controller, attempt)
+            || !DateTimeOffset.TryParse(attempt.StartedUtc, out var started) || !DateTimeOffset.TryParse(state.Events[^2].Utc, out var intended)
+            || !DateTimeOffset.TryParse(state.Events[^1].Utc, out var recorded) || started > intended || intended > recorded)
+            throw new InvalidOperationException("The durable intent and its completed, quiesced controller result must identify the same save in order.");
+        return (attempt, controller, recorded);
+    }
+
+    private static bool IsCompletedRegistrationReadbackFailure(CampaignTestEvent outcome, JsonElement controller,
+        CampaignCheckpointAttempt attempt)
+    {
+        if (controller.TryGetProperty("checkpointFailureStage", out _))
+            return Text(controller, "checkpointFailureStage") == "registration_readback"
+                && Text(controller, "checkpointAttemptId") == attempt.Id && IsTrue(controller, "postSaveRuntimeQuiesced")
+                && Guid.TryParseExact(Text(controller, "completedSavePointId"), "N", out _)
+                && Text(controller, "completedNativeSha256") is { Length: 64 } sha && sha.All(char.IsAsciiHexDigit);
+        // The legacy finish path could emit this exact occupancy rejection only after
+        // ReadCompletion accepted post-save quiescence and VerifyBytes matched the native file.
+        return outcome.Message == UnownedDestinationMessage(attempt.SaveName)
+            && !controller.TryGetProperty("checkpointAttemptId", out _);
+    }
+
+    internal static JsonElement ReadCompletedCheckpointReport(CampaignCheckpointAttempt attempt, string liveRunId,
+        ApiEnvelope report, JsonElement controller, DateTimeOffset recordedUtc)
+    {
+        if (!report.Ok || report.Data is not { ValueKind: JsonValueKind.Object } run)
+            throw new InvalidOperationException("The completed native checkpoint report is unavailable.");
+        var command = ReadSingleCompletedCommand(run, liveRunId, attempt, "individual_chat", "save_checkpoint");
+        var save = command.GetProperty("result");
+        if (!TryObject(command, "checkpointOwnership", out var authorization)
+            || !JsonElement.DeepEquals(authorization, JsonSerializer.SerializeToElement(attempt, JsonSerializerOptions.Web))
+            || Text(command, "saveName") != attempt.SaveName || Text(save, "saveName") != attempt.SaveName
+            || !TryObject(save, "checkpointOwnership", out var ownership) || ownership.TryGetProperty("partyAgencyStage", out _)
+            || (controller.TryGetProperty("checkpointFailureStage", out _)
+                && (Text(ownership, "savePointId") != Text(controller, "completedSavePointId")
+                    || !string.Equals(Text(ownership, "sha256"), Text(controller, "completedNativeSha256"), StringComparison.OrdinalIgnoreCase)))
+            || Text(save, "gameInstanceId") != attempt.GameInstanceId || Text(save, "timelineId") != attempt.TimelineId
+            || !IsTrue(save, "saveSyncAligned") || !TryObject(save, "saveFinalization", out var final)
+            || !TryInt64(final, "inFlight", out var inFlight) || inFlight != 0 || Text(final, "requestedSaveName") != attempt.SaveName
+            || !TryObject(save, "nativeSave", out var native) || Text(native, "stage") != "native_save_completed"
+            || !TryWorldDay(save, out var savedDay)
+            || !double.TryParse(Text(controller, "worldDay"), System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var controllerDay) || controllerDay != savedDay
+            || !DateTimeOffset.TryParse(attempt.StartedUtc, out var intended)
+            || !DateTimeOffset.TryParse(Text(run, "startedUtc"), out var started)
+            || !DateTimeOffset.TryParse(Text(command, "completedUtc"), out var completed)
+            || !DateTimeOffset.TryParse(Text(run, "completedUtc"), out var finished)
+            || intended > started || started > completed || completed > finished || finished > recordedUtc)
+            throw new InvalidOperationException("The completed native save report does not match the durable authorization and controller result.");
+        return save;
+    }
+
+    internal static void RequireCompletedCheckpointSnapshot(CampaignCheckpointReceipt receipt, JsonElement saved,
+        ControllerCall snapshot)
+    {
+        if (!snapshot.Ok || snapshot.Data is not { ValueKind: JsonValueKind.Object } run)
+            throw new InvalidOperationException("Checkpoint recovery requires a fresh native snapshot.");
+        var attempt = receipt.Attempt;
+        var command = ReadSingleCompletedCommand(run, Text(run, "runId"), attempt, "passive_world", "world_snapshot");
+        var current = command.GetProperty("result");
+        if (Text(current, "campaignId") != attempt.CampaignId || Text(current, "timelineId") != attempt.TimelineId
+            || Text(current, "checkpointGameInstanceId") != attempt.GameInstanceId || Text(current, "checkpointSavePointId") != receipt.SavePointId
+            || Text(current, "activeSaveName") != attempt.SaveName || Text(current, "timeMode") != "Stop"
+            || !IsTrue(current, "safeSettlement") || !IsTrue(current, "saveSyncReady")
+            || !current.TryGetProperty("saveSyncAlignmentPending", out var aligning) || aligning.ValueKind != JsonValueKind.False
+            || !TryWorldDay(current, out var day) || !TryWorldDay(saved, out var savedDay) || day != savedDay)
+            throw new InvalidOperationException("The paused, aligned native campaign is no longer at the completed checkpoint.");
+    }
+
+    private static bool TryWorldDay(JsonElement data, out double day)
+    {
+        day = default;
+        return data.TryGetProperty("worldDay", out var value) && value.ValueKind == JsonValueKind.Number
+            && value.TryGetDouble(out day) && double.IsFinite(day) && day >= 0;
+    }
+
+    private static JsonElement ReadSingleCompletedCommand(JsonElement run, string runId, CampaignCheckpointAttempt attempt,
+        string mode, string operation)
+    {
+        if (string.IsNullOrWhiteSpace(runId) || Text(run, "runId") != runId || !IsTrue(run, "ok") || !IsTrue(run, "found")
+            || Text(run, "campaignId") != attempt.CampaignId || Text(run, "gameInstanceId") != attempt.GameInstanceId
+            || Text(run, "mode") != mode || Text(run, "presentation") != "headless" || Text(run, "effects") != "guarded"
+            || Text(run, "status") != "completed" || !TryInt64(run, "commandCount", out var count) || count != 1
+            || !TryInt64(run, "completedCommands", out var completed) || completed != 1
+            || !TryInt64(run, "failedCommands", out var failed) || failed != 0
+            || !run.TryGetProperty("failures", out var failures) || failures.ValueKind != JsonValueKind.Array || failures.GetArrayLength() != 0
+            || !run.TryGetProperty("commands", out var commands) || commands.ValueKind != JsonValueKind.Array || commands.GetArrayLength() != 1)
+            throw new InvalidOperationException($"Recovery requires a single completed {operation} in the exact native run.");
+        var command = commands[0];
+        if (Text(command, "runId") != runId || string.IsNullOrWhiteSpace(Text(command, "commandId"))
+            || Text(command, "campaignId") != attempt.CampaignId || Text(command, "gameInstanceId") != attempt.GameInstanceId
+            || Text(command, "mode") != mode || Text(command, "presentation") != "headless" || Text(command, "effects") != "guarded"
+            || Text(command, "operation") != operation || Text(command, "status") != "completed" || !TryObject(command, "result", out _))
+            throw new InvalidOperationException($"The native {operation} command does not identify the completed run.");
+        return command;
     }
 
     private static bool TryObject(JsonElement item, string key, out JsonElement child)
