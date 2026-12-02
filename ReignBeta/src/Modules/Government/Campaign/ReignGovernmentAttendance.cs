@@ -7,9 +7,11 @@ using Reign.Core.Contracts.Government;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Settlements;
+using TaleWorlds.CampaignSystem.Siege;
 using ReignBeta.Government.Domain;
 using ReignBeta.Persistence.Save;
 using ReignBeta.Platform.Runtime;
+using ReignBeta.WorldSimulation.Rulers;
 
 namespace ReignBeta.Government.Campaign
 {
@@ -34,8 +36,47 @@ namespace ReignBeta.Government.Campaign
         internal List<ReignGovernmentAttendanceRecord> _governmentAttendance = new List<ReignGovernmentAttendanceRecord>();
         private List<string> _governmentHearingChunks = new List<string>();
         public long GovernmentAttendanceRevision { get; private set; }
-        public bool IsGovernmentAttendanceReserved(Hero hero) => hero != null && _governmentAttendance.Any(x => !x.Released && !x.Returning
-            && Same(x.HeroStringId, hero.StringId) && Same(x.HostSettlementStringId, hero.CurrentSettlement?.StringId));
+        public bool IsGovernmentAttendanceReserved(Hero hero)
+        {
+            Settlement settlement = hero?.CurrentSettlement;
+            if (settlement == null) return false;
+            Kingdom kingdom = settlement.OwnerClan?.Kingdom;
+            return _governmentAttendance.Any(lease => Same(lease.HeroStringId, hero.StringId)
+                && Same(lease.HostSettlementStringId, settlement.StringId)
+                && IsCurrentAttendanceReservation(lease, kingdom, GovernmentCapital(kingdom)))
+                && GovernmentAttendanceBlock(hero, false).Length == 0;
+        }
+
+        private static bool NeedsGovernmentAttendance(ReignGovernmentBusinessRecord record) =>
+            record?.Status == "presented" || record?.Status == "hearing";
+
+        private static string AttendanceRulerId(Kingdom kingdom) =>
+            ReignRulerCampaignBehavior.PlayerRules(kingdom) ? Hero.MainHero.StringId : kingdom?.Leader?.StringId ?? "";
+
+        private static bool AttendanceSeatBelongsToKingdom(ReignGovernmentSeatRecord seat, Kingdom kingdom)
+        {
+            if (seat.SeatSourceValue == (int)ReignGovernmentSeatSource.LandholdingClanLeader)
+            {
+                Clan clan = FindClan(seat.ClanStringId);
+                return clan != null && clan.Kingdom == kingdom && Same(clan.Leader?.StringId, seat.HeroStringId);
+            }
+            return !string.IsNullOrEmpty(seat.SettlementStringId)
+                && Settlement.Find(seat.SettlementStringId)?.MapFaction == kingdom;
+        }
+
+        private bool AttendanceBindingMatches(ReignGovernmentAttendanceRecord lease, ReignGovernmentBusinessRecord record,
+            Kingdom kingdom, Settlement capital) =>
+            capital != null && NeedsGovernmentAttendance(record) && Same(record.KingdomStringId, kingdom.StringId)
+            && Same(lease.HostSettlementStringId, capital.StringId)
+            && Same(lease.RulerHeroStringId, AttendanceRulerId(kingdom))
+            && _seats.Any(seat => Same(seat.KingdomStringId, record.KingdomStringId) && Same(seat.HeroStringId, lease.HeroStringId)
+                && (string.IsNullOrEmpty(lease.ConstituencySettlementStringId)
+                    || Same(seat.SettlementStringId, lease.ConstituencySettlementStringId))
+                && AttendanceSeatBelongsToKingdom(seat, kingdom));
+
+        private bool IsCurrentAttendanceReservation(ReignGovernmentAttendanceRecord lease, Kingdom kingdom, Settlement capital) =>
+            !lease.Released && !lease.Returning
+            && AttendanceBindingMatches(lease, _business.FirstOrDefault(record => Same(record.BusinessId, lease.BusinessId)), kingdom, capital);
 
         private bool QualifiesAsConstituencyResident(Hero hero, Settlement settlement, Kingdom kingdom)
         {
@@ -67,26 +108,32 @@ namespace ReignBeta.Government.Campaign
 
         public IReadOnlyList<Hero> GetAttendingGovernmentHeroes(Settlement settlement)
         {
-            if (settlement == null) return new List<Hero>();
-            var ids = _governmentAttendance.Where(x => !x.Released && !x.Returning && x.HostSettlementStringId == settlement.StringId)
-                .Select(x => x.HeroStringId);
-            Kingdom kingdom = settlement.OwnerClan?.Kingdom;
-            if (GovernmentCapital(kingdom) == settlement && _business.Any(x => Same(x.KingdomStringId, kingdom?.StringId) && !GovernmentBusinessRules.IsClosed(x.Status)))
-                ids = ids.Concat(GetSeats(kingdom.StringId).Select(x => x.HeroStringId));
-            return ids.Distinct(StringComparer.OrdinalIgnoreCase).Select(FindHero)
-                .Where(x => x != null && x.CurrentSettlement == settlement && GovernmentAttendanceBlock(x, false).Length == 0).ToList();
+            Kingdom kingdom = settlement?.OwnerClan?.Kingdom;
+            if (settlement == null || GovernmentCapital(kingdom) != settlement
+                || !_business.Any(record => Same(record.KingdomStringId, kingdom.StringId) && NeedsGovernmentAttendance(record)))
+                return Array.Empty<Hero>();
+            return GetSeats(kingdom.StringId).Where(seat => AttendanceSeatBelongsToKingdom(seat, kingdom))
+                .Select(seat => seat.HeroStringId).Distinct(StringComparer.OrdinalIgnoreCase).Select(FindHero)
+                .Where(hero => hero != null && hero.CurrentSettlement == settlement && GovernmentAttendanceBlock(hero, false).Length == 0
+                    && !_governmentAttendance.Any(lease => !lease.Released && Same(lease.HeroStringId, hero.StringId)
+                        && !IsCurrentAttendanceReservation(lease, kingdom, settlement))).ToList();
         }
 
         private void RegisterGovernmentAttendanceEvents()
         {
             BusinessChanged += OnAttendanceBusinessChanged;
             CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, TickGovernmentAttendance);
+            CampaignEvents.OnSiegeEventEndedEvent.AddNonSerializedListener(this, OnGovernmentAttendanceSiegeEnded);
             CampaignEvents.CanMoveToSettlementEvent.AddNonSerializedListener(this, OnGovernmentCanMoveToSettlement);
         }
 
         private void SyncGovernmentHearingData(IDataStore store)
         {
-            if (store.IsSaving) _governmentHearingChunks = ReignSavePayloadCodec.Encode(BuildGovernmentHearingPersistenceSnapshot().ToString(Formatting.None));
+            if (store.IsSaving)
+            {
+                PruneReleasedGovernmentAttendance();
+                _governmentHearingChunks = ReignSavePayloadCodec.Encode(BuildGovernmentHearingPersistenceSnapshot().ToString(Formatting.None));
+            }
             store.SyncData("_reignGovernment_hearingChunks_v1", ref _governmentHearingChunks);
             if (!store.IsLoading) return;
             JObject state = _governmentHearingChunks == null || _governmentHearingChunks.Count == 0 ? new JObject()
@@ -105,21 +152,14 @@ namespace ReignBeta.Government.Campaign
 
         internal Settlement GovernmentCapital(Kingdom kingdom)
         {
-            if (kingdom == null) return null;
-#if !REIGN_EXCLUDE_COURT
-            var court = ReignServices.Court;
-            var designation = court?.CapitalDesignations.FirstOrDefault(x => Same(x.KingdomStringId, kingdom.StringId));
-            if (designation != null)
-            {
-                var capital = Settlement.Find(designation.SettlementStringId);
-                return capital?.IsTown == true && !capital.IsUnderSiege && capital.OwnerClan?.Kingdom == kingdom ? capital : null;
-            }
-#endif
-            // Do not invent a different player capital when the royal capital is not designated.
-            if (kingdom == Clan.PlayerClan?.Kingdom) return null;
-            return Settlement.All.Where(x => x.IsTown && !x.IsUnderSiege && x.OwnerClan?.Kingdom == kingdom)
-                .OrderByDescending(x => x.OwnerClan == kingdom.RulingClan).ThenBy(x => x.StringId, StringComparer.Ordinal).FirstOrDefault();
+            if (kingdom == null || kingdom.IsEliminated) return null;
+            Settlement capital = ReignRulerCampaignBehavior.GovernmentSeat(kingdom);
+            return capital?.IsFortification == true && !capital.IsUnderSiege && capital.OwnerClan?.Kingdom == kingdom ? capital : null;
         }
+
+        internal bool PlayerAttendsGovernment(Kingdom kingdom, Settlement capital) =>
+            capital != null && ReignRulerCampaignBehavior.PlayerRules(kingdom)
+            && Hero.MainHero.CurrentSettlement == capital && GovernmentAttendanceBlock(Hero.MainHero, false).Length == 0;
 
         private string GovernmentAttendanceBlock(Hero hero, bool requiresRelocation = true)
         {
@@ -182,21 +222,28 @@ namespace ReignBeta.Government.Campaign
         private void OnAttendanceBusinessChanged(ReignGovernmentBusinessRecord record)
         {
             if (GovernmentBusinessRules.IsClosed(record.Status)) { NotifyGovernmentBusinessClosed(record); return; }
-            if (record.Status != "presented" && record.Status != "hearing") return;
+            if (!NeedsGovernmentAttendance(record)) return;
             Kingdom kingdom = FindKingdom(record.KingdomStringId);
             Settlement capital = GovernmentCapital(kingdom);
             if (capital == null) return;
             foreach (var seat in GetSeats(record.KingdomStringId))
             {
-                if (_governmentAttendance.Any(x => Same(x.BusinessId, record.BusinessId) && Same(x.HeroStringId, seat.HeroStringId))) continue;
+                if (!AttendanceSeatBelongsToKingdom(seat, kingdom)) continue;
                 Hero hero = FindHero(seat.HeroStringId);
-                string blocked = GovernmentAttendanceBlock(hero);
-                if (blocked.Length > 0 || hero == Hero.MainHero) continue;
-                var shared = _governmentAttendance.FirstOrDefault(x => !x.Released && x.Moved && Same(x.HeroStringId, seat.HeroStringId));
+                if (hero == null || hero == Hero.MainHero) continue;
+                var active = _governmentAttendance.Where(lease => !lease.Released && Same(lease.HeroStringId, seat.HeroStringId)).ToList();
+                if (active.Any(lease => Same(lease.BusinessId, record.BusinessId)
+                    || !IsCurrentAttendanceReservation(lease, kingdom, capital))
+                    || (active.Count > 0 && hero.CurrentSettlement != capital)
+                    || GovernmentAttendanceBlock(hero).Length > 0) continue;
+                var shared = active.FirstOrDefault(lease => lease.Moved);
                 var lease = new ReignGovernmentAttendanceRecord { BusinessId = record.BusinessId, HeroStringId = hero.StringId,
                     HostSettlementStringId = capital.StringId, OriginalSettlementStringId = shared?.OriginalSettlementStringId ?? hero.CurrentSettlement?.StringId ?? "",
                     HomeSettlementStringId = shared?.HomeSettlementStringId ?? hero.HomeSettlement?.StringId ?? "",
-                    ConstituencySettlementStringId = seat.SettlementStringId ?? "", RulerHeroStringId = kingdom.Leader?.StringId ?? "" };
+                    ConstituencySettlementStringId = seat.SettlementStringId ?? "", RulerHeroStringId = AttendanceRulerId(kingdom) };
+                // A hearing can close its venue repeatedly. Retain one row per hearing and seat.
+                _governmentAttendance.RemoveAll(prior => prior.Released && Same(prior.BusinessId, record.BusinessId)
+                    && Same(prior.HeroStringId, hero.StringId));
                 _governmentAttendance.Add(lease);
                 GovernmentAttendanceRevision++;
                 try
@@ -213,21 +260,50 @@ namespace ReignBeta.Government.Campaign
 
         private void OnGovernmentCanMoveToSettlement(Hero hero, ref bool result)
         {
-            if (result && _governmentAttendance.Any(x => !x.Released && !x.Returning && Same(x.HeroStringId, hero?.StringId)
-                && Same(x.HostSettlementStringId, hero?.CurrentSettlement?.StringId))) result = false;
+            if (result && IsGovernmentAttendanceReserved(hero)) result = false;
         }
 
-        private void TickGovernmentAttendance()
+        private void OnGovernmentAttendanceSiegeEnded(SiegeEvent siege)
+        {
+            Settlement settlement = siege?.BesiegedSettlement;
+            Kingdom kingdom = settlement?.OwnerClan?.Kingdom;
+            if (settlement != null && GovernmentCapital(kingdom) == settlement) RefreshCapitalAttendance(kingdom);
+        }
+
+        internal void RefreshCapitalAttendance(Kingdom kingdom)
+        {
+            if (kingdom != null) TickGovernmentAttendance(kingdom);
+        }
+
+        private void TickGovernmentAttendance() => TickGovernmentAttendance(null);
+
+        private void TickGovernmentAttendance(Kingdom onlyKingdom)
         {
             foreach (var lease in _governmentAttendance.Where(x => !x.Released).ToList())
             {
                 var record = _business.FirstOrDefault(x => Same(x.BusinessId, lease.BusinessId));
                 var kingdom = FindKingdom(record?.KingdomStringId);
-                if (lease.Returning || record == null || GovernmentBusinessRules.IsClosed(record.Status)
-                    || GovernmentCapital(kingdom)?.StringId != lease.HostSettlementStringId
-                    || kingdom?.Leader?.StringId != lease.RulerHeroStringId
-                    || GovernmentAttendanceBlock(FindHero(lease.HeroStringId)).Length > 0) ReturnGovernmentAttendee(lease);
+                if (onlyKingdom != null && kingdom != onlyKingdom) continue;
+                Settlement capital = GovernmentCapital(kingdom);
+                Hero hero = FindHero(lease.HeroStringId);
+                if (lease.Returning || !AttendanceBindingMatches(lease, record, kingdom, capital)
+                    || hero?.CurrentSettlement != capital || GovernmentAttendanceBlock(hero).Length > 0)
+                    ReturnGovernmentAttendee(lease);
             }
+
+            // Native siege teardown can notify before the venue is safe. The daily pass
+            // also revisits open hearings whose earlier attendees have already returned.
+            foreach (var record in _business.Where(record => NeedsGovernmentAttendance(record)
+                && (onlyKingdom == null || Same(record.KingdomStringId, onlyKingdom.StringId))).ToList())
+                OnAttendanceBusinessChanged(record);
+            if (onlyKingdom == null) PruneReleasedGovernmentAttendance();
+        }
+
+        private void PruneReleasedGovernmentAttendance()
+        {
+            var retainedBusinessIds = new HashSet<string>(_business.Select(record => record.BusinessId), StringComparer.OrdinalIgnoreCase);
+            if (_governmentAttendance.RemoveAll(lease => lease.Released && !retainedBusinessIds.Contains(lease.BusinessId)) > 0)
+                GovernmentAttendanceRevision++;
         }
 
         private void NotifyGovernmentBusinessClosed(ReignGovernmentBusinessRecord record)
@@ -250,8 +326,10 @@ namespace ReignBeta.Government.Campaign
             { lease.Released = true; lease.Reason = "Released to current duties"; return; }
             if (action == GovernmentAttendanceReturnAction.Defer)
             { lease.Reason = "Return deferred: " + blocked; return; }
-            if (_governmentAttendance.Any(x => x != lease && !x.Released && !x.Returning && Same(x.HeroStringId, lease.HeroStringId)
-                && !GovernmentBusinessRules.IsClosed(_business.FirstOrDefault(b => Same(b.BusinessId, x.BusinessId))?.Status ?? "cancelled")))
+            Settlement host = hero.CurrentSettlement;
+            Kingdom hostKingdom = host.OwnerClan?.Kingdom;
+            if (GovernmentCapital(hostKingdom) == host && _governmentAttendance.Any(other => other != lease
+                && Same(other.HeroStringId, lease.HeroStringId) && IsCurrentAttendanceReservation(other, hostKingdom, host)))
             { lease.Released = true; lease.Reason = "Remaining for another hearing"; return; }
             var kingdom = hero.Clan?.Kingdom ?? hero.HomeSettlement?.OwnerClan?.Kingdom;
             Func<Settlement, bool> safe = s => s != null && !s.IsUnderSiege && s.OwnerClan?.Kingdom != null && kingdom != null && !kingdom.IsAtWarWith(s.OwnerClan.Kingdom);

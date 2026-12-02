@@ -228,6 +228,7 @@ namespace ReignBeta.Government
         [SaveableField(9)] public bool PlayerAttended;
         [SaveableField(10)] public string Summary;
         [SaveableField(11)] public long Revision;
+        [SaveableField(12)] public string HostSettlementStringId;
 
         public ReignGovernmentMeetingRecord()
         {

@@ -100,7 +100,7 @@ namespace ReignBeta.Government.Testing
             ReignGovernmentStateRecord state = government.EnsureGovernment(kingdom);
             int priorMeetings = government._meetings.Count;
             ReignGovernmentMeetingRecord meeting = kingdom == null || state == null
-                ? null : government.RunSeasonalMeeting(kingdom, state, false);
+                ? null : government.RunSeasonalMeeting(kingdom, state);
             List<ReignGovernmentResolutionRecord> proposed = meeting == null
                 ? new List<ReignGovernmentResolutionRecord>()
                 : government._resolutions.Where(item => meeting.ResolutionIdsCsv.Split(',')

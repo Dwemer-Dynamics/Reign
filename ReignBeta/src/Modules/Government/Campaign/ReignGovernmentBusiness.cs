@@ -131,6 +131,9 @@ namespace ReignBeta.Government.Campaign
         private bool CastGovernmentWeightedVote(ReignGovernmentBusinessRecord record, bool rulerRequested, out string result)
         {
             result = "This matter is not due for a decision.";
+            var kingdom = FindKingdom(record.KingdomStringId);
+            if (GovernmentCapital(kingdom) == null)
+            { result = "The government needs a safe capital before it can vote."; return false; }
             if (record.FrozenAuthorityLevel == 0 || !ReignGovernmentNativeSafety.IsDecisionDue(record, CampaignTime.Now.ToDays)
                 || !GovernmentSessionRules.CanRecordBallots(record.Status, JArray.Parse(record.VotesJson ?? "[]").Count > 0, record.ExecutionApplied)) return false;
             if (WaitForPlayerMemberBallot(record)) { result = "The attending player must vote or explicitly abstain."; return false; }
@@ -138,7 +141,6 @@ namespace ReignBeta.Government.Campaign
             if (GetSeats(record.KingdomStringId).Any(x => frozenIds.Contains(x.HeroStringId) && x.HeroStringId != Hero.MainHero?.StringId && AppliedPoliticalProfile(x.HeroStringId) == null))
             { QueuePoliticalProfileSync(); result = "Awaiting the members' saved political profiles before deciding."; return false; }
             if (!ValidateNativeBusiness(record, out result)) return false;
-            var kingdom = FindKingdom(record.KingdomStringId);
             bool present = IsGovernmentRulerPresent(record.BusinessId);
             if (record.FrozenAuthorityLevel == 1 && (!present || !rulerRequested))
             { result = "The ruler must attend and personally approve this matter."; return false; }
@@ -250,6 +252,7 @@ namespace ReignBeta.Government.Campaign
                     if (record.Status == "awaiting_sponsorship" && CurrentDay() >= record.CreatedDay + GovernmentBusinessRules.PetitionExpiryDays)
                     { record.Status = "expired"; record.Outcome = "The petition expired without sponsorship; no ruler refusal occurred."; NotifyGovernmentBusinessClosed(record); ChangedBusiness(record); }
                 }
+                if ((record.Status == "queued" || record.Status == "presented" || record.Status == "hearing") && GovernmentCapital(kingdom) == null) continue;
                 if (record.Status == "queued" && record.IsUrgent && !record.LegacySessionMigration)
                     PresentGovernmentBusiness(record, CurrentDay(), true);
                 if (record.Status == "presented" && ReignGovernmentNativeSafety.IsDecisionDue(record, CampaignTime.Now.ToDays))

@@ -1,3 +1,4 @@
+using Reign.Core.Contracts.Government;
 using System.Text.Json;
 
 namespace Reign.Mcp.Tests;
@@ -111,4 +112,178 @@ public sealed class CapitalAmbassadorScenarioContractTests
         Assert.Contains("never creates a fixed", docs, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public void PlayerCapitalRequiresPersistedChoiceAndNpcCapitalsRemainIndependent()
+    {
+        string court = ClientSource("Court/Campaign/ReignCourtCapitalAmbassadors.cs");
+        string courtDomain = ClientSource("Court/Campaign/ReignCourtDomain.cs");
+        string rulers = ClientSource("WorldSimulation/Rulers/ReignRulerCampaignBehavior.cs");
+        string lookup = Section(court, "internal KingdomCapitalDesignation CurrentCapitalDesignation()",
+            "internal static bool IsCapitalDesignationEligible(");
+        Assert.Contains("[SaveableField(7)] public string DesignatingHeroId", courtDomain);
+        Assert.Contains("record?.EverDesignated == true", lookup);
+        Assert.Contains("record.DesignatingHeroId == Hero.MainHero.StringId", lookup);
+        Assert.DoesNotContain("ApplyCapitalDesignation(", lookup);
+        Assert.DoesNotContain("ReignServices.Ruler", lookup);
+
+        string designation = Section(court, "internal void DesignateCapital(", "internal KingdomCapitalDesignation CurrentCapitalDesignation()");
+        Assert.Contains("record.DesignatingHeroId = Hero.MainHero.StringId", designation);
+        Assert.Contains("ReignServices.Ruler?.DesignateCapital(kingdom, settlement)", designation);
+
+        string authority = Section(rulers, "internal static bool PlayerRules(", "internal Settlement Capital(");
+        Assert.Contains("clan.Kingdom == kingdom", authority);
+        Assert.Contains("kingdom.RulingClan == clan", authority);
+        Assert.Contains("kingdom.Leader == player", authority);
+        string routing = Section(rulers, "internal Settlement Capital(", "private static Settlement RecordedCapital(");
+        int playerBranch = routing.IndexOf("if (PlayerRules(kingdom))", StringComparison.Ordinal);
+        int npcSelection = routing.IndexOf("SelectNpcCapital(kingdom)", StringComparison.Ordinal);
+        Assert.True(playerBranch >= 0 && playerBranch < npcSelection,
+            "The player's designation must be authoritative before the NPC selection route.");
+        string government = Section(rulers, "internal static Settlement GovernmentSeat(", "internal void DesignateCapital(");
+        Assert.Contains("ReignServices.CourtWorld?.CurrentCapital", government);
+        Assert.DoesNotContain("State.Capitals.Add(", government);
+        Assert.DoesNotContain("State.Returns[", government);
+    }
+
+    [Fact]
+    public void ASingleSafeTownStillRequiresTheRulersConfirmation()
+    {
+        string court = ClientSource("Court/Campaign/ReignCourtCapitalAmbassadors.cs");
+        string offer = Section(court, "public void OfferPlayerCapitalChoice()", "private KingdomCapitalDesignation CapitalRecord(");
+        Assert.Contains("town.IsTown && !town.IsUnderSiege && town.OwnerClan?.Kingdom == kingdom", offer);
+        Assert.Contains("towns.Count == 0", offer);
+        Assert.Contains("towns, true, 1, 1", offer);
+        Assert.Contains("FindCurrentCapital() == null", offer);
+        Assert.Contains("Clan.PlayerClan?.Kingdom == kingdom", offer);
+        Assert.DoesNotContain("DesignateCapital(", Section(offer, "public void OfferPlayerCapitalChoice()", "selected =>"));
+        string answer = Section(offer, "selected =>", "_ =>");
+        Assert.Contains("StillOwnsChoice()", answer);
+        Assert.Contains("DesignateCapital(Settlement.Find(id))", answer);
+    }
+
+    [Fact]
+    public void GovernmentSessionsRecordTheirSafeHostAndObservePlayerAttendance()
+    {
+        string attendance = ClientSource("Government/Campaign/ReignGovernmentAttendance.cs");
+        string resolutions = ClientSource("Government/Campaign/ReignGovernmentResolutions.cs");
+        string domain = ClientSource("Government/Domain/ReignGovernmentDomain.cs");
+        string venue = Section(attendance, "internal Settlement GovernmentCapital(", "internal bool PlayerAttendsGovernment(");
+        Assert.Contains("ReignRulerCampaignBehavior.GovernmentSeat(kingdom)", venue);
+        Assert.Contains("IsFortification", venue);
+        Assert.Contains("!capital.IsUnderSiege && capital.OwnerClan?.Kingdom == kingdom", venue);
+        Assert.DoesNotContain("Settlement.All", venue);
+
+        string player = Section(attendance, "internal bool PlayerAttendsGovernment(", "private string GovernmentAttendanceBlock(");
+        Assert.Contains("ReignRulerCampaignBehavior.PlayerRules(kingdom)", player);
+        Assert.DoesNotContain("kingdom?.Leader", player);
+        Assert.Contains("Hero.MainHero.CurrentSettlement == capital", player);
+        Assert.Contains("GovernmentAttendanceBlock(Hero.MainHero, false)", player);
+        string manual = Section(resolutions, "public ReignGovernmentMeetingRecord HoldPlayerMeeting(",
+            "public async Task<int> GeneratePlayerMeetingSpeakerStatementsAsync(");
+        Assert.Contains("PlayerAttendsGovernment(kingdom, GovernmentCapital(kingdom))", manual);
+
+        string sitting = Section(resolutions, "internal ReignGovernmentMeetingRecord RunSeasonalMeeting(",
+            "private SpeakerStatementRequest ReserveNextSpeakerStatement(");
+        Assert.Contains("GovernmentCapital(kingdom)", sitting);
+        Assert.Contains("if (capital == null", sitting);
+        Assert.Contains("HostSettlementStringId = capital.StringId", sitting);
+        Assert.Contains("PlayerAttended = PlayerAttendsGovernment(kingdom, capital)", sitting);
+        Assert.Contains("[SaveableField(12)] public string HostSettlementStringId", domain);
+        Assert.Contains("float day = CurrentDay()", sitting);
+        Assert.Contains("float next = NextGovernmentSessionDay(day)", sitting);
+        Assert.Contains("state.NextMeetingDay = next", sitting);
+
+        string knowledge = ClientSource("Government/Campaign/ReignGovernmentKnowledge.cs");
+        string publicSnapshot = Section(knowledge, "public JObject BuildPublicSnapshot(", "[\"kingdomName\"] =");
+        Assert.Contains("ReignRulerCampaignBehavior.GovernmentSeat(kingdom)", publicSnapshot);
+        Assert.Contains("_meetings.Where(x => Same(x.KingdomStringId, kingdom.StringId))", publicSnapshot);
+        Assert.Contains(".OrderByDescending(x => x.MeetingDay).FirstOrDefault()", publicSnapshot);
+        Assert.Contains("[\"capitalSettlementId\"] = capital?.StringId ?? string.Empty", publicSnapshot);
+        Assert.Contains("[\"capitalSettlementName\"] = capital?.Name?.ToString() ?? string.Empty", publicSnapshot);
+        Assert.Contains("[\"capitalUnderSiege\"] = capital?.IsUnderSiege == true", publicSnapshot);
+        Assert.Contains("[\"lastMeeting\"] = lastMeeting == null ? null : new JObject", publicSnapshot);
+        Assert.Contains("[\"meetingId\"] = lastMeeting.MeetingId", publicSnapshot);
+        Assert.Contains("[\"meetingDay\"] = lastMeeting.MeetingDay", publicSnapshot);
+        Assert.Contains("[\"hostSettlementId\"] = lastMeeting.HostSettlementStringId ?? string.Empty", publicSnapshot);
+        Assert.Contains("[\"playerAttended\"] = lastMeeting.PlayerAttended", publicSnapshot);
+
+        string fixture = ClientSource("Government/Testing/ReignGovernmentInGameTests.cs");
+        string snapshotProfile = Section(fixture, "private static JObject GovernmentSnapshot(", "result[\"townCrimeTargets\"] =");
+        Assert.Contains("government.BuildPublicSnapshot(kingdom)", snapshotProfile);
+        Assert.Contains("result[\"governments\"] = snapshots", snapshotProfile);
+    }
+
+    [Fact]
+    public void LossReleasesGovernmentAttendanceAndDoesNotAuthorizeTheOldSeat()
+    {
+        string court = ClientSource("Court/Campaign/ReignCourtCapitalAmbassadors.cs");
+        string ownership = Section(court, "private void OnCapitalSettlementOwnerChanged(", "internal void HandleCapitalLoss(");
+        Assert.Contains("settlement.OwnerClan?.Kingdom == ours", ownership);
+        Assert.Contains("HandleCapitalLoss(record, true)", ownership);
+        string loss = Section(court, "internal void HandleCapitalLoss(", "internal void OnAmbassadorWarDeclared(");
+        Assert.Contains("ClearCapitalDesignation(record", loss);
+        Assert.Contains("ReignServices.Government?.RefreshCapitalAttendance(", loss);
+
+        string attendance = ClientSource("Government/Campaign/ReignGovernmentAttendance.cs");
+        string reserved = Section(attendance, "public bool IsGovernmentAttendanceReserved(", "private static bool NeedsGovernmentAttendance(");
+        Assert.Contains("IsCurrentAttendanceReservation(", reserved);
+        string attendees = Section(attendance, "public IReadOnlyList<Hero> GetAttendingGovernmentHeroes(", "private void RegisterGovernmentAttendanceEvents(");
+        Assert.Contains("GovernmentCapital(kingdom) != settlement", attendees);
+        Assert.Contains("AttendanceSeatBelongsToKingdom(", attendees);
+        Assert.Contains("IsCurrentAttendanceReservation(", attendees);
+        string binding = Section(attendance, "private bool AttendanceBindingMatches(", "private bool IsCurrentAttendanceReservation(");
+        Assert.Contains("record.KingdomStringId, kingdom.StringId", binding);
+        Assert.Contains("lease.HostSettlementStringId, capital.StringId", binding);
+        Assert.Contains("seat.SettlementStringId, lease.ConstituencySettlementStringId", binding);
+        Assert.Contains("AttendanceSeatBelongsToKingdom(", binding);
+    }
+
+    [Fact]
+    public void ReopenedHearingsReturnInvalidAttendanceBeforeRebindingWithoutAddingOldLeases()
+    {
+        string attendance = ClientSource("Government/Campaign/ReignGovernmentAttendance.cs");
+        Assert.Contains("CampaignEvents.OnSiegeEventEndedEvent.AddNonSerializedListener(this, OnGovernmentAttendanceSiegeEnded)", attendance);
+        string siege = Section(attendance, "private void OnGovernmentAttendanceSiegeEnded(", "internal void RefreshCapitalAttendance(");
+        Assert.Contains("GovernmentCapital(kingdom) == settlement", siege);
+        Assert.Contains("RefreshCapitalAttendance(kingdom)", siege);
+
+        string tick = Section(attendance, "private void TickGovernmentAttendance(Kingdom onlyKingdom)", "private void PruneReleasedGovernmentAttendance(");
+        Assert.Contains("ReturnGovernmentAttendee(lease)", tick);
+        Assert.Contains("_business.Where(record => NeedsGovernmentAttendance(record)", tick);
+        Assert.Contains("OnAttendanceBusinessChanged(record)", tick);
+        Assert.True(tick.IndexOf("ReturnGovernmentAttendee(lease)", StringComparison.Ordinal)
+            < tick.IndexOf("OnAttendanceBusinessChanged(record)", StringComparison.Ordinal));
+
+        string summon = Section(attendance, "private void OnAttendanceBusinessChanged(", "private void OnGovernmentCanMoveToSettlement(");
+        Assert.Contains("!IsCurrentAttendanceReservation(lease, kingdom, capital)", summon);
+        Assert.Contains("prior.Released && Same(prior.BusinessId, record.BusinessId)", summon);
+        Assert.Contains("Same(prior.HeroStringId, hero.StringId)", summon);
+        Assert.Contains("GovernmentAttendanceBlock(hero)", summon);
+        string returnPath = attendance[attendance.IndexOf("private void ReturnGovernmentAttendee(", StringComparison.Ordinal)..];
+        Assert.Contains("GovernmentAttendanceReturnPolicy.Decide", returnPath);
+        Assert.Contains("GovernmentAttendanceReturnAction.Defer", returnPath);
+    }
+
+    [Theory]
+    [InlineData(46.75, 60.5)]
+    [InlineData(94.5, 108.5)]
+    [InlineData(249.0, 249.5)]
+    public void ADeferredSittingSchedulesTheNextSessionFromTheDayItCanMeet(double resumedDay, double expectedNext)
+    {
+        const double originalDueDay = 14;
+        Assert.True(GovernmentSessionRules.NextSession(originalDueDay) < resumedDay);
+        Assert.Equal(expectedNext, GovernmentSessionRules.NextSession(resumedDay));
+    }
+
+    private static string ClientSource(string path) =>
+        File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "ReignBeta", "src", "Modules", path));
+
+    private static string Section(string source, string start, string end)
+    {
+        int first = source.IndexOf(start, StringComparison.Ordinal);
+        Assert.True(first >= 0, $"Source section missing: {start}");
+        int last = source.IndexOf(end, first + start.Length, StringComparison.Ordinal);
+        Assert.True(last > first, $"Source section boundary missing: {end}");
+        return source[first..last];
+    }
 }

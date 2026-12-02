@@ -480,7 +480,7 @@ namespace ReignBeta.Government.Campaign
                 EvaluateResolutions(kingdom, state);
                 EvaluateLobbyRecords(kingdom, state);
                 if (state.SessionProtocolVersion > 0 && state.NextMeetingDay >= 0f && CampaignTime.Now.ToDays >= state.NextMeetingDay)
-                    RunSeasonalMeeting(kingdom, state, false);
+                    RunSeasonalMeeting(kingdom, state);
             }
             TickGovernmentBusiness();
             TickGovernmentSessionNews();

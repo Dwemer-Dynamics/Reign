@@ -50,14 +50,15 @@ namespace ReignBeta.Government.Campaign
                 var state = EnsureGovernment(kingdom);
                 if (state == null || IsCharterPending(kingdom.StringId)) continue;
                 EnsureSessionCalendar(state);
-                if (state.SessionProtocolVersion > 0 && CampaignTime.Now.ToDays >= state.NextMeetingDay) RunSeasonalMeeting(kingdom, state, kingdom.Leader == Hero.MainHero && Hero.MainHero.CurrentSettlement == GovernmentCapital(kingdom));
+                if (state.SessionProtocolVersion > 0 && state.NextMeetingDay >= 0f && CampaignTime.Now.ToDays >= state.NextMeetingDay)
+                    RunSeasonalMeeting(kingdom, state);
             }
             TickGovernmentBusiness(); TickGovernmentSessionNews();
         }
 
         private void EnsureSessionCalendar(ReignGovernmentStateRecord state)
         {
-            if (state.SessionProtocolVersion == GovernmentSessionRules.ProtocolVersion) return;
+            if (state.SessionProtocolVersion == GovernmentSessionRules.ProtocolVersion && state.NextMeetingDay >= 0f) return;
             float next = NextGovernmentSessionDay(CurrentDay());
             if (next < 0) return;
             state.SessionProtocolVersion = GovernmentSessionRules.ProtocolVersion;
@@ -114,7 +115,7 @@ namespace ReignBeta.Government.Campaign
 
         private void PresentGovernmentBusiness(ReignGovernmentBusinessRecord record, float day, bool extraordinary)
         {
-            if (record.FrozenAuthorityLevel > 0) return;
+            if (record.FrozenAuthorityLevel > 0 || GovernmentCapital(FindKingdom(record.KingdomStringId)) == null) return;
             var petition = _participation.Petitions.FirstOrDefault(x => x.BusinessId == record.BusinessId);
             if (petition != null && (!ValidatePetitionTerms(petition, out string petitionReason)
                 || (record.Kind == "admission" || record.Kind == "recall") && !ValidateMandateBusiness(record, out petitionReason)))

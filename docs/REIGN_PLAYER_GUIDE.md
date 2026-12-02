@@ -526,7 +526,9 @@ Rule Mode turns rulership into a place-bound institution rather than a remote om
 
 ## Designating a capital and entering Rule Mode
 
-Only the current ruler of a kingdom can designate a capital. Use **Designate Capital** in a town belonging to the player's kingdom. A capital can later be moved or cleared through the supported capital workflow.
+When you become ruler, choose a safe town belonging to your kingdom as its capital. You confirm the choice even if the kingdom owns just one town. If you choose **Choose later**, you can use **Designate Capital** in a kingdom town or wait for the prompt to return. Older saves may ask you to confirm a previously recorded seat. NPC rulers select their own capitals automatically.
+
+Your government meets at your chosen capital. Attend in person to convene a meeting there. If the capital falls under siege, meetings wait until a safe seat is available. If you lose the town, choose a replacement. You can also move the capital by selecting **Designate Capital** in another eligible town.
 
 After a capital has existed, use **Enter Rule Mode** in a safe town or castle belonging to the player's kingdom. A captive cannot hold court. A siege interrupts the session.
 
