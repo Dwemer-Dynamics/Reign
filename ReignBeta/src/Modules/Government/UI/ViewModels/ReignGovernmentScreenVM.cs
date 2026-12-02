@@ -431,6 +431,9 @@ namespace ReignBeta.Government.UI
         public void ExecuteHoldMeeting()
         {
             if (!IsInteractive) return;
+            var capital = _behavior.GovernmentCapital(_kingdom);
+            if (capital == null) { StatusText = "The government needs a safe capital before it can meet."; return; }
+            if (!_behavior.PlayerAttendsGovernment(_kingdom, capital)) { StatusText = "Attend the government at " + capital.Name + " to convene the meeting."; return; }
             var state = _behavior.GetGovernment(_kingdom);
             if (state != null && (float)CampaignTime.Now.ToDays + 0.01f < state.NextMeetingDay) { StatusText = MeetingText; return; }
             var meeting = _behavior.HoldPlayerMeeting(_kingdom); RefreshAll(meeting?.Summary ?? "No meeting could be convened.");

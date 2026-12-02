@@ -338,7 +338,7 @@ namespace ReignBeta.Government.Testing
                     government.RecalculatePartyState(kingdom, state);
                 }
                 int before = government._resolutions.Count;
-                ReignGovernmentMeetingRecord meeting = government.RunSeasonalMeeting(kingdom, state, true);
+                ReignGovernmentMeetingRecord meeting = government.RunSeasonalMeeting(kingdom, state);
                 List<ReignGovernmentResolutionRecord> generated = government._resolutions.Skip(before).ToList();
                 ReignGovernmentResolutionRecord matching = generated.FirstOrDefault(record =>
                     MatchingTag(ReignGovernmentResolutionCatalog.Find(record.TemplateId)?.EvidenceTag ?? string.Empty));

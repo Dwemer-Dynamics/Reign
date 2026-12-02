@@ -8,9 +8,12 @@ using ReignBeta.UI;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.GameMenus;
+using TaleWorlds.CampaignSystem.GameState;
+using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
+using Mission = TaleWorlds.MountAndBlade.Mission;
 using ReignBeta.Court.Integration;
 using ReignBeta.Court.UI;
 using ReignBeta.Dialogue.UI;
@@ -34,13 +37,115 @@ namespace ReignBeta.Court.Campaign
     {
         private int _lastForeignReferralTickDay = -1;
         private readonly HashSet<string> _presentedAmbassadorReferralIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private object _capitalInquiry;
+        private DateTime _retryCapitalInquiryUtc;
+
+        // Government still needs its meeting place when the optional Rule Mode UI is disabled.
+        private static bool CapitalDesignationAvailable => ReignBetaSettings.Instance?.Enabled != false
+            && (ReignBetaSettings.IsCourtSystemAvailable || ReignServices.Government != null);
+
+        public void OfferPlayerCapitalChoice()
+        {
+            // The native query manager can close the screen on a transition without invoking either button.
+            if (_capitalInquiry != null && !InformationManager.IsAnyInquiryActive()) _capitalInquiry = null;
+            Kingdom kingdom = Clan.PlayerClan?.Kingdom;
+            if (_capitalInquiry != null || DateTime.UtcNow < _retryCapitalInquiryUtc || !CapitalDesignationAvailable || !IsPlayerKingdomRuler()) return;
+            var record = CapitalRecord(kingdom);
+            if ((record != null && record.DeferredByHeroId == Hero.MainHero.StringId && record.DeferredDay == CurrentDay()) || FindCurrentCapital() != null) return;
+            var campaign = TaleWorlds.CampaignSystem.Campaign.Current;
+            var states = Game.Current?.GameStateManager;
+            if (ReignCampaignInitializationGate.IsPending || campaign?.SaveHandler?.IsSaving == true || Hero.MainHero.IsPrisoner
+                || Mission.Current != null || MobileParty.MainParty?.MapEvent != null || campaign?.ConversationManager?.IsConversationInProgress == true
+                || !(states?.ActiveState is MapState map) || map.MapConversationActive || map.IsSimulationActive || states.ActiveStateDisabledByUser
+                || InformationManager.IsAnyInquiryActive() || ReignCourtScreenManager.IsOpen
+                || ReignBeta.Government.UI.ReignGovernmentScreenManager.IsOpen || ReignIndividualChatScreenManager.IsOpen
+                || ReignPartyChatScreenManager.IsOpenOrPending || ReignCorrespondenceScreenManager.IsOpen
+                || ReignBeta.WorldSimulation.UI.ReignSocialEventScreenManager.IsOpen
+                || ReignBeta.Relationships.UI.ReignPlayerApproachPopup.IsOpen) return;
+
+            string previousSeat = record?.SettlementStringId;
+            var towns = kingdom.Fiefs.Select(fief => fief.Settlement)
+                .Where(town => town.IsTown && !town.IsUnderSiege && town.OwnerClan?.Kingdom == kingdom)
+                .OrderByDescending(town => town.StringId == previousSeat).ThenBy(town => town.Name?.ToString() ?? town.StringId)
+                .ThenBy(town => town.StringId, StringComparer.Ordinal)
+                .Select(town => new InquiryElement(town.StringId, town.Name + (town.StringId == previousSeat ? " (previous seat)" : ""), null)).ToList();
+            if (towns.Count == 0) return;
+
+            var inquiry = new object();
+            var sovereign = Hero.MainHero;
+            _capitalInquiry = inquiry;
+            bool StillOwnsChoice() => _capitalInquiry == inquiry && ReignServices.Court == this
+                && TaleWorlds.CampaignSystem.Campaign.Current == campaign && Hero.MainHero == sovereign
+                && Clan.PlayerClan?.Kingdom == kingdom && IsPlayerKingdomRuler() && FindCurrentCapital() == null;
+            try
+            {
+                MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
+                    "Designate your capital", "Choose the town where your government will meet. You can move the capital later from another town in your kingdom.",
+                    towns, true, 1, 1, "Designate Capital", "Choose later",
+                    selected =>
+                    {
+                        bool valid = StillOwnsChoice();
+                        if (_capitalInquiry == inquiry) _capitalInquiry = null;
+                        if (valid && selected?.FirstOrDefault()?.Identifier is string id) DesignateCapital(Settlement.Find(id));
+                    },
+                    _ =>
+                    {
+                        if (StillOwnsChoice())
+                        {
+                            var deferred = GetOrCreateCapitalRecord(kingdom);
+                            deferred.DeferredByHeroId = sovereign.StringId;
+                            deferred.DeferredDay = CurrentDay();
+                            deferred.Revision++;
+                        }
+                        if (_capitalInquiry == inquiry) _capitalInquiry = null;
+                    }, string.Empty, false), true, false);
+            }
+            catch (Exception ex)
+            {
+                _capitalInquiry = null;
+                _retryCapitalInquiryUtc = DateTime.UtcNow.AddSeconds(30);
+                ReignLog.Warn("Could not show the capital choice: " + ex.Message);
+            }
+        }
+
+        private KingdomCapitalDesignation CapitalRecord(Kingdom kingdom) => kingdom == null ? null :
+            _capitalDesignations.FirstOrDefault(x => string.Equals(x.KingdomStringId, kingdom.StringId, StringComparison.OrdinalIgnoreCase));
+
+        private KingdomCapitalDesignation GetOrCreateCapitalRecord(Kingdom kingdom)
+        {
+            var record = CapitalRecord(kingdom);
+            if (record != null) return record;
+            record = new KingdomCapitalDesignation { KingdomStringId = kingdom.StringId };
+            _capitalDesignations.Add(record);
+            return record;
+        }
+
+        private bool AwaitingPreviousCapitalConfirmation()
+        {
+            var record = CapitalRecord(Clan.PlayerClan?.Kingdom);
+            if (!IsPlayerKingdomRuler() || record?.EverDesignated != true || record.DesignatingHeroId == Hero.MainHero.StringId
+                || string.IsNullOrWhiteSpace(record.SettlementStringId)) return false;
+            var previous = Settlement.Find(record.SettlementStringId);
+            return previous?.IsTown == true && previous.OwnerClan?.Kingdom == Clan.PlayerClan.Kingdom;
+        }
+
+        private void OnCapitalRulingClanChanged(Kingdom kingdom, Clan oldRulingClan)
+        {
+            if (oldRulingClan != Clan.PlayerClan || kingdom?.RulingClan == oldRulingClan) return;
+            _capitalInquiry = null;
+            var record = CapitalRecord(kingdom);
+            if (record == null) return;
+            record.DesignatingHeroId = string.Empty;
+            record.DeferredByHeroId = string.Empty;
+            record.Revision++;
+        }
 
         private bool DesignateCapitalCondition(MenuCallbackArgs args)
         {
             Settlement settlement = CurrentSettlement();
             Kingdom kingdom = Clan.PlayerClan?.Kingdom;
             bool eligible = IsCapitalDesignationEligible(
-                    ReignBetaSettings.IsCourtSystemAvailable,
+                    CapitalDesignationAvailable,
                     IsPlayerKingdomRuler(), settlement?.IsTown == true,
                     settlement?.IsUnderSiege == true, kingdom != null
                     && settlement?.OwnerClan?.Kingdom == kingdom)
@@ -60,19 +165,21 @@ namespace ReignBeta.Court.Campaign
                 return;
             }
 
+            var sovereign = Hero.MainHero;
+            var kingdom = Clan.PlayerClan?.Kingdom;
             InformationManager.ShowInquiry(new InquiryData(
                 "Move the Capital",
                 "Designate " + (settlement?.Name?.ToString() ?? "this town")
                     + " as the new capital? Resident ambassadors will relocate immediately. This has no cost or cooldown.",
                 true, true, "Designate Capital", "Cancel",
-                () => DesignateCapital(settlement), null), true);
+                () => { if (Hero.MainHero == sovereign && Clan.PlayerClan?.Kingdom == kingdom) DesignateCapital(settlement); }, null), true);
         }
 
         internal void DesignateCapital(Settlement settlement)
         {
             Kingdom kingdom = Clan.PlayerClan?.Kingdom;
             if (!IsCapitalDesignationEligible(
-                    ReignBetaSettings.IsCourtSystemAvailable,
+                    CapitalDesignationAvailable,
                     IsPlayerKingdomRuler(), settlement?.IsTown == true,
                     settlement?.IsUnderSiege == true, kingdom != null
                     && settlement?.OwnerClan?.Kingdom == kingdom))
@@ -82,15 +189,13 @@ namespace ReignBeta.Court.Campaign
                 return;
             }
 
-            KingdomCapitalDesignation record = CurrentCapitalDesignation();
-            bool first = record?.EverDesignated != true;
-            if (record == null)
-            {
-                record = new KingdomCapitalDesignation { KingdomStringId = kingdom.StringId };
-                _capitalDesignations.Add(record);
-            }
+            bool first = CurrentCapitalDesignation()?.EverDesignated != true;
+            KingdomCapitalDesignation record = GetOrCreateCapitalRecord(kingdom);
             ApplyCapitalDesignation(record, kingdom.StringId, settlement.StringId, CurrentDayFloat());
+            record.DesignatingHeroId = Hero.MainHero.StringId;
+            record.DeferredByHeroId = string.Empty;
             ReignServices.Ruler?.DesignateCapital(kingdom, settlement);
+            ReignServices.Government?.RefreshCapitalAttendance(kingdom);
 
             if (HasOpenSession)
             {
@@ -101,29 +206,15 @@ namespace ReignBeta.Court.Campaign
             if (HasOpenSession) _ = TickServerSessionAsync();
             StateChanged?.Invoke();
             InformationManager.DisplayMessage(new InformationMessage("[Bannerlord Reign] "
-                + settlement.Name + (first ? " is now your kingdom's first capital. Rule Mode is available." : " is now your kingdom's capital.")));
+                + settlement.Name + " is now your kingdom's capital. Your government will meet here."
+                + (first && ReignBetaSettings.IsCourtSystemAvailable ? " Rule Mode is available." : "")));
         }
 
         internal KingdomCapitalDesignation CurrentCapitalDesignation()
         {
-            string kingdomId = Clan.PlayerClan?.Kingdom?.StringId;
-            if (string.IsNullOrWhiteSpace(kingdomId)) return null;
-            var record = _capitalDesignations.FirstOrDefault(x => string.Equals(x.KingdomStringId, kingdomId, StringComparison.OrdinalIgnoreCase));
-            var rulers = ReignServices.Ruler;
-            if (!ReignBeta.WorldSimulation.Rulers.ReignRulerCampaignBehavior.Enabled(ReignBeta.Shared.Rulers.RulerOptions.Capitals) || rulers == null) return record;
-            var kingdom = Clan.PlayerClan.Kingdom;
-            if (record?.EverDesignated == true && !string.IsNullOrWhiteSpace(record.SettlementStringId))
-            {
-                var manual = Settlement.All.FirstOrDefault(x => x.StringId == record.SettlementStringId && x.IsTown && x.OwnerClan?.Kingdom == kingdom);
-                if (manual != null) rulers.DesignateCapital(kingdom, manual);
-            }
-            var capital = rulers.Capital(kingdom);
-            if (capital?.IsTown == true && record?.SettlementStringId != capital.StringId)
-            {
-                if (record == null) { record = new KingdomCapitalDesignation(); _capitalDesignations.Add(record); }
-                ApplyCapitalDesignation(record, kingdomId, capital.StringId, CurrentDayFloat());
-            }
-            return record;
+            if (!IsPlayerKingdomRuler()) return null;
+            var record = CapitalRecord(Clan.PlayerClan.Kingdom);
+            return record?.EverDesignated == true && record.DesignatingHeroId == Hero.MainHero.StringId ? record : null;
         }
 
         internal static bool IsCapitalDesignationEligible(bool courtEnabled, bool playerRuler,
@@ -164,9 +255,8 @@ namespace ReignBeta.Court.Campaign
             KingdomCapitalDesignation record = CurrentCapitalDesignation();
             Kingdom kingdom = Clan.PlayerClan?.Kingdom;
             if (record == null || string.IsNullOrWhiteSpace(record.SettlementStringId) || kingdom == null) return null;
-            return Settlement.All.FirstOrDefault(x => x?.IsTown == true
-                && string.Equals(x.StringId, record.SettlementStringId, StringComparison.OrdinalIgnoreCase)
-                && x.OwnerClan?.Kingdom == kingdom);
+            var town = Settlement.Find(record.SettlementStringId);
+            return town?.IsTown == true && town.OwnerClan?.Kingdom == kingdom ? town : null;
         }
 
         public List<ForeignKingdomAmbassadorEligibility> GetForeignAmbassadorKingdoms()
@@ -361,7 +451,7 @@ namespace ReignBeta.Court.Campaign
                 }
                 if (capital == null)
                 {
-                    ShelterForeignAmbassador(posting, hero);
+                    if (!AwaitingPreviousCapitalConfirmation()) ShelterForeignAmbassador(posting, hero);
                     continue;
                 }
                 if (!string.Equals(posting.CapitalSettlementStringId, capital.StringId, StringComparison.OrdinalIgnoreCase))
@@ -524,6 +614,8 @@ namespace ReignBeta.Court.Campaign
         internal void HandleCapitalLoss(KingdomCapitalDesignation record, bool showMessage)
         {
             ClearCapitalDesignation(record, CurrentDayFloat());
+            record.DeferredByHeroId = string.Empty;
+            ReignServices.Government?.RefreshCapitalAttendance(Clan.PlayerClan?.Kingdom);
             if (HasOpenSession)
             {
                 _session.Scope = ReignCourtScope.Local;

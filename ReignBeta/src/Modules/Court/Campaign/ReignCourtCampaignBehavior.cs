@@ -138,11 +138,12 @@ namespace ReignBeta.Court.Campaign
         public IReadOnlyList<CastleRoomSessionRecord> CastleRoomSessions => _castleRoomSessions;
         public CourtRegentAssignment ActiveRegent => _regents.FirstOrDefault(x => x.IsActive);
         private bool HasOpenSession => _session != null && _session.State != ReignCourtSessionState.Inactive && _session.State != ReignCourtSessionState.Closed;
-        public bool IsRuleModeActive => HasOpenSession && _session.Authority == ReignCourtAuthority.Royal && IsPlayerKingdomRuler();
+        public bool IsRuleModeActive => HasOpenSession && _session.Authority == ReignCourtAuthority.Royal && CurrentCapitalDesignation()?.EverDesignated == true;
         public bool ShouldKeepCourtScreenOpen => HasOpenSession
             && _session.Authority == ReignCourtAuthority.Royal
             && !ReignCourtAuthorityStability.ShouldInterrupt(_consecutiveAuthorityFailures);
-        public bool HasRoyalCommandAccess => IsRuleModeActive && _session.Scope == ReignCourtScope.Capital;
+        public bool HasRoyalCommandAccess => IsRuleModeActive && IsCapitalSession
+            && CurrentCapital is Settlement seat && !seat.IsUnderSiege && seat.StringId == _session.HostSettlementStringId;
         public bool IsCapitalSession => _session?.Scope == ReignCourtScope.Capital;
         public Settlement CurrentCapital => FindCurrentCapital();
         public bool ServerAvailable => _serverAvailable;
@@ -173,6 +174,7 @@ namespace ReignBeta.Court.Campaign
             CampaignEvents.HeroPrisonerReleased.AddNonSerializedListener(this, OnSpymasterPrisonerReleased);
             CampaignEvents.WarDeclared.AddNonSerializedListener(this, OnAmbassadorWarDeclared);
             CampaignEvents.OnSettlementOwnerChangedEvent.AddNonSerializedListener(this, OnCapitalSettlementOwnerChanged);
+            CampaignEvents.RulingClanChanged.AddNonSerializedListener(this, OnCapitalRulingClanChanged);
             CampaignEvents.CanHeroLeadPartyEvent.AddNonSerializedListener(this, OnCanForeignAmbassadorLeadParty);
             CampaignEvents.CanHeroLeadPartyEvent.AddNonSerializedListener(this, OnCanNobleVisitorLeadParty);
             CampaignEvents.CanMoveToSettlementEvent.AddNonSerializedListener(this, OnCanNobleVisitorMoveToSettlement);
@@ -219,6 +221,8 @@ namespace ReignBeta.Court.Campaign
             dataStore.SyncData("_reignCourt_paidSupplyJournalV1", ref _paidSupplyJournalChunks);
             if (dataStore.IsLoading)
             {
+                _capitalInquiry = null;
+                _retryCapitalInquiryUtc = default;
                 _paidSupplyJournal = ReignSavePayloadCodec.DecodeAuthoritativeState(_paidSupplyJournalChunks, null,
                     JsonConvert.DeserializeObject<ReignCourtSupplyJournal>, () => new ReignCourtSupplyJournal());
                 _paidSupplyJournal.EnsureReadable();
@@ -309,6 +313,8 @@ namespace ReignBeta.Court.Campaign
 
         internal void PrepareInitialState()
         {
+            // A previous seat may have been inferred. Keep its sitting and postings until the sovereign can confirm.
+            if (AwaitingPreviousCapitalConfirmation()) return;
             if (HasOpenSession && CurrentCapitalDesignation()?.EverDesignated != true)
                 InterruptAndClose("Designate a capital before resuming Rule Mode.");
             else if (HasOpenSession) ValidateActiveSession(true);
@@ -730,8 +736,9 @@ namespace ReignBeta.Court.Campaign
             EnsureRoyalDocket();
             if (IsRuleModeActive) _session.LastPlayerSittingDay = day;
             RecordCounterSample(day);
-            if (!_serverSessionOpened && !_serverRequestInFlight) _ = OpenServerSessionAsync();
-            if (_serverSessionOpened && !_serverRequestInFlight && day > _lastServerTickDay)
+            bool hasDesignatedSeat = CurrentCapitalDesignation()?.EverDesignated == true;
+            if (hasDesignatedSeat && !_serverSessionOpened && !_serverRequestInFlight) _ = OpenServerSessionAsync();
+            if (hasDesignatedSeat && _serverSessionOpened && !_serverRequestInFlight && day > _lastServerTickDay)
             {
                 _lastServerTickDay = day;
                 _ = TickServerSessionAsync();
