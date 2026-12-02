@@ -219,7 +219,7 @@ to duplicate every evolving input parameter.
 | `reign_get_campaign_storage_audit` | Physical `.sav` ownership, matching campaigns, stale/overwritten registrations, pending retirement, protected imports, orphan roots, and `_shared` storage |
 | `reign_cleanup_campaigns_without_saves` | Exact-confirmation reconciliation that deletes campaigns with no physical save, prunes stale registrations, removes verified orphan roots, and preserves import-pending campaigns plus `_shared` |
 | `reign_get_world_overview` | World Test health and aggregate state |
-| `reign_get_world_details` | Filtered subsystem drill-down, including `political pressures`: pair filters activity orientation; nested `incident` exposes both sides' recorded pressure/rulings or null if absent; existing latest-1000 activity window applies |
+| `reign_get_world_details` | A page of observations for a campaign and timeline. `political pressures` accepts a directional kingdom pair and includes both sides’ recorded rulings when available in its latest 1,000 activities. `witnessed incidents` and `spymaster intelligence` accept an incident number. Those pages, `ruler correspondence`, and `court attention` also accept an observer and show up to 100 rows. |
 | `reign_query_world_history` | Authoritative history query |
 | `reign_get_world_event` | One event with entities and knowledge rules |
 | `reign_get_world_correlation` | Correlated event sequence |
