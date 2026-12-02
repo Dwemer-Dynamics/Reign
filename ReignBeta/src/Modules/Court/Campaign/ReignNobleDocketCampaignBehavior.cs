@@ -4,6 +4,7 @@ using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Court;
+using Reign.Core.Contracts.Relationships;
 using ReignBeta.Campaign;
 using ReignBeta.Characters.Integration;
 using ReignBeta.Persistence.Integration;
@@ -47,6 +48,9 @@ namespace ReignBeta.Court.Campaign
             string truth = truthSide == 0 ? principals[0].Name + " has the stronger underlying claim."
                 : truthSide == 1 ? principals[1].Name + " has the stronger underlying claim."
                 : "Neither principal is deliberately lying; incomplete or mistaken information caused the conflict.";
+            bool signedCharge = template.Id == ReignWitnessOutcomeRules.FalseChargeTemplate && truthSide == 0;
+            if (signedCharge)
+                truth = ReignWitnessOutcomeRules.SignedChargeEntry(principals[1].Name.ToString(), principals[0].Name.ToString());
             ReignNobleDocketMatter matter = NewNobleMatter(template, campaignId, timelineId, day, truth);
             matter.CanonicalWinningRole = truthSide == 2 ? string.Empty
                 : template.Category == ReignNobleMatterCategory.Marriage
@@ -69,10 +73,9 @@ namespace ReignBeta.Court.Campaign
             else
                 for (int index = 0; index < principals.Count; index++)
                     matter.Participants.Add(BuildNobleParticipant(principals[index], index == 0 ? "principal_a" : "principal_b",
-                        template.UsesHiddenTruth && (truthSide == index || truthSide == 2)));
+                        template.UsesHiddenTruth && (signedCharge || truthSide == index || truthSide == 2)));
             if (template.UsesHiddenTruth)
             {
-                Hero implicated = truthSide < 2 ? principals[truthSide] : null;
                 matter.Evidence.Add(new ReignNobleEvidenceItem
                 {
                     EvidenceId = "truth_chain", Label = "Corroborating testimony and records",
@@ -80,9 +83,16 @@ namespace ReignBeta.Court.Campaign
                         ? "The surviving records and corroborating testimony support " + principals[truthSide].Name + "'s underlying claim."
                         : "The surviving records show that both principals relied on incomplete information rather than deliberately lying.",
                     PrivateMeaning = truth, SourceHeroId = principals[truthSide == 0 ? 1 : 0].StringId,
-                    ImplicatesHeroId = implicated?.StringId ?? string.Empty, Reliable = true, CompleteChain = true
+                    Reliable = true, CompleteChain = true
                 });
             }
+            if (signedCharge)
+                matter.Evidence.Add(new ReignNobleEvidenceItem
+                {
+                    EvidenceId = ReignWitnessOutcomeRules.SignedChargeEvidence, Label = "The sworn complaint and signed admission",
+                    PublicDescription = truth, PrivateMeaning = truth, SourceHeroId = principals[0].StringId,
+                    ImplicatesHeroId = principals[1].StringId, Reliable = true, CompleteChain = true
+                });
             return matter;
         }
 
@@ -269,7 +279,8 @@ namespace ReignBeta.Court.Campaign
             StateChanged?.Invoke();
         }
 
-        public void RevealNobleEvidence(string matterId, string evidenceId)
+        public void RevealNobleEvidence(string matterId, string evidenceId, string speakerId = null,
+            string visibleReply = null, string supportingQuote = null)
         {
             ReignNobleDocketMatter matter = EnsureRulerDocketState().NobleMatters
                 .FirstOrDefault(x => x?.MatterId == matterId);
@@ -277,6 +288,8 @@ namespace ReignBeta.Court.Campaign
                 string.Equals(x.EvidenceId, evidenceId, StringComparison.OrdinalIgnoreCase));
             if (matter == null || matter.State != ReignNobleMatterState.Active
                 || evidence == null || evidence.Revealed) return;
+            if (evidence.EvidenceId == ReignWitnessOutcomeRules.SignedChargeEvidence
+                && !matter.DiscloseSignedCharge(evidence, speakerId, visibleReply, supportingQuote)) return;
             evidence.Revealed = true;
             AddNobleHistory(matter, "evidence_revealed", evidence.PublicDescription);
             StateChanged?.Invoke();
@@ -474,6 +487,35 @@ namespace ReignBeta.Court.Campaign
         {
             ReignNobleMatterTemplate template = ReignNobleDocketCatalog.Find(matter.TemplateId);
             if (template == null) return;
+            if (!matter.IsMurder)
+            {
+                matter.PublicFindingSubjectHeroId = matter.OrdinaryPublicAccusationSubject();
+                Hero named = FindHero(matter.PublicFindingSubjectHeroId);
+                if (named != null)
+                {
+                    string demand = matter.Ruling == ReignNobleRuling.SideA ? matter.DemandA : matter.DemandB;
+                    string summary = "The court's recorded decision in " + matter.Title + " concerning " + named.Name
+                        + " reads, \"" + demand + "\"";
+                    var entry = matter.TemplateId == ReignWitnessOutcomeRules.FalseChargeTemplate
+                        ? matter.PublicSignedCharge(ReignCampaignIdentity.CurrentCampaignId(), ReignServices.WorldHistory?.TimelineId,
+                            ReignCourtTerms.Hash(matter.MatterId + "|" + matter.CanonicalTruth)) : null;
+                    if (entry == null) RecordPublicCourtWords(matter,named,"witness_court_accusation","",summary);
+                    else
+                    {
+                        var claimant = matter.Participants.First(p => p.HeroId == matter.RuledForHeroId);
+                        var accuser = matter.Participants.First(p => p.HeroId == matter.RuledAgainstHeroId);
+                        var document = new JObject {
+                            ["templateId"]=matter.TemplateId, ["campaignId"]=matter.CampaignId, ["timelineId"]=matter.TimelineId,
+                            ["matterId"]=matter.MatterId, ["activationReceiptId"]=matter.ActivationReceiptId,
+                            ["ruling"]="side_a", ["ruledForHeroId"]=claimant.HeroId, ["ruledAgainstHeroId"]=accuser.HeroId,
+                            ["claimantName"]=claimant.HeroName, ["accuserName"]=accuser.HeroName, ["evidenceId"]=entry.EvidenceId,
+                            ["sourceHeroId"]=entry.SourceHeroId, ["implicatesHeroId"]=entry.ImplicatesHeroId,
+                            ["publishedExcerpt"]=entry.PublishedChargeExcerpt, ["canonicalTruthHash"]=matter.CanonicalTruthHash };
+                        RecordPublicCourtWords(matter,named,ReignWitnessOutcomeRules.SignedChargeOutcome,"authoritative",
+                            ReignWitnessOutcomeRules.SignedChargeFinding(accuser.HeroName,claimant.HeroName),document);
+                    }
+                }
+            }
             if (matter.Category == ReignNobleMatterCategory.Divorce)
             {
                 if (matter.ImmediateTermsJson.IndexOf("divorceHeroAId",
@@ -497,40 +539,30 @@ namespace ReignBeta.Court.Campaign
                 .GroupBy(x => x.HeroId, StringComparer.OrdinalIgnoreCase).Select(x => x.First()))
             {
                 var accused = FindHero(subject.HeroId);
-                if (matter.TemplateId == "grave-false-accusation" && matter.Ruling == ReignNobleRuling.SideA)
-                    RecordPublicCourtFinding(matter,accused,"a damaging false accusation");
-                else if (template.ApplicableNegativeTags.Any(tag => tag == "traitor" || tag == "corrupt"))
-                    RecordPublicCourtFinding(matter,accused,template.ApplicableNegativeTags.Contains("traitor") ? "treason" : "abuse of office");
                 foreach (string tag in template.ApplicableNegativeTags.Where(x => !string.IsNullOrWhiteSpace(x)))
                     RecordNobleTag(matter, accused, tag,
                         "The ruler's public judgment established this reputation.");
             }
         }
 
-        private static void RecordPublicCourtFinding(ReignNobleDocketMatter matter, Hero accused, string charge)
+        private static void RecordPublicMurderFinding(ReignNobleDocketMatter matter, Hero accused)
         {
             if (accused == null || !matter.ActivationCommitted || string.IsNullOrEmpty(matter.MatterId)) return;
-            string proof = "", code = "witness_court_accusation";
-            if (charge == "murder")
-            {
-                if (!string.IsNullOrEmpty(matter.PublicMurderArrestEvidenceId(matter.CampaignId,matter.TimelineId,accused.StringId)))
-                { proof = "authoritative"; code = "witness_court_murder"; }
-            }
-            else
-            {
-                var disclosed = (matter.Evidence ?? new List<ReignNobleEvidenceItem>())
-                    .Where(e => e != null && e.Revealed && e.Reliable && e.ImplicatesHeroId == accused.StringId).ToList();
-                if (disclosed.Any(e => e.CompleteChain)) proof = "authoritative";
-                else if (disclosed.Select(e => e.SourceHeroId).Where(id => !string.IsNullOrEmpty(id)).Distinct().Take(2).Count() == 2)
-                    proof = "corroborated";
-                if (proof.Length != 0) code = charge == "treason" ? "witness_court_treason"
-                    : charge == "a damaging false accusation" ? "witness_court_deception" : "witness_court_abuse";
-            }
+            bool proven = !string.IsNullOrEmpty(matter.PublicMurderArrestEvidenceId(matter.CampaignId,matter.TimelineId,accused.StringId));
+            string summary = proven ? "The court heard public evidence of murder by " + accused.Name + "."
+                : "The court publicly named " + accused.Name + " in its ruling on murder.";
+            RecordPublicCourtWords(matter,accused,proven ? "witness_court_murder" : "witness_court_accusation",
+                proven ? "authoritative" : "",summary);
+        }
+
+        private static void RecordPublicCourtWords(ReignNobleDocketMatter matter, Hero accused, string code, string proof, string summary,
+            JObject signedCharge = null)
+        {
+            var evidence = new JObject { ["publicFindingEvidence"]=proof, ["publicMatterId"]=matter.MatterId };
+            if (signedCharge != null) evidence["publicSignedCharge"] = signedCharge;
             var recipients = matter.Participants.Select(member => FindHero(member.HeroId)).Concat(new[] { Hero.MainHero });
-            string summary = proof.Length == 0 ? "The court publicly named " + accused.Name + " in its ruling on " + charge + "."
-                : "The court heard public evidence of " + charge + " by " + accused.Name + ".";
             ReignServices.WorldHistory?.RecordSocialOutcome(code,accused,"subject","noble_judgment|" + matter.MatterId + "|" + accused.StringId,
-                summary,new JObject { ["publicFindingEvidence"]=proof,["publicMatterId"]=matter.MatterId },witnessHeroes:recipients,witnessAccess:"official_result");
+                summary,evidence,witnessHeroes:recipients,witnessAccess:"official_result");
         }
 
         private static IEnumerable<ReignNobleMatterParticipant> RejectedParticipants(
@@ -762,7 +794,7 @@ namespace ReignBeta.Court.Campaign
                 "The court publicly judged this noble responsible for murder.");
             RecordNobleTag(matter, convicted, "convicted_murderer",
                 "The court convicted this noble of murder and committed them to capital custody.");
-            RecordPublicCourtFinding(matter,convicted,"murder");
+            RecordPublicMurderFinding(matter,convicted);
             CompleteNobleJudgment(matter, ReignNobleMatterState.Convicted,
                 convicted.Name + " was convicted of murder and committed to the capital prison (" + source + ").");
             receipt = "Murder conviction committed; the prisoner is held in the capital.";
@@ -949,7 +981,11 @@ namespace ReignBeta.Court.Campaign
             if (template?.ApplyNegativeTagsToAllRejectedParticipants == true && !matter.IsMurder)
                 subjects.AddRange(RejectedParticipants(matter).Select(person => FindHero(person.HeroId)));
             var recipients = matter.Participants.Select(member => FindHero(member.HeroId)).Concat(new[] { Hero.MainHero }).ToList();
-            foreach (var subject in subjects.Where(hero => hero != null).Distinct())
+            // Older matters published against the former losing-party selection. Correct precisely
+            // the source that version actually issued. Legacy tags below retain their own subjects.
+            var publicSubjects = matter.PublicFindingSubjectHeroId == null ? subjects
+                : new List<Hero> { FindHero(matter.PublicFindingSubjectHeroId) };
+            foreach (var subject in publicSubjects.Where(hero => hero != null).Distinct())
                 ReignServices.WorldHistory?.RecordSocialOutcome("witness_court_reversal",subject,"subject",
                     "noble_reversal|" + matter.MatterId + "|" + subject.StringId,
                     "The court withdrew its judgment against " + subject.Name + ".",new JObject { ["publicMatterId"]=matter.MatterId },

@@ -382,7 +382,7 @@ namespace ReignBeta.Court.UI
                         foreach (string statusLine in ReignStructuredActionClient.NativeStatusLines(response.RawResponse))
                         { Transcript.Add(new ReignChatLineVM("Court Clerk", statusLine, "system")); ChatScrollVersion++; }
                         PetitionerSpeech = reply;
-                        ApplyStructuredTurn(response.RawResponse);
+                        ApplyStructuredTurn(response.RawResponse, speaker.StringId, providerBacked ? reply : string.Empty);
                         if (providerBacked)
                             _providerCompletedReplies[phase] = _providerCompletedReplies[phase] + 1;
                         else
@@ -492,13 +492,14 @@ namespace ReignBeta.Court.UI
             };
         }
 
-        private void ApplyStructuredTurn(JObject response)
+        private void ApplyStructuredTurn(JObject response, string speakerId, string visibleReply)
         {
             JObject turn = response?["nobleDocketTurn"] as JObject;
             if (turn == null || turn.Value<bool?>("accepted") != true) return;
             foreach (string evidenceId in (turn["revealedEvidenceIds"] as JArray
                          ?? new JArray()).Values<string>().Where(x => !string.IsNullOrWhiteSpace(x)))
-                _court.RevealNobleEvidence(_matter.MatterId, evidenceId);
+                _court.RevealNobleEvidence(_matter.MatterId, evidenceId, speakerId, visibleReply,
+                    (turn["revealedEvidenceQuotes"] as JObject)?.Value<string>(evidenceId));
             _acceptanceTier = Math.Max(_acceptanceTier,
                 Math.Max(0, Math.Min(3, turn.Value<int?>("acceptanceTier") ?? 0)));
             JObject terms = turn["immediateTerms"] as JObject;
