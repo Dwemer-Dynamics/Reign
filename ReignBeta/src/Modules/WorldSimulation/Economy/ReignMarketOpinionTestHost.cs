@@ -41,8 +41,8 @@ namespace ReignBeta.WorldSimulation.Economy
 
         private static ItemRosterElement Food(Town town) => town.Settlement.ItemRoster.Where(row =>
                 row.Amount >= 2 && row.EquipmentElement.Item?.IsFood == true && !row.EquipmentElement.Item.HasHorseComponent
-                && row.EquipmentElement.ItemModifier == null && row.EquipmentElement.GetItemValue() > 1)
-            .OrderByDescending(row => row.EquipmentElement.GetItemValue()).ThenBy(row => row.EquipmentElement.Item.StringId, StringComparer.Ordinal)
+                && row.EquipmentElement.ItemModifier == null && row.EquipmentElement.ItemValue > 1)
+            .OrderByDescending(row => row.EquipmentElement.ItemValue).ThenBy(row => row.EquipmentElement.Item.StringId, StringComparer.Ordinal)
             .FirstOrDefault();
 
         private static bool SafeTown(Town town) => town?.Settlement?.IsTown == true && !town.IsUnderSiege
