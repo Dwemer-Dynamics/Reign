@@ -141,6 +141,8 @@ Read only the procedure relevant to the current task. Existing provider, campaig
 
 ## Control Center navigation (2026-09-09)
 
+The Control Center browser contract also opens **Evidence** on World Test's numbered incident records at 600, 1024 and 1672 pixels. It reads the actual reaction basis, prior credit, evidence weight and independent witness from the selected page. Opening the disclosure must preserve the page and issue zero further requests.
+
 Full style extension (2026-09-09, requested after the navigation preview): all Control Center panels, headings, controls, tables, logs, character/standing cards and dynamic relationship matrices now use the canonical `palette.json` tokens. Legacy brown/bright-gold gradients and glow are removed at their original rules. The existing browser contract additionally audits computed foreground/background/border colors on every page, production-populated character and world renderers, focused/disabled inputs, hover/active buttons, checkboxes and file selectors. Brand and portrait pixels, page layouts, form values and backend behavior remain unchanged. `control_center_modern_style_contract` extends the existing architecture suite.
 
 `reign-control-center-navigation-ui-v1` groups the ten everyday pages plus Diagnostics in the main navigation. Diagnostics exposes Overview (the original Diagnostics page), Logging, Log Viewer, Audit Viewer, NPC Dialogue Audit, World History, NPC Dialogue Lab, Relationship Director, World Test, Test Lab, Live Test Bridge and Verification Lab. Returning to Diagnostics restores the last opened child; switching pages preserves unsaved inputs. Existing loaders and backend operations retain their behavior.
