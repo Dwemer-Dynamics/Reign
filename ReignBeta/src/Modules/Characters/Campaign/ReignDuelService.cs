@@ -364,11 +364,11 @@ namespace ReignBeta.Characters.Campaign
             if (winnerHero != null)
                 ReignServices.WorldHistory?.RecordSocialOutcome(
                     "duelist", winnerHero, "winner", source + "|winner",
-                    winnerHero.Name + " prevailed in a duel.", evidence);
+                    winnerHero.Name + " prevailed in a duel.", evidence, witnessHeroes: new[] { loserHero });
             if (loserHero != null)
                 ReignServices.WorldHistory?.RecordSocialOutcome(
                     "fallen_challenger", loserHero, "loser", source + "|loser",
-                    loserHero.Name + " was defeated in a duel.", evidence);
+                    loserHero.Name + " was defeated in a duel.", evidence, witnessHeroes: new[] { winnerHero });
         }
 
         public static bool HasPendingForOpponent(string heroStringId)

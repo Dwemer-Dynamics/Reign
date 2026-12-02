@@ -164,18 +164,26 @@ namespace ReignBeta.Events
 
         public IEnumerable<Hero> GetAttendees()
         {
-            if (AttendeeHeroStringIds == null)
+            if (AttendeeHeroStringIds == null || AttendeeHeroStringIds.Count == 0)
             {
                 yield break;
             }
 
-            foreach (string stringId in AttendeeHeroStringIds)
+            var wanted = new HashSet<string>(AttendeeHeroStringIds, System.StringComparer.OrdinalIgnoreCase);
+            var byId = new Dictionary<string, Hero>(System.StringComparer.OrdinalIgnoreCase);
+            foreach (Hero hero in Hero.AllAliveHeroes)
             {
-                Hero hero = Hero.AllAliveHeroes.FirstOrDefault(x => x.StringId == stringId);
-                if (hero != null
-                    && hero != Hero.MainHero
-                    && !string.Equals(hero.StringId, Hero.MainHero?.StringId, System.StringComparison.OrdinalIgnoreCase))
+                if (hero != Hero.MainHero && hero?.StringId != null && wanted.Remove(hero.StringId))
                 {
+                    byId.Add(hero.StringId, hero);
+                    if (wanted.Count == 0) break;
+                }
+            }
+            foreach (string id in AttendeeHeroStringIds)
+            {
+                if (id != null && byId.TryGetValue(id, out Hero hero))
+                {
+                    byId.Remove(id);
                     yield return hero;
                 }
             }

@@ -49,6 +49,11 @@ namespace ReignBeta.Spymaster.Campaign
         public string ReportJson = "{}";
         public string AgreementEffectState = "";
         public string SocialItemId = string.Empty;
+        public bool ExpandRumorAudience;
+        public int RumorEvidenceDiscount;
+        public int WitnessReach;
+        public string WitnessAssignmentState = string.Empty;
+        public string WitnessOfficeId = string.Empty;
         public string FabricatedText = string.Empty;
         public float OutcomeRoll = -1f;
         public float DetectionRoll = -1f;
@@ -149,9 +154,10 @@ namespace ReignBeta.Spymaster.Campaign
             return (float)ReignSpymasterCore.RecruitmentChance(loyalty);
         }
 
-        public static ReignSpymasterMissionQuote Quote(string type, int roguery, int clanTier, bool ruler)
+        public static ReignSpymasterMissionQuote Quote(string type, int roguery, int clanTier, bool ruler,
+            bool expandAudience = false, int evidenceDiscount = 0)
         {
-            ReignSpymasterCoreQuote quote = ReignSpymasterCore.Quote(type, roguery, clanTier, ruler);
+            ReignSpymasterCoreQuote quote = ReignSpymasterCore.Quote(type, roguery, clanTier, ruler,expandAudience,evidenceDiscount);
             return new ReignSpymasterMissionQuote
             {
                 GoldCost = quote.GoldCost,

@@ -1,6 +1,6 @@
 {
   "schema": "reign-player-manual-coverage-v1",
-  "edition": "2026-11-09",
+  "edition": "2026-12-02",
   "meaning": "Editorial coverage of reviewed behavior, not certification of every source file or native feature",
   "chapters": [
     {
@@ -190,20 +190,22 @@
       ]
     },
     {
-      "id": "gossip-reputation-and-public-standing",
-      "title": "Gossip, reputation, and Public Standing",
+      "id": "gossip-reputation-and-witnessed-deeds",
+      "title": "Gossip, reputation, and witnessed deeds",
       "preview": true,
       "sources": [
         "docs/REIGN_PLAYER_GUIDE.md",
-        "docs/agent/PERSONAL_GOSSIP_PLAN_2026-09-26.md",
-        "docs/agent/testing/PERSONAL_GOSSIP_LAUNCH_PLAN_2026-10-04.md",
-        "docs/agent/TAVERN_HOUSE_IMPLEMENTATION.md"
+        "ReignServer/docs/server/WitnessRelationSources.md",
+        "ReignServer/src/Modules/Reputation/WitnessedIncidents.cs",
+        "ReignServer/src/Modules/Relationships/PlayerRelationshipGain.cs"
       ],
       "topics": [
+        "read-your-rumors-reputations-log",
         "gossip-is-not-proof",
         "what-your-reputation-changes",
         "reputation-names-you-may-see",
-        "managing-a-damaged-name"
+        "managing-a-damaged-name",
+        "earning-trust-over-time"
       ]
     },
     {
@@ -482,23 +484,23 @@
   "sources": [
     {
       "path": "AGENTS.md",
-      "sha256": "1cae72ea430cf5e5a0d03b84617e4cbc6bb6691bfc44d41e6ead6d9ef52aeb3b"
+      "sha256": "be0419772c92f213d3ce857de326bf6c60c219677ae7b3bfc4a8328127073d3d"
     },
     {
       "path": "REIGN_ROADMAP.md",
-      "sha256": "7cc3ecb94feb73953e0bf851e791390fc9992a228391525b773cbdcce0821b54"
+      "sha256": "092447c75839c94213df35f9a5f7b80fd5ea52a66171f14f910403b90734ce7e"
     },
     {
       "path": "ReignBeta/GUI/Prefabs/ReignIndividualChatScreen.xml",
-      "sha256": "c4a991fe0775ede70dcc6bc92d2743f0c51a670666857eac3dd87bcd7fd1e2d3"
+      "sha256": "24396baaf4d96a2545e89814301facfb0ff59ed94c874b2942809aa0dbaceb24"
     },
     {
       "path": "ReignBeta/ModuleData/reign_nord_households.json",
-      "sha256": "e0b533aa18e2f5108e687b350e6c85c382718e9604ba44b8ada683f874dec2c4"
+      "sha256": "25742f5a1fe14391a67026c1390ff9a9810b428de75afac30fc6cb1214aebb05"
     },
     {
       "path": "ReignBeta/SubModule.xml",
-      "sha256": "97ba40772a0a65b7e92cb1f28009ea2aea59e44930ae01680540a728d3a9c8f7"
+      "sha256": "af782f7d8ca3061e13d286d00068ca0e3a22932006be0af8df2e0bdcaaf7f727"
     },
     {
       "path": "ReignBeta/src/Modules/Arena/ArenaOverhaul/ModSettings/CompanionPracticeSettings.cs",
@@ -522,51 +524,51 @@
     },
     {
       "path": "ReignBeta/src/Modules/Characters/Campaign/ReignDuelCombatPatches.cs",
-      "sha256": "b8c44ddca90f915d1828db2851f4c171200dc1eaad88ba7f7d05e5c9316957cb"
+      "sha256": "3df90e00c55720112ae3d4cb1719d95f54425f39a06ac01d56482d875d472524"
     },
     {
       "path": "ReignBeta/src/Modules/Characters/Campaign/ReignDuelModePolicy.cs",
-      "sha256": "e9cc0dcd89119f17a7daa8bee3b3cd08e61808bbc192c65d54cd65da2780b067"
+      "sha256": "357a71a7e63e505e49055f6ed0f5ffafa2819c474b05a211e34c322eacdcaf91"
     },
     {
       "path": "ReignBeta/src/Modules/Characters/Campaign/ReignNativeStartingAgeCampaignBehavior.cs",
-      "sha256": "4dfbd76f5e2e7219039e543f3a9c2da0aab8bcd24d6126e4395f4b444c83b0af"
+      "sha256": "05c41791e28813df0f330265922da460be5b1944eeafbf486845e44c6f34bde1"
     },
     {
       "path": "ReignBeta/src/Modules/Characters/Campaign/ReignRecruitedNotableCampaignBehavior.cs",
-      "sha256": "90920896e6b1833bcc9771ad41f4b800f025afcab46bf68ab091784b0579d87d"
+      "sha256": "3ed99a783e334fc0eca355edaa57ad4f2423e8bd73d18a7ad54044e35021df2f"
     },
     {
       "path": "ReignBeta/src/Modules/Characters/Campaign/ReignStartingChildrenCampaignBehavior.cs",
-      "sha256": "efe75f72ea948a803aeb1c051933bcfe0e2ff94271c054db9bce73bafa98ea5c"
+      "sha256": "7bbf0e95616eefc9e70643e5074c703a9cfa2d4b9ab1445b7d94cad9894da759"
     },
     {
       "path": "ReignBeta/src/Modules/Characters/Campaign/ReignWorkshopDialoguePatches.cs",
-      "sha256": "7a253f0480935f6098c557742468a58cd636236e4d59f19ed441ad2182fa58c1"
+      "sha256": "ecba05b4b3a9166b940b0f02bd182911780dd3741b846b44ce4644e7d2ecff04"
     },
     {
       "path": "ReignBeta/src/Modules/Characters/Family/ReignPregnancyPatches.cs",
-      "sha256": "111713da8fae4e308371d6bcf996934575791f68225e57833fa7a791f11fd6cb"
+      "sha256": "5c5fa1b9b5082472b108b99f30d5b7ff842a6a8eb4847e9b5efd32becdd6e35a"
     },
     {
       "path": "ReignBeta/src/Modules/Characters/Family/ReignPregnancyRestrictionPolicy.cs",
-      "sha256": "ebb28518db89f7c39bf2a7dcd25fc23507c5d85e3d87b1e47898bfce798579fd"
+      "sha256": "d30cdb3611a4b7bce55b2c09ad72b8cd7da26e8e0b4fc6549bf6c99aba648182"
     },
     {
       "path": "ReignBeta/src/Modules/Court/Campaign/ReignCourtCampaignBehavior.cs",
-      "sha256": "0b8714a7306d355c22d87e1f8e45005dd46dddce54761ca852663334cefe1cae"
+      "sha256": "9856c3c85a6099614bb2c03ddd3be6b743f246a2a3b036a01ca175ee3ef7a54b"
     },
     {
       "path": "ReignBeta/src/Modules/Court/Campaign/ReignNobleDocketCampaignBehavior.cs",
-      "sha256": "c7f01c6b3ae27cd6dc30e4618b7d8d0c0fd9057b99b6802c665bf6bfeb13d3e5"
+      "sha256": "586aa1a70276554d5563c1e7424f705114671f082c49b33b9f52d2ee2c7938ff"
     },
     {
       "path": "ReignBeta/src/Modules/Court/Campaign/ReignNobleVisitorCampaignBehavior.cs",
-      "sha256": "7a261a638054f07c7c1c4a9fc28c08b1455705dde465f4495c6374d3300cb01f"
+      "sha256": "45177d0a6d9bc8bb59d14464d48fab7f5446a21ce71f8441fb797bd4fb59085f"
     },
     {
       "path": "ReignBeta/src/Modules/Court/Campaign/ReignPatronageCampaignBehavior.cs",
-      "sha256": "bfacdd16fa3f9ad780780e93a10394725d65f19b55975bfe600f6f1fa81febc9"
+      "sha256": "ff2ee788126dc2d96801c18c02bd1197a75c94db89edeed801d945f23946d838"
     },
     {
       "path": "ReignBeta/src/Modules/Court/TrainingYard/ReignTrainingYardCampaignBehavior.cs",
@@ -574,195 +576,199 @@
     },
     {
       "path": "ReignBeta/src/Modules/Court/TrainingYard/ReignTrainingYardScreenVM.cs",
-      "sha256": "ec751b6997c86cfd8069ceac6ace46a84d24e919b9b10ef28c85a4f3989f847d"
+      "sha256": "a1aa4d383111de4e3fc0ea50348e1b105e697180ce14a36c68b8227a10b0e2c6"
     },
     {
       "path": "ReignBeta/src/Modules/Court/WarCouncil/ReignWarCouncilCampaignBehavior.cs",
-      "sha256": "850e4db7cfd09c2118d2614a07b61e547cc0c026878a8c86fdbdaad2b25f7082"
+      "sha256": "5da640f14844d94ac8c36050378693076fd8b841c7cab13e3e0d6816fe1112ee"
     },
     {
       "path": "ReignBeta/src/Modules/Dialogue/UI/ReignActionBuilder.cs",
-      "sha256": "fca322df25e4e8808461419953bef0da486024afa206a955016516f766a09ea6"
+      "sha256": "ddcb3f43f12c81e4332d9240bec1a41003362b18c39afecfea886c47197cfccf"
     },
     {
       "path": "ReignBeta/src/Modules/Dialogue/UI/ReignCorrespondenceScreenManager.cs",
-      "sha256": "e851ced2524696228b1a4fe2cab4841110b5bf23650241ba51f3d6a92284eae2"
+      "sha256": "a8e1c97071262f7f3a3edeb29f2cfc71b365827f85d47a4dc26254ae01011e93"
     },
     {
       "path": "ReignBeta/src/Modules/Dialogue/UI/ReignIndividualChatScreenManager.cs",
-      "sha256": "acd996ff70af81800710ea91ffd3f41616e9f0d010a569c76e7d8545543b9847"
+      "sha256": "f7409a16fdb750d5cedce391071fb3c3217a3e1a577a5a4c102db1c606743909"
     },
     {
       "path": "ReignBeta/src/Modules/Dialogue/UI/ReignPartyChatScreenManager.cs",
-      "sha256": "8b482f411ebcd0a0b3c2bbacf72a0b6ec273a03cb17575e4457ea1313fc7da42"
+      "sha256": "a227c81877c8cc354705aac164bf744cc24415d3aa2b3a0f7411c9f10cb0e690"
     },
     {
       "path": "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignActionBuilderVM.cs",
-      "sha256": "903d545790e186184a24726f6a1e01338b1eaa59b284ae88a941cf805e9c9d13"
+      "sha256": "0a089e366a2fe47833a49e415d1fee5ff65f5223e45bf42995f41085383e3782"
     },
     {
       "path": "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignActionComposerVM.cs",
-      "sha256": "ac3d6eccde8231404570e42778b0054fa8ee4b3627ef70296b81116cda13eee6"
+      "sha256": "23d9b9d8bc75893324b92c9a00c6a300b758fcf46b2696f4a5cb6f1ddbe0b653"
     },
     {
       "path": "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignChatViewVM.cs",
-      "sha256": "3de996f05d64cc9dc3ff6ee71e8f213169b36cd521f0256d7a5c4ef4ee4bd9ba"
+      "sha256": "24c9fdba18ff79798c1440b1689d5f5c1f0fac4533a0eebd275fef6c70e7dd25"
     },
     {
       "path": "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignCorrespondenceScreenVM.cs",
-      "sha256": "c296f00692d7d4700a6e15c51d2296d1f73c38e92f8ac21cca02e25d2f4481ec"
+      "sha256": "2f19da04e94167d36c8d4d4c77ea217436af2d2d949a014d9c5c097e1d17c753"
     },
     {
       "path": "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignIndividualChatOutfit.cs",
-      "sha256": "6f7ab770deb5ddfbba9d315829791f7e112c3078e7a6e51d25f273fb260edefd"
+      "sha256": "2a750ee4fa5184abb9f39b77868a816915c3eceba95e160f8170a4726e30dc10"
     },
     {
       "path": "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignIndividualChatScreenVM.cs",
-      "sha256": "6b4d193e0ae57574341676b65b52879a97f658a7b1c28432cedc79a4868214bb"
+      "sha256": "188c85c50999a90313a53f09bf82f9ff6351baf9f22f78c26ceda687482aa739"
     },
     {
       "path": "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignPartyChatLives.cs",
-      "sha256": "f25ef023032b7d1f2d0eb7acf8a6b64332e1ffb952573057e1f11a4e0af88763"
+      "sha256": "822656d1ee6d830e68a7b4bb326e9129d44a2330ebedac218fa6682e9dc474bf"
     },
     {
       "path": "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignPartyChatScreenVM.cs",
-      "sha256": "4e12b5d445b2d42790710787e4963ef69ef436208b509f01d9c625b8d5cd444b"
+      "sha256": "8cef359f48ba80307e9f6b7e7eadb801bd975b041b2ffd760ec566208e91c6fc"
     },
     {
       "path": "ReignBeta/src/Modules/Dialogue/UI/Widgets/ReignActionEditableTextWidget.cs",
-      "sha256": "76fdb21d6f5e3129885ff6f7996994ded55f21d45cdfa84db6a5139f43458e61"
+      "sha256": "cdbc46f87f06bc9ddb34459545e2196a02032fff5404f93c2327c4ecd2b4b974"
     },
     {
       "path": "ReignBeta/src/Modules/Diplomacy/ClanAccords/ReignClanAccordsModels.cs",
-      "sha256": "25e46a42c36f5029807c0af2389174273407387e34051dd8cef7dc5693094a06"
+      "sha256": "2ba06c39d1f0aae4c42f673fc903bcfbe4e84c0d62e2b20e5c7d4bb46796a859"
     },
     {
       "path": "ReignBeta/src/Modules/Government/Campaign/ReignGovernmentCampaignBehavior.cs",
-      "sha256": "92382b24dccf206fc6ddfbc93b249e3e7c974c49ac29c11ae21ab1b1521ab4f9"
+      "sha256": "4ef4be282ee13798b0c2479068dd7e879f38775732a660b819dd7593587a71de"
     },
     {
       "path": "ReignBeta/src/Modules/KingdomEvents/Campaign/ReignKingdomEventsCampaignBehavior.cs",
-      "sha256": "7753ccfe7717b35bab775b923c0f8776098e3170736999152b87d00bdde63229"
+      "sha256": "2fc7e610332a4abb4ff829537ca45d2cab6fd9a8eeadc7ad601ac5549dc65cdd"
     },
     {
       "path": "ReignBeta/src/Modules/Persistence/Campaign/ReignSaveSyncCampaignBehavior.cs",
-      "sha256": "05faebbd6fc58d51c8651eb0f277c1d7e1711f8082901f07a65534fea4d46607"
+      "sha256": "1f7523d9b09dcef7fca2816fe24435d97d34c69f55f663788ccb03b0243fe983"
     },
     {
       "path": "ReignBeta/src/Modules/Persistence/Integration/ReignSaveSyncDeletionPatch.cs",
-      "sha256": "5113b8316bb114fe48480504f9173b4d94b73df53ac6ff749d811ab7611ebff9"
+      "sha256": "e8c5272d7bd926f60ae2e4a69c9ff952e613d262c20ea2795a4b28b10c722081"
     },
     {
       "path": "ReignBeta/src/Modules/Platform/Campaign/ReignCampaignPreparationCampaignBehavior.cs",
-      "sha256": "f9ff8c9f9e9afd3e78c65f04e4a471138ed4d705fe23408674654fe6ea84e9e9"
+      "sha256": "d2d292b52409137825bdb805c4f695c27796c134a33458377273185b376eea03"
     },
     {
       "path": "ReignBeta/src/Modules/Platform/Settings/ReignBetaSettings.cs",
-      "sha256": "c8530da8d8d7a7efba27280fd67d3ba196832c8de84270b6250d6d136b236d34"
+      "sha256": "b12bce38d22aadbfb076ec77214780c75bfee12cb8516ed8952dbbcc44bd678f"
     },
     {
       "path": "ReignBeta/src/Modules/Rebellion/Campaign/ReignRebellionCampaignBehavior.cs",
-      "sha256": "5fa5f1c1ccb3602cfe55543db16686fa8e30af0331ec80dcc23c87be0983b858"
+      "sha256": "0707474f104b52c7c6716e339eee3aa98b122dac6a4c677fe5cc124f7faf7cc2"
     },
     {
       "path": "ReignBeta/src/Modules/Relationships/Campaign/ReignArrangedMarriage.cs",
-      "sha256": "eb9ceb11b729bde05f6f5bf7c1f4e0abad0eaf6f69afcd375f88da893a3ff921"
+      "sha256": "5d2d6fc5309ebd137c1779f147195909a19807c428fe7e4bfb5c2283ce034a19"
     },
     {
       "path": "ReignBeta/src/Modules/Spymaster/Campaign/ReignSpymasterCampaignBehavior.cs",
-      "sha256": "4f5f49511b9e5a3df5ecbef4b7d1feee493ba87c83f86944283849ad292ae2af"
+      "sha256": "68da2957f0e99efd84dae9b7f6ce468e2e021a238801524aae79494565e3476f"
     },
     {
       "path": "ReignBeta/src/Modules/WorldSimulation/Actions/ReignActionService.cs",
-      "sha256": "48e05a7663693b9a8759e0efcc2d18cc1142266a2d89827cbf22b6b4b4a32a7b"
+      "sha256": "79628e18b112b9a791c56aef189da3435b6658a28ab926f96520f92305bc59db"
     },
     {
       "path": "ReignBeta/src/Modules/WorldSimulation/Actions/ReignSpouseSeparationAction.cs",
-      "sha256": "8cfa2d7a18d45746123231a362fcf37ccdc340d16eea2b645e9cdbf502314eab"
+      "sha256": "d6b3358c46ee484c9e97b2d1d9cf9963e1157b587be4e23d33b7d340afb73c26"
     },
     {
       "path": "ReignBeta/src/Modules/WorldSimulation/Arrests/ReignArrestCampaignBehavior.cs",
-      "sha256": "dd15c6ff2bcfd943927cf6f18252b74b417c48de7bfe71b6247cd2faf687adc7"
+      "sha256": "4e4e41d4f98506f90ed174db7a1b3d116a882f6f44fe0b3c489d8d6de397431b"
     },
     {
       "path": "ReignBeta/src/Modules/WorldSimulation/Campaign/ReignSocialEventsCampaignBehavior.cs",
-      "sha256": "1c6567ad94e4ffddfd84f338ccfbcce29587771bb28963d862ed7ddb54bd7c08"
+      "sha256": "7ae1a4a11827bd228f9beeabfcbfb715ebd641eaaae482b81a9c401d83dfe61f"
     },
     {
       "path": "ReignBeta/src/Modules/WorldSimulation/CampaignCommands/ReignCampaignCommandBehavior.cs",
-      "sha256": "20f3da04e62e17f9456fec20dbc04b7a770a6b6b12ae3e43eddefc7886719863"
+      "sha256": "6b1563068ba9641b893341da9255ed2e5916867f1d96580d7695c7d65ead3d78"
     },
     {
       "path": "ReignBeta/src/Modules/WorldSimulation/Economy/ReignEconomyModels.cs",
-      "sha256": "b4a677af3d03253bacce420e75293e99876c1f6850d0b6e6eb60fc1ae7849ce0"
+      "sha256": "12ccd2a210bd3ac87a453fe35ed7eccac6550eac4fb0095de49e164a38936dce"
     },
     {
       "path": "ReignBeta/src/Modules/WorldSimulation/Economy/ReignMedicalDischarge.cs",
-      "sha256": "8c8581dcc197a9765965159584b672924e4f757ed9fee88427d19c215c15c450"
+      "sha256": "63044453a753afa4b395adf0cc8a381c4f03a373e9ba1595fcfd9876d0c90694"
     },
     {
       "path": "ReignBeta/src/Modules/WorldSimulation/Economy/ReignMedicalDischargePolicy.cs",
-      "sha256": "d69719569fcb3b06eae605ae98e94076f48e873ff4df7c02755ac2f7e7bb67df"
+      "sha256": "3d24430fea81397661e0be461c816bf2d56cba2c73cc53279e329a25d9131e8f"
     },
     {
       "path": "ReignBeta/src/Modules/WorldSimulation/Economy/ReignMilitaryReadiness.cs",
-      "sha256": "3a836111794402ab2e6c51b1b66615b39a175a59079b818eff66981acf24a9cc"
+      "sha256": "f8d9f165d378f58dbd7d6c259d9f97ff206a57a06b51c44299844e7eee86df20"
     },
     {
       "path": "ReignBeta/src/Modules/WorldSimulation/Economy/ReignWarEconomyFoodMarket.cs",
-      "sha256": "eb3aee6dd70707f8b60cb563de67876abb53a7666a6e0e90beb20548e82035e9"
+      "sha256": "0ceac4321410c5335990dafe2e99a65754713917adb415443584a2917c88ea34"
     },
     {
       "path": "ReignBeta/src/Modules/WorldSimulation/Economy/ReignWarEconomyNaval.cs",
-      "sha256": "83ff048cdf9d343b42e8b94194d332a0ebbe88d3205224e4116c02c3e1bcec1f"
+      "sha256": "9b857acc4452fc6f10a3a04d50f073b49c666a9a22abea2623c8a0342f4ba99a"
     },
     {
       "path": "ReignBeta/src/Modules/WorldSimulation/Economy/ReignWarEconomyPolicy.cs",
-      "sha256": "9eb09fd619cc60ce8083b76b702a3ae043466c37fb5463aa245f4c11dc29947b"
+      "sha256": "1129f49663fa2dafdf76aea7788df5d9aa57be76c60d3f510bc7dd8fd01bf362"
     },
     {
       "path": "ReignBeta/src/Modules/WorldSimulation/Economy/ReignWarEconomyTariffs.cs",
-      "sha256": "c874b54b900d98a6a25881a6f02df4f5515b83f324d8be0c061769c5fd4c17c5"
+      "sha256": "e72bf005d72a373ee3dc1d68175e908bfa692f38b615f9d9d46327d754ba0cb3"
     },
     {
       "path": "ReignBeta/src/Modules/WorldSimulation/Economy/ReignWarEconomyTransactions.cs",
-      "sha256": "f62f8e893090db326ba6ff0b34a8d60aec2dd9617a271a98bea7e887fc1ca27b"
+      "sha256": "8ee4cfba1dec8751b74c5bbbf78c637f42ed42284f635b50b8413eb8701defc9"
     },
     {
       "path": "ReignBeta/src/Modules/WorldSimulation/News/ReignNewsCampaignBehavior.cs",
-      "sha256": "4c65d24e4c114abf84f6e8a8921237692c98e5db2b74290bafa9ba29847b15d8"
+      "sha256": "5e413e519c913972fb122c860ae9cfe5b066237c49aa6cf46041b4d5067e1023"
     },
     {
       "path": "ReignBeta/src/Modules/WorldSimulation/PartyAgency/ReignTemporaryPartyGuestCampaignBehavior.cs",
-      "sha256": "72f2b5a4df80036459f4f6bd9d2978e2af1bb14c2bc4129472dca3ddb909d37d"
+      "sha256": "b5ee08d278810e02f846904e75207555aa5884a2f717a622b656dac9364186ae"
     },
     {
       "path": "ReignBeta/src/Modules/WorldSimulation/Rulers/ReignRulerNativePatches.cs",
-      "sha256": "b41b500ed87ba6f9d2603841554cdd6392b9a578febb69cfc9145cfc8065ed6e"
+      "sha256": "d5f7a4ec077f92399e370d36bc41591b29b6f5d22114dcd50d4f1559b6418ede"
     },
     {
       "path": "ReignBeta/src/Modules/WorldSimulation/Runtime/ReignCalendarPatches.cs",
-      "sha256": "f5f33ab31479e00cfb7fa3baae65292074c8088e4e79da7e5f56cfd4668f45e7"
+      "sha256": "117267b39f215514243957b731d57e1ef7ebfddd73ae8a79334f76f1e7604df8"
     },
     {
       "path": "ReignBeta/src/Modules/WorldSimulation/Runtime/ReignDungeonEscapePatches.cs",
-      "sha256": "68f2be4ffc4541b6bebf00f9ee7a0d435c9ed953523baeaa586cff9149a9fc7b"
+      "sha256": "70b46dc437e08123b76e17d06f504ff26b1ca2e8929bf4ae05ba7a1a549e9148"
     },
     {
       "path": "ReignServer/AGENTS.md",
-      "sha256": "67099504b4c4f65ac03ae78dd82c2202fc3e88bf28f93a76425c8b7c5114ace8"
+      "sha256": "9a5fcb60b9386dcbca06084e5945e552c44641f1498c63d5e2b8243b95761873"
+    },
+    {
+      "path": "ReignServer/docs/server/WitnessRelationSources.md",
+      "sha256": "0cce0ba096234f6de5432ccee8263d5914398daa801047a5c5e8a4b5f7d23a80"
     },
     {
       "path": "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionCatalog.cs",
-      "sha256": "34a6946753693e806e293336247a685a567d61a405e20c50cf734bfa8ca5a516"
+      "sha256": "02b6f5b2d686f657eeb88814d5c5c57f28c4c9d1ab1c06a59b6a1a6a3abf8782"
     },
     {
       "path": "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionConversationPolicy.cs",
-      "sha256": "720348794bb31f3a997d49d8a852becbcd422753ec019dd8c4c80cd15daeeca8"
+      "sha256": "bcf93c5f10e3dcf4da3b3c0da0bb5808dd50addb800f6fedd0b785ce438e5ade"
     },
     {
       "path": "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionParameters.cs",
-      "sha256": "f41691d74ae3529d591d6b5a3f87add1ddf4ae84ee8069a7b2b39b7c0b6d58fc"
+      "sha256": "e77f7e580948405ad96ce531cc364d441d73f213ebaa5ea3ddd83d5aaeadec8a"
     },
     {
       "path": "ReignServer/shared/Reign.Core.Contracts/Actions/ReignNpcLifeActionCatalog.cs",
@@ -770,23 +776,31 @@
     },
     {
       "path": "ReignServer/shared/Reign.Core.Contracts/Economy/WarEconomyOptions.cs",
-      "sha256": "5493014eb163d68a082de5b269c5bd646183aeba0462568594167a80f9cf2c42"
+      "sha256": "67ad62316b1cb2591649ea3f7b80096be6bd384d102fa83267100cad2fb70cd8"
     },
     {
       "path": "ReignServer/shared/Reign.Relationships/ArrangedMarriagePolicy.cs",
-      "sha256": "2c94521dc9c0b6626819e0af1ae3321455f6300316fd037b25d560e50af98c99"
+      "sha256": "05d0ccb138a3c5db4a500cbc4ea346db227d82e03ede5a6747a69f389071b6f8"
     },
     {
       "path": "ReignServer/src/Modules/Persistence/CampaignBackups.cs",
-      "sha256": "c1561dbafa00f42ca5e0865d80b4e1539bad3c7c8935c52fc3773eaccf4043cf"
+      "sha256": "f6ebdad62b66ac007e0fa0a25a2a72e6d4d1ef3e591eaddb977a6e0ce370440a"
     },
     {
       "path": "ReignServer/src/Modules/Platform/WarEconomyOptions.cs",
-      "sha256": "bcf3db3a0d4df79c027b76198aeacc688328b6371cb107f7567b07b3279068e1"
+      "sha256": "ac4929564aa9d09f7dd1bf84481683be46741ae54c1f98438bf6ccac275e4e0a"
+    },
+    {
+      "path": "ReignServer/src/Modules/Relationships/PlayerRelationshipGain.cs",
+      "sha256": "1acd787a9f0566bf0c4ede3be2fef8d63359d7a5afec1c9ae64b0e01104e78a0"
+    },
+    {
+      "path": "ReignServer/src/Modules/Reputation/WitnessedIncidents.cs",
+      "sha256": "5de0189429e7ad0ab7cf8f6ef361a54f0a0a423d475a9cdaf2ea7ad0a2d1ec1c"
     },
     {
       "path": "ReignServer/ui/index.html",
-      "sha256": "d089a96e20cd27a5df0b8ca6066099588725bb11c81780e3ca28a8483c0e0fac"
+      "sha256": "e41c1d061bb7557a1b5c2a678a17e54af718c553c0e8c550f2f5e667efc0b006"
     },
     {
       "path": "docs/NOBLE_DOCKET_EVENT_CATALOG.md",
@@ -794,11 +808,11 @@
     },
     {
       "path": "docs/REIGN_PLAYER_GUIDE.md",
-      "sha256": "75ad239b092c193ac90556d8aa6c36fa87d88aa1842366bbebf697232556269e"
+      "sha256": "e749e8ff332aab58b44fa52654cbd51f46796ca7a3395818f6795f9ca3977c4f"
     },
     {
       "path": "docs/agent/ACTION_SYSTEM.md",
-      "sha256": "b87243fb143d4caf4e3fa7395d988d88c407ad5f7269a01a018e22072ae1a20a"
+      "sha256": "6753cd86ded87af0698a61a0aad5907c0534530f27c48756ff774389bca684d7"
     },
     {
       "path": "docs/agent/AI_ART_DIALOGUE_FLOW_AUDIT_2026-09-06.md",
@@ -818,11 +832,11 @@
     },
     {
       "path": "docs/agent/COURT_LIFE_IMPLEMENTATION.md",
-      "sha256": "6b63a9cc8d4bcfad84b4f0adff73e05e3e9f41ef8b3d61f9b7488abf1ffd286f"
+      "sha256": "c92d64d59acfcb88a53db6920e86a9ba600c6658e19be2fa9d91ea39ea2373d8"
     },
     {
       "path": "docs/agent/ENCOUNTERED_RESIDENTS_IMPLEMENTATION.md",
-      "sha256": "d784690c7fb6017b3ba36bc01a0c8b10805194b30f5a6218c0c314ae1fceca35"
+      "sha256": "31a81ba7c207952627054632680c6e5e322f3f5a5eae6441193f8314cc3d9978"
     },
     {
       "path": "docs/agent/GOVERNMENT_HEARING_IMPLEMENTATION.md",
@@ -830,7 +844,7 @@
     },
     {
       "path": "docs/agent/GOVERNMENT_PARTICIPATION_IMPLEMENTATION.md",
-      "sha256": "d7a479076220e29bbab5b0977f7e85073c0da18d6d6a146a0b3998a6afd1a819"
+      "sha256": "77fa58bc8d5f7a39dcd532cab08fa26338e1943528d04f14d2411357ce98f6bc"
     },
     {
       "path": "docs/agent/GOVERNMENT_SESSIONS_20261015.md",
@@ -838,7 +852,7 @@
     },
     {
       "path": "docs/agent/NPC_LIVES_AND_STORYLINES_PLAN.md",
-      "sha256": "43683fd42b4a76f59f3f1d78a67cb20c7c4e49490e75c253f89e08c31e2813a7"
+      "sha256": "6e3586abc93192cc8eb877c7db1dda8785dd6b07af5ff6fee49e12875906fd94"
     },
     {
       "path": "docs/agent/PARTY_BANTER.md",
@@ -849,20 +863,16 @@
       "sha256": "17a8a9fc60783482d56a8418c339546303a431d49d8082cbbd798f2cbfa505c6"
     },
     {
-      "path": "docs/agent/PERSONAL_GOSSIP_PLAN_2026-09-26.md",
-      "sha256": "40ae60f88aedadf450edaa5f6695a7181676f3f1291f476e9ca1aa2ee720f70f"
-    },
-    {
       "path": "docs/agent/PLAYER_ATTENTION_AND_APPROACHES.md",
-      "sha256": "9b956ae53361b6ba12fef9197df6135bd2476b54b13c83b7329537982596ec0a"
+      "sha256": "f71256b6f323da59dfd2b605a33b0f1ee20e6945dcf1cf7a08dfa39dc095701d"
     },
     {
       "path": "docs/agent/REIGN_INTERFACE_DESIGN_RULES.md",
-      "sha256": "f7b01e6a8b7a0a0e469848fa7c050a7f37365fa649b8851f5dca8ac21d27acc1"
+      "sha256": "062a9d7df2848c322ac11e821faad62411b71e87538d3b2b1bb9efcbe346483c"
     },
     {
       "path": "docs/agent/REIGN_MILITARY_READINESS.md",
-      "sha256": "55e7aff61fbb8db546efe83478bac7b1c5e4411da5d78f91eed999a7e671deb4"
+      "sha256": "512e39e5a7702f9acb1d46829d4293972cb098b52a5bb7a78c954d28c0dbff72"
     },
     {
       "path": "docs/agent/REIGN_XP_REWARDS.md",
@@ -870,27 +880,23 @@
     },
     {
       "path": "docs/agent/RULER_JUDGMENTS.md",
-      "sha256": "6b39adecee0226e45aeaf80294cecf04a8730439391a8514597a0a9110c9faa8"
+      "sha256": "64acbbc22bc7b0818db4a590e638ee5b61f6179f6ba9f53495281085a1d90848"
     },
     {
       "path": "docs/agent/TAVERN_HOUSE_IMPLEMENTATION.md",
-      "sha256": "f2ecc0ef3403d5888ffe32675d3fe6d0c5639ea8b548350d34f345da305cad42"
+      "sha256": "d31e8b3d45cb3b0e224858edd23f38935420770e0461c2d9e10efcb1f5dcdaaa"
     },
     {
       "path": "docs/agent/WANDERER_POPULATION.md",
       "sha256": "a4adf13f1f47d829abd9b81bdc1178110e2853e2dc0f8ece7804c88477c9bb59"
     },
     {
-      "path": "docs/agent/testing/PERSONAL_GOSSIP_LAUNCH_PLAN_2026-10-04.md",
-      "sha256": "29e70262c4eb163fac63eea8cd57b0dfcc4884332d1f229d1d2740c653f76d3d"
-    },
-    {
       "path": "docs/agent/testing/WAR_ECONOMY.md",
-      "sha256": "92c75de9526eac8515d090ff3b4758852c6e9be40275d05aa06693ca9f8c3af9"
+      "sha256": "d89fc8b614dbecddca9693ef76b3db0513aa0dc597f09d7a90c8ea460d86a959"
     },
     {
       "path": "docs/user-guide/action-reference.json",
-      "sha256": "0eb91066ed4267cb23b87c8a67c7e6bf380b4f9b0d048be840ff08494bb5e4a7"
+      "sha256": "22be2fce26295c7a5622b770f3465ad97520702b37e9f55c483b6b19868b5ab1"
     },
     {
       "path": "docs/user-guide/requirements-evidence.json",

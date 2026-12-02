@@ -88,7 +88,7 @@ namespace ReignBeta.WorldSimulation.Actions
                 foreach (JObject row in (JArray)data["relations"])
                 {
                     var target = ReignActionService.HeroById(row.Value<string>("heroId"));
-                    ChangeRelationAction.ApplyRelationChangeBetweenHeroes(actor, target, row.Value<int>("after") - actor.GetRelation(target), false);
+                    ReignBeta.Relationships.Campaign.ReignNativePlayerRelation.ApplySettled(actor, target, row.Value<int>("after") - actor.GetRelation(target), false);
                     if (actor.GetRelation(target) != row.Value<int>("after")) throw new InvalidOperationException("The relationship consequence was not applied.");
                 }
                 if (actor.Spouse != null || spouse.Spouse != null) throw new InvalidOperationException("The marriage did not end.");
@@ -108,7 +108,7 @@ namespace ReignBeta.WorldSimulation.Actions
                     foreach (JObject row in (JArray)data["relations"])
                     {
                         var target = ReignActionService.HeroById(row.Value<string>("heroId"));
-                        if (target != null) ChangeRelationAction.ApplyRelationChangeBetweenHeroes(actor, target,
+                        if (target != null) ReignBeta.Relationships.Campaign.ReignNativePlayerRelation.ApplySettled(actor, target,
                             row.Value<int>("before") - actor.GetRelation(target), false);
                     }
                 }

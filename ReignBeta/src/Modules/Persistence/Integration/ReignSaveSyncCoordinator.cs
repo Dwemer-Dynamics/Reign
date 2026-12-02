@@ -10,6 +10,7 @@ using TaleWorlds.Core;
 using TaleWorlds.Library;
 using ReignBeta.Characters.Integration;
 using ReignBeta.Platform.Integration;
+using ReignBeta.Platform.Runtime;
 using ReignBeta.WorldSimulation.Runtime;
 
 namespace ReignBeta.Persistence.Integration
@@ -275,13 +276,18 @@ namespace ReignBeta.Persistence.Integration
                     var payload = new JObject
                     {
                         ["campaignId"] = campaignId ?? string.Empty, ["savePointId"] = savePointId ?? string.Empty,
-                        ["successful"] = successful, ["nativeSaveName"] = nativeSaveName ?? string.Empty
+                        ["successful"] = successful, ["nativeSaveName"] = nativeSaveName ?? string.Empty,
+                        ["witnessPolicyVersion"] = 1
                     };
                     Task<JObject> finalization = string.IsNullOrEmpty(origin)
                         ? PostDirectAsync("/save-sync/finalize", payload)
                         : ReignHttpTransport.SendWorkerOwnedPinnedJsonAsync(origin, "/save-sync/finalize", payload,
                             () => true, Client);
                     JObject response = await finalization.ConfigureAwait(false);
+                    if (successful && response?["witnessPolicy"] is JObject policy
+                        && policy.Value<int?>("version") == 1 && policy.Value<string>("campaignId") == campaignId
+                        && policy.Value<string>("savePointId") == savePointId)
+                        await FinishWitnessRollbackAsync(campaignId, savePointId, nativeSaveName, origin, payload, policy).ConfigureAwait(false);
                     lock (Gate)
                     {
                         _lastFinalizedSaveName = nativeSaveName ?? string.Empty;
@@ -348,6 +354,73 @@ namespace ReignBeta.Persistence.Integration
                     lock (Gate) _saveFinalizationsInFlight = Math.Max(0, _saveFinalizationsInFlight - 1);
                 }
             });
+        }
+
+        private static readonly SemaphoreSlim WitnessFinalizeGate = new SemaphoreSlim(1,1);
+
+        private static async Task FinishWitnessRollbackAsync(string campaign, string point, string name, string registeredOrigin, JObject finalize, JObject policy)
+        {
+            await WitnessFinalizeGate.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                var load = CurrentVerifiedLoad;
+                string endpoint = string.IsNullOrEmpty(registeredOrigin)
+                    ? ReignHttpTransport.PinnableOrigin(ReignServerEndpoint.ConfiguredBaseUrl()) : registeredOrigin;
+                bool Owns() => load != null && ReferenceEquals(load, CurrentVerifiedLoad) && !IsAlignmentPending
+                    && load.CampaignId == campaign && load.Origin == endpoint && ReignHttpTransport.IsAllowedPinnedOrigin(endpoint);
+                bool Matches(JObject state) => Owns() && (string)state?["campaignId"] == campaign && (string)state?["savePointId"] == point
+                    && (string)state?["nativeLoadSessionId"] == load.LoadSessionId && (string)state?["restoreGeneration"] == load.RestoreGeneration;
+                async Task<JObject> Confirm(JObject request)
+                {
+                    async Task<JObject> Send() => await ReignHttpTransport.SendWorkerOwnedPinnedJsonAsync(endpoint,
+                        "/save-sync/finalize", request, Owns, Client).ConfigureAwait(false);
+                    JObject result;
+                    try { result = await Send().ConfigureAwait(false); }
+                    catch (HttpRequestException) when (Owns()) { result = await Send().ConfigureAwait(false); }
+                    return result?["witnessPolicy"] as JObject;
+                }
+                if ((string)policy["status"] == "check_unwritten_reservations" && Matches(policy)
+                    && policy["reservations"] is JArray reservations && reservations.Count <= 2)
+                {
+                    var missing = new JArray();
+                    foreach (var candidate in reservations)
+                        if (candidate is JObject && ReignWitnessRollbackCopy.ConfirmUnwritten(campaign, (string)candidate["savePointId"]))
+                            missing.Add(candidate.DeepClone());
+                    if (missing.Count > 0 && Matches(policy))
+                    {
+                        var recovery = (JObject)finalize.DeepClone();
+                        recovery["witnessCopyCheckSession"] = load.LoadSessionId;
+                        recovery["missingWitnessCopies"] = missing;
+                        policy = await Confirm(recovery).ConfigureAwait(false);
+                    }
+                }
+                if ((string)policy?["status"] == "native_copy_required" && Matches(policy))
+                {
+                    bool OfficeMatches()
+                    {
+                        var current = ReignServices.Court?.CaptureWitnessOfficeBoundary();
+                        return Matches(policy) && (int?)current?["uncertain"] == 0 && policy["spymasterOrders"] is JArray
+                            && JToken.DeepEquals(current["orders"],policy["spymasterOrders"]);
+                    }
+                    if (!await ReignMainThread.InvokeAsync(OfficeMatches).ConfigureAwait(false)) return;
+                    var copy = await ReignWitnessRollbackCopy.Capture(campaign, point, name, Owns).ConfigureAwait(false);
+                    if (copy == null || !await ReignMainThread.InvokeAsync(OfficeMatches).ConfigureAwait(false)) return;
+                    var request = (JObject)finalize.DeepClone();
+                    request["witnessRollbackCopy"] = copy;
+                    request["witnessOfficeSession"] = load.LoadSessionId;
+                    request["witnessOfficeMatched"] = true;
+                    policy = await Confirm(request).ConfigureAwait(false);
+                }
+                string status = (string)policy?["status"] ?? "unconfirmed";
+                if ((status == "active" || status == "activated") && Matches(policy))
+                    await ReignMainThread.InvokeAsync(() => { if (Matches(policy)) ReignServices.Court?.ReconcileWitnessOfficeBoundary(policy["spymasterOrders"] as JArray); }).ConfigureAwait(false);
+                if (status != "active") ReignLog.Info("Witness policy checkpoint " + point + " result=" + status);
+            }
+            catch (Exception error)
+            {
+                ReignLog.Warn("The native save finalized. Witness policy conversion is waiting for a verified rollback. " + error.Message);
+            }
+            finally { WitnessFinalizeGate.Release(); }
         }
 
         internal static void DeleteNativeSaveSnapshot(string campaignId, string savePointId, string nativeSaveName)

@@ -1,4 +1,13 @@
 {
+  "reputationLog": {
+    "authority": "Approved Rumors & Reputations Log art, 2026-12-01",
+    "movie": "ReignReputationLog",
+    "canvas": { "width": 1671, "height": 941 },
+    "owningSprite": "reign_reputation_log_shell",
+    "dynamicFont": "ReignSerifDynamic",
+    "fixedRegionSpec": "../../artwork/ui-modern-style-kit/specs/screen-reputation-log-fixed-region-mask.json",
+    "rule": "Keep the approved black marble, open book, title, page headings and close footer. Place independent four-card reading windows and page controls inside the two printed pages."
+  },
   "partyBanter": {
     "authority": "User-authorized travel banter, 2026-10-04; movable/resizable/minimize-expand controls requested 2026-10-09",
     "movie": "ReignBanterPanel",

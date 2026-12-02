@@ -28,11 +28,84 @@ namespace ReignBeta.Court.Campaign
         private bool _spymasterAgentTickInFlight;
         private readonly HashSet<ReignForeignAgentRecord> _foreignAgentExposuresInFlight = new HashSet<ReignForeignAgentRecord>();
         private readonly HashSet<ReignSpymasterMission> _mitigationRequestsInFlight = new HashSet<ReignSpymasterMission>();
+        private readonly HashSet<ReignSpymasterMission> _witnessRequests = new HashSet<ReignSpymasterMission>();
 
         public CourtOfficeAssignment ActiveSpymasterAssignment =>
             _offices.FirstOrDefault(x => x != null && x.IsActive && x.Office == ReignCourtOffice.Spymaster);
 
         public Hero ActiveSpymaster => FindHero(ActiveSpymasterAssignment?.HeroStringId);
+
+        // The court owns the prepaid native mission. Save Sync can carry its exact identity,
+        // but only the loaded court can change or settle it after the server confirms conversion.
+        internal JObject CaptureWitnessOfficeBoundary()
+        {
+            var orders = new JArray();
+            int uncertain = _mitigationRequestsInFlight.Count + _witnessRequests.Count;
+            foreach (var mission in _spymasterState?.Missions ?? Enumerable.Empty<ReignSpymasterMission>())
+            {
+                if (mission == null || !IsWitnessOfficeOrder(mission)) continue;
+                if (mission.State == ReignSpymasterMissionState.Succeeded &&
+                    (mission.AgreementEffectState == "pending" || mission.AgreementEffectState == "uncertain"
+                     || mission.AgreementEffectState == "recovery_required"))
+                    uncertain++;
+                if (mission.State != ReignSpymasterMissionState.Active) continue;
+                if (orders.Count >= SpymasterMissionCapacity || string.IsNullOrEmpty(mission.MissionId)
+                    || string.IsNullOrEmpty(mission.TargetStringId) || string.IsNullOrEmpty(mission.SpymasterHeroStringId))
+                {
+                    uncertain++;
+                    continue;
+                }
+                orders.Add(WitnessOfficeTerms(mission));
+            }
+            return new JObject { ["version"] = 1, ["uncertain"] = uncertain,
+                ["orders"] = new JArray(orders.OrderBy(order => (string)order["mission"], StringComparer.Ordinal)) };
+        }
+
+        private static bool IsWitnessOfficeOrder(ReignSpymasterMission mission) => mission.MissionType == "person_rumors"
+            || ReignSpymasterCore.UsesKnownRumor(mission.MissionType) || IsSpymasterMitigation(mission)
+            || mission.MissionType == "fabricate_positive" || mission.MissionType == "fabricate_moderate" || mission.MissionType == "fabricate_severe";
+
+        private static bool UsesNumberedOffice(ReignSpymasterMission mission) =>
+            mission.MissionType=="person_rumors" || ReignSpymasterCore.IsFabrication(mission.MissionType)
+            || ReignSpymasterCore.UsesOfficeReport(mission.MissionType,mission.SocialItemId);
+
+        private static JObject WitnessOfficeTerms(ReignSpymasterMission m) => new JObject
+        {
+            ["mission"] = m.MissionId, ["operation"] = m.MissionType, ["target"] = m.TargetStringId,
+            ["agent"] = m.SpymasterHeroStringId, ["item"] = m.SocialItemId ?? "", ["gold"] = m.GoldCost,
+            ["started"] = m.StartedDay.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
+            ["due"] = m.DueDay.ToString("R", System.Globalization.CultureInfo.InvariantCulture)
+        };
+
+        internal void ReconcileWitnessOfficeBoundary(JArray orders)
+        {
+            if (orders == null || orders.Count == 0 || _spymasterState?.Missions == null) return;
+            foreach (var terms in orders.OfType<JObject>())
+            {
+                var mission = _spymasterState.Missions.FirstOrDefault(m => m != null && m.MissionId == (string)terms["mission"]);
+                if (mission == null || mission.State != ReignSpymasterMissionState.Active || !JToken.DeepEquals(WitnessOfficeTerms(mission),terms)) continue;
+                if (UsesNumberedOffice(mission) && mission.WitnessAssignmentState != "confirmed")
+                {
+                    mission.WitnessAssignmentState = "pending";
+                    _ = RegisterWitnessAssignmentAsync(mission);
+                }
+                else if (IsSpymasterMitigation(mission) && !ReignSpymasterCore.UsesOfficeReport(mission.MissionType,mission.SocialItemId))
+                {
+                    CancelUnavailableSpymasterMission(mission, CurrentDayFloat(), "The original social record has been archived and cannot be altered.");
+                }
+            }
+        }
+
+        private void CancelUnavailableSpymasterMission(ReignSpymasterMission mission, float day, string reason)
+        {
+            if (mission.State != ReignSpymasterMissionState.Active) return;
+            ReignTestHarness.Current.Spymaster.DiscardMissionOutcome(mission.MissionId);
+            mission.State = ReignSpymasterMissionState.Cancelled;
+            mission.ResolvedDay = day;
+            mission.ResultSummary = reason + " The prepaid funds were not recovered.";
+            AppendMissionHistory(mission, mission.ResultSummary, day);
+            _ = ReignSpymasterServerClient.RecordMissionMemoryAsync(mission, "resolved");
+        }
 
         public ReignSpymasterState EnsureSpymasterState()
         {
@@ -114,33 +187,85 @@ namespace ReignBeta.Court.Campaign
             return true;
         }
 
-        public ReignSpymasterMissionQuote GetSpymasterQuote(string missionType, Hero targetHero)
+        public ReignSpymasterMissionQuote GetSpymasterQuote(string missionType, Hero targetHero,
+            bool expandAudience = false, int discount = 0)
         {
             Hero spymaster = ActiveSpymaster;
             int roguery = spymaster?.GetSkillValue(DefaultSkills.Roguery) ?? 0;
             int tier = Math.Max(0, targetHero?.Clan?.Tier ?? 0);
-            bool ruler = targetHero?.Clan?.Kingdom?.Leader == targetHero;
-            return ReignSpymasterBalance.Quote(missionType, roguery, tier, ruler);
+            bool ruler = targetHero != null && targetHero.Clan?.Kingdom?.Leader == targetHero;
+            return ReignSpymasterBalance.Quote(missionType, roguery, tier, ruler, expandAudience, discount);
         }
 
         public ReignSpymasterMissionQuote GetSpymasterQuote(string missionType,
-            string targetType, string targetId)
+            string targetType, string targetId, bool expandAudience = false, int discount = 0)
         {
             Hero targetHero = string.Equals(targetType, "person", StringComparison.OrdinalIgnoreCase)
                 ? FindHero(targetId) : null;
             if (string.Equals(missionType, "assassinate_governor", StringComparison.OrdinalIgnoreCase))
                 targetHero = FindSettlement(targetId)?.Town?.Governor;
-            return GetSpymasterQuote(missionType, targetHero);
+            return GetSpymasterQuote(missionType, targetHero, expandAudience, discount);
         }
 
         public string StartSpymasterMission(string missionType, string targetType, string targetId,
             string targetName, string socialItemId = null, string fabricatedText = null, string agreementOperationId = null)
+            => BeginSpymasterMission(missionType,targetType,targetId,targetName,socialItemId,fabricatedText,agreementOperationId,null);
+
+        internal ReignSpymasterMission PrepareKnownRumor(string type,string target,string name,
+            string item,string office,int reach,bool wider,int discount)
         {
+            var spy=ActiveSpymaster;
+            var person=FindHero(target);
+            if (!ReignSpymasterCore.UsesOfficeReport(type,item) || person==null || spy==null) return null;
+            var quote=GetSpymasterQuote(type,person,wider,discount);
+            var draft=new ReignSpymasterMission {MissionType=type,TargetType="person",TargetStringId=target,
+                TargetName=name,SpymasterHeroStringId=spy.StringId,SocialItemId=item,WitnessOfficeId=office,WitnessReach=reach,
+                ExpandRumorAudience=wider,RumorEvidenceDiscount=discount,Roguery=spy.GetSkillValue(DefaultSkills.Roguery),
+                ClanTier=Math.Max(0,person.Clan?.Tier??0),TargetIsRuler=person.Clan?.Kingdom?.Leader==person,GoldCost=quote.GoldCost,
+                SuccessChance=quote.SuccessChance,DetectionChance=quote.DetectionChance,StartedDay=CurrentDayFloat()};
+            draft.DueDay=draft.StartedDay+quote.DurationDays;
+            return draft;
+        }
+
+        internal async System.Threading.Tasks.Task<string> StartKnownRumorAsync(ReignSpymasterMission draft,Func<bool> selectionCurrent)
+        {
+            if (draft==null) return "The agent or target is unavailable.";
+            var fence=ReignServerClient.RequestFence.Capture();
+            bool Current()=>fence.IsCurrent() && ReferenceEquals(Instance,this) && selectionCurrent();
+            JObject admission=await ReignSpymasterServerClient.WitnessOperationAsync("issue",draft,fence,Current).ConfigureAwait(false);
+            return await ReignMainThread.InvokeAsync(()=>
+            {
+                if (!Current()) return "The intelligence selection changed.";
+                if (!WitnessReceiptMatches(admission,draft) || admission.Value<int?>("gold")!=draft.GoldCost ||
+                    (string)admission["officeId"]!=draft.WitnessOfficeId || (string)admission["item"]!=draft.SocialItemId)
+                    return (string)admission?["error"] ?? "The office could not confirm these exact terms.";
+                return BeginSpymasterMission(draft.MissionType,"person",draft.TargetStringId,draft.TargetName,
+                    draft.SocialItemId,"",draft.MissionId,draft);
+            }).ConfigureAwait(false);
+        }
+
+        private static bool WitnessReceiptMatches(JObject response,ReignSpymasterMission mission) =>
+            response?.Value<bool?>("ok")==true && (string)response["schema"]=="reign-witness-intelligence-v1" &&
+            (string)response["campaignId"]==ReignCampaignIdentity.CurrentCampaignId() &&
+            (string)response["timelineId"]==(ReignServices.WorldHistory?.TimelineId??"main") &&
+            (string)response["missionId"]==mission.MissionId && (string)response["targetId"]==mission.TargetStringId &&
+            (string)response["operation"]==mission.MissionType;
+
+        private string BeginSpymasterMission(string missionType,string targetType,string targetId,string targetName,
+            string socialItemId,string fabricatedText,string agreementOperationId,ReignSpymasterMission authorized)
+        {
+            if (ReignSpymasterCore.UsesOfficeReport(missionType,socialItemId) && authorized==null)
+                return "Choose an exact report and audience in the Spymaster office.";
+            if (ReignSpymasterCore.IsFabrication(missionType) && (string.IsNullOrWhiteSpace(fabricatedText) || fabricatedText.Trim().Length>2400))
+                return "Describe the invented account in 1 to 2,400 characters.";
             if (!string.IsNullOrEmpty(agreementOperationId))
             {
                 var previous = EnsureSpymasterState().Missions.FirstOrDefault(m => m.MissionId == agreementOperationId);
                 if (previous != null) return previous.MissionType == missionType && previous.TargetType == targetType && previous.TargetStringId == targetId
                     && previous.SocialItemId == (socialItemId ?? "") && previous.FabricatedText == (fabricatedText ?? "")
+                    && (authorized==null || (previous.GoldCost==authorized.GoldCost && previous.WitnessReach==authorized.WitnessReach
+                        && previous.SpymasterHeroStringId==authorized.SpymasterHeroStringId && previous.WitnessOfficeId==authorized.WitnessOfficeId
+                        && previous.ExpandRumorAudience==authorized.ExpandRumorAudience && previous.RumorEvidenceDiscount==authorized.RumorEvidenceDiscount))
                     ? "" : "This intelligence operation ID already belongs to different terms.";
             }
             if (!IsRuleModeActive) return "Only a reigning ruler may direct the intelligence service.";
@@ -169,12 +294,16 @@ namespace ReignBeta.Court.Campaign
                 return "That settlement has no living governor to target.";
 
             ReignSpymasterMissionQuote quote =
-                GetSpymasterQuote(missionType, targetType, targetId);
+                GetSpymasterQuote(missionType, targetType, targetId,authorized?.ExpandRumorAudience??false,authorized?.RumorEvidenceDiscount??0);
+            if (authorized!=null && (targetHero?.IsAlive!=true || !targetHero.IsActive || spymaster.StringId!=authorized.SpymasterHeroStringId ||
+                quote.GoldCost!=authorized.GoldCost || quote.SuccessChance!=authorized.SuccessChance || quote.DetectionChance!=authorized.DetectionChance ||
+                CurrentDayFloat()-authorized.StartedDay>.25f))
+                return "The agent, target or price changed before the order could be dispatched.";
             if ((Hero.MainHero?.Gold ?? 0) < quote.GoldCost)
                 return "The treasury needs " + quote.GoldCost.ToString("N0") + " denars for this operation.";
 
             GiveGoldAction.ApplyBetweenCharacters(Hero.MainHero, null, quote.GoldCost, true);
-            float day = CurrentDayFloat();
+            float day = authorized?.StartedDay ?? CurrentDayFloat();
             ReignSpymasterMission mission = new ReignSpymasterMission
             {
                 MissionId = agreementOperationId ?? (ReignTestHarness.Current.Spymaster.Active
@@ -196,6 +325,9 @@ namespace ReignBeta.Court.Campaign
                 Harmful = quote.Harmful,
                 State = ReignSpymasterMissionState.Active,
                 SocialItemId = socialItemId ?? string.Empty,
+                WitnessOfficeId=authorized?.WitnessOfficeId??"",WitnessReach=authorized?.WitnessReach??0,
+                ExpandRumorAudience=authorized?.ExpandRumorAudience??false,RumorEvidenceDiscount=authorized?.RumorEvidenceDiscount??0,
+                WitnessAssignmentState=authorized!=null || missionType=="person_rumors" || ReignSpymasterCore.IsFabrication(missionType) ? "pending" : "",
                 FabricatedText = fabricatedText ?? string.Empty,
                 RequestSummary = BuildRequestSummary(missionType, targetName, quote)
             };
@@ -205,6 +337,8 @@ namespace ReignBeta.Court.Campaign
             EnsureSpymasterState().Missions.Add(mission);
             StateChanged?.Invoke();
             _ = ReignSpymasterServerClient.RecordMissionMemoryAsync(mission, "assigned");
+            if (mission.WitnessAssignmentState=="pending")
+                _=RegisterWitnessAssignmentAsync(mission);
             return string.Empty;
         }
 
@@ -220,8 +354,15 @@ namespace ReignBeta.Court.Campaign
             ReignSpymasterState state = EnsureSpymasterState();
             float day = CurrentDayFloat();
             state.Effects.RemoveAll(x => x.EndDay <= day);
+            foreach (var mission in state.Missions.Where(m=>UsesNumberedOffice(m) &&
+                m.State==ReignSpymasterMissionState.Active && m.WitnessAssignmentState=="pending").ToList())
+                _=RegisterWitnessAssignmentAsync(mission);
+            foreach (var mission in state.Missions.Where(m=>m.State==ReignSpymasterMissionState.Succeeded &&
+                UsesNumberedOffice(m) && m.WitnessAssignmentState!="legacy" &&
+                (m.AgreementEffectState=="pending" || m.AgreementEffectState=="uncertain")).ToList())
+                _=ConfirmWitnessMissionAsync(mission);
             foreach (ReignSpymasterMission mission in state.Missions.Where(mission =>
-                mission.State == ReignSpymasterMissionState.Succeeded && IsSpymasterMitigation(mission)
+                mission.State == ReignSpymasterMissionState.Succeeded && IsSpymasterMitigation(mission) && !UsesNumberedOffice(mission)
                 && (mission.AgreementEffectState == "pending" || mission.AgreementEffectState == "uncertain")
                 && !_mitigationRequestsInFlight.Contains(mission)).ToList())
             {
@@ -240,19 +381,19 @@ namespace ReignBeta.Court.Campaign
                     AppendMissionHistory(mission, mission.ResultSummary, day);
                     _ = ReignSpymasterServerClient.RecordMissionMemoryAsync(mission, "resolved");
                 }
+                else if (UsesNumberedOffice(mission) && mission.WitnessAssignmentState!="legacy" && assigned!=ActiveSpymaster)
+                {
+                    CancelUnavailableSpymasterMission(mission, day, "The assigned agent no longer holds this office.");
+                }
                 else if (mission.DueDay <= day)
                 {
                     string invalidation = ValidateSpymasterMissionTarget(mission);
                     if (!string.IsNullOrWhiteSpace(invalidation))
                     {
-                        ReignTestHarness.Current.Spymaster.DiscardMissionOutcome(mission.MissionId);
-                        mission.State = ReignSpymasterMissionState.Cancelled;
-                        mission.ResolvedDay = day;
-                        mission.ResultSummary = invalidation + " The prepaid funds were not recovered.";
-                        AppendMissionHistory(mission, mission.ResultSummary, day);
-                        _ = ReignSpymasterServerClient.RecordMissionMemoryAsync(mission, "resolved");
+                        CancelUnavailableSpymasterMission(mission, day, invalidation);
                     }
-                    else ResolveSpymasterMission(mission, assigned, day);
+                    else if (mission.WitnessAssignmentState!="pending")
+                        ResolveSpymasterMission(mission, assigned, day);
                 }
             }
 
@@ -311,7 +452,7 @@ namespace ReignBeta.Court.Campaign
                 ApplyFailedMissionConsequences(mission, spymaster);
             }
             AppendMissionHistory(mission, mission.ResultSummary, day);
-            if (!succeeded || !IsSpymasterMitigation(mission))
+            if (!succeeded || (!IsSpymasterMitigation(mission) && !UsesNumberedOffice(mission)))
                 _ = ReignSpymasterServerClient.RecordMissionMemoryAsync(mission, "resolved");
         }
 
@@ -342,10 +483,16 @@ namespace ReignBeta.Court.Campaign
                     if (mission.MissionType == "person_rumors")
                     {
                         mission.AgreementEffectState = "pending";
-                        _ = EnrichSocialReportAsync(mission, person);
+                        _ = ConfirmWitnessMissionAsync(mission);
                     }
                     else
                         mission.AgreementEffectState = "completed";
+                    break;
+                case "spread_known_rumor":
+                case "embellish_known_rumor":
+                    mission.ResultSummary="The agent has returned and is filing the result.";
+                    mission.AgreementEffectState="pending";
+                    _=ConfirmWitnessMissionAsync(mission);
                     break;
                 case "counterintelligence":
                     int exposed = ExposeForeignAgentNetwork(day);
@@ -380,15 +527,20 @@ namespace ReignBeta.Court.Campaign
                 case "mitigate_target_reputation":
                     mission.ResultSummary = "The field operation succeeded. The social record is awaiting confirmation.";
                     mission.AgreementEffectState = "pending";
-                    _ = ConfirmSpymasterMitigationAsync(mission, readReceipt: false);
+                    if (UsesNumberedOffice(mission)) _=ConfirmWitnessMissionAsync(mission);
+                    else _ = ConfirmSpymasterMitigationAsync(mission, readReceipt: false);
                     break;
                 case "fabricate_positive":
                 case "fabricate_moderate":
                 case "fabricate_severe":
                     mission.ResultSummary = "The field operation succeeded. The social record is awaiting confirmation.";
                     mission.AgreementEffectState = "pending";
-                    _ = ApplySocialOperationAndRecordAsync(mission);
-                    ApplyPositiveSocialRelation(mission);
+                    if (mission.WitnessAssignmentState=="legacy" || string.IsNullOrEmpty(mission.WitnessAssignmentState))
+                    {
+                        _ = ApplySocialOperationAndRecordAsync(mission);
+                        ApplyPositiveSocialRelation(mission);
+                    }
+                    else _=ConfirmWitnessMissionAsync(mission);
                     break;
                 default:
                     mission.ResultSummary = "The network could not carry out this operation.";
@@ -624,13 +776,82 @@ namespace ReignBeta.Court.Campaign
             }
         }
 
+        private async System.Threading.Tasks.Task RegisterWitnessAssignmentAsync(ReignSpymasterMission mission)
+        {
+            if (!_witnessRequests.Add(mission)) return;
+            var fence=ReignServerClient.RequestFence.Capture();
+            bool Current()=>fence.IsCurrent() && ReferenceEquals(Instance,this);
+            try
+            {
+                string action=ReignSpymasterCore.UsesOfficeReport(mission.MissionType,mission.SocialItemId) ? "dispatch" : "assign";
+                JObject result=await ReignSpymasterServerClient.WitnessOperationAsync(action,mission,fence,Current).ConfigureAwait(false);
+                await ReignMainThread.InvokeAsync(()=>
+                {
+                    if (!Current() || !EnsureSpymasterState().Missions.Contains(mission)) return;
+                    if (result?.Value<bool?>("legacy")==true) mission.WitnessAssignmentState="legacy";
+                    else if (WitnessReceiptMatches(result,mission))
+                    {
+                        mission.WitnessOfficeId=(string)result["officeId"];
+                        mission.WitnessAssignmentState="confirmed";
+                    }
+                }).ConfigureAwait(false);
+            }
+            catch(Exception ex) { ReignLog.Warn("Spymaster assignment acknowledgement delayed. "+ex.Message); }
+            finally { await ReignMainThread.InvokeAsync(()=>_witnessRequests.Remove(mission)).ConfigureAwait(false); }
+        }
+
+        private async System.Threading.Tasks.Task ConfirmWitnessMissionAsync(ReignSpymasterMission mission)
+        {
+            if (!_witnessRequests.Add(mission)) return;
+            var fence=ReignServerClient.RequestFence.Capture();
+            bool Current()=>fence.IsCurrent() && ReferenceEquals(Instance,this);
+            _courtAgreementSpyEffects.Add(mission.MissionId);
+            try
+            {
+                JObject result=await ReignSpymasterServerClient.WitnessOperationAsync("resolve",mission,fence,Current).ConfigureAwait(false);
+                var followup=await ReignMainThread.InvokeAsync(()=>
+                {
+                    if (!Current() || !EnsureSpymasterState().Missions.Contains(mission) ||
+                        mission.State!=ReignSpymasterMissionState.Succeeded) return (System.Threading.Tasks.Task)null;
+                    if (result?.Value<bool?>("legacy")==true && mission.MissionType=="person_rumors")
+                        return EnrichSocialReportAsync(mission,FindHero(mission.TargetStringId));
+                    if (!WitnessReceiptMatches(result,mission) || string.IsNullOrEmpty((string)result["summary"]) ||
+                        (mission.WitnessOfficeId.Length>0 && mission.WitnessOfficeId!=(string)result["officeId"]))
+                        throw new InvalidOperationException((string)result?["error"] ?? "The investigation receipt did not match this order.");
+                    mission.WitnessOfficeId=(string)result["officeId"];
+                    mission.ReportJson=result.ToString(Formatting.None);
+                    mission.ResultSummary=(string)result["summary"];
+                    mission.AgreementEffectState="completed";
+                    _courtAgreementSpyEffects.Remove(mission.MissionId);
+                    ReignServices.Agreement?.RecheckPendingAgreements();
+                    StateChanged?.Invoke();
+                    return ReignSpymasterServerClient.RecordMissionMemoryAsync(mission,"resolved",Current);
+                }).ConfigureAwait(false);
+                if (followup!=null) await followup.ConfigureAwait(false);
+            }
+            catch(Exception ex)
+            {
+                ReignLog.Warn("Spymaster intelligence result pending. "+ex.Message);
+                await ReignMainThread.InvokeAsync(()=>
+                {
+                    if (!Current() || !EnsureSpymasterState().Missions.Contains(mission) || mission.AgreementEffectState=="completed") return;
+                    mission.AgreementEffectState="uncertain";
+                    mission.ResultSummary="The office has not confirmed this report. It will check the same order again.";
+                    _courtAgreementSpyEffects.Remove(mission.MissionId);
+                    ReignServices.Agreement?.RecheckPendingAgreements();StateChanged?.Invoke();
+                }).ConfigureAwait(false);
+            }
+            finally { await ReignMainThread.InvokeAsync(()=>_witnessRequests.Remove(mission)).ConfigureAwait(false); }
+        }
+
         private async System.Threading.Tasks.Task EnrichSocialReportAsync(ReignSpymasterMission mission, Hero person)
         {
             Action fence = CourtActionContextFence();
             mission.AgreementEffectState = "pending"; _courtAgreementSpyEffects.Add(mission.MissionId);
             try
             {
-                JObject status = await ReignSpymasterServerClient.GetSocialStatusAsync(person.StringId).ConfigureAwait(false);
+                var request=ReignServerClient.RequestFence.Capture();
+                JObject status = await ReignSpymasterServerClient.GetSocialStatusAsync(mission.TargetStringId,request.IsCurrent).ConfigureAwait(false);
                 await ReignMainThread.InvokeAsync(() =>
                 {
                     fence();

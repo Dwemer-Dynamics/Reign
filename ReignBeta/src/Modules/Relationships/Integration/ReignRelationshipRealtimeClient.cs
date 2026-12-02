@@ -80,8 +80,10 @@ namespace ReignBeta.Relationships.Integration
                 var scope = await ReignMainThread.InvokeAsync(() =>
                 {
                     ReignRequestOwnership.Ensure(requestOwner, "capturing native relationship targets");
+                    string timeline = ReignServices.WorldHistory?.TimelineId ?? "main";
                     return (Fence: RequestFence.Capture(), Behavior: ReignServices.Relationship,
-                        Campaign: GetCampaignId(), Timeline: ReignServices.WorldHistory?.TimelineId ?? "main",
+                        Campaign: GetCampaignId(), Timeline: timeline, Markets: ReignServices.Relationship?.CaptureMarketRequests(timeline),
+                        Government: ReignServices.Government, Sponsorship: ReignServices.Government?.CaptureSponsorshipRequests(timeline),
                         Endpoint: ReignServerEndpoint.ConfiguredBaseUrl(),
                         WorldDay: ReignRelationshipDirectorClient.CurrentDirectorDay());
                 }).ConfigureAwait(false);
@@ -90,13 +92,16 @@ namespace ReignBeta.Relationships.Integration
                     && scope.Fence.IsCurrentActionPoll()
                     && string.Equals(scope.Endpoint, ReignServerEndpoint.ConfiguredBaseUrl(), StringComparison.Ordinal)
                     && ReignRequestOwnership.IsCurrent(requestOwner);
-                JObject response = await PostOwnedJsonAsync("/relationships/ambient/native_sync/pull", new JObject
+                var request = new JObject
                 {
                     ["campaignId"] = scope.Campaign,
                     ["timelineId"] = scope.Timeline,
                     ["limit"] = RelationshipNativePullBatchSize,
                     ["worldDay"] = scope.WorldDay
-                }, Owns).ConfigureAwait(false);
+                };
+                if (scope.Markets?.Count > 0) request["localMarkets"] = scope.Markets;
+                if (scope.Sponsorship?.Count > 0) request["sponsorship"] = scope.Sponsorship;
+                JObject response = await PostOwnedJsonAsync("/relationships/ambient/native_sync/pull", request, Owns).ConfigureAwait(false);
                 if (response?.Value<bool?>("ok") != true)
                     throw new InvalidOperationException(response?.Value<string>("error")
                         ?? "Native relationship pull was rejected.");
@@ -126,6 +131,10 @@ namespace ReignBeta.Relationships.Integration
                         throw;
                     }
                     scope.Behavior.MergeNativeSyncTargets(scope.Timeline, targets);
+                    if (scope.Markets?.Count > 0)
+                        scope.Behavior.ApplyMarketSnapshot(scope.Timeline, response["localMarkets"] as JObject ?? new JObject());
+                    if (scope.Sponsorship?.Count > 0 && ReferenceEquals(scope.Government,ReignServices.Government))
+                        scope.Government.ApplySponsorshipSnapshot(scope.Timeline,scope.Sponsorship,response["sponsorship"] as JObject);
                     fixtureOutcome?.Invoke("applied");
                     RelationshipNativePullIntervalMs = targets.Count >= RelationshipNativePullBatchSize
                         ? 15

@@ -529,10 +529,10 @@ public sealed class TestingCatalogContractTests
         Assert.True(counts.GetProperty("checkedRuntimeCommands").GetInt32() > 0);
         Assert.Equal(12, counts.GetProperty("checkedEditingContracts").GetInt32());
         Assert.Equal(118, counts.GetProperty("checkedToolContracts").GetInt32());
-        Assert.Equal(26, counts.GetProperty("checkedNativeCalibrationTargets").GetInt32());
+        Assert.Equal(27, counts.GetProperty("checkedNativeCalibrationTargets").GetInt32());
         Assert.Equal(7, counts.GetProperty("checkedNativeAugmentationTargets").GetInt32());
         Assert.Equal(9, counts.GetProperty("checkedNativePatchApplications").GetInt32());
-        Assert.Equal(25, counts.GetProperty("discoveredRuntimeMovies").GetInt32());
+        Assert.Equal(26, counts.GetProperty("discoveredRuntimeMovies").GetInt32());
         Assert.Equal(0, counts.GetProperty("errors").GetInt32());
         Assert.Equal(0, counts.GetProperty("warnings").GetInt32());
     }
@@ -867,7 +867,7 @@ public sealed class TestingCatalogContractTests
         Assert.Equal("ReignBeta/tools/GauntletXmlPreviewer/audit-approved-reference-fidelity.mjs",
             fidelityCapability.GetProperty("entry").GetString());
         Assert.Equal("workspace-output", fidelityCapability.GetProperty("risk").GetString());
-        Assert.Equal(26, previewer.GetProperty("currentPrefabCount").GetInt32());
+        Assert.Equal(27, previewer.GetProperty("currentPrefabCount").GetInt32());
         using JsonDocument actualUiCatalog = JsonDocument.Parse(File.ReadAllText(Path.Combine(
             TestOptions.FindWorkspace(), "ReignBeta", "tools", "GauntletXmlPreviewer", "calibration", "ui-catalog.json")));
         int actualInterfaceStates = actualUiCatalog.RootElement.GetProperty("interfaces").EnumerateArray()
@@ -877,7 +877,7 @@ public sealed class TestingCatalogContractTests
         Assert.Equal(9, previewer.GetProperty("nativePatchApplicationCount").GetInt32());
         Assert.Equal((actualInterfaceStates + previewer.GetProperty("nativeAugmentationTargetCount").GetInt32()) * 2,
             previewer.GetProperty("providerFreeRenderCaseCount").GetInt32());
-        Assert.Equal(33, previewer.GetProperty("nativeAcceptanceSurfaceCount").GetInt32());
+        Assert.Equal(34, previewer.GetProperty("nativeAcceptanceSurfaceCount").GetInt32());
         Assert.Equal(1, previewer.GetProperty("nativeRuntimeStateAcceptanceCount").GetInt32());
         Assert.Equal("reign-ui-native-runtime-state-acceptance-v1",
             pregnancyWarningState.GetProperty("schema").GetString());
@@ -896,7 +896,7 @@ public sealed class TestingCatalogContractTests
         Assert.Contains("show-pregnancy-warning", pregnancyWarningCapture, StringComparison.Ordinal);
         Assert.Contains("reviewed=false", pregnancyWarningCapture, StringComparison.Ordinal);
         int actualRenderCases = (actualInterfaceStates + previewer.GetProperty("nativeAugmentationTargetCount").GetInt32()) * 2;
-        Assert.Contains($"does not change the {actualInterfaceStates} browser states, {actualRenderCases} provider-free renders, or 33 native surfaces",
+        Assert.Contains($"does not change the {actualInterfaceStates} browser states, {actualRenderCases} provider-free renders, or 34 native surfaces",
             pregnancyWarningCapture, StringComparison.OrdinalIgnoreCase);
         string testingGuide = TestingDocumentation.Read(Path.Combine(TestOptions.FindWorkspace(), "docs", "agent",
             "TESTING_TOOL_GUIDE.md"));
@@ -912,8 +912,8 @@ public sealed class TestingCatalogContractTests
                 documentation, StringComparison.Ordinal);
             Assert.Contains($"{actualInterfaceStates} browser states", documentation, StringComparison.OrdinalIgnoreCase);
             Assert.Contains(actualRenderCases.ToString(System.Globalization.CultureInfo.InvariantCulture), documentation, StringComparison.Ordinal);
-            Assert.Contains("33 native surfaces", documentation, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("34 native surfaces", documentation, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("34 native surfaces", documentation, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("35 native surfaces", documentation, StringComparison.OrdinalIgnoreCase);
         }
         Assert.Equal(1080, previewer.GetProperty("minimumSupportedHeight").GetInt32());
         Assert.Equal(
@@ -964,7 +964,7 @@ public sealed class TestingCatalogContractTests
         Assert.Contains("gold/gray semantic text colors", previewer.GetProperty("nativeVisualReviewContract").GetString(), StringComparison.OrdinalIgnoreCase);
         Assert.Contains("no unexpected colors or shapes", previewer.GetProperty("nativeVisualReviewContract").GetString(), StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Missing, false, unknown, legacy, or unreviewed attestations remain pending", previewer.GetProperty("nativeVisualReviewContract").GetString(), StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("all 33 native surfaces", previewer.GetProperty("nativeAcceptanceContract").GetString(), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("all 34 native surfaces", previewer.GetProperty("nativeAcceptanceContract").GetString(), StringComparison.OrdinalIgnoreCase);
         Assert.Contains("--require-pass exits nonzero", previewer.GetProperty("nativeAcceptanceContract").GetString(), StringComparison.OrdinalIgnoreCase);
         Assert.Contains("no calibration-overlay movie, widget, action, or supportUi payload", previewer.GetProperty("nativeAcceptanceContract").GetString(), StringComparison.OrdinalIgnoreCase);
         Assert.Contains("verified-foreground Bannerlord receipt", previewer.GetProperty("nativeAcceptanceContract").GetString(), StringComparison.OrdinalIgnoreCase);
@@ -1007,7 +1007,7 @@ public sealed class TestingCatalogContractTests
         Assert.Contains("reviewed=false", previewer.GetProperty("nativeDisplayMatrixContract").GetString(), StringComparison.OrdinalIgnoreCase);
         Assert.Contains("-NativeAugmentations", previewer.GetProperty("nativeDisplayMatrixContract").GetString(), StringComparison.Ordinal);
         Assert.Contains("non-persistent four-domain transcript", previewer.GetProperty("nativeFixtureSafetyContract").GetString(), StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("all 33 native surfaces", previewer.GetProperty("readinessUiContract").GetString(), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("all 34 native surfaces", previewer.GetProperty("readinessUiContract").GetString(), StringComparison.OrdinalIgnoreCase);
         Assert.Contains("selected-widget Codex context", previewer.GetProperty("readinessUiContract").GetString(), StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Installation remains available while Bannerlord runs", previewer.GetProperty("installContract").GetString(), StringComparison.OrdinalIgnoreCase);
         Assert.Contains("movie-load time", previewer.GetProperty("parityContract").GetString(), StringComparison.OrdinalIgnoreCase);
@@ -1050,14 +1050,16 @@ public sealed class TestingCatalogContractTests
         Assert.Contains("reviewed native 2560x1600 captures",
             previewer.GetProperty("typographyParityRule").GetString(), StringComparison.OrdinalIgnoreCase);
         Assert.Equal(2, previewer.GetProperty("providerFreeRenderMatrix").GetArrayLength());
-        Assert.Equal(26, previewer.GetProperty("nativeCalibrationTargets").GetArrayLength());
-        Assert.Equal(25, previewer.GetProperty("nativeRuntimeMovieCount").GetInt32());
+        Assert.Equal(27, previewer.GetProperty("nativeCalibrationTargets").GetArrayLength());
+        Assert.Contains(previewer.GetProperty("nativeCalibrationTargets").EnumerateArray(),
+            entry => entry.GetString() == "reputation-log");
+        Assert.Equal(26, previewer.GetProperty("nativeRuntimeMovieCount").GetInt32());
         Assert.Equal("ReignUiCalibrationOverlay", previewer.GetProperty("previewerSupportMovie").GetString());
         string uiCatalogRaw = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "ReignBeta", "tools",
             "GauntletXmlPreviewer", "calibration", "ui-catalog.json"));
         using JsonDocument uiCatalogDocument = JsonDocument.Parse(uiCatalogRaw);
         JsonElement uiCatalog = uiCatalogDocument.RootElement;
-        Assert.Equal(26, uiCatalog.GetProperty("nativeCalibration").GetProperty("targetCount").GetInt32());
+        Assert.Equal(27, uiCatalog.GetProperty("nativeCalibration").GetProperty("targetCount").GetInt32());
         Assert.Equal("ReignUiCalibrationOverlay",
             uiCatalog.GetProperty("nativeCalibration").GetProperty("previewerSupportMovie").GetString());
         JsonElement calibrationOverlay = uiCatalog.GetProperty("interfaces").EnumerateArray()

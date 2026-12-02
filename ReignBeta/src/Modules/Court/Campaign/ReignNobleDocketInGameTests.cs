@@ -1,3 +1,4 @@
+using ReignBeta.Relationships.Campaign;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -203,8 +204,9 @@ namespace ReignBeta.Court.Campaign
                 Hero other = spouse.Spouse;
                 int before = spouse.GetRelation(other);
                 if (before > -15)
-                    ChangeRelationAction.ApplyRelationChangeBetweenHeroes(spouse, other,
-                        -15 - before, false);
+                    using (ReignNativePlayerRelation.SettledPair(spouse, other))
+                        ChangeRelationAction.ApplyRelationChangeBetweenHeroes(spouse, other,
+                            -15 - before, false);
                 return new JObject { ["ok"] = spouse.GetRelation(other) <= -15,
                     ["kind"] = "divorce_disposition", ["heroAId"] = spouse.StringId,
                     ["heroBId"] = other.StringId, ["beforeRelation"] = before,
@@ -225,7 +227,7 @@ namespace ReignBeta.Court.Campaign
                             continue;
                         int before = first.GetRelation(second);
                         if (template.RequiresLoverAffinity && before < 10)
-                            ChangeRelationAction.ApplyRelationChangeBetweenHeroes(first, second,
+                            ReignNativePlayerRelation.ApplySettled(first, second,
                                 10 - before, false);
                         return new JObject { ["ok"] = !template.RequiresLoverAffinity
                                 || first.GetRelation(second) >= 10,

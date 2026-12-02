@@ -39,6 +39,7 @@ namespace ReignBeta.Government.Campaign
             store.SyncData("_reignGovernment_ownedNativeDecisions_v1", ref _ownedNativeDecisions);
             if (store.IsLoading)
             {
+                _sponsorshipEvidence.Clear();
                 // Corrupt state must fail loading visibly, never silently return native authority or lose decisions.
                 _business = _businessChunks == null || _businessChunks.Count == 0 ? new List<ReignGovernmentBusinessRecord>()
                     : JsonConvert.DeserializeObject<List<ReignGovernmentBusinessRecord>>(ReignSavePayloadCodec.Decode(_businessChunks))
@@ -293,6 +294,7 @@ namespace ReignBeta.Government.Campaign
             if (seats.Any(x => Same(x.HeroStringId, petitioner.StringId))) record.SponsorHeroStringId = petitioner.StringId;
             else
             {
+                if (!TrySponsorshipEvidence(record,petitioner.Clan?.StringId ?? "",seats.Select(s=>s.HeroStringId),out var evidence)) return;
                 var liveOptions = LiveBusinessOptions(record);
                 var requested = liveOptions.FirstOrDefault(x => Same(x.Value<string>("id"), record.RequestedOptionId));
                 if (requested == null && IsNamedConstruction(FindSeasonalResolutionForBusiness(record)))
@@ -303,8 +305,11 @@ namespace ReignBeta.Government.Campaign
                     Hero member = FindHero(seat.HeroStringId);
                     int support = member == null || requested == null ? -1000 : BusinessOptionScore(record, seat, member, requested, false)
                         - (alternatives.Count == 0 ? 0 : alternatives.Max(x => BusinessOptionScore(record, seat, member, x, false)));
+                    JObject known = null;
+                    evidence?.TryGetValue(seat.HeroStringId,out known);
                     return new GovernmentSponsorCandidate { HeroId = seat.HeroStringId, Eligible = member?.IsAlive == true && member != Hero.MainHero && AppliedPoliticalProfile(member.StringId) != null,
-                        IssueSupport = support, PetitionerRelation = member?.GetRelation(petitioner) ?? 0 };
+                        IssueSupport = support, HouseAdjustment = known?.Value<int?>("houseAdjustment") ?? 0,
+                        PetitionerRelation = known?.Value<int?>("attitude") ?? member?.GetRelation(petitioner) ?? 0 };
                 }));
             }
             if (!string.IsNullOrEmpty(record.SponsorHeroStringId))

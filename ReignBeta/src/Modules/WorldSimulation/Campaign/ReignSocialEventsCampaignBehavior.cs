@@ -38,7 +38,7 @@ namespace ReignBeta.WorldSimulation.Campaign
         private const float GeneratedWildernessHourlyChance = 0.02f;
         private const float TournamentVictoryCelebrationDays = 0.5f;
         private const int MaxOpenEvents = 2;
-        private const int MaxEventAttendees = 25;
+        private const int MaxEventAttendees = 50;
         private const int MaxGeneratedWildernessParticipants = 3;
         private const string TournamentCelebrationEventIdPrefix = "reign_tournament_";
         private const string TournamentCelebrationAfterEventIdPrefix = "reign_tournament_after_";
@@ -1332,7 +1332,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                     Hero = hero,
                     Score = GetInvitationScore(hero, town) - GetRecentAttendancePenalty(hero, town) + MBRandom.RandomInt(0, 91)
                 })
-                .OrderByDescending(x => x.Hero.IsLord)
+                .OrderByDescending(x => x.Hero == town.OwnerClan?.Leader)
                 .ThenByDescending(x => x.Score)
                 .ThenBy(x => x.Hero.StringId, StringComparer.OrdinalIgnoreCase)
                 .Take(MaxEventAttendees)
@@ -1358,7 +1358,7 @@ namespace ReignBeta.WorldSimulation.Campaign
             return recentAppearances * 180;
         }
 
-        private static bool IsSafeAttendee(Hero hero, Settlement settlement)
+        internal static bool IsSafeAttendee(Hero hero, Settlement settlement)
         {
             if (!ReignConversationEligibility.IsAdultLivingNpc(hero) || hero.IsPrisoner || hero.IsWounded)
             {

@@ -11,6 +11,7 @@ namespace ReignBeta.WorldSimulation.Rulers
     public sealed partial class ReignRulerCampaignBehavior
     {
         private Hero _executedHero;
+        internal bool OwnsNativeExecutionRelations => _executedHero != null;
         private string _executionId = "";
         private readonly Dictionary<string, JObject> _nativeExecutionRelations = new Dictionary<string, JObject>();
         private JArray _unauthorizedExecutionRows;

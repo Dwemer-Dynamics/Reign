@@ -1,3 +1,4 @@
+using ReignBeta.Relationships.Campaign;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -310,9 +311,9 @@ namespace ReignBeta.Rebellion.Campaign
                                 int priorPlayerRelation = Hero.MainHero.GetRelation(reportTarget);
                                 int priorRulerRelation = setupRuler.Leader.GetRelation(reportTarget);
                                 int priorHonor = reportTarget.GetTraitLevel(DefaultTraits.Honor);
-                                ChangeRelationAction.ApplyRelationChangeBetweenHeroes(Hero.MainHero,
+                                ReignNativePlayerRelation.ApplySettled(Hero.MainHero,
                                     reportTarget, -10 - priorPlayerRelation, false);
-                                ChangeRelationAction.ApplyRelationChangeBetweenHeroes(setupRuler.Leader,
+                                ReignNativePlayerRelation.ApplySettled(setupRuler.Leader,
                                     reportTarget, 35 - priorRulerRelation, false);
                                 reportTarget.SetTraitLevel(DefaultTraits.Honor, Math.Max(1, priorHonor));
                                 reportRelationFixtures.Add(new JObject

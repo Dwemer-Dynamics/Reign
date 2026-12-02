@@ -1,3 +1,4 @@
+using ReignBeta.Relationships.Campaign;
 using System;
 using System.Linq;
 using Newtonsoft.Json.Linq;
@@ -56,7 +57,7 @@ namespace ReignBeta.Government.Testing
                 Hero member = FindHero(seat.HeroStringId);
                 if (member == null || member == kingdom.Leader) continue;
                 int desired = favorable ? 100 : -100;
-                ChangeRelationAction.ApplyRelationChangeBetweenHeroes(kingdom.Leader, member,
+                ReignNativePlayerRelation.ApplySettled(kingdom.Leader, member,
                     desired - member.GetRelation(kingdom.Leader), false);
             }
             int legacyTrust = state.Trust;

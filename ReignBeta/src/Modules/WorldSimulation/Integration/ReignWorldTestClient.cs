@@ -330,6 +330,7 @@ namespace ReignBeta.WorldSimulation.Integration
                 ["underSiege"] = x.IsUnderSiege }));
             result["observation"] = ReignWarEconomyTestHost.Capture(false);
             result["accounting"] = ReignWarEconomyTransactions.Diagnostics(false);
+            result["localMarketOpinions"] = ReignServices.Relationship?.MarketDiagnostics() ?? new JObject();
             result["currentUnmetFood"] = behavior?.EconomyState.UnmetReliefFood ?? 0;
             result["villageCount"] = villages.Count;
             result["lootedVillages"] = villages.Count(x => x.VillageState == Village.VillageStates.Looted);

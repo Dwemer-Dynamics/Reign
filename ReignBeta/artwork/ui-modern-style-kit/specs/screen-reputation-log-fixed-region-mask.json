@@ -1,0 +1,11 @@
+{
+  "schema": "reign-fixed-region-composite-v1",
+  "assetId": "reign_reputation_log_shell",
+  "approvedReference": { "path": "../approved-references/reputation-log.png", "sha256": "c3809741c8bfaa9870ad6a65f88f104b10a73eb499fd5ec81925b10fe3927ed2" },
+  "canvas": { "width": 1671, "height": 941 },
+  "policy": "The approved empty book is the shipped shell. Only the two reading apertures contain runtime content.",
+  "sceneDependentMasks": [
+    { "id": "positive-page", "shape": "rectangle", "x": 171, "y": 202, "width": 613, "height": 556 },
+    { "id": "negative-page", "shape": "rectangle", "x": 897, "y": 202, "width": 613, "height": 556 }
+  ]
+}

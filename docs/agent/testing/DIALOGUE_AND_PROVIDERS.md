@@ -11,6 +11,10 @@ Run manifest-selected `all`/Release qualification with the exact changed paths. 
 No message, helper, retry or letter advances native or narrative time. Date/recovery use actual campaign `worldDay`, including fractional days. Old narrative clock records remain historical evidence and grant no recovery, room epoch or time heading. A future legacy recovery anchor rebases once without decreasing the drink state; ordinary native elapsed time then recovers normally. The former five-minute feature is retired, not completed.
 
 
+## Negotiated prisoner release
+
+Use the in-person **Release a prisoner to me** agreement. On an enrolled disposable copy, start with a known captive in the speaking captor's mobile party or local dungeon. Retain the signed agreement, holder ID and captivity start. Observe the roster during the conversation and after closing. The captive must leave that exact roster once. Reopen the saved branch to exercise both choices on the native meeting screen. Leaving lets Bannerlord place the released hero. Speaking starts the freed NPC's Reign turn with the accepted agreement as evidence. Only their separate acceptance of a visit may add one party member. Inspect the clan, party, active state, start day and review day fifteen days later. Use a second captive or branch checkpoint to check refusal, custody transfer, a pending judgment, and interrupted or repeated delivery. On refusal or invalidated custody, verify zero membership and payment changes. The source and reply checks can run with the providers idle.
+
 ## Tavern House negotiated visit actions
 
 2026-11-13: Run exact changed-path Release validation, including client, shared action contracts, server and MCP tests. `TavernHouseVisitActionTests` covers 1–4 exact per-person prices, free offers, overflow, duplicates, missing/unknown pairs, scope and culture-stable fingerprints, once-only payment, uncertain outcomes and journal/receipt reload while confirmation is lost. `TavernHouseVisitNativeTests` launches a 60-second-bounded Windows PowerShell process only under canonical validation, loads the same-run client/contracts and exercises 12 production adapter scope/preparation checks. It records client SHA-256 and zero native payment/provider/campaign calls under `mcp-tests/tavern-visit-probe/<id>/report.json`; plans without a client artifact explicitly skip this proof.
@@ -1318,6 +1322,10 @@ The user chose to preserve local provider-key editing rather than install the mi
 
 Follow [batch contracts](../BETA_PROMPT_NEWS_AGREEMENTS_2026-11-14.md), catalog `reign-beta-prompt-news-agreements-v1`. Plan exact paths and validate the final integrated pair; use its successful Release artifact for `prompt_efficiency`, `personal_gossip`, `memory_precision` and `baselines` via the governed offline tool. Required negative cases cover whole protected content, optional/changed chronological originals, legacy current-input fallback, private/future/other-timeline news, native legacy consent hashes and schedules, future in-person conditions, duplicate guest reservations, and release eligibility. This does not authorize game providers, active-campaign recovery, advancing/saving or deployment. Captured-prompt/native wording and original pending agreement recovery remain separately evidenced acceptance.
 
+
+## Numbered news from NPC-only gameplay
+
+Use the registered `personal_gossip` artifact checks for a recorded retreat, an official land ruling, duplicate owner reports and an uncaptured defeated commander. On an enrolled native save, compare the completed battle, tournament, public duel, siege or ruling with its World Test incident, named initial audience and actual first delivery. Include a tournament or decision the player did not attend. Keep a private practice duel and a mere town arrival as controls. A title or a court losing party alone supplies no accusation.
 
 ## Capability-aware beta prompt and summary acceptance (2026-11-15)
 

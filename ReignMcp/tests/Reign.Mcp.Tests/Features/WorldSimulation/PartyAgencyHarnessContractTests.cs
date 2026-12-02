@@ -432,7 +432,10 @@ public sealed class PartyAgencyHarnessContractTests
         int recapture = accept.IndexOf("TakePrisonerAction.Apply(priorCustody, hero)", StringComparison.Ordinal);
         Assert.True(validation >= 0 && deferred > validation && release > deferred && transfer > release);
         Assert.True(activate > release && transfer > activate);
-        Assert.Contains("(priorCustody != null && !hero.IsActive)", accept, StringComparison.Ordinal);
+        Assert.Contains("hero.IsReleased && ReignServices.RescueConversation?.GuestInvitation(hero.StringId) == true", accept, StringComparison.Ordinal);
+        Assert.Contains("activateReleasedGuest = priorCustody != null || agreedFormerPrisoner", accept, StringComparison.Ordinal);
+        Assert.Contains("(activateReleasedGuest && !hero.IsActive)", accept, StringComparison.Ordinal);
+        Assert.Contains("hero.ChangeState(Hero.CharacterStates.Released)", accept, StringComparison.Ordinal);
         Assert.True(rollback > transfer && recapture > rollback);
         Assert.Contains("if (!CanReleasePrisonerForGuest(hero))", accept, StringComparison.Ordinal);
         Assert.Contains("priorCustody.PrisonRoster.GetTroopCount(hero.CharacterObject) != 0", accept, StringComparison.Ordinal);

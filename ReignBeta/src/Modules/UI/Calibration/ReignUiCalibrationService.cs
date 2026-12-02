@@ -162,6 +162,7 @@ namespace ReignBeta.UI.Calibration
             return !string.IsNullOrWhiteSpace(movieName)
                 && (movieName.StartsWith("Reign", StringComparison.Ordinal)
                     || string.Equals(movieName, "AIPortraitsMemoriesBook", StringComparison.Ordinal)
+                    || string.Equals(movieName, "ReignReputationLog", StringComparison.Ordinal)
                     || string.Equals(movieName, _authorizedHeadlessNativeMovie, StringComparison.Ordinal));
         }
     }

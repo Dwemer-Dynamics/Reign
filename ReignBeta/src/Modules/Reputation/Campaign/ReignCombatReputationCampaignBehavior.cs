@@ -23,6 +23,7 @@ namespace ReignBeta.Reputation.Campaign
         {
             public string CommanderId = string.Empty;
             public bool HasArmy;
+            public List<string> WitnessIds = new List<string>();
         }
 
         private sealed class BattleCommandSnapshot
@@ -136,6 +137,11 @@ namespace ReignBeta.Reputation.Campaign
                 ? armies.FirstOrDefault(x => x.LeaderParty?.Party == side.LeaderParty)?.ArmyOwner ?? armies[0].ArmyOwner
                 : side.LeaderParty?.LeaderHero;
             result.CommanderId = commander?.StringId ?? string.Empty;
+            var leaders = side.Parties.Select(entry => entry?.Party?.LeaderHero);
+            var members = side.Parties.Where(entry => entry?.Party?.MemberRoster != null)
+                .SelectMany(entry => entry.Party.MemberRoster.GetTroopRoster()).Select(troop => troop.Character?.HeroObject);
+            result.WitnessIds = leaders.Concat(members).Where(person => person?.IsAlive == true).Select(person => person.StringId)
+                .Distinct(StringComparer.Ordinal).Take(25).ToList();
             return result;
         }
 
@@ -152,37 +158,42 @@ namespace ReignBeta.Reputation.Campaign
                 };
             }
             _battles.Remove(mapEvent.GetHashCode());
+            bool decided = mapEvent.WinningSide == mapEvent.AttackerSide.MissionSide || mapEvent.WinningSide == mapEvent.DefenderSide.MissionSide;
+            Hero[] audience = decided ? snapshot.Attacker.WitnessIds.Concat(snapshot.Defender.WitnessIds)
+                .Distinct(StringComparer.Ordinal).Select(id => TaleWorlds.ObjectSystem.MBObjectManager.Instance.GetObject<Hero>(id))
+                .Where(hero => hero != null).ToArray() : null;
             bool anyArmy = snapshot.Attacker.HasArmy || snapshot.Defender.HasArmy;
             ProcessBattleSide(snapshot.SourceKey, "attacker", snapshot.Attacker,
-                mapEvent.WinningSide == mapEvent.AttackerSide.MissionSide, anyArmy, mapEvent.EndedByRetreat);
+                mapEvent.WinningSide == mapEvent.AttackerSide.MissionSide, anyArmy, mapEvent.EndedByRetreat, audience);
             ProcessBattleSide(snapshot.SourceKey, "defender", snapshot.Defender,
-                mapEvent.WinningSide == mapEvent.DefenderSide.MissionSide, anyArmy, mapEvent.EndedByRetreat);
+                mapEvent.WinningSide == mapEvent.DefenderSide.MissionSide, anyArmy, mapEvent.EndedByRetreat, audience);
         }
 
         private void ProcessBattleSide(string source, string side, SideCommandSnapshot command,
-            bool won, bool anyArmy, bool endedByRetreat)
+            bool won, bool anyArmy, bool endedByRetreat, Hero[] audience)
         {
             if (command == null || string.IsNullOrWhiteSpace(command.CommanderId)) return;
             Hero hero = FindHero(command.CommanderId);
             if (hero == null) return;
+            var commandAudience = won || !endedByRetreat ? audience : null;
             if (anyArmy)
             {
                 if (!command.HasArmy) return;
                 Record(won ? "tactician" : "failed_tactician", hero, "commander",
                     source + "|" + side + "|army",
-                    won ? hero.Name + " commanded an army to victory." : hero.Name + " commanded an army in defeat.");
+                    won ? hero.Name + " commanded an army to victory." : hero.Name + " commanded an army in defeat.", commandAudience);
             }
             else
             {
                 Record(won ? "strong_captain" : "weak_captain", hero, "commander",
                     source + "|" + side + "|captain",
-                    won ? hero.Name + " led a war party to victory." : hero.Name + " led a war party in defeat.");
+                    won ? hero.Name + " led a war party to victory." : hero.Name + " led a war party in defeat.", commandAudience);
             }
             if (won) return;
             if (endedByRetreat)
             {
                 Record("coward", hero, "commander", source + "|" + side + "|retreat",
-                    hero.Name + " was defeated and escaped the field by retreat.");
+                    hero.Name + " was defeated and escaped the field by retreat.", audience);
                 return;
             }
             _pendingEscapes.Add(new PendingEscapeCheck
@@ -218,7 +229,8 @@ namespace ReignBeta.Reputation.Campaign
             string source = "tournament_" + (town?.StringId ?? "unknown") + "_" + CurrentDay().ToString("0.0000");
             foreach (Hero victor in winningHeroes)
                 Record("champion_of_the_pit", victor, victor == winnerHero ? "winner" : "winning teammate", source + "|" + victor.StringId,
-                    victor.Name + " won the tournament at " + (town?.Name?.ToString() ?? "an arena") + (teamOutcome == null ? "." : " with their team."));
+                    victor.Name + " won the tournament at " + (town?.Name?.ToString() ?? "an arena") + (teamOutcome == null ? "." : " with their team."),
+                    participants?.Select(character => character?.HeroObject));
             List<Hero> heroes = (participants ?? new TaleWorlds.Library.MBReadOnlyList<CharacterObject>(new List<CharacterObject>()))
                 .Where(x => x?.HeroObject != null).Select(x => x.HeroObject).Distinct().ToList();
             if (!heroes.Contains(Hero.MainHero)) return;
@@ -264,6 +276,8 @@ namespace ReignBeta.Reputation.Campaign
             }
             _sieges.Remove(settlement.StringId);
             Hero attacker = FindHero(snapshot.AttackerHeroId);
+            var witnesses = (snapshot.DefenderHeroIds ?? new List<string>()).Select(id => TaleWorlds.ObjectSystem.MBObjectManager.Instance.GetObject<Hero>(id))
+                .Concat(settlement.Parties.Select(party => party?.LeaderHero)).Concat(new[] { attacker, settlement.Town?.Governor }).ToArray();
             bool captured = !string.IsNullOrWhiteSpace(snapshot.AttackerKingdomId)
                 && string.Equals(settlement.OwnerClan?.Kingdom?.StringId, snapshot.AttackerKingdomId, StringComparison.OrdinalIgnoreCase);
             if (attacker != null)
@@ -271,7 +285,7 @@ namespace ReignBeta.Reputation.Campaign
                     snapshot.SourceKey + "|besieger",
                     captured
                         ? attacker.Name + " brought the siege of " + settlement.Name + " to victory."
-                        : attacker.Name + " failed to take " + settlement.Name + " before the siege ended.");
+                        : attacker.Name + " failed to take " + settlement.Name + " before the siege ended.", witnesses);
             if (captured)
             {
                 foreach (Hero defender in (snapshot.DefenderHeroIds ?? new List<string>())
@@ -286,7 +300,7 @@ namespace ReignBeta.Reputation.Campaign
                 .Select(x => x.LeaderHero).Distinct();
             foreach (Hero defender in defenders)
                 Record("siege_breaker", defender, "defender", snapshot.SourceKey + "|defender|" + defender.StringId,
-                    defender.Name + " stood among the commanders who broke the siege of " + settlement.Name + ".");
+                    defender.Name + " stood among the commanders who broke the siege of " + settlement.Name + ".", witnesses);
         }
 
         private static List<string> CaptureDefenderIds(Settlement settlement, string attackerKingdomId)
@@ -309,9 +323,9 @@ namespace ReignBeta.Reputation.Campaign
             return (float)CampaignTime.Now.ToDays;
         }
 
-        private static void Record(string archetype, Hero subject, string role, string source, string summary)
+        private static void Record(string archetype, Hero subject, string role, string source, string summary, IEnumerable<Hero> audience = null)
         {
-            ReignServices.WorldHistory?.RecordSocialOutcome(archetype, subject, role, source, summary);
+            ReignServices.WorldHistory?.RecordSocialOutcome(archetype, subject, role, source, summary, witnessHeroes: audience);
         }
 
         private static void CounterOnly(Hero subject, string source, string summary, params string[] tagIds)

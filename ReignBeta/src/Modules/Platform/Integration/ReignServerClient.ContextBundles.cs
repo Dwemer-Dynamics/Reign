@@ -310,7 +310,8 @@ namespace ReignBeta.Platform.Integration
         {
             Hero player = Hero.MainHero;
             List<Hero> witnesses = (activeHeroes ?? Enumerable.Empty<Hero>())
-                .Where(x => x != null && x != speaker && x != player && !string.IsNullOrWhiteSpace(x.StringId)).Distinct().Take(16).ToList();
+                .Where(x => x != null && x != speaker && x != player && !string.IsNullOrWhiteSpace(x.StringId))
+                .Distinct().Take(mode == "social_event" ? 50 : 16).ToList();
             bool adults = speaker != null && player != null && speaker.Age >= 18f && player.Age >= 18f;
             bool closeKin = AreCloseKin(speaker, player);
             bool nativeSuitable = adults && speaker != player && speaker.IsFemale != player.IsFemale && !closeKin;

@@ -9,6 +9,7 @@ using TaleWorlds.CampaignSystem.Actions;
 using ReignBeta.Dialogue.Integration;
 using ReignBeta.Platform.Settings;
 using ReignBeta.WorldSimulation.Runtime;
+using ReignBeta.WorldSimulation.Campaign;
 using ReignBeta.WorldSimulation.World;
 using ReignBeta.Platform.Runtime;
 
@@ -50,10 +51,15 @@ namespace ReignBeta.Platform.Integration
                         .Distinct()
                         .Take(ReignSocialEventSession.MaxActiveParticipants)
                         .ToList();
-                    attendees = session.Record.GetAttendees().ToList();
+                    var venue = session.Record.GetSettlement();
+                    attendees = session.Record.GetAttendees().Where(hero =>
+                        session.Record.IsGeneratedWildernessEvent || (venue != null &&
+                        (session.Record.IsWedding ? hero.CurrentSettlement == venue && !hero.IsPrisoner :
+                            ReignSocialEventsCampaignBehavior.IsSafeAttendee(hero, venue)))).ToList();
+                    speakers = speakers.Where(attendees.Contains).ToList();
                     relationBehavior = ReignServices.Relationship;
                     playerIsFemale = Hero.MainHero?.IsFemale ?? false;
-                    return speakers.Count == 0 ? null : BuildSocialEventPayload(session, null, playerText);
+                    return speakers.Count == 0 ? null : BuildSocialEventPayload(session, null, playerText, attendees);
                 }).ConfigureAwait(false);
                 if (payload == null)
                 {
@@ -87,7 +93,7 @@ namespace ReignBeta.Platform.Integration
                 payload["conversationRelationshipChangesEnabled"] = ReignBetaSettings.Instance?.EventRelationshipChangesEnabled != false;
 
                 // Fix the server-owned floor before requesting any model-selected
-                // context. Keep the full audience in every selected writer payload.
+                // context. All selected writers inherit the captured audience.
                 payload["activeHeroIds"] = new JArray(speakers.Select(hero => hero.StringId));
                 JObject floor = await PostOwnedJsonAsync("/events/social/turn-plan", payload, owned).ConfigureAwait(false);
                 if (floor.Value<bool?>("ok") != true || !(floor["responseOrder"] is JArray floorOrder))
@@ -105,7 +111,7 @@ namespace ReignBeta.Platform.Integration
                     JObject request = await ReignMainThread.InvokeAsync(() =>
                     {
                         EnsureRequestOwner(owned, "social event speaker capture");
-                        JObject built = BuildSocialEventPayload(session, speaker, playerText);
+                        JObject built = BuildSocialEventPayload(session, speaker, playerText, attendees, includeAudience: false);
                         built["correlationId"] = turnCorrelationId + "-npc-" + speaker.StringId;
                         built["turnId"] = turn.TurnId;
                         built["sceneTurnId"] = turn.TurnId;

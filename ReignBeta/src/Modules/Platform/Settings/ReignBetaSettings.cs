@@ -142,7 +142,7 @@ namespace ReignBeta.Platform.Settings
             }
         }
 
-        [SettingPropertyBool("Enable Party Chat", Order = 4, RequireRestart = false, HintText = "Enables the Bannerlord Reign party/group chat overlay. Default hotkey is backslash.")]
+        [SettingPropertyBool("Enable Party Chat", Order = 4, RequireRestart = false, HintText = "Enables the Bannerlord Reign party/group chat overlay. Default hotkey is Alt+P.")]
         [SettingPropertyGroup("General", GroupOrder = 0)]
         public bool PartyChatEnabled
         {
@@ -157,7 +157,7 @@ namespace ReignBeta.Platform.Settings
             }
         }
 
-        [SettingPropertyBool("Enable Correspondence", Order = 5, RequireRestart = false, HintText = "Enables letters between the player and known living characters. Default hotkey is Ctrl+M.")]
+        [SettingPropertyBool("Enable Correspondence", Order = 5, RequireRestart = false, HintText = "Enables letters between the player and known living characters. Default hotkey is Alt+M.")]
         [SettingPropertyGroup("General", GroupOrder = 0)]
         public bool CorrespondenceEnabled
         {
@@ -529,7 +529,7 @@ namespace ReignBeta.Platform.Settings
             set { _forceEventInCurrentTownAction = value ?? ReignBetaDebugActions.ForceEventInCurrentTown; }
         }
 
-        [SettingPropertyButton("Open Party Chat", Order = 1, RequireRestart = false, Content = "Open", HintText = "Opens the Bannerlord Reign party/group chat overlay. The hotkey is backslash.")]
+        [SettingPropertyButton("Open Party Chat", Order = 1, RequireRestart = false, Content = "Open", HintText = "Opens the Bannerlord Reign party/group chat overlay. The hotkey is Alt+P.")]
         [SettingPropertyGroup("Utilities", GroupOrder = 4)]
         public Action OpenPartyChatAction
         {
@@ -537,7 +537,7 @@ namespace ReignBeta.Platform.Settings
             set { _openPartyChatAction = value ?? ReignBetaDebugActions.OpenPartyChat; }
         }
 
-        [SettingPropertyButton("Open Correspondence", Order = 2, RequireRestart = false, Content = "Open", HintText = "Opens correspondence with known living characters. Default hotkey is Ctrl+M.")]
+        [SettingPropertyButton("Open Correspondence", Order = 2, RequireRestart = false, Content = "Open", HintText = "Opens correspondence with known living characters. Default hotkey is Alt+M.")]
         [SettingPropertyGroup("Utilities", GroupOrder = 4)]
         public Action OpenCorrespondenceAction
         {

@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <SpriteData>
   <SpriteCategories>
+    <SpriteCategory>
+      <Name>ui_reignbeta_reputation_log</Name>
+      <AlwaysLoad />
+      <SpriteSheetCount>1</SpriteSheetCount>
+      <SpriteSheetSize ID="1" Width="2048" Height="1024" />
+    </SpriteCategory>
     <SpriteCategory><Name>ui_reignbeta_banter</Name><AlwaysLoad /><SpriteSheetCount>1</SpriteSheetCount><SpriteSheetSize ID="1" Width="1024" Height="256" /></SpriteCategory>
     <SpriteCategory>
       <Name>ui_reignbeta_actions</Name>
@@ -176,6 +182,15 @@
     <SpriteCategory><Name>ui_reignbeta_war_standing</Name><AlwaysLoad /><SpriteSheetCount>1</SpriteSheetCount><SpriteSheetSize ID="1" Width="4096" Height="2048" /></SpriteCategory>
   </SpriteCategories>
   <SpriteParts>
+    <SpritePart>
+      <SheetID>1</SheetID>
+      <Name>reign_reputation_log_shell</Name>
+      <Width>1671</Width>
+      <Height>941</Height>
+      <SheetX>4</SheetX>
+      <SheetY>4</SheetY>
+      <CategoryName>ui_reignbeta_reputation_log</CategoryName>
+    </SpritePart>
     <SpritePart><SheetID>1</SheetID><Name>reign_banter_panel</Name><Width>420</Width><Height>220</Height><SheetX>4</SheetX><SheetY>4</SheetY><CategoryName>ui_reignbeta_banter</CategoryName></SpritePart>
     <SpritePart><SheetID>1</SheetID><Name>reign_banter_collapsed</Name><Width>420</Width><Height>42</Height><SheetX>428</SheetX><SheetY>4</SheetY><CategoryName>ui_reignbeta_banter</CategoryName></SpritePart>
     <SpritePart>
@@ -1790,6 +1805,10 @@
 <SpritePart><SheetID>1</SheetID><Name>reign_war_standing_popup</Name><Width>1254</Width><Height>1254</Height><SheetX>2184</SheetX><SheetY>4</SheetY><CategoryName>ui_reignbeta_war_standing</CategoryName></SpritePart>
 </SpriteParts>
   <Sprites>
+    <GenericSprite>
+      <Name>reign_reputation_log_shell</Name>
+      <SpritePartName>reign_reputation_log_shell</SpritePartName>
+    </GenericSprite>
     <NineRegionSprite><Name>reign_banter_panel</Name><SpritePartName>reign_banter_panel</SpritePartName><LeftWidth>15</LeftWidth><RightWidth>60</RightWidth><TopHeight>40</TopHeight><BottomHeight>36</BottomHeight></NineRegionSprite>
     <NineRegionSprite><Name>reign_banter_collapsed</Name><SpritePartName>reign_banter_collapsed</SpritePartName><LeftWidth>15</LeftWidth><RightWidth>60</RightWidth><TopHeight>8</TopHeight><BottomHeight>8</BottomHeight></NineRegionSprite>
     <GenericSprite><Name>reign_action_builder_shell</Name><SpritePartName>reign_action_builder_shell</SpritePartName></GenericSprite>
