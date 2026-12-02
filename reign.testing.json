@@ -1033,7 +1033,7 @@
     "limits": "Native skill accounting, learning modifiers, save/reload and human UI acceptance remain manual Testing work. Existing native campaign, runtime, deployment and cleanup gates remain authoritative."
   },
   "temporaryGuestDialogue": {
-    "negotiatedRelease": "Use an enrolled disposable save with a named prisoner and their present lawful captor. Inspect signed custody, exact native roster removal, the speak-or-leave handoff, the guest's separate consent and review day. Repeat with a transferred or adjudicated prisoner and read both native rosters. DIALOGUE_AND_PROVIDERS.md owns the procedure.",
+    "negotiatedRelease": "On the armed, paused Current with a retained checkpoint use reign_test_structured_actions, fixture.negotiated_release, one discover, observe or leave case. The provider-free fixture reports reign-native-negotiated-release-v1 with actual party/dungeon identity, signed pledge and native release counts, enabled departure, original clan, membership and guest review dates. Only the separate provider-authorized reign_test_action_conversations route may select the native speak option and attach to the original NPC-first conversation. Pass negotiatedReleaseAgreementId for exactly one accept_temporary_party_guest invitation with ordinary consent. Record both real holders, refusal and departure, a fifteen-day review, fresh-instance reload, and transferred or adjudicated prisoner controls. DIALOGUE_AND_PROVIDERS.md owns the procedure.",
     "schema": "reign-temporary-guest-dialogue-v1",
     "suite": "prompt_efficiency",
     "check": "pipeline.prompt_caching",
@@ -1596,6 +1596,7 @@
     "acceptance": "Deployment and real managed server/worker stop/start with localhost access remain separate and require runtime ownership recheck. configure-web restarts the dedicated Apache service after enabling cgid; graceful reload alone does not start a newly enabled CGI daemon (live AH01257 regression). Verify /reign-control/status and the actual off/reload/on browser flow. The launcher starts the dedicated distro; the on/off button controls only reignserver.service while Apache remains available. No native Bannerlord interface changes."
   },
   "controlCenterNavigation": {
+    "localMarketObservations": "Three-width War Economy card coverage for native quote and named volunteer seller samples, snapshot freshness, score source, missing and cross-timeline evidence, reported zero counts, and zero additional requests. The only input is the selected World Test overview.",
     "schema": "reign-control-center-navigation-ui-v1",
     "witnessedProfiles": "At each viewport the production character renderer displays separate NPC and player knowledge, literal evidence text, learned versions and a collapsed read-only archive. The legacy campaign fixture still exercises the original editor.",
     "verification": "Existing quick/offline interaction_architecture suite: control_center_navigation_contract, control_center_retired_tools_absent and control_center_navigation_preview. The latter emits control-center-navigation/control-center.html beneath the isolated VerificationDir.",

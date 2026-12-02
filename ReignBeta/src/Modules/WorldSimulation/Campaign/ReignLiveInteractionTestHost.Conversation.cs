@@ -129,6 +129,8 @@ namespace ReignBeta.WorldSimulation.Campaign
 
         private static async Task<LiveCommandResult> OpenAsync(JObject command)
         {
+            if (!string.IsNullOrEmpty(command.Value<string>("negotiatedReleaseAgreementId")))
+                return await OpenNegotiatedReleaseChatAsync(command).ConfigureAwait(false);
             string runId = command.Value<string>("runId") ?? string.Empty;
             string mode = NormalizeMode(command.Value<string>("mode"));
             if (!GetSupportedModes().Contains(mode)) return LiveCommandResult.Failed("Unsupported or currently unavailable interaction mode.");
@@ -294,6 +296,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                 if (!await WaitForIndividualPresentationAsync(_activeRunId, _individualVm, _individualVm.ConversationHero).ConfigureAwait(false))
                     return LiveCommandResult.Failed("The conversation opening did not finish for this run and NPC.");
                 Reign.Core.Contracts.Actions.ActionAgreement attachedAction = null;
+                JObject releaseOpening = null;
                 if (command["structuredActionDraft"] != null)
                 {
                     try
@@ -328,6 +331,22 @@ namespace ReignBeta.WorldSimulation.Campaign
                             if (draft.PlayerId != player || draft.NpcId != npc
                                 || draft.ProposerId != (reviewNpcOffer ? npc : player))
                                 throw new InvalidOperationException("The attached proposal must match the current player, open NPC and selected proposal author.");
+                            string releaseId = command.Value<string>("negotiatedReleaseAgreementId");
+                            if (!string.IsNullOrEmpty(releaseId))
+                            {
+                                if (guardedPromptOverride || reviewNpcOffer || draft.Id == releaseId || draft.Clauses.Count != 1
+                                    || draft.Clauses[0].ActionId != "accept_temporary_party_guest"
+                                    || ReignServices.RescueConversation?.NegotiatedReleaseEvidence(releaseId, npc).Value<bool?>("guestConversation") != true)
+                                    throw new InvalidOperationException("The separate invitation requires the freed NPC's original, signed-release conversation.");
+                                var openingId = _individualVm.AcceptedRescueOpeningExchangeId;
+                                if (string.IsNullOrWhiteSpace(openingId))
+                                    throw new InvalidOperationException("The original NPC-first exchange has not been accepted.");
+                                var openingLine = _individualVm.ChatLines.SingleOrDefault(line => line.IsNpcLine && line.ExchangeId == openingId);
+                                if (string.IsNullOrWhiteSpace(openingLine?.OriginalText))
+                                    throw new InvalidOperationException("The original NPC-first exchange has no accepted line on this screen.");
+                                releaseOpening = new JObject { ["agreementId"] = releaseId, ["prisonerId"] = npc,
+                                    ["exchangeId"] = openingId, ["text"] = openingLine.OriginalText };
+                            }
                             if (reviewNpcOffer)
                             {
                                 // Review uses the saved production offer, never caller-supplied
@@ -404,6 +423,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                             ["negotiatedCommand"] = action.NegotiatedCommand ?? string.Empty
                         }))
                 };
+                if (releaseOpening != null) data["negotiatedReleaseOpening"] = releaseOpening;
                 if (attachedAction != null)
                     data["agreementJournal"] = await ReignMainThread.InvokeAsync(() =>
                     {

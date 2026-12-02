@@ -8,6 +8,7 @@ using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Actions;
 using ReignBeta.Actions;
 using ReignBeta.Dialogue.UI;
+using ReignBeta.PartyAgency;
 using ReignBeta.Persistence.Campaign;
 using ReignBeta.Platform.Integration;
 using ReignBeta.Platform.Runtime;
@@ -34,6 +35,7 @@ namespace ReignBeta.Dialogue.Campaign
             public string Operation, AgreementId, Captor, Prisoner, Player, Holder, CapturedAt, Failure;
             public string Phase = "pledged";
             public bool Freed;
+            public int? HeldAtPledge, HeldAfterRelease, NativeReleaseAttempts;
             [JsonIgnore] public bool Greeted;
             [JsonIgnore] public bool Pending => Phase == "pledged" || Phase == "freed" || Phase == "presenting" || Phase == "speak";
         }
@@ -95,11 +97,13 @@ namespace ReignBeta.Dialogue.Campaign
             bool authority = holder.Settlement != null
                 ? holder.Owner == captor && (captor.CurrentSettlement ?? captor.PartyBelongedTo?.CurrentSettlement) == holder.Settlement
                 : holder.MobileParty?.LeaderHero == captor && captor.PartyBelongedTo == holder.MobileParty;
-            var rulers = ReignServices.Ruler;
-            return authority && rulers != null && !ReignRulerCampaignBehavior.BlocksRelease(prisoner)
-                && !rulers.State.Judgments.Any(j => j.Stage != RulerJudgmentStage.Completed && j.Stage != RulerJudgmentStage.Cancelled
-                    && (j.PrisonerId == prisoner.StringId || j.CivilWar && j.Clans.Any(c => c.LeaderId == prisoner.StringId)));
+            return authority && PendingReleaseJudgment(prisoner) == false;
         }
+
+        private static bool? PendingReleaseJudgment(Hero prisoner) => ReignServices.Ruler == null ? (bool?)null
+            : ReignRulerCampaignBehavior.BlocksRelease(prisoner) || ReignServices.Ruler.State.Judgments.Any(j =>
+                j.Stage != RulerJudgmentStage.Completed && j.Stage != RulerJudgmentStage.Cancelled
+                && (j.PrisonerId == prisoner.StringId || j.CivilWar && j.Clans.Any(c => c.LeaderId == prisoner.StringId)));
 
         internal IEnumerable<Hero> ReleaseCandidates(Hero captor)
         {
@@ -171,9 +175,11 @@ namespace ReignBeta.Dialogue.Campaign
                     && settled.Contains(r.AgreementId)).Take(Math.Max(0, _releases.Count - 24)).ToList();
                 foreach (var old in purge) _releases.Remove(old);
             }
+            var prisoner = ReignActionService.HeroById(ReignActionService.Arg(clause, "prisonerId"));
             _releases.Add(new AgreedRelease { Operation = key, AgreementId = agreement.Id, Captor = clause.ActorId, Player = agreement.PlayerId,
-                Prisoner = ReignActionService.Arg(clause, "prisonerId"), Holder = ReignActionService.Arg(clause, "custodianId"),
-                CapturedAt = ReignActionService.Arg(clause, "capturedAt") });
+                Prisoner = prisoner.StringId, Holder = ReignActionService.Arg(clause, "custodianId"),
+                CapturedAt = ReignActionService.Arg(clause, "capturedAt"), NativeReleaseAttempts = 0,
+                HeldAtPledge = prisoner.PartyBelongedToAsPrisoner.PrisonRoster.GetTroopCount(prisoner.CharacterObject) });
             _releaseWork = true;
         }
 
@@ -186,6 +192,76 @@ namespace ReignBeta.Dialogue.Campaign
 
         internal bool GuestInvitation(string heroId) => _guestInvitation != null && _guestInvitation.Prisoner == heroId
             && _guestInvitation.Phase == "speaking" && _guestInvitation.Player == Hero.MainHero?.StringId;
+
+        internal JObject LocalReleaseCustody()
+        {
+            var parties = MobileParty.All.Where(p => p.LeaderHero != null && !p.IsCurrentlyUsedByAQuest
+                && p.SiegeEvent == null && AtHolder(p.Party)).Select(p => p.Party);
+            var location = PlayerLocation;
+            var dungeon = location != null && (location.IsTown || location.IsCastle) && !location.IsUnderSiege ? location.Party : null;
+            var holders = new[] { dungeon }.Concat(parties).Where(p => p != null && p != PartyBase.MainParty && p.MapEvent == null)
+                .Select(p => new { Party = p, Captor = p.Settlement != null ? p.Owner : p.MobileParty.LeaderHero })
+                .Where(h => h.Captor != null && h.Captor != Hero.MainHero && h.Captor.IsAlive && !h.Captor.IsPrisoner
+                    && (h.Party.Settlement == null ? h.Captor.PartyBelongedTo == h.Party.MobileParty
+                        : (h.Captor.CurrentSettlement ?? h.Captor.PartyBelongedTo?.CurrentSettlement) == h.Party.Settlement))
+                .OrderBy(h => HolderId(h.Party), StringComparer.Ordinal).Take(32);
+            return new JObject { ["holders"] = new JArray(holders.Select(holder => new JObject
+            {
+                ["holderId"] = HolderId(holder.Party), ["captorId"] = holder.Captor.StringId,
+                ["captives"] = new JArray(ReleaseCandidates(holder.Captor).Where(h => h.PartyBelongedToAsPrisoner == holder.Party).Take(32)
+                    .Select(h => new JObject { ["prisonerId"] = h.StringId, ["captivityStart"] = CapturedAt(h),
+                        ["clanId"] = h.Clan?.StringId ?? "", ["rosterCount"] = holder.Party.PrisonRoster.GetTroopCount(h.CharacterObject) }))
+            })) };
+        }
+
+        internal JObject NegotiatedReleaseEvidence(string agreementId, string prisonerId)
+        {
+            var release = _releases.SingleOrDefault(r => r.AgreementId == agreementId && r.Prisoner == prisonerId
+                && r.Player == Hero.MainHero?.StringId);
+            var prisoner = ReignActionService.HeroById(prisonerId);
+            if (prisoner == null) return new JObject { ["found"] = false, ["heroFound"] = false };
+            var guests = ReignServices.TemporaryPartyGuest?.Records.Where(g => g.HeroStringId == prisonerId)
+                ?? Enumerable.Empty<ReignTemporaryPartyGuestRecord>();
+            var current = new JObject
+            {
+                ["found"] = release != null, ["heroFound"] = true, ["agreementId"] = agreementId, ["prisonerId"] = prisonerId,
+                ["isPrisoner"] = prisoner.IsPrisoner, ["currentHolder"] = HolderId(prisoner.PartyBelongedToAsPrisoner),
+                ["currentRosterCount"] = prisoner.PartyBelongedToAsPrisoner?.PrisonRoster.GetTroopCount(prisoner.CharacterObject),
+                ["pendingJudgment"] = PendingReleaseJudgment(prisoner), ["clanId"] = prisoner.Clan?.StringId ?? "",
+                ["mainPartyCount"] = PartyBase.MainParty?.MemberRoster.GetTroopCount(prisoner.CharacterObject),
+                ["guests"] = new JArray(guests.Select(g => new JObject
+                {
+                    ["agreementId"] = g.AgreementId, ["phase"] = g.Phase.ToString(), ["originalClanId"] = g.OriginalClanStringId,
+                    ["startedDay"] = g.StartedDay, ["reviewDueDay"] = g.ReviewDueDay, ["termKind"] = g.TermKind.ToString()
+                }))
+            };
+            if (release == null) return current;
+            var journal = ReignServices.Agreement?.Agreements.SingleOrDefault(j => j.Agreement.Id == agreementId);
+            var agreement = journal?.Agreement;
+            bool signed = agreement != null && !journal.OperatorAuthorized && agreement.HasBothConsents && agreement.Origin == ActionOrigin.Conversation
+                && agreement.PlayerId == release.Player && agreement.NpcId == release.Captor
+                && agreement.TermsHash() == journal.CommittedHash && agreement.Clauses.Any(c =>
+                    c.ActionId == ReignNegotiatedRelease.ActionId && ReignNegotiatedRelease.ValidParties(agreement, c)
+                    && ReignActionService.Arg(c, "prisonerId") == prisonerId
+                    && ReignNegotiatedRelease.SameCaptivity(release.Holder, ReignActionService.Arg(c, "custodianId"),
+                        release.CapturedAt, ReignActionService.Arg(c, "capturedAt")));
+            var holder = release.Holder?.StartsWith("dungeon:", StringComparison.Ordinal) == true
+                ? Settlement.All.FirstOrDefault(s => "dungeon:" + s.StringId == release.Holder)?.Party
+                : MobileParty.All.FirstOrDefault(p => "party:" + p.StringId == release.Holder)?.Party;
+            current.Merge(new JObject
+            {
+                ["operationId"] = release.Operation, ["captorId"] = release.Captor, ["playerId"] = release.Player,
+                ["signed"] = signed, ["termsHash"] = journal?.CommittedHash ?? "", ["phase"] = release.Phase, ["freed"] = release.Freed,
+                ["originalHolder"] = release.Holder, ["captivityStart"] = release.CapturedAt,
+                ["heldAtPledge"] = release.HeldAtPledge, ["heldAfterRelease"] = release.HeldAfterRelease, ["releaseAttempts"] = release.NativeReleaseAttempts,
+                ["failure"] = release.Failure ?? "",
+                ["originalRosterCount"] = holder?.PrisonRoster.GetTroopCount(prisoner.CharacterObject),
+                ["nativeMeeting"] = signed && _nativeHandoff == release && HasNativeHandoff(),
+                ["guestConversation"] = signed && _guestInvitation == release && GuestInvitation(prisonerId)
+                    && ReignIndividualChatScreenManager.ActiveHero == prisoner
+            });
+            return current;
+        }
 
         internal void ClosedGuestConversation(Hero hero)
         {
@@ -238,8 +314,10 @@ namespace ReignBeta.Dialogue.Campaign
                 }
                 var holder = hero.PartyBelongedToAsPrisoner;
                 r.Phase = "releasing";
+                r.NativeReleaseAttempts = (r.NativeReleaseAttempts ?? 0) + 1;
                 try { EndCaptivityAction.ApplyByReleasedByChoice(hero, captor); }
                 catch (Exception ex) { ReignLog.Warn("Negotiated native release: " + ex.Message); }
+                r.HeldAfterRelease = holder.PrisonRoster.GetTroopCount(hero.CharacterObject);
                 if (!hero.IsAlive || hero.IsPrisoner || hero.PartyBelongedToAsPrisoner != null || holder.PrisonRoster.Contains(hero.CharacterObject))
                 {
                     FailRelease(r, "Bannerlord did not confirm the agreed release.");

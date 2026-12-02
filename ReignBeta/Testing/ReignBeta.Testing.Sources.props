@@ -52,6 +52,7 @@
     <ReignTestingSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Campaign\ReignLiveInteractionStructuredActionHost.cs" />
     <ReignTestingSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Campaign\ReignLiveInteractionNotableStartupFixture.cs" />
     <ReignTestingSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Campaign\ReignLiveInteractionOrdinaryRansomFixture.cs" />
+    <ReignTestingSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Campaign\ReignLiveInteractionNegotiatedReleaseFixture.cs" />
     <ReignTestingSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Campaign\ReignRelationshipNativePullFixture.cs" />
     <ReignTestingSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Campaign\ReignRelationshipNativePullWire.cs" />
     <ReignTestingSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Campaign\ReignLiveInteractionTestHost.cs" />
