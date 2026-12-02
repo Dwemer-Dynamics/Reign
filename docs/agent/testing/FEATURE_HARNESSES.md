@@ -1,5 +1,62 @@
 # Feature harness procedures
 
+## Witnessed court incidents
+
+Use a guarded, converted disposable campaign for Spymaster intelligence. Open the
+office as a ruler, select a target and check the known-rumor picker before an
+investigation. Resolve a successful Person Rumors mission through the native
+clock. Record its mission ID, report number, version and contact from World
+Test. Select that report in the office and compare the price for the current
+audience with the price for the next audience. Confirm the actual treasury
+change, native mission and eventual delivery to a real listener. A UI dispatch
+request alone does not establish any of those outcomes. Use the passive
+Spymaster intelligence details to compare issued orders, discoveries and
+outcomes. Restore the pre-investigation checkpoint and recheck the picker.
+
+Fund one invention against the target. Check the invented account number in the
+office outcome and observe which messengers reach a listener. Complete a second
+Person Rumors investigation. Check that the office can challenge the discovered
+claim while the discounted exploitation picker excludes it. Select the appropriate
+rumor or reputation operation for the subject. Compare an informed listener and an
+unaware noble before and after the counterstatement arrives. Match the treasury
+change and the World Test funded assignment to the same native mission.
+
+On the same disposable campaign, compare a first conversation and a private exchange
+after the speaker has earned direct trust over several campaign days. Inspect both
+the reusable character prefix and the delivered turn. Private history belongs only
+to an eligible audience. Include a stranger at a social event, then speak privately
+to the same confidant. Check that the actual bystander blocks advanced disclosure
+in the public exchange. Repeat an accepted exchange on one day and restore an earlier
+checkpoint. Neither replay nor a discarded branch supplies another contact day.
+
+On a guarded disposable save, collect one accepted public exchange at a social event.
+Use World Test's **Witnessed incidents** card to open its number and compare its
+source with the accepted speech and native audience. The named guest outside the
+five active speakers should obtain firsthand knowledge if present and audible.
+Check the protective-silence decision, up to three ranked rolls, and at most one
+initial delivery. Repeat the exact accepted turn and compare the incident number
+and quantities. A whispered exchange or a guest elsewhere in town supplies no
+public witness evidence. Repeat with optional personal gossip disabled.
+
+The details request uses `/world-test/details` with `subsystem=witnessed incidents`,
+the selected campaign and timeline, and optional `incident`, `observer`, `status`,
+`fromDay`, `toDay`, `page` and `pageSize`. The list uses a 30-day range and the
+receipt view follows a single incident within the selected day range. Export the page
+as CSV. Compare the same number after a verified fork and check that events from
+another branch are absent. A zero applied amount can represent a neutral reaction
+or a candidate reaction awaiting the campaign's conversion. Read its status.
+
+In **Court relationships**, **Weekly rolls** shows the two directional decisions
+for an NPC ruler and each eligible noble, including nobles traveling outside the
+capital. Check the MBTI chance, party or beliefs input, resulting chance, die and
+applied change. Missing political inputs give the MBTI-only chance. Verify one
+roll in each direction per native week and ordinary daily contact after a noble
+leaves that realm. **Favoritism rolls** traces each other eligible noble at the
+sixth qualifying player-ruler exchange. Inspect the two draws, the contact day,
+the neglect factor and the actual losses. A repeated exchange or inherited week
+must yield the same number of rows. The `observer` filter accepts either person
+in a court decision. Filter `status` by `gain`, `loss` or `zero_change`.
+
 ## Duel training (2026-11-02)
 
 Accepted Reign duels alone reduce actual health loss to 5% of normal damage, retaining fractional HP and applying the reduction before the remaining-health cap. Normal combat, bystanders, inactive/completed duels and native invulnerability remain outside the change. The original native blow remains the XP reference. Final native attacker skill awards receive 15% for unblocked hits or 5% for blocked hits before ordinary hero learning factors; the damage reduction does not compound the XP reduction. Blocked XP recalculates an unblocked copy of the collision with native physics/armor/damage models, forwards its recalculated movement bonus for Athletics/Riding, and never applies that hypothetical hit. Existing practice privacy, mortality and lethal gates remain authoritative.
@@ -766,3 +823,14 @@ After verifying the exact custody, gold and single agreement, make a guarded che
 ## Character Editor native Save Sync provenance
 
 Save Sync can distinguish a registered locally verified native load from an unregistered or degraded continuation. When opted in, a registered native load establishes a server-owned lineage for its exact timeline. A normal subsequent checkpoint can retain that lineage only through the original verified load session and the same timeline, including reused snapshot contents. A degraded continuation or unsupported transport cannot inherit the preceding Editor lineage. Newly loading its later registered checkpoint receives a distinct lineage. A first campaign and its first successful registration retain normal play and automatic character preparation. Mixed native Character Editor work needs a later verified load of a registered native save. A legacy or disabled load cannot rely on a previous owner. These markers are prerequisites for revision and queue admission. They do not stamp legacy commands or authorize delivery by themselves.
+## Witnessed opinion and native rumor time
+
+The provider-free `ui-open --target reputation-log` fixture uses the approved book and independent bounded lists. Compare it with the full rendered matrix and approved-reference masks. On a guarded disposable campaign, open the real book with Alt+L, select a complete account, scroll each page, request older and newer entries and reopen after restore. Verify a private accusation about the player stays absent until the player hears it. A correction learned later updates only its own numbered entry. The player read route is `POST /reputation/player-log`. Observe unchanged ledger heads across reads and compare any service-unavailable or last-reading status. Check Alt+P and Alt+M, focused text, additional modifiers, blocking inquiries and Escape from the same paused map.
+
+In the personal gossip contract, inspect the source number, learner, recipient availability, arrival time and actual relation change. Exercise the native-clock request with optional gossip prose disabled. An old generation, an early tick and a repeat at the same time must leave the recipient’s knowledge untouched. Compare direct affinity with effective opinion before a bounded gain, after the next direct loss, and after a correction. Include a stranger who knows the report and has never met the subject.
+
+For native acceptance, observe the same values through World Test on the guarded campaign before the first arrival, after the eligible clock tick and after restoring a checkpoint. Use the relationship source registry in the server documentation for expected judgment weights and the ownership of direct rewards.
+
+For corroboration, inspect the original teller, independent eyewitness and roll on the incident's confirmation record. Make a same-party friend or clan member available when the ordinary report reaches the listener. Verify two hearings on the same version and a single increase from 0.40 to 0.75 evidence. Check a departing witness, a protected source, a reteller and an unsupported allegation. Only a person who actually receives the independent account gains evidence. Restore before the scheduled follow-up to inspect the inherited queue and the learner's earlier view.
+
+For a Bannerlord quest or action that changes a relation with the player, compare the native before and after values, attempted delta, applied direct affinity and event ID under Player Relationship Gain. Use the same NPC for a Reign reward on the same day. Check the ordinary allowance of ten, the one larger reward, an intervening loss, and headroom at +100. Advance the disposable campaign one day to verify the allowance renews. Reload the checkpoint and observe the original receipt count. Fixture alignment, native projection and reload must produce zero additional gameplay awards.

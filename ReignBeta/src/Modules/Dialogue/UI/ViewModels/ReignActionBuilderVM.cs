@@ -436,6 +436,8 @@ namespace ReignBeta.Dialogue.UI
         });
         private void ShowParameter()
         {
+            if (_clause.ActionId == "accept_temporary_party_guest" && ReignServices.RescueConversation?.GuestInvitation(_clause.ActorId) == true)
+                _parameters.RemoveAll(p => p.Key == "terms.termKind" || p.Key == "terms.durationDays" || p.Key == "terms.reviewIntervalDays");
             while (_parameterIndex < _parameters.Count && IsUnusedWageDetail(_parameters[_parameterIndex]))
             {
                 _clause.Arguments.Remove(_parameters[_parameterIndex].Key);
@@ -545,6 +547,12 @@ namespace ReignBeta.Dialogue.UI
             : value.Length == 0 ? "" : char.ToUpperInvariant(value[0]) + value.Substring(1).Replace('_', ' ');
         private void Pick(ActionParameter p, string value, string label)
         {
+            if (_clause.ActionId == ReignNegotiatedRelease.ActionId && p.Key == "prisonerId"
+                && ReignActionService.Arg(_clause, p.Key) != value)
+            {
+                _clause.Arguments.Remove("custodianId");
+                _clause.Arguments.Remove("capturedAt");
+            }
             if (p.Key == "terms.wageGold" && decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var wage) && wage == 0)
                 value = label = "";
             if (value.Length > 0) _clause.Arguments[p.Key] = value; else _clause.Arguments.Remove(p.Key);
@@ -632,7 +640,7 @@ namespace ReignBeta.Dialogue.UI
                 _parameters = ReignActionCatalog.Find(term.ActionId).Parameters.Where(p => !p.Automatic && !new[] { "variantId", "equipmentSet", "equipmentSlot", "terms.purpose" }.Contains(p.Key)).ToList();
                 _parameterIndex = 0; _labels.Clear(); _category = ""; ShowParameter();
             }, () => TermOptions(index)));
-            if (!HasMarriageDraft && term.ActionId != ReignSpouseSeparation.ActionId)
+            if (!HasMarriageDraft && term.ActionId != ReignSpouseSeparation.ActionId && term.ActionId != ReignNegotiatedRelease.ActionId)
                 Choice("Set when it happens…", () => Forward(() => TimingOptions(index), () => TermOptions(index)));
             if (!HasMarriageDraft && new[] { "give.gold", "give.item", "give.troop", "give.prisoner" }.Contains(term.ActionId))
                 Choice("Split into installments…", () => Forward(() => NumberEntry("Number of installments (1–365)", term.Installments, count =>

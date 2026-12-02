@@ -290,15 +290,19 @@ namespace ReignBeta.Government.UI
             OpenNow(new OpenRequest { Kingdom = kingdom, Interactive = true, BusinessId = next.BusinessId });
         }
 
-        internal static bool CanPresentOnMap(ScreenLayer permittedFocusLayer = null)
+        internal static bool CanPresentOnMap(ScreenLayer permittedFocusLayer = null, bool allowSettlementLanding = false)
         {
             var campaign = TaleWorlds.CampaignSystem.Campaign.Current;
+            string menu = campaign?.CurrentMenuContext?.GameMenu?.StringId;
+            bool landing = allowSettlementLanding && TaleWorlds.CampaignSystem.Settlements.Settlement.CurrentSettlement != null &&
+                (menu == "town" || menu == "town_keep" || menu == "town_arena" || menu == "town_backstreet" || menu == "town_tavern"
+                    || menu == "village" || menu == "castle" || menu == "castle_keep" || menu == "town_port");
             if (campaign == null || campaign.TimeControlModeLock || MobileParty.MainParty == null || Mission.Current != null
                 || CharacterObject.OneToOneConversationCharacter != null || InformationManager.IsAnyInquiryActive()
                 || MobileParty.MainParty.MapEvent != null || MapEvent.PlayerMapEvent != null || MobileParty.MainParty.SiegeEvent != null
-                || campaign.CurrentMenuContext != null) return false;
+                || (campaign.CurrentMenuContext != null && !landing)) return false;
             MapState state = Game.Current?.GameStateManager?.ActiveState as MapState;
-            if (state == null || state.AtMenu || state.MapConversationActive || state.IsSimulationActive) return false;
+            if (state == null || (state.AtMenu && !landing) || state.MapConversationActive || state.IsSimulationActive) return false;
             ScreenBase screen = ScreenManager.TopScreen;
             if (screen == null || (screen.GetType().FullName ?? "").IndexOf("MapScreen", StringComparison.OrdinalIgnoreCase) < 0) return false;
             // Native escape menus and independent Reign layers can share the map host. Do not steal their focus.

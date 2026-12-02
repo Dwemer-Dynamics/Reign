@@ -237,8 +237,7 @@ namespace ReignBeta.WorldSimulation.Runtime
                 + "\nSettlement: " + settlement
                 + "\nPhase: " + CurrentPhase.Title
                 + "\nPhase setting: " + CurrentPhase.SettingSummary
-                + "\nHost: " + host
-                + "\nAttendees: " + string.Join(", ", Record.GetAttendees().Select(x => x.Name?.ToString()).Where(x => !string.IsNullOrWhiteSpace(x)));
+                + "\nHost: " + host;
 
             if (Record.IsWedding)
                 context += "\nThis is a pending marriage ceremony. The couple is still unmarried. "

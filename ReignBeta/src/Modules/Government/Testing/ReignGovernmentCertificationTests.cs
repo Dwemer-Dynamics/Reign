@@ -1,3 +1,4 @@
+using ReignBeta.Relationships.Campaign;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -114,7 +115,7 @@ namespace ReignBeta.Government.Testing
                         ? 10 : 0;
             int currentRelation = target.GetRelation(Hero.MainHero);
             if (currentRelation != desiredRelation)
-                ChangeRelationAction.ApplyRelationChangeBetweenHeroes(Hero.MainHero, target,
+                ReignNativePlayerRelation.ApplySettled(Hero.MainHero, target,
                     desiredRelation - currentRelation, false);
             EnsureGovernmentLanguageTargetSeat(government, kingdom, state, target, fixture);
             ReignGovernmentSeatRecord seat = government.GetSeats(kingdom.StringId)
@@ -314,7 +315,7 @@ namespace ReignBeta.Government.Testing
             {
                 int currentRelation = target.GetRelation(Hero.MainHero);
                 if (currentRelation != fixture.OriginalRelation)
-                    ChangeRelationAction.ApplyRelationChangeBetweenHeroes(Hero.MainHero, target,
+                    ReignNativePlayerRelation.ApplySettled(Hero.MainHero, target,
                         fixture.OriginalRelation - currentRelation, false);
             }
         }

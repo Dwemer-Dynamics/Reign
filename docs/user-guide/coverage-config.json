@@ -108,13 +108,13 @@
         "ReignBeta/src/Modules/Relationships/Campaign/ReignArrangedMarriage.cs"
       ]
     },
-    "gossip-reputation-and-public-standing": {
+    "gossip-reputation-and-witnessed-deeds": {
       "preview": true,
       "sources": [
         "docs/REIGN_PLAYER_GUIDE.md",
-        "docs/agent/PERSONAL_GOSSIP_PLAN_2026-09-26.md",
-        "docs/agent/testing/PERSONAL_GOSSIP_LAUNCH_PLAN_2026-10-04.md",
-        "docs/agent/TAVERN_HOUSE_IMPLEMENTATION.md"
+        "ReignServer/docs/server/WitnessRelationSources.md",
+        "ReignServer/src/Modules/Reputation/WitnessedIncidents.cs",
+        "ReignServer/src/Modules/Relationships/PlayerRelationshipGain.cs"
       ]
     },
     "keeps-households-and-training": {
@@ -327,14 +327,15 @@
     "the-controls-worth-knowing-first": [
       "hotkeys",
       "keyboard",
-      "backslash",
-      "Ctrl+M",
       "Enter",
       "Escape",
       "shortcuts",
       "Numpad Enter",
       "Ctrl+C",
-      "Ctrl+V"
+      "Ctrl+V",
+      "Alt+P",
+      "Alt+M",
+      "Alt+L"
     ],
     "approach-speak-and-listen": [
       "Approach",
@@ -614,14 +615,10 @@
       "social consequences"
     ],
     "reputation-names-you-may-see": [
-      "Attentive Lord",
-      "Absent Lord",
-      "Court Pariah",
-      "Champion of the Pit",
-      "Starving Crown",
-      "Infertile",
-      "Dynasty Secure",
-      "Duelist"
+      "battle report",
+      "arena champion",
+      "coward",
+      "archived titles"
     ],
     "managing-a-damaged-name": [
       "remove rumor",
@@ -1423,6 +1420,18 @@
       "Older item transfer entry",
       "Older workshop transfer entry",
       "Older prisoner transfer entry"
+    ],
+    "read-your-rumors-reputations-log": [
+      "my deeds",
+      "reputation log",
+      "rumor journal",
+      "Alt+L"
+    ],
+    "earning-trust-over-time": [
+      "affinity",
+      "NPC secrets",
+      "daily gain limit",
+      "political compatibility"
     ]
   },
   "explicitLimits": [
@@ -1436,5 +1445,5 @@
     "The November 9 additions distinguish deployed behavior from the NPC Clan Trade candidate. Marriage native evidence covers a single Aserai route. The action reference accounts for all conversation catalog IDs, including conditional and legacy entries, without claiming every route has native acceptance."
   ],
   "captureManifest": "captures.json",
-  "edition": "2026-11-09"
+  "edition": "2026-12-02"
 }

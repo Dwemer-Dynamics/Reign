@@ -34,7 +34,6 @@ namespace ReignBeta.Dialogue.UI
         private static bool _externalOverlayMode;
         private static bool _activeStateDisableRegistered;
         private static Action _releaseActiveStateDisable;
-        private static bool _ignoreNextHotkeyRelease;
         private static float _externalOverlayResumeDelay;
         private static CastleRoomSessionRecord _pendingCastleSession;
         private static Hero _pendingTargetedHero;
@@ -358,28 +357,41 @@ namespace ReignBeta.Dialogue.UI
                 return;
             }
 
-            bool pressed = Input.IsKeyPressed(InputKey.BackSlash);
-            bool released = Input.IsKeyReleased(InputKey.BackSlash);
-            if (released && _ignoreNextHotkeyRelease)
-            {
-                _ignoreNextHotkeyRelease = false;
-                return;
-            }
-
-            if (!pressed && !released)
+            if (!IsCampaignShortcutPressed(InputKey.P))
             {
                 return;
             }
 
-            _ignoreNextHotkeyRelease = pressed;
             if (IsOpen)
             {
-                Close();
+                if (!CampaignTextEntryFocused()) Close();
             }
-            else
+            else if (CanUseCampaignShortcut())
             {
                 Open();
             }
+        }
+
+        internal static bool CanUseCampaignShortcut() =>
+            !CampaignTextEntryFocused() && Government.UI.ReignGovernmentScreenManager.CanPresentOnMap(allowSettlementLanding: true);
+
+        private static bool CampaignTextEntryFocused()
+        {
+            var widget = (ScreenManager.FocusedLayer as GauntletLayer)?.UIContext?.EventManager?.FocusedWidget;
+            while (widget != null)
+            {
+                if (widget is TaleWorlds.GauntletUI.BaseTypes.EditableTextWidget) return true;
+                widget = widget.ParentWidget;
+            }
+            return false;
+        }
+
+        internal static bool IsCampaignShortcutPressed(InputKey key)
+        {
+            return Input.IsKeyPressed(key)
+                && (Input.IsKeyDown(InputKey.LeftAlt) || Input.IsKeyDown(InputKey.RightAlt))
+                && !Input.IsKeyDown(InputKey.LeftControl) && !Input.IsKeyDown(InputKey.RightControl)
+                && !Input.IsKeyDown(InputKey.LeftShift) && !Input.IsKeyDown(InputKey.RightShift);
         }
 
         private static bool IsEscapePressedOrReleased()

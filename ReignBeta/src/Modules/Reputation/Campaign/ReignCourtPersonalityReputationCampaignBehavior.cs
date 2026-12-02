@@ -161,42 +161,6 @@ namespace ReignBeta.Reputation.Campaign
                 previousSeason++;
             }
             _state["lastSeasonIndex"] = currentSeason;
-            ProcessNpcRulerFavoring(Math.Floor(CurrentDay() + 0.000001d));
-        }
-
-        private void ProcessNpcRulerFavoring(
-            double day, string forcedPairKey = "", string socialBalanceRunId = "")
-        {
-            JObject records = (JObject)_state["rulerFavoringPresence"];
-            List<Hero> adults = Hero.AllAliveHeroes.Where(IsEligibleFavoringAdult).ToList();
-            Dictionary<string, List<Hero>> byLocation = adults
-                .Select(hero => new { Hero = hero, Location = FavoringLocationKey(hero) })
-                .Where(item => !string.IsNullOrWhiteSpace(item.Location))
-                .GroupBy(item => item.Location, StringComparer.OrdinalIgnoreCase)
-                .ToDictionary(group => group.Key, group => group.Select(item => item.Hero).ToList(),
-                    StringComparer.OrdinalIgnoreCase);
-            HashSet<string> activeKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (Kingdom kingdom in Kingdom.All.Where(item => item != null && !item.IsEliminated))
-            {
-                Hero ruler = kingdom.Leader;
-                if (!IsEligibleFavoringAdult(ruler) || ruler == Hero.MainHero) continue;
-                string location = FavoringLocationKey(ruler);
-                if (string.IsNullOrWhiteSpace(location) || !byLocation.TryGetValue(location, out List<Hero> colocated))
-                    continue;
-                foreach (Hero favorite in colocated.Where(hero => hero != ruler && hero != Hero.MainHero))
-                {
-                    string key = ruler.StringId + "|" + favorite.StringId;
-                    activeKeys.Add(key);
-                    ProcessNpcRulerFavoringPair(records, ruler, favorite, location, day,
-                        forcedPairKey, socialBalanceRunId);
-                }
-            }
-            foreach (JProperty property in records.Properties().ToList())
-            {
-                JObject record = property.Value as JObject;
-                if (record == null || activeKeys.Contains(property.Name)) continue;
-                if ((record.Value<double?>("lastDay") ?? -1d) < day) property.Remove();
-            }
         }
 
         private JObject ProcessNpcRulerFavoringPair(

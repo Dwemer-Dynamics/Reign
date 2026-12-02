@@ -73,6 +73,44 @@ namespace ReignBeta.Government.Campaign
             var profile = AppliedPoliticalProfile(heroId);
             return profile == null ? null : JObject.FromObject(profile);
         }
+
+        internal static JArray CaptureRulerPoliticalRelations(ReignGovernmentCampaignBehavior government, IEnumerable<Hero> eligible)
+        {
+            var profiles = (government?._participation?.Profiles.AsEnumerable() ?? Enumerable.Empty<GovernmentPoliticalProfile>()).Where(GovernmentPoliticalBeliefs.Valid)
+                .GroupBy(p => p.HeroId, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+            var seats = (government?._seats.AsEnumerable() ?? Enumerable.Empty<ReignGovernmentSeatRecord>()).Where(s => !string.IsNullOrEmpty(s.HeroStringId) && !string.IsNullOrEmpty(s.PartyId))
+                .ToLookup(s => s.HeroStringId, StringComparer.Ordinal);
+            var result = new JArray();
+            foreach (var realm in eligible.Where(h => h.IsLord && h.Clan?.Kingdom != null).GroupBy(h => h.Clan.Kingdom))
+            {
+                Hero ruler = realm.Key.Leader;
+                if (ruler == null || ruler == Hero.MainHero || !realm.Contains(ruler)) continue;
+                var parties = (government?.GetParties(realm.Key.StringId) ?? Array.Empty<ReignGovernmentPartyRecord>()).Where(p => !string.IsNullOrEmpty(p.PartyId))
+                    .GroupBy(p => p.PartyId).ToDictionary(g => g.Key, g => ParsePlanks(g.First().PlanksCsv));
+                double? Score(Hero observer, Hero subject, out string basis)
+                {
+                    basis = "missing";
+                    if (!profiles.TryGetValue(observer.StringId, out var mine)) return null;
+                    string party = seats[subject.StringId].FirstOrDefault(s => s.KingdomStringId == realm.Key.StringId)?.PartyId;
+                    if (!string.IsNullOrEmpty(party))
+                    {
+                        if (!parties.TryGetValue(party, out var planks) || !planks.Any()) return null;
+                        basis = "party"; return GovernmentPoliticalBeliefs.PartyCompatibility(mine, planks);
+                    }
+                    if (!profiles.TryGetValue(subject.StringId, out var other)) return null;
+                    basis = "beliefs"; return GovernmentPoliticalBeliefs.BeliefCompatibility(mine, other);
+                }
+                foreach (Hero noble in realm.Where(h => h != ruler).OrderBy(h => h.StringId, StringComparer.Ordinal))
+                {
+                    var forward = Score(ruler, noble, out string forwardBasis);
+                    var reverse = Score(noble, ruler, out string reverseBasis);
+                    result.Add(new JObject { ["ruler"] = ruler.StringId, ["noble"] = noble.StringId, ["kingdom"] = realm.Key.StringId,
+                        ["rulerScore"] = forward ?? 0, ["rulerBasis"] = forwardBasis,
+                        ["nobleScore"] = reverse ?? 0, ["nobleBasis"] = reverseBasis });
+                }
+            }
+            return result;
+        }
         public JArray PoliticalEventsForServer(string heroId)
         {
             var profile = AppliedPoliticalProfile(heroId);

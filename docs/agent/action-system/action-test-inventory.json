@@ -5128,6 +5128,14 @@
       "proof": "Natural commander-authorized discharge1167, independent native roster/identity checks1168, exact natural replay1169/1170 and real Current1176 checkpoint/new-process reload1177 pass36 checks. Exactly one source garrison troop removed; militia and all other roster rows unchanged; no recruitment or payment; byte-identical completed agreement and original face/equipment persist."
     },
     {
+      "actionId": "release_to_me",
+      "surface": "agreement",
+      "source": "ReignServer/shared/Reign.Core.Contracts/Actions/ReignNegotiatedRelease.cs",
+      "nativeStatus": "pending",
+      "evidence": [],
+      "proof": "On an enrolled disposable save, verify current captor consent, deferred native release, talk or leave, and a separate 15-day guest agreement. Check custody changes, payment and reload."
+    },
+    {
       "actionId": "renew_temporary_party_guest",
       "surface": "agreement",
       "source": "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionCatalog.cs",

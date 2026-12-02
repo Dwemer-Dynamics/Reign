@@ -862,7 +862,8 @@ namespace ReignBeta.Reputation.Campaign
 
         private static void Record(string archetype, Hero subject, string role, string source, string summary, JObject evidence)
         {
-            ReignServices.WorldHistory?.RecordSocialOutcome(archetype, subject, role, source, summary, evidence);
+            ReignServices.WorldHistory?.RecordSocialOutcome(archetype, subject, role, source, summary, evidence,
+                witnessHeroes: ReignWitnessOutcomeCapture.RulingRecipients(subject, evidence), witnessAccess: "official_result");
         }
 
         private bool IntegrationActive(string settlementId)

@@ -550,6 +550,14 @@ namespace ReignBeta.WorldSimulation.Campaign
 
         private void OnHeroRelationChanged(Hero first, Hero second, int change, bool showNotification, ChangeRelationAction.ChangeRelationDetail detail, Hero originalFirst, Hero originalSecond)
         {
+            var award=ReignBeta.Relationships.Campaign.ReignNativePlayerRelation.Consume(first,second,originalFirst,originalSecond,change);
+            if (award!=null)
+            {
+                award["detail"]=detail.ToString();
+                Emit("native_player_relation_change","completed","A native personal relation changed.",string.Empty,first.CurrentSettlement,
+                    new JArray(Entity(first,"participant"),Entity(second,"participant")),true,"private",award,"reign_system","relationships",stageReadySystemFact:true);
+                return;
+            }
             Emit("hero_relation_changed", "completed", "Relations between " + Name(first) + " and " + Name(second) + " changed by " + change + ".", string.Empty, first?.CurrentSettlement,
                 new JArray(Entity(first, "relationship participant"), Entity(second, "relationship participant"), Entity(originalFirst, "relationship action source"), Entity(originalSecond, "relationship action source")), true, "ordinary",
                 new JObject { ["change"] = change, ["detail"] = detail.ToString() });
@@ -892,7 +900,8 @@ namespace ReignBeta.WorldSimulation.Campaign
 
         public void RecordSocialOutcome(string archetypeId, Hero subject, string role, string sourceKey,
             string summary, JObject evidence = null, JArray counterOnlyTagIds = null,
-            bool forceExposure = false, bool forcePromotion = false)
+            bool forceExposure = false, bool forcePromotion = false, IEnumerable<Hero> witnessHeroes = null,
+            string witnessAccess = "firsthand")
         {
             if (subject == null || subject.IsDead) return;
             float adultAge = TaleWorlds.CampaignSystem.Campaign.Current?.Models?.AgeModel?.HeroComesOfAge ?? 18f;
@@ -907,6 +916,9 @@ namespace ReignBeta.WorldSimulation.Campaign
             payload["isPlayer"] = subject == Hero.MainHero;
             payload["sex"] = subject.IsFemale ? "female" : "male";
             payload["sourceEventId"] = sourceKey ?? string.Empty;
+            var outcome = ReignBeta.Reputation.Campaign.ReignWitnessOutcomeCapture.Capture(
+                archetypeId, sourceKey, subject, witnessHeroes, witnessAccess);
+            if (outcome != null) payload["witnessOutcome"] = outcome;
             payload["provenanceSummary"] = summary ?? string.Empty;
             payload["forceExposure"] = forceExposure;
             payload["forcePromotion"] = forcePromotion;

@@ -480,8 +480,36 @@ namespace ReignBeta.Characters.Campaign
         {
             var visit = _state.Visits.SingleOrDefault(v => v.VisitId == visitId && v.CampaignId == ReignServerClient.GetCampaignId() && v.TimelineId == Timeline);
             if (visit == null || !visit.Paid) return;
+            bool firstConfirmation = !visit.ServerConfirmed;
             visit.ServerConfirmed = true; visit.ConversationId = conversationId ?? "";
+            if (firstConfirmation) RecordRepeatedHouseVisit(visit);
             if (visit.ActionTermsHash.Length > 0) ReignServices.Agreement?.RecheckAgreement(visit.AgreementId);
+        }
+
+        private void RecordRepeatedHouseVisit(TavernHouseVisitReceipt visit)
+        {
+            if (visit.PlayerHeroId != Hero.MainHero?.StringId || visit.StartedDay < 0 || string.IsNullOrEmpty(visit.VisitId)) return;
+            var town = Settlement.Find(visit.TownId);
+            if (town == null) return;
+            IEnumerable<string> Knew(TavernHouseVisitReceipt v) =>
+                (v.ParticipantHeroIds ?? new List<string>()).Concat(new[] { v.PayeeHeroId }).Where(id => !string.IsNullOrEmpty(id));
+            var witnesses = new HashSet<string>(Knew(visit),StringComparer.Ordinal);
+            var confirmed = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var earlier in _state.Visits)
+            {
+                if (earlier == null || earlier == visit || !earlier.Paid || !earlier.ServerConfirmed || earlier.VisitId == visit.VisitId
+                    || earlier.PlayerHeroId != visit.PlayerHeroId || earlier.CampaignId != visit.CampaignId || earlier.TimelineId != visit.TimelineId || earlier.TownId != visit.TownId
+                    || earlier.StartedDay > visit.StartedDay || string.IsNullOrEmpty(earlier.VisitId)) continue;
+                foreach (string id in Knew(earlier)) if (witnesses.Contains(id)) confirmed.Add(id);
+                if (confirmed.Count == witnesses.Count) break;
+            }
+            var recipients = confirmed.Select(id => TaleWorlds.ObjectSystem.MBObjectManager.Instance.GetObject<Hero>(id))
+                .Where(hero => hero != null && hero != Hero.MainHero).ToList();
+            if (recipients.Count == 0) return;
+            // The agreement establishes attendance. The contents of a private visit are not evidence of a broken vow.
+            ReignServices.WorldHistory?.RecordSocialOutcome("witness_repeated_visits",Hero.MainHero,"visitor",
+                "house_visit|" + visit.VisitId, Hero.MainHero.Name + " has made repeated visits to the house in " + town.Name + ".",
+                witnessHeroes:recipients);
         }
         public void EndVisit(string visitId)
         {

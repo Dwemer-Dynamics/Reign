@@ -523,6 +523,17 @@ namespace ReignBeta.Platform.Campaign
             agreement.EndReason = reason ?? string.Empty;
             agreement.BreakerKingdomStringId = breakerKingdomId ?? string.Empty;
             agreement.TriggeringWarId = triggeringWarId ?? string.Empty;
+            if (reason != "explicit_breach" && (reason != "war_declaration" || string.IsNullOrEmpty(triggeringWarId))) return;
+            string conduct = Reign.Core.Contracts.Relationships.ReignWitnessOutcomeRules.BreachedAgreement(agreement.Kind);
+            if (conduct.Length == 0 || string.IsNullOrEmpty(agreement.AgreementId)) return;
+            var breaker = Kingdom.All.FirstOrDefault(k => k.StringId == breakerKingdomId);
+            if (breaker?.Leader == null || (breakerKingdomId != agreement.ActorKingdomStringId && breakerKingdomId != agreement.TargetKingdomStringId)) return;
+            string otherId = breakerKingdomId == agreement.ActorKingdomStringId ? agreement.TargetKingdomStringId : agreement.ActorKingdomStringId;
+            var other = Kingdom.All.FirstOrDefault(k => k.StringId == otherId);
+            if (other?.Leader == null) return;
+            ReignServices.WorldHistory?.RecordSocialOutcome(conduct,breaker.Leader,"signatory",
+                "agreement|" + agreement.AgreementId + "|breach", breaker.Leader.Name + " broke the " + agreement.Kind.Replace('_',' ')
+                + " with " + other.Name + ".",witnessHeroes:new[] { other.Leader },witnessAccess:agreement.IsPublic ? "official_result" : "firsthand");
         }
 
         private static bool SameAgreementPair(ReignDiplomaticAgreementRecord agreement, ReignWorldActionRecord action)

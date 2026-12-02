@@ -54,7 +54,7 @@ public static class WorldTools
         CancellationToken cancellationToken = default)
     {
         campaignId = InputGuard.OptionalIdentifier(campaignId, nameof(campaignId));
-        timelineId = InputGuard.OptionalIdentifier(timelineId, nameof(timelineId));
+        timelineId = InputGuard.OptionalIdentifier(timelineId, nameof(timelineId), 512);
         limit = InputGuard.Range(limit, nameof(limit), 10, 500);
         return api.GetAsync("/world-test/overview", new Dictionary<string, string?>
         {
@@ -67,12 +67,12 @@ public static class WorldTools
     }
 
     [McpServerTool(Name = "reign_get_world_details", ReadOnly = true, Destructive = false, Idempotent = true, UseStructuredContent = true)]
-    [Description("Returns a filtered, paginated World Test drill-down for relationships, Kingdom Leaders, political pressures, rumors, rumor subjects, rebellions, diplomacy, actions, or daily rollups.")]
+    [Description("Reads a page of World Test evidence for relationships, court, witnessed incidents, Spymaster intelligence, political pressures, legacy rumors, rebellions, diplomacy, actions or daily rollups.")]
     public static Task<ApiEnvelope> GetWorldDetails(
         ReignApiClient api,
         [Description("Real campaign identifier. Empty selects Reign's latest observed campaign.")] string campaignId = "",
         [Description("Timeline identifier.")] string timelineId = "main",
-        [AllowedValues("relationships", "relationship pair", "kingdom leaders", "political pressures", "rumors", "rumor subjects", "rebellions", "diplomacy", "actions", "daily")]
+        [AllowedValues("relationships", "relationship pair", "kingdom leaders", "political pressures", "rumors", "rumor subjects", "rebellions", "diplomacy", "actions", "daily", "witnessed incidents", "ruler correspondence", "court attention", "spymaster intelligence")]
         [Description("World Test subsystem to inspect.")] string subsystem = "relationships",
         [Description("Optional bounded text filter. For rumor subjects, supply the occurrence ID here.")] string search = "",
         [Description("Optional status filter.")] string status = "",
@@ -85,16 +85,19 @@ public static class WorldTools
         [Description("Optional inclusive first campaign day for Kingdom Leaders activity.")] double? fromDay = null,
         [Description("Optional inclusive last campaign day for Kingdom Leaders activity.")] double? toDay = null,
         [Description("One-based page number.")] int page = 1,
-        [Description("Rows per page from 10 through 200.")] int pageSize = 50,
+        [Description("Rows per page. Witness, court and Spymaster pages support 1 through 100. Other pages support 10 through 200.")] int pageSize = 50,
+        [Description("Positive incident number for witness receipts or Spymaster intelligence. Omit to list incidents or office activity.")] long? incident = null,
+        [Description("Exact hero identifier for a witness, court or Spymaster evidence filter.")] string observer = "",
         CancellationToken cancellationToken = default)
     {
         campaignId = InputGuard.OptionalIdentifier(campaignId, nameof(campaignId));
-        timelineId = InputGuard.OptionalIdentifier(timelineId, nameof(timelineId));
+        timelineId = InputGuard.OptionalIdentifier(timelineId, nameof(timelineId), 512);
         subsystem = InputGuard.BoundedText(subsystem, nameof(subsystem), 40).ToLowerInvariant();
         var allowed = new HashSet<string>(StringComparer.Ordinal)
         {
             "relationships", "relationship pair", "rumors", "rumor subjects", "rebellions",
-            "kingdom leaders", "political pressures", "diplomacy", "actions", "daily"
+            "kingdom leaders", "political pressures", "diplomacy", "actions", "daily",
+            "witnessed incidents", "ruler correspondence", "court attention", "spymaster intelligence"
         };
         if (!allowed.Contains(subsystem))
         {
@@ -119,12 +122,21 @@ public static class WorldTools
             throw new ArgumentException("Threshold must be 30, 50, 70, or 85.", nameof(threshold));
         eventType = InputGuard.OptionalIdentifier(eventType, nameof(eventType));
         page = InputGuard.Range(page, nameof(page), 1, 100_000);
-        pageSize = InputGuard.Range(pageSize, nameof(pageSize), 10, 200);
+        bool numberedEvidence = subsystem is "witnessed incidents" or "spymaster intelligence";
+        bool courtEvidence = numberedEvidence || subsystem is "ruler correspondence" or "court attention";
+        if (incident.HasValue && (!numberedEvidence || incident.Value < 1))
+            throw new ArgumentException("Select a positive incident number on a witness or Spymaster evidence page.", nameof(incident));
+        observer = InputGuard.OptionalIdentifier(observer, nameof(observer));
+        if (observer.Length > 0 && !courtEvidence)
+            throw new ArgumentException("Select a witness, court or Spymaster page to filter by observer.", nameof(observer));
+        pageSize = InputGuard.Range(pageSize, nameof(pageSize), courtEvidence ? 1 : 10, courtEvidence ? 100 : 200);
         return api.GetAsync("/world-test/details", new Dictionary<string, string?>
         {
             ["campaignId"] = campaignId,
             ["timelineId"] = timelineId.Length == 0 ? "main" : timelineId,
             ["subsystem"] = subsystem,
+            ["incident"] = incident?.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["observer"] = observer.Length == 0 ? null : observer,
             ["search"] = search,
             ["status"] = status,
             ["type"] = type,

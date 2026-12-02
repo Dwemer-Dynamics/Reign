@@ -69,7 +69,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                 }
 
                 ReignCourtCampaignBehavior court = ReignServices.Court;
-                if (court == null && target != "government")
+                if (court == null && target != "government" && target != "reputation-log")
                     return LiveCommandResult.Failed("The production court controller is unavailable.");
 
             JObject uiEnrollment = command["enrollment"] as JObject;
@@ -250,6 +250,9 @@ namespace ReignBeta.WorldSimulation.Campaign
                         break;
                     case "memories-book":
                         MemoriesBookOverlay.OpenForCalibration();
+                        break;
+                    case "reputation-log":
+                        ReignBeta.Reputation.UI.ReignReputationLog.Open(command.Value<string>("value") ?? "populated");
                         break;
                 }
                 return string.Empty;
@@ -572,6 +575,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                     return false;
                 if (MemoriesBookOverlay.CloseCalibrationFixture())
                     return false;
+                if (ReignBeta.Reputation.UI.ReignReputationLog.CloseFixture()) return false;
                 if (ReignCourtPetitionScreenManager.TryCloseAutomationAudience())
                     return ReignCourtScreenManager.IsOpen;
                 if (ReignCourtScreenManager.IsOpen)
@@ -735,6 +739,7 @@ namespace ReignBeta.WorldSimulation.Campaign
             ReignPlayerApproachPopup.HideCalibrationFixture();
             ReignBanterPanel.HideCalibrationFixture();
             MemoriesBookOverlay.CloseCalibrationFixture();
+            ReignBeta.Reputation.UI.ReignReputationLog.CloseFixture();
             ReignCourtPetitionScreenManager.CloseCalibrationFixture();
             ReignCourtPetitionScreenManager.TryCloseAutomationAudience();
             if (ReignCastleLayoutScreenManager.IsOpen) ReignCastleLayoutScreenManager.Close(false);
@@ -783,6 +788,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                 case "player-approach": return ReignPlayerApproachPopup.IsOpen;
                 case "party-banter": return ReignBanterPanel.IsOpen;
                 case "memories-book": return MemoriesBookOverlay.IsCalibrationOpen;
+                case "reputation-log": return ReignBeta.Reputation.UI.ReignReputationLog.FixtureOpen;
                 case "native-initial-screen":
                 case "native-game-menu":
                 case "native-encyclopedia-hero":
@@ -878,6 +884,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                 case "portrait-refresh":
                 case "player-approach":
                 case "party-banter":
+                case "reputation-log":
                 case "memories-book": return target;
                 case "native-initial-screen":
                 case "native-game-menu":
@@ -928,6 +935,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                 case "player-approach": return "ReignPlayerApproachPopup";
                 case "party-banter": return "ReignBanterPanel";
                 case "memories-book": return "AIPortraitsMemoriesBook";
+                case "reputation-log": return "ReignReputationLog";
                 default: return string.Empty;
             }
         }

@@ -36,13 +36,13 @@ $validationReportPath = Join-Path $validationRoot 'validation-report.json'
 $catalogPath = Join-Path $moduleRoot 'tools\GauntletXmlPreviewer\calibration\ui-catalog.json'
 $atlasManifestPath = Join-Path $moduleRoot 'GUI\RuntimeSpriteSheets\manifest.json'
 $styleManifestPath = Join-Path $moduleRoot 'artwork\ui-modern-style-kit\asset-manifest.json'
-$expectedUiAuthorityFileCount = 389
+$expectedUiAuthorityFileCount = 392
 $expectedAuxiliaryUiAuthorityFileCount = 11
 $expectedProtectedMapFileCount = 17
 $expectedTotalUiRuntimeAuthorityFileCount = $expectedUiAuthorityFileCount + $expectedAuxiliaryUiAuthorityFileCount + 2
 $fixedRuntimeUiContractSha256 = [ordered]@{
     'GUI\Brushes\ReignPortraitMasks.xml' = 'b389e1a7f6bd8c5ec2cbaa50e166b57739c54b6fb6213d29b459ccc0a43725af'
-    'GUI\UiCalibration\modern-style-contract.json' = '7be47322df0e6dad374a42f03490bc278f3e96d138c7b7f7c8134a927cf66f41'
+    'GUI\UiCalibration\modern-style-contract.json' = '667642d7b33305612c80a31dc8cedf27361f0a52a735cc4bc51eb5eb84d9c1ed'
 }
 $approvedProtectedTileSha256 = [ordered]@{
     'reign_war_council_tile_0_0.png' = '24fe538ca063966c6b17064d05b8d7a964dd90f404567aa88b827594b9cce07e'

@@ -510,7 +510,7 @@ namespace ReignBeta.Dialogue.Integration
             int nativeDelta = response.Value<int?>("nativeRelationDelta") ?? 0;
             if (response.Value<bool?>("ok") == true && nativeDelta != 0)
             {
-                await ReignMainThread.InvokeAsync(() => ChangeRelationAction.ApplyRelationChangeBetweenHeroes(subject, target, nativeDelta, true)).ConfigureAwait(false);
+                await ReignMainThread.InvokeAsync(() => ReignBeta.Relationships.Campaign.ReignNativePlayerRelation.ApplySettled(subject, target, nativeDelta, true)).ConfigureAwait(false);
             }
         }
 

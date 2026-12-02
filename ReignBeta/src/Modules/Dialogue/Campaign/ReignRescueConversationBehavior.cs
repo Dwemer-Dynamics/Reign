@@ -26,7 +26,7 @@ using ReignBeta.Platform.Runtime;
 
 namespace ReignBeta.Dialogue.Campaign
 {
-    public sealed class ReignRescueConversationBehavior : CampaignBehaviorBase
+    public sealed partial class ReignRescueConversationBehavior : CampaignBehaviorBase
     {
         internal static ReignRescueConversationBehavior Instance => ReignServices.RescueConversation;
         private List<JObject> _rescues = new List<JObject>();
@@ -57,6 +57,7 @@ namespace ReignBeta.Dialogue.Campaign
         }
         public override void SyncData(IDataStore store)
         {
+            SyncNegotiatedReleases(store);
             if (store.IsSaving) _saved = JsonConvert.SerializeObject(new JObject { ["rescues"] = new JArray(_rescues),
                 ["battles"] = new JArray(_joinedBattles.Values.Concat(_loadedBattles)) });
             store.SyncData("ReignRescueConversationsV1", ref _saved);
@@ -205,6 +206,7 @@ namespace ReignBeta.Dialogue.Campaign
         }
         private void OnSession(CampaignGameStarter starter)
         {
+            RegisterNegotiatedReleaseLines(starter);
             _listen = starter.AddPlayerLine("reign_listen_to_rescued_hero", "hero_main_options", "reign_rescue_listen_done", "Listen to them.", CanListen, Listen, 111);
             _mainOptionsToken = _listen.InputToken;
             _return = starter.AddDialogLine("reign_rescue_listen_return", "reign_rescue_listen_done", "hero_main_options", "{=*}...", null, null);
@@ -334,6 +336,7 @@ namespace ReignBeta.Dialogue.Campaign
         }
         private void OnTick(float dt)
         {
+            TickNegotiatedRelease(dt);
             RebindLoadedBattle();
             _delay = Math.Max(0, _delay - dt);
             if (ReignCampaignInitializationGate.IsPending || Platform.Settings.ReignBetaSettings.Instance?.UseLocalServer == false

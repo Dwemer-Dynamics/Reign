@@ -72,7 +72,7 @@ You still play Bannerlord. A description of a gift does not create an item, a bo
 2. In the Bannerlord launcher, enable ReignBeta and the required installed dependencies: Harmony, ButterLib, UIExtenderEx, and Mod Configuration Menu, alongside the required native modules. Use the dependency ordering shown by your installed package. Arena Overhaul belongs to Reign's module; avoid enabling a second standalone copy alongside it.
 3. In the Control Center, confirm your selected dialogue provider is configured. Configure image generation separately if you want it. A local server does not by itself make cloud AI requests free or offline.
 4. Load your campaign. Let Reign finish its preparation screen. If a stage fails, use **Retry**; the preparation records completed work.
-5. Approach an available adult NPC and have a short conversation. Press **backslash (\)** or use **MCM → Utilities → Open Party Chat** if you want a group conversation. **Ctrl+M** opens Correspondence from a suitable campaign-map screen.
+5. Approach an available adult NPC and have a short conversation. Press **Alt+P** or use **MCM → Utilities → Open Party Chat** if you want a group conversation. **Alt+M** opens Correspondence from a suitable campaign-map screen.
 6. Save with the server running. Pay attention to any Save Sync warning. Keep a matching campaign backup and native save before major changes.
 
 The current launcher-facing local address is **http://127.0.0.1:8089**. Keep the URL selected by your installation; older instructions referring to a standalone Windows server or a different port may be out of date. The server now runs in its dedicated ReignServer WSL environment, managed by the launcher. Ordinary players do not need to run development commands.
@@ -84,8 +84,8 @@ The preparation process connects the native save with Reign's matching history, 
 | You want to… | Start here |
 |---|---|
 | Talk to one person | Their Reign conversation/Approach option |
-| Talk to your group | Party Chat; **backslash (\)** |
-| Write or read letters | Correspondence; **Ctrl+M** |
+| Talk to your group | Party Chat; **Alt+P** |
+| Write or read letters | Correspondence; **Alt+M** |
 | Build an explicit conversation action | **Alt+A** in a supported, ready Reign conversation |
 | Send a ready chat message or letter | **Enter** or **Numpad Enter** in individual chat, Party Chat, or Correspondence |
 | Advance or accept a ready builder step | **Enter** inside the action builder |
@@ -161,7 +161,7 @@ Open the [Action sentence system](#action-sentence-system) chapter for the full 
 
 ### Build and send an action sentence
 
-Open a supported Reign conversation with an eligible adult and press **Alt+A** once it is ready. Individual Chat, Party Chat, Correspondence, social events, the tavern house, supported court audiences, Royal Council, and a selected War Council messenger can host the builder. Select the actual participant. In Correspondence, **Ctrl+M** opens the inbox from the campaign map.
+Open a supported Reign conversation with an eligible adult and press **Alt+A** once it is ready. Individual Chat, Party Chat, Correspondence, social events, the tavern house, supported court audiences, Royal Council, and a selected War Council messenger can host the builder. Select the actual participant. In Correspondence, **Alt+M** opens the inbox from the campaign map.
 
 1. Choose **I would like you…** to ask the other person to act, or **I wish to…** to offer or declare an action of your own.
 2. Choose the action, then fill in the people, destination, quantity, or other terms. Use the builder's search for a named action or target.
@@ -238,6 +238,7 @@ Address the accused for the arrest actions. Choose **I wish to…** to prepare a
 |---|---|
 | **Duel me** | Ask the current NPC to duel. Select the available duel mode and play out the fight. |
 | **Prepare arrest** | Use **I wish to…** with the accused present. Enter the accusation, category, and severity. Confirm through the next arrest step. |
+| **Release a prisoner to me** | Ask the present captor to free a named prisoner. After agreement, leave the conversation and choose whether to speak to the freed person. They can accept a 15-day visit or go their own way. |
 | **Release arrested character** | As the player, select an applicable arrest case in custody. Release the person while leaving the accusation on record. |
 | **Rescind arrest accusation** | As the player, select the case to withdraw. Custody ends if that case is what holds the person. |
 | **Attack your party** | Use **I wish to…** after the accused refuses surrender in the prepared arrest. Select the case and eligible current party. |
@@ -502,7 +503,7 @@ With **War Sails**, the Nord towns and castles have 13 additional tier-one court
 
 ### Party Chat and private audiences
 
-Press **backslash (\)** or use **MCM → Utilities → Open Party Chat**, select the people you want, then send your contribution to that audience. **Enter** or **Numpad Enter** sends a ready contribution. **Alt+A** opens the action builder for eligible selected participants. **Escape** closes an open image/portrait layer first or leaves Party Chat. **All** selects the available group and **Clear** clears selection. Eligible people depend on your party and safe location; availability is not permission to speak to someone across the world.
+Press **Alt+P** or use **MCM → Utilities → Open Party Chat**, select the people you want, then send your contribution to that audience. **Enter** or **Numpad Enter** sends a ready contribution. **Alt+A** opens the action builder for eligible selected participants. **Escape** closes an open image/portrait layer first or leaves Party Chat. **All** selects the available group and **Clear** clears selection. Eligible people depend on your party and safe location; availability is not permission to speak to someone across the world.
 
 Replies come from individuals, and later speakers can respond to earlier contributions. Each person speaks for themselves. Supported private or whisper conversations have a narrower audience than the whole group. Check the selected recipients before sharing something sensitive; merely being listed in a directory should not make someone a participant in a private Homes conversation.
 
@@ -524,7 +525,7 @@ Here Niasen and Hularan are talking while accompanying the party. Scroll within 
 
 ### Correspondence: sending and receiving letters
 
-Press **Ctrl+M** from a suitable campaign-map screen, or use **MCM → Utilities → Open Correspondence**. Choose a known living contact, read the thread, and write your message. **Enter** or **Numpad Enter** sends a ready letter; **Escape** closes the screen. **Alt+A** opens the action builder for an eligible selected correspondent when it is not busy.
+Press **Alt+M** from a suitable campaign-map screen, or use **MCM → Utilities → Open Correspondence**. Choose a known living contact, read the thread, and write your message. **Enter** or **Numpad Enter** sends a ready letter; **Escape** closes the screen. **Alt+A** opens the action builder for an eligible selected correspondent when it is not busy.
 
 The shortcut may wait for a suitable screen; do not expect it to open over a battle, inventory, native conversation, save/load dialog, or another blocking interface. The list can also surface commanders who send order reports. A sent letter first travels, then arrives, then can be marked read. A reply has its own journey.
 
@@ -672,7 +673,7 @@ With **Use Reign-Controlled NPC Marriage** enabled in Reign's MCM, background ma
 
 A clan leader can propose a match for you or an eligible member of your clan. To start a proposal, open **Alt+A** with the eligible clan leader and select **Propose an arranged marriage…**. Confirm both names, which clan a spouse would join, and the agreed gold, items, captive release or transfer, and eligible land. The exact accepted terms carry forward to settlement.
 
-1. Open **Correspondence** with **Ctrl+M**. Select the issuing leader, then choose **View marriage offer**. You can also use the action builder with that leader in an eligible conversation.
+1. Open **Correspondence** with **Alt+M**. Select the issuing leader, then choose **View marriage offer**. You can also use the action builder with that leader in an eligible conversation.
 2. Choose **Accept this marriage proposal**, **Refuse this marriage proposal**, or **Request a meeting with…** when available. You have 30 campaign days from delivery to respond. A timely sent acceptance or refusal stays on record while the courier travels. An unanswered offer can expire. Refusal and expiration have different relationship consequences.
 3. For a meeting, choose an eligible town and check the arrival estimate before sending the request. There is one timed visit for the offer. Speak privately with the prospective spouse to learn their answer.
 4. For an agreed player-clan match, select **Marry now** or **Hold a ceremony** when the choice becomes available. For a ceremony, choose from the towns the couple can safely enter. The booking gives you a date and attendance window. Other eligible NPC matches can schedule a wedding automatically.
@@ -712,39 +713,37 @@ Children receive age-appropriate family conversation, not adult romance or milit
 
 ![In-game screenshot - Family Chambers before entering a scene: choose eligible household members from the noble and child lists, then use Enter Scene. Return to Court leaves this screen.](assets/family-chambers.png)
 
-## Gossip, reputation, and Public Standing
+## Gossip, reputation, and witnessed deeds
+
+### Read your Rumors & Reputations Log
+
+From the campaign map, press **Alt+L** to open your **Rumors & Reputations Log**. Favorable accounts appear on the left and adverse accounts on the right. Select an entry to read the deed, its date and how you learned about it. Each page scrolls independently. Use **Older**, **Newer** and **Refresh** to follow a story. **Reach unknown** means you have yet to learn how far it travelled.
 
 ### Gossip is not proof
 
-Personal gossip is information moving between people. It can be delayed, private, mistaken, selectively repeated, or maliciously exaggerated. A speaker needs a reason to know something; the entire map does not instantly hear every private incident.
+At a crowded court, a noble outside the speaking circle can still hear you. Up to 50 eligible guests can attend a social event, with five active speakers at a time. The most inclined eyewitnesses get a chance to start telling the story. A close, loyal friend may keep quiet. News can pass through friends, clans, kingdoms and their allies as listeners meet or receive word.
 
-Rumors are temporary public suspicions. Repeated or decisive evidence can establish a longer-lasting reputation. A correction can disprove an active rumor without instantly erasing what society already regards as settled. Neither a fabricated rumor nor a forceful accusation rewrites the actual event history.
-
-> Preview: the expanded personal-gossip and delivered-message systems have continuing acceptance work. Their privacy and travel rules matter when interpreting what an NPC should know.
+Each account has a number. Hearing it twice from the same source carries one consequence. Learning firsthand that a second eyewitness agrees can give a listener more reason to believe it. A public accusation establishes who made the accusation. The charge itself needs evidence.
 
 ### What your reputation changes
 
-Public Standing reflects how active rumors and reputations shape your social position. It affects existing social connections rather than making every stranger a close acquaintance. Charm can soften negative reactions; it does not undo the underlying conduct.
+A close ally, a strict noble and a rival may judge the same remark differently. A foreign noble calling the ruler by a pet name in public risks a different reaction from the same words in private. Open flirting between two people married to others can have much greater consequences. An innocent relative's own relationship stays intact, even when an informed house considers the scandal in a marriage, petition or alliance.
 
-The same event can have personal and public consequences. A spouse's reaction to an affair is not the same as a distant courtier's. Favoring one courtier can create jealousy in others. Public judgment is also shaped by the setting's unequal social norms, including different treatment of some men and women.
+The opinion you have built matters. A hero at +80 who loses 25 points still has +55. A noble at +20 who takes the same loss falls to −5. A notable's opinion can change which volunteers are available. Local notables and the settlement owner can also affect the price offered to a trader.
 
 ### Reputation names you may see
 
-| Area | Common signals and what they mean |
-|---|---|
-| Family and conduct | **Disloyal**, **Promiscuous**, **Marital Strife**, **Divorcee**, **Flirt**, **The Unchaste**, **Infertile**, **Dynasty Secure**, **Whoremonger** concern relationships, family, and public conduct. A social accusation is not a medical diagnosis. |
-| Combat | **Strong/Weak Captain**, **Tactician/Failed Tactician**, **Siege Commander**, **Inept Besieger**, **Siege Breaker**, **Champion of the Pit**, **Duelist**, **Fallen Challenger**, **Coward**, **War Crowned**, **Defeated Crown**, **Battlemaster**, **The Frail** reflect credited performance. |
-| Rule and welfare | **Realm Builder/Realm in Decline**, **Provider of the Realm/Starving Crown**, **Unifier/Fractured Crown**, **Keeper of Order/Lawless Crown**, **Guardian of Commons/Lord of Empty Fields** concern the realm you govern. |
-| Distribution and command | **Consolidator/Overextended Crown**, **Fair Hand of Crown/Hoarder of Titles**, **Gatherer/Scatterer of Banners**, **Steward of the Realm/Ruinous Crown** reflect patterns of leadership. |
-| Court | **Well Regarded**, **Court Favorite**, **Beloved of Court**, **Ill Regarded**, **Shunned at Court**, **Court Pariah**, **Favors [person]**, **Attentive Lord**, **Absent Lord** concern public position, favoritism, and presence. |
-
-Some broad titles summarize several underlying signals. Presence at court, neglect, wars, food security, village recovery, and actual outcomes can all contribute. You do not have to discuss your reputation in chat for the world to notice your rule.
+An arena victory, a battle, a retreat, a public insult or a ruler's decision can each leave a distinct account. A result reported to both realms can travel farther than something seen by two people at a tavern. For an older campaign, the pre-conversion records remain in the character editor's archive. After conversion, new social consequences follow the people who actually hear about each deed.
 
 ### Managing a damaged name
 
-First identify whether the problem is a rumor, an established reputation, a personal relationship, or a real unresolved act. They need different remedies. Correct false information, fulfill promises, address the cause, or use a Spymaster's supported social mission. Removing gossip does not release a prisoner or repair a betrayed relationship by itself.
+Find out which account the listener knows. You can address the underlying act, make amends to the person harmed or commission your Spymaster to challenge a discovered story. Corrections travel, too. A listener who has yet to hear the correction may still act on the original.
 
-A successful reputation mission may weaken a signal rather than erase it. Cancellation or a failed mission does not refund all spent resources. Read its result before commissioning another operation.
+### Earning trust over time
+
+A person's opinion of you and their willingness to confide in you develop separately. Direct gains of up to ten points share a daily allowance for each NPC. One larger event can raise that day's total to its own value. Earlier gains count toward it and losses still apply. Public deeds can also earn goodwill with someone who hears about them.
+
+Personalities open up across distinct days of contact. Openness affects the pace. Even a friendly character may share family history privately while keeping a secret in reserve for someone they have trusted for weeks. Rulers and their nobles can become closer or more distant each week according to their personalities and political views, including while apart.
 
 ## Keeps, households, and training
 
@@ -854,7 +853,7 @@ If workshop or caravan profit is marked unmeasured, read that as unavailable led
 
 ### Your kingdom's institution
 
-Government represents organized political members and constituencies alongside the ruler and noble pressures. Its parties have platforms, members, speakers, coalitions, and differing interests. Government trust is different from personal friendship or Public Standing.
+Government represents organized political members and constituencies alongside the ruler and noble pressures. Its parties have platforms, members, speakers, coalitions, and differing interests. Government trust reflects the institution's politics. Personal trust and reactions to witnessed deeds belong to each individual.
 
 | Institution | Typical representation |
 |---|---|
@@ -923,7 +922,7 @@ Rulers can negotiate war, peace, tribute, and longer agreements. NPC rulers also
 
 A courtier can discuss an alliance without having power to grant it. An ambassador can negotiate only within their actual mandate. Ask who can decide, agree on the exact terms, and inspect the resulting agreement or native change.
 
-Use **Alt+A** in an eligible conversation to build a supported diplomatic action. For a written approach, open Correspondence with **Ctrl+M**, select the contact, then use **Alt+A** when the letter composer is ready.
+Use **Alt+A** in an eligible conversation to build a supported diplomatic action. For a written approach, open Correspondence with **Alt+M**, select the contact, then use **Alt+A** when the letter composer is ready.
 
 Political Pressure reflects friction or cooperation between realms and domestic lords. It can lead to peace, aid, trade, threats, or war. A ruler choosing foreign friendship may disappoint domestic supporters; supporting an angry noble faction may damage foreign relations.
 
@@ -989,7 +988,9 @@ NPC kingdoms can also disrupt food production in villages supplying an enemy tow
 
 ### Social manipulation and lethal missions
 
-Supported social work can mitigate your own or another person's damaging signal, promote a positive reputation, or fabricate harmful allegations. An allegation can affect society without making it objectively true. Established reputations are harder to erase than rumors.
+Commission **Person Rumors** on the intended subject. A successful discovery gives the office a numbered account and version. In a later operation, choose that account to spread it or embellish it. Building on a discovered adverse report is easier than inventing a story. Read the quoted cost and scope before paying.
+
+A wider telling can reach a clan or kingdom. A listener who already credited the original deed can react to new, substantiated consequences or a successful embellishment. A challenge or retraction reaches individuals in turn. The original battle, promise or ruling stays in World History.
 
 Assassination can kill a unique person and expose or capture your Spymaster. A captured operative can require ransom or a personal breakout attempt; rescue can fail and place you in custody too. Read those consequences before confirming. Counterintelligence and ordinary information work are available without choosing a lethal mission.
 
@@ -1003,7 +1004,7 @@ The Campaign Command Engine supervises accepted NPC party and army orders over t
 
 Specify the commander, objective, target, duration or stop condition, and any troop or supply requirement. “Patrol around this town until I recall you” is different from “capture that castle.” A conditional reply or counteroffer changes the terms. Read the accepted version before confirming.
 
-Build the command with **Alt+A** in the supported conversation. For written orders or reports, open Correspondence with **Ctrl+M** and use **Alt+A** with the eligible commander selected.
+Build the command with **Alt+A** in the supported conversation. For written orders or reports, open Correspondence with **Alt+M** and use **Alt+A** with the eligible commander selected.
 
 Orders can adapt to changing danger, war state, geography, and duties. A commander may report trouble, withdraw, refuse, or ask for guidance. Correspondence can carry those reports and their deadlines. Issuing the order does not mean it has already completed.
 
@@ -1046,9 +1047,11 @@ War standing still needs actual funds, recruits, and provisions. Garrisons keep 
 
 ### Inviting a noble to travel with you
 
+In person, ask the captor to **release a prisoner to me** and select the named prisoner. Close the conversation after the captor agrees. If the captor still controls the prisoner and a pending judgment permits release, Bannerlord offers the freed person a chance to speak or leave. Choose to speak if you want to invite them to travel with you. Their acceptance starts a 15-day visit when they join. If you let them go, Bannerlord handles their departure.
+
 Ask an eligible noble from another clan to accompany you temporarily. This is a **Temporary Party Guest** agreement, not companion recruitment, vassalage, or a clan transfer. Agree on purpose, risk, and a fixed or open-ended term. The noble can refuse.
 
-Use **Alt+A** in the ready conversation to build the guest request or supported revision/departure action. To speak with a guest already traveling with you, open Party Chat with **backslash (\)** and select them.
+Use **Alt+A** in the ready conversation to build the guest request or supported revision/departure action. To speak with a guest already traveling with you, open Party Chat with **Alt+P** and select them.
 
 A guest retains clan, identity, and equipment; their equipment cannot be treated as freely available inventory. If they led a party, their real original force remains as **[Name]'s Waiting Camp**, protected while the noble visits. Do not mistake the camp for an abandoned army to harvest.
 
@@ -1080,7 +1083,7 @@ The mission outcome decides who won. Narrating victory does not replace the figh
 
 You need real jurisdiction: an eligible player-owned holding, an accused person in your party, or the supported encounter with their party. An insult in a distant conversation does not grant universal arrest power.
 
-Prepare an accusation with its reason, then explicitly confirm the arrest. These are separate steps. Reign considers cause and evidence; a serious unsupported accusation can hurt relationships and public standing. A rumor is not automatically a justified conviction.
+Prepare an accusation with its reason, then explicitly confirm the arrest. These are separate steps. Reign considers cause and evidence; a serious unsupported accusation can damage the accuser's relationships with the people who hear it. A rumor is not automatically a justified conviction.
 
 Use **Alt+A** for the supported prepare, confirm, release, or rescind action. Opening the selector does not itself order an arrest.
 
@@ -1378,7 +1381,7 @@ Disabling a switch usually prevents new work. It does not necessarily erase a re
 
 **Use Local Bannerlord Reign Server**, **Local Server URL**, and **Receive Server Action Commands** connect the native game with its server. A working chat with action execution turned off can still produce discussion without the transfer or order you expected. Correct the relevant setting deliberately; do not enable every debug control as a general repair.
 
-The utilities **Open Party Chat** and **Open Correspondence** provide alternatives to **backslash (\)** and **Ctrl+M**. **Alt+A** opens actions within a supported, ready Reign conversation rather than globally on the map. **Show Debug Messages** is informational; **Enable Debug Controls** exposes tools that can change a campaign or generate provider work. They are not required for ordinary play.
+The utilities **Open Party Chat** and **Open Correspondence** provide alternatives to **Alt+P** and **Alt+M**. **Alt+A** opens actions within a supported, ready Reign conversation rather than globally on the map. **Show Debug Messages** is informational; **Enable Debug Controls** exposes tools that can change a campaign or generate provider work. They are not required for ordinary play.
 
 ### Control Center areas
 
@@ -1452,9 +1455,9 @@ Use preparation **Retry** for a recorded failed stage. Do not delete database fo
 | Image provider | The separately configured service generating optional new artwork |
 | Reign server | Local companion service connecting game state, memory, and providers |
 | Directional relationship | How one person feels about another; the reverse can differ |
-| Rumor | An uncertain, usually temporary social allegation |
-| Reputation | A more established public conclusion |
-| Public Standing | The combined social effect of current public signals |
+| Rumor | A numbered account that a particular character has heard |
+| Reputation | The opinion someone forms from the deeds and accounts they know |
+| Public Standing | The archived opinion system from older campaigns |
 | Political Pressure | Realm/ruler political tension or cooperation, separate from Government |
 | Government | The kingdom's representative institution, members, parties, and authority |
 | Clan Accord | A limited cooperative arrangement between clans, not a kingdom treaty |

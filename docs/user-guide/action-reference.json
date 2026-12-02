@@ -1,6 +1,6 @@
 {
   "schema": "reign-guide-action-reference-v1",
-  "edition": "2026-11-09",
+  "edition": "2026-12-02",
   "scope": "Conversation action registry, including current menu choices, special flows, older aliases and follow-up entries.",
   "catalogVersion": 1,
   "catalogArchive": {
@@ -158,7 +158,8 @@
       "marriage.propose",
       "marriage.appeal",
       "marriage.release_prisoner",
-      "leave_spouse"
+      "leave_spouse",
+      "release_to_me"
     ],
     "campaign": [
       "campaign.establish_party",
@@ -403,6 +404,13 @@
         "prepare_arrest"
       ],
       "label": "Prepare arrest",
+      "topicId": "arrests-and-direct-conflict"
+    },
+    {
+      "ids": [
+        "release_to_me"
+      ],
+      "label": "Release a prisoner to me",
       "topicId": "arrests-and-direct-conflict"
     },
     {
@@ -1460,5 +1468,9 @@
     "Trade Embargo retired",
     "scene follow uses Follow",
     "Native operator console catalog and test setup are separate"
-  ]
+  ],
+  "catalogSources": {
+    "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionCatalog.cs": "02b6f5b2d686f657eeb88814d5c5c57f28c4c9d1ab1c06a59b6a1a6a3abf8782",
+    "ReignServer/shared/Reign.Core.Contracts/Actions/ReignNegotiatedRelease.cs": "b2458c009c7e037a9f9a809a5864de80edc689aac22f1dcf30f65fe3552e7d8c"
+  }
 }
