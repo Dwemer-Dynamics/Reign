@@ -297,12 +297,16 @@ namespace ReignBeta.WorldSimulation.Economy
                 if (playerCheck)
                 {
                     var basket = PlayerInventory(town, item);
+                    // The native inventory notifies the screen whenever its basket total changes.
+                    int notifiedTotal = 0;
+                    basket.TotalAmountChange = total => notifiedTotal = total;
                     basket.AddTransferCommand(TransferCommand.Transfer(1, InventoryLogic.InventorySide.OtherInventory,
                         InventoryLogic.InventorySide.PlayerInventory, new ItemRosterElement(item, 1), EquipmentIndex.None,
                         EquipmentIndex.None, CharacterObject.PlayerCharacter));
                     row["inventoryTotal"] = basket.TotalAmount;
                     // DoneLogic may commit a funded basket. Invoke it only at the verified insufficient-cash branch.
-                    bool rejected = basket.TotalAmount == buy && Wallet(party) < basket.TotalAmount && !basket.DoneLogic();
+                    bool rejected = notifiedTotal == buy && basket.TotalAmount == buy
+                        && Wallet(party) < basket.TotalAmount && !basket.DoneLogic();
                     row["afterBuy"] = Balance(town, party, item); row["inventoryRefused"] = rejected;
                     row["passed"] = rejected && JToken.DeepEquals(before, row["afterBuy"]);
                 }
