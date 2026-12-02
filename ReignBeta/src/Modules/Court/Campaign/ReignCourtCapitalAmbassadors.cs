@@ -13,6 +13,7 @@ using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
+using Mission = TaleWorlds.MountAndBlade.Mission;
 using ReignBeta.Court.Integration;
 using ReignBeta.Court.UI;
 using ReignBeta.Dialogue.UI;
