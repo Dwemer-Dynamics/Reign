@@ -155,6 +155,10 @@ Require ($requiresRepair.Invoke($null, $repairArgs)) 'The shipped master could n
 $otherCast = $catalog.Towns[0].People[1].Id
 Copy-Item -LiteralPath (Join-Path (Join-Path $pack $otherCast) 'portrait.png') -Destination $cachedMaster -Force
 Require (-not $requiresRepair.Invoke($null, $repairArgs)) 'A stale seed receipt would overwrite a different portrait.'
+$priorMasterHash = Hash $cachedMaster
+@{ castId = $cast; masterSha256 = $priorMasterHash; sourceSha256 = $priorMasterHash; derivativesReady = $true } |
+    ConvertTo-Json -Compress | Set-Content -LiteralPath $seedReceipt -Encoding UTF8
+Require ($requiresRepair.Invoke($null, $repairArgs)) 'A prior shipped master bound to this cast was not eligible for the refreshed pack.'
 Set-Content -LiteralPath $seedReceipt -Value '{' -Encoding UTF8
 Require (-not $requiresRepair.Invoke($null, $repairArgs)) 'A corrupt receipt would overwrite a different portrait.'
 Install-Pack $fixture $cast $target | Out-Null

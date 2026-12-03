@@ -12,10 +12,11 @@ namespace ReignBeta.UI.Widgets
             typeof(TextureWidget).GetProperty("TextureProvider", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
 
         private string _eventImageId;
-        private string _loadedEventImageId;
 
         public ReignEventArtWidget(UIContext context) : base(context)
         {
+            // Gauntlet's stock resource provider expects a name; event art has its own provider.
+            TextureProviderName = string.Empty;
         }
 
         public string EventImageId
@@ -26,24 +27,14 @@ namespace ReignBeta.UI.Widgets
                 if (value != _eventImageId)
                 {
                     _eventImageId = value;
-                    _loadedEventImageId = null;
                     RefreshTexture();
                 }
             }
         }
 
-        protected override void OnLateUpdate(float dt)
-        {
-            base.OnLateUpdate(dt);
-            if (_loadedEventImageId != _eventImageId)
-            {
-                RefreshTexture();
-            }
-        }
-
         protected override void OnRender(TwoDimensionContext twoDimensionContext, TwoDimensionDrawContext drawContext)
         {
-            if (_loadedEventImageId != _eventImageId)
+            if (TextureProvider == null && !string.IsNullOrWhiteSpace(_eventImageId))
             {
                 RefreshTexture();
             }
@@ -55,11 +46,12 @@ namespace ReignBeta.UI.Widgets
         {
             if (string.IsNullOrWhiteSpace(_eventImageId))
             {
+                TextureProviderProperty?.SetValue(this, null, null);
+                Texture = null;
                 return;
             }
 
             TextureProviderProperty?.SetValue(this, new ReignEventArtTextureProvider(_eventImageId), null);
-            _loadedEventImageId = _eventImageId;
         }
     }
 }

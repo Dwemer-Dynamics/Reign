@@ -37,6 +37,7 @@ namespace ReignBeta.Characters.Campaign
         private TavernHouseState _state = new TavernHouseState();
         private readonly PopulationIdentityIndex<TavernHousePerson> _identityIndex = new PopulationIdentityIndex<TavernHousePerson>(p => p.HeroId);
         private TavernHouseCastCatalog _catalog;
+        private Dictionary<string, TavernHouseCastPerson> _renamedCast;
         private readonly RealTimeMaintenanceCadence _maintenanceCadence = new RealTimeMaintenanceCadence();
         private readonly PausedPopulationCatchup _pausedCatchup = new PausedPopulationCatchup();
         private TaleWorlds.CampaignSystem.Campaign _sessionCampaign;
@@ -143,6 +144,8 @@ namespace ReignBeta.Characters.Campaign
                 string path = Path.Combine(BasePath.Name, "Modules", "ReignBeta", "ModuleData", "reign_tavern_cast.json");
                 _catalog = JsonConvert.DeserializeObject<TavernHouseCastCatalog>(File.ReadAllText(path));
                 TavernHouseRules.ValidateCatalog(_catalog);
+                _renamedCast = _catalog.Towns.SelectMany(t => t.People).Where(p => !string.IsNullOrEmpty(p.PreviousName))
+                    .ToDictionary(p => p.Id, StringComparer.Ordinal);
                 var missing = Town.AllTowns.Where(t => !_catalog.Towns.Any(c => c.TownId == t.Settlement.StringId)).Select(t => t.Settlement.StringId).ToArray();
                 if (missing.Length > 0) throw new InvalidOperationException("Tavern cast coverage is missing towns: " + string.Join(", ", missing));
                 _ready = ReignTavernHousePatches.Ready;
@@ -329,6 +332,9 @@ namespace ReignBeta.Characters.Campaign
                     Depart(person, false, hero.IsAlive ? "retired_at_40" : "died");
                     if (hero.IsAlive) hero.SetNewOccupation(Occupation.Townsfolk);
                 }
+                else if (person.Generation == 0 && _renamedCast.TryGetValue(person.CastId, out var authored)
+                    && person.Name == authored.PreviousName)
+                    RefreshAuthoredName(town, person, hero, authored);
             }
             PromoteMadam(town);
             foreach (var slot in _state.Slots.Where(s => s.TownId == town.StringId).OrderBy(s => s.Index))
@@ -340,6 +346,21 @@ namespace ReignBeta.Characters.Campaign
             }
             PromoteMadam(town);
             return created;
+        }
+
+        private void RefreshAuthoredName(Settlement town, TavernHousePerson person, Hero hero, TavernHouseCastPerson authored)
+        {
+            if (!TavernHouseRules.TryGetAuthoredRename(person, authored, hero.Name.ToString(), out string previousBiography)) return;
+            // An open visit binds the names in its roster signature.
+            if (GetOpenVisit(town) != null || ReignSaveSyncCoordinator.IsAlignmentPending
+                || ReignSaveSyncCampaignBehavior.IsNativeSaveInProgress || ReignSaveSyncCoordinator.IsSaveFinalizationPending) return;
+            // Keep the existing disk, pending-work and texture keys for this Hero.
+            if (string.IsNullOrEmpty(person.PortraitCacheName)) person.PortraitCacheName = person.Name;
+            hero.SetName(new TextObject("{=!}" + authored.Name), hero.FirstName);
+            person.Name = authored.Name;
+            if (person.Biography == previousBiography) person.Biography = authored.Biography;
+            if (hero.EncyclopediaText?.ToString() == previousBiography)
+                hero.EncyclopediaText = new TextObject("{=!}" + authored.Biography);
         }
 
         private void Depart(TavernHousePerson person, bool recruited, string reason)
@@ -480,8 +501,36 @@ namespace ReignBeta.Characters.Campaign
         {
             var visit = _state.Visits.SingleOrDefault(v => v.VisitId == visitId && v.CampaignId == ReignServerClient.GetCampaignId() && v.TimelineId == Timeline);
             if (visit == null || !visit.Paid) return;
+            bool firstConfirmation = !visit.ServerConfirmed;
             visit.ServerConfirmed = true; visit.ConversationId = conversationId ?? "";
+            if (firstConfirmation) RecordRepeatedHouseVisit(visit);
             if (visit.ActionTermsHash.Length > 0) ReignServices.Agreement?.RecheckAgreement(visit.AgreementId);
+        }
+
+        private void RecordRepeatedHouseVisit(TavernHouseVisitReceipt visit)
+        {
+            if (visit.PlayerHeroId != Hero.MainHero?.StringId || visit.StartedDay < 0 || string.IsNullOrEmpty(visit.VisitId)) return;
+            var town = Settlement.Find(visit.TownId);
+            if (town == null) return;
+            IEnumerable<string> Knew(TavernHouseVisitReceipt v) =>
+                (v.ParticipantHeroIds ?? new List<string>()).Concat(new[] { v.PayeeHeroId }).Where(id => !string.IsNullOrEmpty(id));
+            var witnesses = new HashSet<string>(Knew(visit),StringComparer.Ordinal);
+            var confirmed = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var earlier in _state.Visits)
+            {
+                if (earlier == null || earlier == visit || !earlier.Paid || !earlier.ServerConfirmed || earlier.VisitId == visit.VisitId
+                    || earlier.PlayerHeroId != visit.PlayerHeroId || earlier.CampaignId != visit.CampaignId || earlier.TimelineId != visit.TimelineId || earlier.TownId != visit.TownId
+                    || earlier.StartedDay > visit.StartedDay || string.IsNullOrEmpty(earlier.VisitId)) continue;
+                foreach (string id in Knew(earlier)) if (witnesses.Contains(id)) confirmed.Add(id);
+                if (confirmed.Count == witnesses.Count) break;
+            }
+            var recipients = confirmed.Select(id => TaleWorlds.ObjectSystem.MBObjectManager.Instance.GetObject<Hero>(id))
+                .Where(hero => hero != null && hero != Hero.MainHero).ToList();
+            if (recipients.Count == 0) return;
+            // The agreement establishes attendance. The contents of a private visit are not evidence of a broken vow.
+            ReignServices.WorldHistory?.RecordSocialOutcome("witness_repeated_visits",Hero.MainHero,"visitor",
+                "house_visit|" + visit.VisitId, Hero.MainHero.Name + " has made repeated visits to the house in " + town.Name + ".",
+                witnessHeroes:recipients);
         }
         public void EndVisit(string visitId)
         {

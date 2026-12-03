@@ -1,5 +1,11 @@
 # Reign Debugging History
 
+## 2026-11-29 — Save Sync and a portrait lookup deadlock on the campaign timeline
+
+Save Sync registration stalled while the health and Save Sync status routes still answered. The native save eventually wrote without a matching Reign snapshot. Restarting cleared the stall, and the next collision reproduced it. Managed thread captures from both server processes showed Save Sync holding the campaign write lock while waiting for the world-history timeline lock. The portrait lookup held that timeline lock while waiting to regain its campaign read lease.
+
+The Editor lineage proof now tries the timeline lock without waiting when its caller owns the campaign write lock. Contention leaves the optional lineage unverified while the normal snapshot continues. The regression contract holds the timeline with the reader's campaign lease suspended and checks that registration and finalization finish before that reader releases the timeline. The existing uncontended checks still cover lineage preservation. Evidence is retained with the November 29 Save Sync incident in the local audit evidence directory.
+
 ## 2026-10-25: Away-governor ship-trade perk dereferences a missing location
 
 During the NPC Lives disposable campaign advance, PID4008 crashed before the signed summons arrival could be verified. The local WER dump identifies `System.NullReferenceException` in War Sails `ShipTradeCampaignBehavior.OnShipOwnerChanged`, reached by `TryPurchasingShipFromTown -> ConsiderPurchasingShip -> DailyTickClan`. Exact installed decompilation selects the trading town's governor, then incorrectly evaluates that governor's `CurrentSettlement.Town` for Merchant Prince. A governor may be travelling or visiting another town. The mini dump does not retain enough GC heap bounds to identify the particular governor; Eronyx's observed travelling/governor state is context, not proof of the failing actor's identity.

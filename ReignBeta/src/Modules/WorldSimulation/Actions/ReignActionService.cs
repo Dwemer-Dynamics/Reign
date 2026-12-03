@@ -38,6 +38,8 @@ namespace ReignBeta.Actions
             Hero counterpart = HeroById(playerActs ? agreement.NpcId : agreement.PlayerId);
             if (actor == null || counterpart == null || actor == counterpart || actor.IsDead || counterpart.IsDead || actor.IsChild || counterpart.IsChild) return false;
             if (definition.Id == ReignSpouseSeparation.ActionId) return ReignSpouseSeparationAction.Available(actor);
+            if (definition.Id == ReignNegotiatedRelease.ActionId) return agreement.Channel == AgreementChannel.InPerson
+                && ReignServices.RescueConversation?.ReleaseCandidates(actor).Any() == true;
             if (definition.Adapter.StartsWith("npc_life:", StringComparison.Ordinal))
                 return ReignServices.NpcLives?.CanBuildLifeAction(definition.Id, actor, counterpart) == true;
             if (definition.Id == "expose_concealed_pregnancy")
@@ -172,6 +174,11 @@ namespace ReignBeta.Actions
                 var d = ReignActionCatalog.Find(c.ActionId); if (d == null) continue;
                 if (c.ActionId == TavernHouseVisitAction.Id) errors.AddRange(ReignTavernHouseAction.Check(agreement));
                 else if (c.ActionId == ReignSpouseSeparation.ActionId) errors.AddRange(ReignSpouseSeparationAction.Check(agreement, c));
+                else if (c.ActionId == ReignNegotiatedRelease.ActionId)
+                {
+                    string reason = ReignServices.RescueConversation?.CheckRelease(agreement, c) ?? "The captor cannot arrange a release here.";
+                    if (reason.Length > 0) errors.Add(reason);
+                }
                 else if (c.ActionId == "expose_concealed_pregnancy")
                 {
                     string error = ReignServices.Family?.CheckPregnancyExposure(Arg(c, "pregnancyId"), c.RecipientId, Arg(c, "disclosure") == "name_father") ?? "Family services are unavailable.";

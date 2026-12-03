@@ -126,12 +126,10 @@ def make_diagrams() -> None:
     }
     for name, (title, cards) in definitions.items():
         diagram(name, title, cards)
-    (HERE / "assets" / "requirements.svg").write_text('''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 400" role="img" aria-labelledby="title desc"><title id="title">Your PC and the cloud providers</title><desc id="desc">Bannerlord connects to the local Reign server and memory services. That server sends dialogue to a required cloud LLM provider. New optional images use a separately configured cloud image provider. Both cloud routes require internet and provider access.</desc><rect width="1120" height="400" rx="8" fill="#121211"/><g font-family="Georgia,serif" fill="#C5BDAF"><text x="32" y="40" font-size="22">Your PC runs Reign. Cloud providers generate new AI content.</text><g stroke="#7E6A4D" fill="#171717"><rect x="35" y="106" width="225" height="177" rx="6"/><rect x="310" y="106" width="300" height="177" rx="6"/><rect x="710" y="80" width="365" height="106" rx="6"/><rect x="710" y="223" width="365" height="106" rx="6"/></g><g font-size="22"><text x="60" y="149">Bannerlord + Reign</text><text x="335" y="149">Local Reign server</text><text x="735" y="118">Cloud LLM provider</text><text x="735" y="261">Cloud image provider</text></g><g font-family="Arial,sans-serif" font-size="18"><text x="60" y="186">Game, battles, UI</text><text x="60" y="217">and native actions</text><text x="335" y="186">Database, memory worker,</text><text x="335" y="217">campaign state and routing</text><text x="735" y="155">Required for AI dialogue</text><text x="735" y="298">Needed for optional new AI images</text><text x="35" y="367">Local hardware still needs room for the game AND Reign's services.</text></g></g><g fill="none" stroke="#A88A54" stroke-width="2"><path d="M260,195 H310"/><path d="M610,195 H660 V133 H710"/><path d="M660,195 V276 H710"/></g></svg>''', encoding="utf-8")
+    (HERE / "assets" / "requirements.svg").write_text('''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 400" role="img" aria-labelledby="title desc"><title id="title">Your PC and the model providers</title><desc id="desc">Bannerlord connects to the local Reign server and memory services. That server sends dialogue to a configured text model provider. New images use a separately configured image route. Supported routes can use hosted or local models.</desc><rect width="1120" height="400" rx="8" fill="#121211"/><g font-family="Georgia,serif" fill="#C5BDAF"><text x="32" y="40" font-size="22">Your PC runs Reign and connects to your chosen model providers.</text><g stroke="#7E6A4D" fill="#171717"><rect x="35" y="106" width="225" height="177" rx="6"/><rect x="310" y="106" width="300" height="177" rx="6"/><rect x="710" y="80" width="365" height="106" rx="6"/><rect x="710" y="223" width="365" height="106" rx="6"/></g><g font-size="22"><text x="60" y="149">Bannerlord + Reign</text><text x="335" y="149">Local Reign server</text><text x="735" y="118">Text model provider</text><text x="735" y="261">Image model provider</text></g><g font-family="Arial,sans-serif" font-size="18"><text x="60" y="186">Game, battles, UI</text><text x="60" y="217">and native actions</text><text x="335" y="186">Database, memory worker,</text><text x="335" y="217">campaign state and routing</text><text x="735" y="155">Required for AI dialogue</text><text x="735" y="298">For optional new AI images</text><text x="35" y="367">Local hardware still needs room for the game AND Reign's services.</text></g></g><g fill="none" stroke="#A88A54" stroke-width="2"><path d="M260,195 H310"/><path d="M610,195 H660 V133 H710"/><path d="M660,195 V276 H710"/></g></svg>''', encoding="utf-8")
 
 
-def main() -> None:
-    monitor = runpy.run_path(str(HERE / "update-guide.py"))
-    monitor["require_current"]()
+def render_guide() -> dict:
     config = json.loads((HERE / "coverage-config.json").read_text(encoding="utf-8"))
     edition = date.fromisoformat(config["edition"])
     (HERE / "assets").mkdir(exist_ok=True)
@@ -146,12 +144,18 @@ def main() -> None:
     for capture in captures["captures"]:
         assert capture["file"] not in {r["file"] for r in illustration_records}, "Capture still listed as a layout reference"
         source = Path(capture["originalPath"])
-        assert hashlib.sha256(source.read_bytes()).hexdigest() == capture["sha256"], source
-        assert image_dimensions(source) == (capture["width"], capture["height"])
-        assert capture["transformations"] == "none"
         dest = (HERE / capture["file"]).resolve()
         assert dest.is_relative_to((HERE / "assets").resolve())
-        shutil.copyfile(source, dest)
+        try:
+            original = source.read_bytes()
+        except (FileNotFoundError, PermissionError):
+            original = None
+        captured = dest.read_bytes() if original is None else original
+        assert hashlib.sha256(captured).hexdigest() == capture["sha256"], capture["file"]
+        assert capture["transformations"] == "none"
+        if original is not None:
+            dest.write_bytes(original)
+        assert image_dimensions(dest) == (capture["width"], capture["height"])
         illustration_records.append({**capture, "type": "native-game-screenshot", "source": capture["originalPath"], "provenance": "User-supplied in-game capture, byte-identical copy", "liveGameplayEvidence": True, "certifiesFeatureBehavior": False})
     make_diagrams()
     for path in sorted((HERE / "assets").glob("*.svg")):
@@ -220,11 +224,18 @@ def main() -> None:
         template = template.replace("{{"+key+"}}", value)
     assert not re.search(r"\{\{[A-Z_]+\}\}", template), "Unreplaced template value"
     (HERE/"index.html").write_text(template, encoding="utf-8")
+    return {"chapters":len(chapters), "topics":len(topics), "pictures":len(illustration_records), "sourceFiles":len(source_records), "words":sum(len(t['text'].split()) for t in topics), "htmlBytes":(HERE/'index.html').stat().st_size}
+
+
+def main() -> None:
+    monitor = runpy.run_path(str(HERE / "update-guide.py"))
+    monitor["require_current"]()
+    result = render_guide()
     monitor["require_current"]()
     publication = runpy.run_path(str(HERE / "publish.py"))["publish_if_configured"]()
     if publication:
         print(json.dumps({"desktopPublication": publication}))
-    print(json.dumps({"chapters":len(chapters), "topics":len(topics), "pictures":len(illustration_records), "sourceFiles":len(source_records), "words":sum(len(t['text'].split()) for t in topics), "htmlBytes":(HERE/'index.html').stat().st_size}))
+    print(json.dumps(result))
 
 
 if __name__ == "__main__":

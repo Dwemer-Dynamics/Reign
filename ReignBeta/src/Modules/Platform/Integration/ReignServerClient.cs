@@ -213,7 +213,7 @@ namespace ReignBeta.Platform.Integration
                     int delta = change.Value<int?>("delta") ?? 0;
                     if (subject != null && target != null && delta != 0)
                     {
-                        TaleWorlds.CampaignSystem.Actions.ChangeRelationAction.ApplyRelationChangeBetweenHeroes(subject, target, delta, true);
+                        ReignNativePlayerRelation.ApplySettled(subject, target, delta, true);
                     }
                 }
             }).ConfigureAwait(false);

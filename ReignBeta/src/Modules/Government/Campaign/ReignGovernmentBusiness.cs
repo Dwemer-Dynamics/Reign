@@ -39,6 +39,7 @@ namespace ReignBeta.Government.Campaign
             store.SyncData("_reignGovernment_ownedNativeDecisions_v1", ref _ownedNativeDecisions);
             if (store.IsLoading)
             {
+                _sponsorshipEvidence.Clear();
                 // Corrupt state must fail loading visibly, never silently return native authority or lose decisions.
                 _business = _businessChunks == null || _businessChunks.Count == 0 ? new List<ReignGovernmentBusinessRecord>()
                     : JsonConvert.DeserializeObject<List<ReignGovernmentBusinessRecord>>(ReignSavePayloadCodec.Decode(_businessChunks))
@@ -130,6 +131,9 @@ namespace ReignBeta.Government.Campaign
         private bool CastGovernmentWeightedVote(ReignGovernmentBusinessRecord record, bool rulerRequested, out string result)
         {
             result = "This matter is not due for a decision.";
+            var kingdom = FindKingdom(record.KingdomStringId);
+            if (GovernmentCapital(kingdom) == null)
+            { result = "The government needs a safe capital before it can vote."; return false; }
             if (record.FrozenAuthorityLevel == 0 || !ReignGovernmentNativeSafety.IsDecisionDue(record, CampaignTime.Now.ToDays)
                 || !GovernmentSessionRules.CanRecordBallots(record.Status, JArray.Parse(record.VotesJson ?? "[]").Count > 0, record.ExecutionApplied)) return false;
             if (WaitForPlayerMemberBallot(record)) { result = "The attending player must vote or explicitly abstain."; return false; }
@@ -137,7 +141,6 @@ namespace ReignBeta.Government.Campaign
             if (GetSeats(record.KingdomStringId).Any(x => frozenIds.Contains(x.HeroStringId) && x.HeroStringId != Hero.MainHero?.StringId && AppliedPoliticalProfile(x.HeroStringId) == null))
             { QueuePoliticalProfileSync(); result = "Awaiting the members' saved political profiles before deciding."; return false; }
             if (!ValidateNativeBusiness(record, out result)) return false;
-            var kingdom = FindKingdom(record.KingdomStringId);
             bool present = IsGovernmentRulerPresent(record.BusinessId);
             if (record.FrozenAuthorityLevel == 1 && (!present || !rulerRequested))
             { result = "The ruler must attend and personally approve this matter."; return false; }
@@ -249,6 +252,7 @@ namespace ReignBeta.Government.Campaign
                     if (record.Status == "awaiting_sponsorship" && CurrentDay() >= record.CreatedDay + GovernmentBusinessRules.PetitionExpiryDays)
                     { record.Status = "expired"; record.Outcome = "The petition expired without sponsorship; no ruler refusal occurred."; NotifyGovernmentBusinessClosed(record); ChangedBusiness(record); }
                 }
+                if ((record.Status == "queued" || record.Status == "presented" || record.Status == "hearing") && GovernmentCapital(kingdom) == null) continue;
                 if (record.Status == "queued" && record.IsUrgent && !record.LegacySessionMigration)
                     PresentGovernmentBusiness(record, CurrentDay(), true);
                 if (record.Status == "presented" && ReignGovernmentNativeSafety.IsDecisionDue(record, CampaignTime.Now.ToDays))
@@ -293,6 +297,7 @@ namespace ReignBeta.Government.Campaign
             if (seats.Any(x => Same(x.HeroStringId, petitioner.StringId))) record.SponsorHeroStringId = petitioner.StringId;
             else
             {
+                if (!TrySponsorshipEvidence(record,petitioner.Clan?.StringId ?? "",seats.Select(s=>s.HeroStringId),out var evidence)) return;
                 var liveOptions = LiveBusinessOptions(record);
                 var requested = liveOptions.FirstOrDefault(x => Same(x.Value<string>("id"), record.RequestedOptionId));
                 if (requested == null && IsNamedConstruction(FindSeasonalResolutionForBusiness(record)))
@@ -303,8 +308,11 @@ namespace ReignBeta.Government.Campaign
                     Hero member = FindHero(seat.HeroStringId);
                     int support = member == null || requested == null ? -1000 : BusinessOptionScore(record, seat, member, requested, false)
                         - (alternatives.Count == 0 ? 0 : alternatives.Max(x => BusinessOptionScore(record, seat, member, x, false)));
+                    JObject known = null;
+                    evidence?.TryGetValue(seat.HeroStringId,out known);
                     return new GovernmentSponsorCandidate { HeroId = seat.HeroStringId, Eligible = member?.IsAlive == true && member != Hero.MainHero && AppliedPoliticalProfile(member.StringId) != null,
-                        IssueSupport = support, PetitionerRelation = member?.GetRelation(petitioner) ?? 0 };
+                        IssueSupport = support, HouseAdjustment = known?.Value<int?>("houseAdjustment") ?? 0,
+                        PetitionerRelation = known?.Value<int?>("attitude") ?? member?.GetRelation(petitioner) ?? 0 };
                 }));
             }
             if (!string.IsNullOrEmpty(record.SponsorHeroStringId))

@@ -11,6 +11,24 @@ Run manifest-selected `all`/Release qualification with the exact changed paths. 
 No message, helper, retry or letter advances native or narrative time. Date/recovery use actual campaign `worldDay`, including fractional days. Old narrative clock records remain historical evidence and grant no recovery, room epoch or time heading. A future legacy recovery anchor rebases once without decreasing the drink state; ordinary native elapsed time then recovers normally. The former five-minute feature is retired, not completed.
 
 
+## Negotiated prisoner release
+
+Use one case per `reign_test_structured_actions` request. Supply the enrolled `campaignId`, `campaignTestRunId`, a fresh `batchId` and confirmation `test structured actions on disposable save`. Set `phase=fixture`, `kind=fixture`, `actionId=fixture.negotiated_release` and supply an exact `caseId` and stable `operationId`. Select one argument object for each call.
+
+```jsonl
+{"stage":"discover"}
+{"stage":"observe","prisonerId":"<stock hero ID>","agreementId":"<signed release agreement ID>"}
+{"stage":"leave","prisonerId":"<stock hero ID>","agreementId":"<signed release agreement ID>"}
+```
+
+1. Start a guarded branch from the enrolled Current checkpoint. Discovery reads nearby named captors, their own mobile party or local dungeon, and actual eligible captives. Record the captor, prisoner, holder, captivity start, clan and roster count. When a disposable fixture is required, preview then run the existing `native.TakePrisoner.Apply` with an eligible free stock noble and exact native `capturerParty` of `party:<id>` or `settlement:<id>`. Use `prisonerCharacter=<hero ID>`. Repeat discovery and use the observed real roster.
+2. With separate provider authorization, use `reign_test_action_conversations`, confirmation `test action conversations on disposable save`, and the speaking captor as `actorHeroId`. Supply natural `playerText` with one `{action}` marker and an in-person player proposal whose single clause is `release_to_me`, names the captor as actor and the player as recipient, and supplies `Arguments.prisonerId`. Use a fresh agreement ID. Inspect the actual NPC decision and production journal. Observe that a signed pledge held one person, that exactly one native release occurred after closing, and that both the original roster count and current captivity are cleared.
+3. On the dungeon branch select `leave` at the freed NPC's native meeting. If the receipt shows `greeting_advanced` or `awaiting_native_choices`, observe the meeting and repeat after both real lines are available. Require the actual `reign_agreed_release_leave` option, `phase=departed`, zero main-party membership, and the original clan. Checkpoint and reload through the campaign tools. Reobserve the same operation and single release attempt in the new native instance.
+4. On the party branch test speaking with a separate `reign_test_action_conversations` case. Set `negotiatedReleaseAgreementId` to the captor's signed release ID, `actorHeroId` to the freed NPC, and use a **different** agreement ID for one ordinary `accept_temporary_party_guest` invitation. Supply the visit purpose, actual risks and fifteen-day fixed term through the normal guest clause and natural text. Omit cooperation overrides. The harness selects the actual enabled `reign_agreed_release_listen` option or attaches to that NPC's already-open release conversation. The normal send waits for its original NPC-first opening. Retain the opening text, the NPC's actual decision and the second journal. Refusal must preserve freedom, original clan and zero party membership. Acceptance must show exactly one guest in the main party, the original clan and `reviewDueDay - startedDay = 15`.
+5. Save only after quiescence. Restart the exact guarded Current and reobserve both identities, party membership and review day with a fresh game instance. Use `reign_advance_campaign_test` with `targetDay` equal to the recorded review day and `checkpointMode=none`. Inspect the natural Party Agency review state and paused inquiry. An active review or outstanding provider work must settle before another save. Restore the retained disposable branch between incompatible choices. Real consent refusal, custody transfer and pending judgment each require their own observations.
+
+On a refusal or invalidated-custody branch, retain the actual decision, observe the exact prisoner's current holder, roster, pending judgment, clan and party membership, and compare payments with the ordinary action snapshots. For an interrupted or repeated delivery, compare the same operation ID, saved release attempts and roster after reloading. The provider-free observations can run with the providers idle.
+
 ## Tavern House negotiated visit actions
 
 2026-11-13: Run exact changed-path Release validation, including client, shared action contracts, server and MCP tests. `TavernHouseVisitActionTests` covers 1–4 exact per-person prices, free offers, overflow, duplicates, missing/unknown pairs, scope and culture-stable fingerprints, once-only payment, uncertain outcomes and journal/receipt reload while confirmation is lost. `TavernHouseVisitNativeTests` launches a 60-second-bounded Windows PowerShell process only under canonical validation, loads the same-run client/contracts and exercises 12 production adapter scope/preparation checks. It records client SHA-256 and zero native payment/provider/campaign calls under `mcp-tests/tavern-visit-probe/<id>/report.json`; plans without a client artifact explicitly skip this proof.
@@ -1318,6 +1336,10 @@ The user chose to preserve local provider-key editing rather than install the mi
 
 Follow [batch contracts](../BETA_PROMPT_NEWS_AGREEMENTS_2026-11-14.md), catalog `reign-beta-prompt-news-agreements-v1`. Plan exact paths and validate the final integrated pair; use its successful Release artifact for `prompt_efficiency`, `personal_gossip`, `memory_precision` and `baselines` via the governed offline tool. Required negative cases cover whole protected content, optional/changed chronological originals, legacy current-input fallback, private/future/other-timeline news, native legacy consent hashes and schedules, future in-person conditions, duplicate guest reservations, and release eligibility. This does not authorize game providers, active-campaign recovery, advancing/saving or deployment. Captured-prompt/native wording and original pending agreement recovery remain separately evidenced acceptance.
 
+
+## Numbered news from NPC-only gameplay
+
+Use the registered `personal_gossip` artifact checks for a recorded retreat, an official land ruling, duplicate owner reports and an uncaptured defeated commander. On an enrolled native save, compare the completed battle, tournament, public duel, siege or ruling with its World Test incident, named initial audience and actual first delivery. Include a tournament or decision the player did not attend. Keep a private practice duel and a mere town arrival as controls. A title or a court losing party alone supplies no accusation.
 
 ## Capability-aware beta prompt and summary acceptance (2026-11-15)
 

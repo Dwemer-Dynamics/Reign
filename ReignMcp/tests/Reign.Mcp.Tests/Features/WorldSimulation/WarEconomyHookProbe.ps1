@@ -83,6 +83,42 @@ try {
     $patches=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignEconomyPatches',$true)
     $patches.GetMethod('Apply',$static).Invoke($null,@()) | Out-Null
     $patches.GetMethod('Apply',$static).Invoke($null,@()) | Out-Null
+    # Read the unmodified licensed call sites and bind the actual production methods in this
+    # isolated process. Fixture execution and its campaign-dependent measurements stay native.
+    $marketArguments=[type[]]@([TaleWorlds.Core.EquipmentElement],[TaleWorlds.CampaignSystem.Party.MobileParty],[bool],[TaleWorlds.CampaignSystem.Party.PartyBase])
+    $marketTownType=[TaleWorlds.CampaignSystem.Settlements.TownMarketData]
+    $marketInterface=[TaleWorlds.CampaignSystem.Settlements.IMarketData]
+    $marketPrice=$marketTownType.GetMethod('GetPrice',$marketArguments)
+    $marketInterfacePrice=$marketInterface.GetMethod('GetPrice',$marketArguments)
+    $marketMap=$marketTownType.GetInterfaceMap($marketInterface)
+    $marketIndex=[Array]::IndexOf($marketMap.InterfaceMethods,$marketInterfacePrice)
+    if($marketIndex -lt 0 -or $marketMap.TargetMethods[$marketIndex] -ne $marketPrice){throw 'Native inventory market binding changed.'}
+    $townArguments=[type[]]@([TaleWorlds.Core.EquipmentElement],[TaleWorlds.CampaignSystem.Party.MobileParty],[bool])
+    $townQuote=[TaleWorlds.CampaignSystem.Settlements.Town].GetMethod('GetItemPrice',$townArguments)
+    $settlementQuote=[TaleWorlds.CampaignSystem.Settlements.SettlementComponent].GetMethod('GetItemPrice',$townArguments)
+    $inventoryQuote=[TaleWorlds.CampaignSystem.Inventory.InventoryLogic].GetMethod('GetItemPrice',[type[]]@([TaleWorlds.Core.EquipmentElement],[bool]))
+    $marketSale=[TaleWorlds.CampaignSystem.Actions.SellItemsAction].GetMethod('ApplyInternal',$static)
+    foreach($edge in @(@($townQuote,$marketPrice),@($inventoryQuote,$marketInterfacePrice),@($marketSale,$settlementQuote))){
+        $calls=@([HarmonyLib.PatchProcessor]::GetOriginalInstructions($edge[0]) | Where-Object { $_.operand -eq $edge[1] })
+        if($calls.Count -ne 1){throw ('Native market call edge changed: '+$edge[0].Name+' -> '+$edge[1].Name)}
+    }
+    $volunteerModel=[TaleWorlds.CampaignSystem.GameComponents.DefaultVolunteerModel]
+    $marketSlots=$volunteerModel.GetMethod('MaximumIndexHeroCanRecruitFromHero',[type[]]@([TaleWorlds.CampaignSystem.Hero],[TaleWorlds.CampaignSystem.Hero],[int]))
+    if($marketSlots.GetParameters()[2].DefaultValue -ne -101){throw 'The native volunteer relation sentinel changed.'}
+    $marketAdapter=$client.GetType('ReignBeta.Relationships.Campaign.ReignRelationshipCampaignBehavior',$true)
+    $marketProbeOwner=[HarmonyLib.Harmony]::new('com.bannerlordreign.isolated.market-opinion-contract')
+    try {
+        $marketProbeOwner.Patch($marketPrice,$null,[HarmonyLib.HarmonyMethod]::new($marketAdapter.GetMethod('LocalPrice',$static)),$null,$null) | Out-Null
+        $marketProbeOwner.Patch($marketSlots,[HarmonyLib.HarmonyMethod]::new($marketAdapter.GetMethod('LocalRecruitment',$static)),$null,$null,$null) | Out-Null
+        if(@([HarmonyLib.Harmony]::GetPatchInfo($marketPrice).Postfixes | Where-Object owner -eq $marketProbeOwner.Id).Count -ne 1 -or
+            @([HarmonyLib.Harmony]::GetPatchInfo($marketSlots).Prefixes | Where-Object owner -eq $marketProbeOwner.Id).Count -ne 1){throw 'A production market hook did not bind.'}
+        $marketFixture=$testing.GetType('ReignBeta.WorldSimulation.Economy.ReignMarketOpinionTestHost',$true)
+        foreach($entry in @('Probe','Quotes','Trade','Recruit','PlayerInventory')){
+            [Runtime.CompilerServices.RuntimeHelpers]::PrepareMethod($marketFixture.GetMethod($entry,$static).MethodHandle)
+        }
+    } finally {$marketProbeOwner.UnpatchAll($marketProbeOwner.Id)}
+    [ordered]@{schema='reign-market-opinion-binding-v1';nativeCallEdges=3;marketEquipmentOverload=$true;volunteerSentinel=-101;fixtureLoaded=$true;nativeCampaignObserved=$false} |
+        ConvertTo-Json | Set-Content -LiteralPath (Join-Path $EvidenceDirectory 'market-opinion-hooks.json') -Encoding UTF8
     $registered=$patches.GetField('HookTargets',$static).GetValue($null)
     if($registered.Count -ne 56){throw 'Expected fifty-six exact economy hooks; setup failed.'}
     $reignWageTarget=$client.GetType('ReignBeta.Diplomacy.ClanAccords.ReignClanAccordsWageModel',$true).GetMethod('GetTotalWage',$instance)

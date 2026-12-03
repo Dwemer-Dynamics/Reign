@@ -25,6 +25,7 @@ const DEFAULT_TARGETS = [
   "government",
   "individual-chat",
   "memories-book",
+  "reputation-log",
   "notable-generation",
   "player-approach",
   "portrait-refresh",
@@ -216,7 +217,7 @@ function runAudit({ manifestPath, renderReportPath, contractPath, targetIds, vie
         manifestRoot,
         renderCase: renderCases[0],
         renderReportRoot: path.dirname(renderReportPath),
-        referenceCanvas: manifest.referenceCanvas,
+        referenceCanvas: manifestEntry.canvas || manifest.referenceCanvas,
         palette,
         artifactsRoot
       });

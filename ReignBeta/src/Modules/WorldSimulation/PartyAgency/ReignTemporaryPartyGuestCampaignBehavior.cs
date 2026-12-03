@@ -124,6 +124,7 @@ namespace ReignBeta.WorldSimulation.PartyAgency
             bool armyExitAccepted = ReadBool(terms, "armyExitAccepted", false);
             MobileParty priorParty = hero.IsPrisoner ? null : hero.PartyBelongedTo;
             PartyBase priorCustody = hero.IsPrisoner ? hero.PartyBelongedToAsPrisoner : null;
+            bool agreedFormerPrisoner = hero.IsReleased && ReignServices.RescueConversation?.GuestInvitation(hero.StringId) == true;
             Settlement priorSettlement = hero.CurrentSettlement;
             Town priorGovernorship = hero.GovernorOf;
             int residentPayment = 0;
@@ -207,11 +208,12 @@ namespace ReignBeta.WorldSimulation.PartyAgency
                     if (hero.IsPrisoner || hero.PartyBelongedToAsPrisoner != null
                         || priorCustody.PrisonRoster.GetTroopCount(hero.CharacterObject) != 0)
                         throw new InvalidOperationException("Bannerlord did not release the consenting prisoner.");
-                    // Native release leaves Released state; AddHeroToParty does not activate it.
-                    hero.ChangeState(Hero.CharacterStates.Active);
                 }
+                // Both a native release now and a separately agreed earlier release can leave Released state.
+                bool activateReleasedGuest = priorCustody != null || agreedFormerPrisoner;
+                if (activateReleasedGuest) hero.ChangeState(Hero.CharacterStates.Active);
                 AddHeroToPartyAction.Apply(hero, MobileParty.MainParty, false);
-                if (hero.IsPrisoner || (priorCustody != null && !hero.IsActive) || hero.PartyBelongedTo != MobileParty.MainParty
+                if (hero.IsPrisoner || (activateReleasedGuest && !hero.IsActive) || hero.PartyBelongedTo != MobileParty.MainParty
                     || MobileParty.MainParty.MemberRoster.GetTroopCount(hero.CharacterObject) != 1)
                     throw new InvalidOperationException("Bannerlord did not add the consenting noble to the player party.");
                 if (!IdentityMatches(record, hero))
@@ -271,6 +273,8 @@ namespace ReignBeta.WorldSimulation.PartyAgency
                 }
                 else if (priorSettlement != null && hero.IsAlive && !hero.IsPrisoner)
                     EnterSettlementAction.ApplyForCharacterOnly(hero, priorSettlement);
+                if (agreedFormerPrisoner && hero.IsAlive && !hero.IsPrisoner && hero.PartyBelongedTo == null && !hero.IsReleased)
+                    hero.ChangeState(Hero.CharacterStates.Released);
                 ReleaseCamp(record, false);
                 if (priorGovernorship != null && priorGovernorship.Governor == null && hero.GovernorOf == null && !hero.IsPrisoner)
                     ChangeGovernorAction.Apply(priorGovernorship, hero);
@@ -435,6 +439,14 @@ namespace ReignBeta.WorldSimulation.PartyAgency
             JObject terms = ParseTerms(action?.TermsJson);
             bool resident = hero != null && !hero.IsLord;
             bool releasablePrisoner = CanReleasePrisonerForGuest(hero);
+            if (hero != null && ReignServices.RescueConversation?.GuestInvitation(hero.StringId) == true
+                && (ParseTermKind(terms) != ReignTemporaryGuestTermKind.Fixed
+                    || ReadFloat(terms, "durationDays", 0f) != Reign.Core.Contracts.Actions.ReignNegotiatedRelease.GuestDays
+                    || ReadBool(terms, "deferStart", false)))
+            {
+                reason = "An invitation following an agreed release lasts fifteen days from joining, then comes up for review.";
+                return false;
+            }
             if (resident && (ReignServices.EncounteredResidents == null
                 || !ReignServices.EncounteredResidents.ValidateDeparture(hero, out reason, releaseIntoGuestService: true))) return false;
             if (hero == null || hero == Hero.MainHero || hero.CompanionOf != null
@@ -1208,6 +1220,7 @@ namespace ReignBeta.WorldSimulation.PartyAgency
         private static bool IsInPerson(Hero hero)
         {
             if (hero == null) return false;
+            if (ReignServices.RescueConversation?.GuestInvitation(hero.StringId) == true) return true;
             if (hero.IsPrisoner && hero.PartyBelongedToAsPrisoner == PartyBase.MainParty) return true;
             if (CharacterObject.OneToOneConversationCharacter?.HeroObject == hero) return true;
             if (ReignTestHarness.Current

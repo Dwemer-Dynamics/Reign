@@ -109,17 +109,12 @@ namespace ReignBeta.Platform.Integration
             ["charm"] = hero.GetSkillValue(DefaultSkills.Charm)
         };
 
-        private static JObject BuildSocialEventPayload(ReignSocialEventSession session, Hero speaker, string playerText)
+        private static JObject BuildSocialEventPayload(ReignSocialEventSession session, Hero speaker, string playerText,
+            List<Hero> capturedAudience = null, bool includeAudience = true)
         {
             SocialEventRecord record = session.Record;
-            JArray attendees = new JArray();
-            var present = record.GetAttendees().ToList();
-            foreach (Hero hero in present)
-            {
-                attendees.Add(BuildHeroProfile(hero));
-            }
-
-            return new JObject
+            var present = capturedAudience ?? record.GetAttendees().ToList();
+            var payload = new JObject
             {
                 ["campaignId"] = GetCampaignId(),
                 ["eventId"] = record.EventId ?? string.Empty,
@@ -152,20 +147,44 @@ namespace ReignBeta.Platform.Integration
                 ["clanAccords"] = ReignServices.ClanAccords?.ConversationContext(speaker) ?? new JObject(),
                 ["sceneTurnId"] = record.EventId + "_" + session.CurrentPhaseIndex + "_" + session.PhaseExchangeCount,
                 ["playerAttentionPresence"] = ReignPlayerApproachClient.BuildPlayerAttentionPresence(speaker),
-                ["sceneParticipants"] = BuildSceneParticipants(record.GetAttendees()),
-                ["localPresence"] = BuildLocalPresenceSnapshot(record.GetAttendees()),
-                ["gossipPresence"] = new JObject(), // Materialized once after readiness, before sending.
                 ["isDancePhase"] = session.Template.TemplateId.StartsWith("dance_", StringComparison.OrdinalIgnoreCase)
                     && (session.CurrentPhase.PhaseId == "first_dance" || session.CurrentPhase.PhaseId == "refreshments_and_second_dance"),
                 ["playerIsFemale"] = Hero.MainHero?.IsFemale ?? false,
                 ["activeHeroIds"] = new JArray(session.ActiveHeroStringIds),
-                ["attendees"] = attendees,
-                ["groupHistoryContext"] = BuildGroupHistoryContext(present),
                 ["transcript"] = new JArray(session.RecentTranscriptLines ?? new List<string>()),
                 ["actionResolutionIndex"] = BuildActionResolutionIndex(
                     speaker,
-                    record.GetAttendees(),
+                    present,
                     RequiresFullActionResolutionIndex(playerText))
+            };
+            if (includeAudience)
+            {
+                var speakers = new HashSet<string>(session.ActiveHeroStringIds, StringComparer.OrdinalIgnoreCase);
+                payload["attendees"] = new JArray(present.Select(hero =>
+                    capturedAudience == null || speakers.Contains(hero.StringId)
+                        ? BuildHeroProfile(hero) : BuildSocialAudienceMember(hero)));
+                payload["sceneParticipants"] = BuildSceneParticipants(present,
+                    capturedAudience == null ? null : speakers);
+                payload["localPresence"] = BuildLocalPresenceSnapshot(present);
+                payload["gossipPresence"] = new JObject();
+                payload["groupHistoryContext"] = BuildGroupHistoryContext(present);
+            }
+            return payload;
+        }
+
+        private static JObject BuildSocialAudienceMember(Hero hero)
+        {
+            // The floor and approach scorer need these native facts. Inventory,
+            // equipment and private character construction belong to the speaker.
+            return new JObject
+            {
+                ["heroStringId"] = hero.StringId, ["name"] = hero.Name?.ToString() ?? hero.StringId,
+                ["isFemale"] = hero.IsFemale, ["age"] = hero.Age, ["occupation"] = hero.Occupation.ToString(),
+                ["isLord"] = hero.IsLord, ["isNotable"] = hero.IsNotable, ["cultureId"] = hero.Culture?.StringId ?? "",
+                ["clanId"] = hero.Clan?.StringId ?? "", ["kingdomId"] = hero.Clan?.Kingdom?.StringId ?? "",
+                ["relationToPlayer"] = Hero.MainHero == null ? 0 : hero.GetRelation(Hero.MainHero),
+                ["traits"] = BuildTraitProfile(hero), ["skills"] = BuildSkillProfile(hero),
+                ["nativeEncyclopediaText"] = GetNativeEncyclopediaText(hero)
             };
         }
 
@@ -351,7 +370,7 @@ namespace ReignBeta.Platform.Integration
             return result;
         }
 
-        internal static JArray BuildSceneParticipants(IEnumerable<Hero> heroes)
+        internal static JArray BuildSceneParticipants(IEnumerable<Hero> heroes, ISet<string> detailedHeroIds = null)
         {
             List<Hero> roster = (heroes ?? Enumerable.Empty<Hero>())
                 .Where(x => x != null && !string.IsNullOrWhiteSpace(x.StringId))
@@ -362,6 +381,18 @@ namespace ReignBeta.Platform.Integration
             foreach (Hero hero in roster)
             {
                 Hero sovereign = hero.Clan?.Kingdom?.Leader;
+                if (detailedHeroIds != null && hero != Hero.MainHero && !detailedHeroIds.Contains(hero.StringId))
+                {
+                    result.Add(new JObject
+                    {
+                        ["heroStringId"] = hero.StringId, ["name"] = hero.Name?.ToString() ?? hero.StringId,
+                        ["role"] = "npc", ["age"] = Math.Round(hero.Age, 2), ["isChild"] = hero.IsChild,
+                        ["isFemale"] = hero.IsFemale, ["isRuler"] = sovereign == hero,
+                        ["clanId"] = hero.Clan?.StringId ?? "", ["kingdomId"] = hero.Clan?.Kingdom?.StringId ?? "",
+                        ["spouseId"] = hero.Spouse?.StringId ?? "", ["sovereignHeroStringId"] = sovereign?.StringId ?? ""
+                    });
+                    continue;
+                }
                 Settlement settlement = hero.CurrentSettlement ?? hero.PartyBelongedTo?.CurrentSettlement;
                 if (hero == Hero.MainHero)
                     settlement = Settlement.CurrentSettlement ?? MobileParty.MainParty?.CurrentSettlement ?? settlement;

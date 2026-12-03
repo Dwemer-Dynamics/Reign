@@ -50,6 +50,11 @@ namespace ReignBeta.WorldSimulation.Actions
                 => rows.Add(new ReignActionOption { Id = id, Label = label, Available = available, Reason = reason, Quantity = quantity });
             switch (kind)
             {
+                case "heldPrisoner":
+                    if (ReignServices.RescueConversation != null)
+                        foreach (var prisoner in ReignServices.RescueConversation.ReleaseCandidates(owner))
+                            Add(prisoner.StringId, prisoner.Name.ToString());
+                    break;
                 case "rulerJudgment":
                     var rulers = ReignServices.Ruler;
                     if (clause != null && rulers != null)

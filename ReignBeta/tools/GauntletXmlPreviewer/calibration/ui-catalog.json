@@ -56,8 +56,8 @@
     }
   ],
   "nativeCalibration": {
-    "targetCount": 26,
-    "uniqueRuntimeMovieCount": 25,
+    "targetCount": 27,
+    "uniqueRuntimeMovieCount": 26,
     "previewerSupportMovie": "ReignUiCalibrationOverlay",
     "providerFreeFixtureTargets": [
       "party-banter",
@@ -71,6 +71,7 @@
       "diplomacy-announcement",
       "notable-generation",
       "memories-book",
+      "reputation-log",
       "portrait-refresh"
     ],
     "contract": "Every runtime movie owned by the Reign client has a cataloged prefab and ui-open target. Dialogue, correspondence, social-event, diplomacy, notable-generation, Court Petition, and Memories Book calibration fixtures are temporary, provider-free, and may not write conversation, letter, event, petition, relationship, reputation, pressure, memory-image, or campaign-action state."
@@ -1575,6 +1576,23 @@
           "liveAction": "previewer preset only",
           "previewOnly": true
         }
+      ]
+    },
+    {
+      "id": "reputation-log",
+      "label": "Rumors & Reputations Log",
+      "movie": "ReignReputationLog",
+      "prefab": "GUI/Prefabs/ReignReputationLog.xml",
+      "manager": "ReignReputationLog",
+      "viewModel": "ReignReputationLogVM",
+      "entry": "Campaign map > Alt+L",
+      "liveAction": "ui-open --target reputation-log",
+      "referenceSurfaceElementId": "ReputationLogCanvas",
+      "previewStates": [
+        { "id": "reputation-log-empty", "label": "Empty pages", "variant": "log-empty", "entry": "Empty pages", "liveAction": "previewer preset only", "previewOnly": true },
+        { "id": "reputation-log-detail", "label": "An open account", "variant": "log-detail", "entry": "Read a numbered account", "liveAction": "previewer preset only", "previewOnly": true },
+        { "id": "reputation-log-unavailable", "label": "Unavailable log", "variant": "log-unavailable", "entry": "Unavailable log", "liveAction": "previewer preset only", "previewOnly": true },
+        { "id": "reputation-log-stale", "label": "Last reading", "variant": "log-stale", "entry": "Last reading after a failed refresh", "liveAction": "previewer preset only", "previewOnly": true }
       ]
     },
     {

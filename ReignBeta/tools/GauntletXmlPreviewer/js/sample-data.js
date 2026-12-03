@@ -656,6 +656,18 @@ const PREVIEW_PRESET_OVERRIDES = {
 const PREFAB_SAMPLE_OVERRIDES = {
   "ReignTavernHouseScreen.xml": getTavernHouseSampleData(),
   "ReignClanAccordsScreen.xml": getClanAccordsSampleData(),
+  "ReignReputationLog.xml": {
+    OpenPages: [true, false].map((positive) => {
+      const entries = Array.from({ length: 8 }, (_, i) => ({
+        Heading: `#${(positive ? 480 : 340) - i}   ·   Winter ${12 - i}, 1084`,
+        Description: positive ? "Caravan hands remember you sharing your winter stores outside Lycaron."
+          : "A report has reached your household about the missing toll.",
+        Provenance: (positive ? "Your deed" : i === 1 ? "Corrected" : "Heard report") + "   ·   Reach unknown"
+      }));
+      return { Entries: entries, EntryCount: entries.length, CanGoNewer: false, CanGoOlder: true,
+        Status: "", Detail: "", ShowsDetail: false, ShowsEntries: true };
+    })
+  },
   "AIPortraitsMemoriesBook.xml": {
     TitleText: "MEMORIES BOOK",
     CounterText: "1 / 3",
@@ -1341,6 +1353,7 @@ const PREFAB_ROOT_KEYS = {
   "ReignActionBuilder.xml": ["Title", "Recipient", "Sentence", "Error", "Search", "Entry", "EntryVisible", "SearchVisible", "CanAccept", "CanBack", "Choices"],
   "ReignTavernHouseScreen.xml": ["ActionComposerId", ...TAVERN_HOUSE_ROOT_KEYS],
   "ReignClanAccordsScreen.xml": CLAN_ACCORDS_ROOT_KEYS,
+  "ReignReputationLog.xml": ["OpenPages"],
   "AIPortraitsMemoriesBook.xml": ["MemoryItems", "MemoryBookImageId", "TitleText", "CaptionText", "CounterText", "HasMemories"],
   "ReignAmbassadorScreen.xml": ["PlayerBannerId", "PlayerBannerAsset", "PlayerBannerArgs", "PlayerBannerProvider", "ForeignAdvisor", "Ambassadors", "ShowEmptyState", "StatusText"],
   "ReignCastleChatScreen.xml": ["View", "ActionComposerId", "CastleRoomName", "HasCastleArt", "CastleArtImageId", "CastleTavernArtImageId", "ShowCastleTavernArt", "ShowCastleApprovedFallback", "EventImageAsset", "PlayerDisplayName", "PlayerPortraitId", "PlayerPortraitAdditionalArgs", "PlayerPortraitTextureProviderName", "PlayerPortraitCacheKey", "IsBusy", "BusyText", "InputEnabled", "InputText", "PartyMembers", "ChatLines", "ChatScrollVersion", "IsOverlayVisible", "IsPortraitPreviewVisible", "PortraitPreviewId", "PortraitPreviewAsset", "PortraitPreviewAdditionalArgs", "PortraitPreviewTextureProviderName", "PortraitPreviewCacheKey", "PortraitPreviewName"],
@@ -1590,6 +1603,22 @@ export function getSampleDataForPrefab(fileName, preset = "") {
     PhaseDescription: "The witnesses hear the vows, and the two households exchange their farewells.",
     ApproachLabel: "Wedding actions", NextPhaseLabel: "Conclude ceremony", LeaveEventLabel: "Leave ceremony"
   });
+  if (normalizedName === "ReignReputationLog.xml" && preset.startsWith("log-")) {
+    result.OpenPages = result.OpenPages.map((original, index) => {
+      const page = { ...original };
+      if (preset === "log-detail" && index === 1) {
+        page.ShowsDetail = true; page.ShowsEntries = false;
+        page.Detail = "#339   ·   Winter 11, 1084\n\nThe reeve withdrew his accusation after the toll ledger was found. The merchant has given the household a copy of the correction.\n\nCorrected   ·   Reach unknown";
+      } else if (preset === "log-stale") {
+        page.Status = "Showing the last reading. Refresh to try again.";
+      } else if (preset === "log-empty" || preset === "log-unavailable") {
+        page.Entries = []; page.EntryCount = 0; page.CanGoOlder = false;
+        page.Status = preset === "log-unavailable" ? "The log is unavailable. Refresh to try again."
+          : index === 0 ? "No favorable accounts have reached you." : "No adverse accounts have reached you.";
+      }
+      return page;
+    });
+  }
   if (normalizedName === "ReignCorrespondenceScreen.xml" && preset === "marriage-letter") Object.assign(result, {
     SelectedName: "Lucon", SelectedSubtitle: "Clan Osticos",
     BusyText: "View marriage offer", CanOpenMarriageOffer: true,

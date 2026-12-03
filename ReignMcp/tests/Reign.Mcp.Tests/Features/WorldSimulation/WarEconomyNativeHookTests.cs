@@ -34,6 +34,12 @@ public sealed class WarEconomyNativeHookTests
         Assert.True(process.ExitCode == 0, (await output) + (await error));
         using var report = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(evidence, "report.json")));
         Assert.True(report.RootElement.GetProperty("ok").GetBoolean());
+        using var market = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(evidence, "market-opinion-hooks.json")));
+        Assert.Equal(3, market.RootElement.GetProperty("nativeCallEdges").GetInt32());
+        Assert.True(market.RootElement.GetProperty("marketEquipmentOverload").GetBoolean());
+        Assert.Equal(-101, market.RootElement.GetProperty("volunteerSentinel").GetInt32());
+        Assert.True(market.RootElement.GetProperty("fixtureLoaded").GetBoolean());
+        Assert.False(market.RootElement.GetProperty("nativeCampaignObserved").GetBoolean());
         using var raidFood = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(evidence,"raid-food-hooks.json")));
         Assert.True(raidFood.RootElement.GetProperty("exactlyOnce").GetBoolean());
         Assert.Equal(4, raidFood.RootElement.GetProperty("unboundLoadCases").GetInt32());

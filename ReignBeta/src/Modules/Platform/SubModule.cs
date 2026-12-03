@@ -265,6 +265,7 @@ namespace ReignBeta
         protected override void OnApplicationTick(float dt)
         {
             base.OnApplicationTick(dt);
+            RunTickStage("campaign shortcut input", ReignMapBarInputSafetyPatch.BeginInputFrame);
             RunTickStage("frame interval diagnostics", () => ReignLog.ObserveFrameInterval(
                 TaleWorlds.CampaignSystem.Campaign.Current != null && CharacterObject.PlayerCharacter != null
                 && Mission.Current == null && !ReignCampaignInitializationGate.IsPending));
@@ -317,6 +318,7 @@ namespace ReignBeta
             RunTickStage("individual chat overlay", () => ReignIndividualChatScreenManager.ApplicationTick(dt));
             RunTickStage("social event overlay", () => ReignSocialEventScreenManager.ApplicationTick(dt));
             RunTickStage("party chat overlay", () => ReignPartyChatScreenManager.ApplicationTick(dt));
+            RunTickStage("rumors and reputations log", ReignBeta.Reputation.UI.ReignReputationLog.Tick);
             RunTickStage("party banter", () => ReignServices.Banter?.ApplicationTick(dt));
             RunTickStage("tavern house overlay", () => ReignTavernHouseScreenManager.ApplicationTick(dt));
             RunTickStage("temporary noble guests", () => ReignServices.TemporaryPartyGuest?.ApplicationTick());
