@@ -57,9 +57,10 @@ public sealed class RelationshipThroughputContractTests
         Assert.Contains("scope.Fence.IsCurrentActionPoll()", pull);
         Assert.Contains("PostOwnedJsonAsync(", pull);
         Assert.Contains("/relationships/ambient/native_sync/pull", pull);
-        Assert.Contains("}, Owns).ConfigureAwait(false);", pull);
+        Assert.Contains("PostOwnedJsonAsync(\"/relationships/ambient/native_sync/pull\", request, Owns)", pull);
         Assert.Contains("ReignRequestOwnership.Ensure(Owns, ", pull);
         Assert.Contains("scope.Behavior.MergeNativeSyncTargets(scope.Timeline, targets);", pull);
+        Assert.Contains("scope.Behavior.ApplyMarketSnapshot(scope.Timeline,", pull);
 
         string preparation = File.ReadAllText(Path.Combine(root,
             "ReignBeta/src/Modules/Platform/Campaign/ReignCampaignPreparationCampaignBehavior.cs"));

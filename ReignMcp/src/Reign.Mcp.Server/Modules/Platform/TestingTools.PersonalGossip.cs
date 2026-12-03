@@ -23,7 +23,7 @@ public static class PersonalGossipTestTools
 
     [McpServerTool(Name = "reign_test_personal_gossip", ReadOnly = false, Destructive = true,
         Idempotent = false, UseStructuredContent = true)]
-    [Description("Runs 1-8 bounded gossip cases on the exact armed paused campaign-test Current with retained recovery. Conversation supports2-8 exact group participantHeroIds, unchanged natural whispers and read-only scheduling observations before closure. prepare.activateResidents allows1-4 inactive adult actor/family prerequisites, journaled before safe native activation/placement. No motive, consent or source facts are injected. Policy probes write no gossip/history. Conversation/tick/composition_probe require explicit allowProviderCalls. composition_probe makes one unpublished proposal from an exact terminal original malicious job; no live retry/history changes. No time, save or arbitrary SQL/property/prompt override. Completion collects evidence, never launch certification.")]
+    [Description("Runs 1-8 bounded gossip cases on the exact armed paused campaign-test Current with retained recovery. event_crowd stages a named 5-, 25- or 50-guest event from adults already at the player's town. snapshot observes that fixture. conversation opens its real event with up to five speakers and records the actual audience before each turn. Other groups use 2-8 exact participantHeroIds. Natural whispers and before-close scheduling observations use production. prepare.activateResidents allows 1-4 journaled adult actor/family prerequisites. Conversation/tick/composition_probe require explicit allowProviderCalls. composition_probe makes one unpublished proposal from an exact terminal original malicious job. No motive, consent, source, arbitrary property, prompt, native time or save override.")]
     public static async Task<IReadOnlyDictionary<string, object?>> TestPersonalGossip(
         ReignApiClient api, ReignMcpOptions options, CampaignTestService campaignTests,
         string campaignId, string campaignTestRunId, string batchId, string casesJson,
@@ -100,24 +100,45 @@ public static class PersonalGossipTestTools
             ExactFields(c, "caseId", "phase", "heroIds", "search", "actorHeroId", "sourceMarker",
                 "placements", "relationships", "traitProfiles", "draws", "playerTurns", "conversationMode",
                 "sourceText", "targets", "mentionedIds", "topicType", "familyMotivation", "messageId",
-                "offset", "limit", "compositionMode", "participantHeroIds", "activateResidents");
+                "offset", "limit", "compositionMode", "participantHeroIds", "activateResidents", "eventFixtureId", "guestCount", "observerHeroId");
             string id = Id(c.GetProperty("caseId").GetString() ?? "");
             if (!ids.Add(id)) throw new ArgumentException("Case identities must be distinct.");
             Text(c, "phase", 24, true);
             string phase = c.GetProperty("phase").GetString()!;
-            if (!new[] { "catalog", "snapshot", "presence_contract", "prepare", "policy_probe", "tick", "conversation", "composition_probe" }.Contains(phase))
+            if (!new[] { "catalog", "snapshot", "event_crowd", "presence_contract", "prepare", "policy_probe", "tick", "conversation", "composition_probe" }.Contains(phase))
                 throw new ArgumentException("Unknown gossip phase.");
             var phaseFields = phase switch {
                 "catalog" => new[] { "search", "heroIds", "offset", "limit" },
-                "snapshot" => new[] { "heroIds", "actorHeroId", "offset", "limit" },
+                "snapshot" => new[] { "heroIds", "actorHeroId", "offset", "limit", "eventFixtureId" },
+                "event_crowd" => new[] { "eventFixtureId", "guestCount", "actorHeroId", "observerHeroId" },
                 "prepare" => new[] { "actorHeroId", "sourceMarker", "placements", "relationships", "traitProfiles", "draws", "compositionMode", "activateResidents" },
                 "policy_probe" => new[] { "actorHeroId", "heroIds", "sourceText", "mentionedIds", "targets", "topicType" },
-                "conversation" => new[] { "actorHeroId", "playerTurns", "conversationMode", "participantHeroIds" },
+                "conversation" => new[] { "actorHeroId", "playerTurns", "conversationMode", "participantHeroIds", "eventFixtureId" },
                 "composition_probe" => new[] { "actorHeroId", "messageId" },
                 _ => System.Array.Empty<string>() };
             ExactFields(c, new[] { "caseId", "phase" }.Concat(phaseFields).ToArray());
             Text(c, "search", 80); Text(c, "sourceText", 4000); Text(c, "sourceMarker", 100);
             if (c.TryGetProperty("actorHeroId", out var actor)) Id(actor.GetString() ?? "");
+            if (c.TryGetProperty("eventFixtureId", out var fixture))
+            {
+                Text(c, "eventFixtureId", 64, true);
+                Id(fixture.GetString()!);
+                if (phase == "conversation" && (!c.TryGetProperty("conversationMode", out var fixtureMode)
+                    || fixtureMode.GetString() != "social_event"))
+                    throw new ArgumentException("An event fixture requires the social_event conversation mode.");
+            }
+            if (phase == "event_crowd")
+            {
+                if (!c.TryGetProperty("eventFixtureId", out _) || !c.TryGetProperty("guestCount", out var count)
+                    || count.ValueKind != JsonValueKind.Number || !count.TryGetInt32(out int size) || size is not (5 or 25 or 50))
+                    throw new ArgumentException("An event crowd needs an exact fixture identity and 5, 25 or 50 guests.");
+                if (c.TryGetProperty("observerHeroId", out var observer))
+                {
+                    Text(c, "observerHeroId", 128, true);
+                    if (size == 5 || Id(observer.GetString()!) == (actor.ValueKind == JsonValueKind.String ? actor.GetString() : ""))
+                        throw new ArgumentException("Reserve a distinct observer outside the five suggested speakers in a 25- or 50-guest event.");
+                }
+            }
             if (new[] { "prepare", "policy_probe", "conversation", "composition_probe" }.Contains(phase)
                 && !c.TryGetProperty("actorHeroId", out _)) throw new ArgumentException("The phase needs actorHeroId.");
             if (c.TryGetProperty("messageId", out var message)) Id(message.GetString() ?? "");
@@ -146,6 +167,8 @@ public static class PersonalGossipTestTools
             if (c.TryGetProperty("participantHeroIds", out var group))
             {
                 var groupIds = group.EnumerateArray().Select(v => v.GetString()!).ToArray();
+                if (c.TryGetProperty("eventFixtureId", out _) && groupIds.Length > 5)
+                    throw new ArgumentException("A staged social event supports at most five active speakers.");
                 if (groupIds.Length < 2 || groupIds.Distinct(StringComparer.Ordinal).Count() != groupIds.Length
                     || !groupIds.Contains(c.GetProperty("actorHeroId").GetString(), StringComparer.Ordinal)
                     || !c.TryGetProperty("conversationMode", out var groupMode) || groupMode.GetString() == "individual_chat")

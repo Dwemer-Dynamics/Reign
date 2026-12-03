@@ -194,6 +194,7 @@ namespace ReignBeta.Relationships.Campaign
             {
                 _nativeSyncTimelineId = string.IsNullOrWhiteSpace(timelineId) ? "main" : timelineId;
                 bool added = false;
+                HashSet<(string Trader, string Observer)> changedMarketPairs = null;
                 foreach (ReignNativeRelationSyncTarget target in targets)
                 {
                     if (target == null || string.IsNullOrWhiteSpace(target.PairKey)
@@ -206,10 +207,17 @@ namespace ReignBeta.Relationships.Campaign
                     if (!_nativeSyncTargets.ContainsKey(target.PairKey))
                         _nativeSyncOrder.Enqueue(target.PairKey);
                     _nativeSyncTargets[target.PairKey] = target;
+                    if (_markets.Count > 0)
+                    {
+                        if (changedMarketPairs == null) changedMarketPairs = new HashSet<(string, string)>();
+                        changedMarketPairs.Add((target.HeroAId, target.HeroBId));
+                        changedMarketPairs.Add((target.HeroBId, target.HeroAId));
+                    }
                     added = true;
                 }
                 if (added)
                 {
+                    InvalidateMarketPairs(changedMarketPairs);
                     _nativeSyncPlanId = "continuous_native_targets";
                     if (_nativeSyncHeroCache.Count == 0) _nativeSyncHeroCachePlanId = string.Empty;
                 }
@@ -319,7 +327,7 @@ namespace ReignBeta.Relationships.Campaign
                 _nativeConversationEffectCache = _nativeConversationEffectJournal.Select(value => JObject.Parse(value).ToObject<NativeRelationEffectReceipt>()).ToList();
             var receipt = NativeRelationEffectLedger.Apply(_nativeConversationEffectCache, receiptIds,
                 subject.StringId, target.StringId, delta, () => subject.GetRelation(target),
-                value => ChangeRelationAction.ApplyRelationChangeBetweenHeroes(subject, target, value, show),
+                value => ReignNativePlayerRelation.ApplySettled(subject, target, value, show),
                 value => _nativeConversationEffectJournal.Add(JObject.FromObject(value).ToString(Newtonsoft.Json.Formatting.None)), out bool replayed);
             if (!receipt.ObservationComplete)
                 throw new InvalidOperationException("The native relationship effect is recorded but its result could not be observed; it will not be applied again.");
@@ -338,6 +346,7 @@ namespace ReignBeta.Relationships.Campaign
         public override void RegisterEvents()
         {
             ReignServices.Relationship = this;
+            RegisterMarketOpinions();
             CampaignEvents.TickEvent.AddNonSerializedListener(this, OnTick);
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, OnHourlyTick);
             CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, OnDailyTick);
@@ -346,6 +355,7 @@ namespace ReignBeta.Relationships.Campaign
 
         public override void SyncData(IDataStore dataStore)
         {
+            if (dataStore.IsLoading) ResetMarketOpinions();
             dataStore.SyncData("_reignMarriageJournalV1", ref _marriageJournal);
             SyncWeddings(dataStore);
             SyncMarriageOffers(dataStore);

@@ -130,6 +130,10 @@ namespace ReignBeta.Court
         [SaveableField(4)] public float DesignatedDay;
         [SaveableField(5)] public float ClearedDay;
         [SaveableField(6)] public long Revision;
+        // Older saves also set EverDesignated for inferred seats. Only a player's choice sets this field.
+        [SaveableField(7)] public string DesignatingHeroId;
+        [SaveableField(8)] public string DeferredByHeroId;
+        [SaveableField(9)] public int DeferredDay;
 
         public KingdomCapitalDesignation()
         {

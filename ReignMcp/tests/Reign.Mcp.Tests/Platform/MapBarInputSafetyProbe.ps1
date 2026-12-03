@@ -67,8 +67,11 @@ $keyType = $nativeInput.GetType('TaleWorlds.InputSystem.GameKey', $true)
 $keysField = $inputType.GetField('_registeredGameKeys', $flags)
 $downKeysField = $inputType.GetField('_downInputKeys', $flags)
 $nativeRelease = $inputType.GetMethod('IsGameKeyReleased', [type[]]@([int]))
+$nativePress = $inputType.GetMethod('IsGameKeyPressed', [type[]]@([int]))
 $baseType = $sandbox.GetType('SandBox.GauntletUI.Map.GauntletMapBarGlobalLayer', $true)
 $baseMethod = $baseType.GetMethod('HandlePanelSwitchingInput', $flags)
+$mapScreenType = [type]::GetType('SandBox.View.Map.MapScreen, SandBox.View', $true)
+$mapNavigation = $mapScreenType.GetMethod('TickNavigationInput', $flags)
 $baseInstance = [Runtime.Serialization.FormatterServices]::GetUninitializedObject($baseType)
 Record-ProbeStage 'reproducing-native-exception'
 $empty = [Activator]::CreateInstance($inputType)
@@ -89,10 +92,15 @@ Record-ProbeStage 'applying-local-map-patch'
 $apply = $patchType.GetMethod('Apply', $flags)
 $unapply = $patchType.GetMethod('Unapply', $flags)
 $safeRelease = $patchType.GetMethod('IsRegisteredGameKeyReleased', $flags)
+$safePress = $patchType.GetMethod('IsRegisteredGameKeyPressed', $flags)
+$beginFrame = $patchType.GetMethod('BeginInputFrame', $flags)
+$recognizeChord = $patchType.GetMethod('IsCampaignShortcutPressed', $flags)
+$claimPress = $patchType.GetMethod('ClaimCampaignShortcutPress', $flags)
 $apply.Invoke($null, @()) | Out-Null
 $apply.Invoke($null, @()) | Out-Null
 $owner = 'com.bannerlordreign.reignbeta.mapbar.input_safety'
 Require (@([HarmonyLib.Harmony]::GetPatchInfo($baseMethod).Transpilers | Where-Object owner -eq $owner).Count -eq 1) 'Base patch missing or registered twice.'
+Require (@([HarmonyLib.Harmony]::GetPatchInfo($mapNavigation).Transpilers | Where-Object owner -eq $owner).Count -eq 1) 'Map navigation press patch missing or registered twice.'
 if ($navalMethod) {
     Require (@([HarmonyLib.Harmony]::GetPatchInfo($navalMethod).Transpilers | Where-Object owner -eq $owner).Count -eq 1) 'Naval patch missing or registered twice.'
 }
@@ -125,13 +133,113 @@ try {
     $downKeysField.SetValue($valid, $null)
     Require-Exception { $safeRelease.Invoke($null, [object[]]@($valid, 0)) } ([NullReferenceException])
 
+    Record-ProbeStage 'checking-campaign-shortcut-edges'
+    Add-Type -TypeDefinition @'
+using System;
+using System.Reflection;
+using System.Runtime.Remoting.Messaging;
+using System.Runtime.Remoting.Proxies;
+
+public sealed class MapBarInputFixture : RealProxy {
+    public int Pressed = -1, Released = -1, Held = -1, Alt = -1, ExtraModifier = -1;
+    public int ControllerPress = -1, ControllerRelease = -1;
+
+    public MapBarInputFixture(Type contract) : base(contract) {}
+
+    public override IMessage Invoke(IMessage message) {
+        var call = (IMethodCallMessage)message;
+        int key = call.ArgCount == 0 ? -2 : Convert.ToInt32(call.Args[0]);
+        object result;
+        switch (call.MethodName) {
+            case "GetType": result = GetProxiedType(); break;
+            case "IsKeyPressed": result = key == Pressed || key == ControllerPress; break;
+            case "IsKeyReleased": result = key == Released || key == ControllerRelease; break;
+            case "IsKeyDown": result = key == Held || key == Alt || key == ExtraModifier; break;
+            case "GetClickKeys": result = Array.CreateInstance(((MethodInfo)call.MethodBase).ReturnType.GetElementType(), 0); break;
+            default: throw new NotSupportedException(call.MethodName);
+        }
+        return new ReturnMessage(result, null, 0, call.LogicalCallContext, call);
+    }
+}
+'@
+    $fixture = [MapBarInputFixture]::new($nativeInput.GetType('TaleWorlds.InputSystem.IInputManager', $true))
+    # The probe only needs key reads. Input.Initialize creates unrelated engine input state.
+    $inputManagerField = $nativeInput.GetType('TaleWorlds.InputSystem.Input', $true).GetField('_inputManager', $flags)
+    $inputManagerField.SetValue($null, $fixture.GetTransparentProxy())
+    $inputKey = $nativeInput.GetType('TaleWorlds.InputSystem.InputKey', $true)
+    $controller = [Enum]::Parse($inputKey, 'ControllerRDown')
+    $alternate = [Enum]::Parse($inputKey, 'K')
+    foreach ($entry in @(@('L', 41, 'LeftAlt'), @('P', 43, 'RightAlt'), @('M', 40, 'LeftAlt'))) {
+        $key = [Enum]::Parse($inputKey, $entry[0])
+        $id = [int]$entry[1]
+        $alt = [int][Enum]::Parse($inputKey, $entry[2])
+        $context = [Activator]::CreateInstance($inputType)
+        $context.IsKeysAllowed = $true
+        $registered = $keysField.GetValue($context)
+        $bound = [Activator]::CreateInstance($keyType, [object[]]@($id, 'Fixture', 'Fixture', $key, $controller, 'Fixture'))
+        $rebound = [Activator]::CreateInstance($keyType, [object[]]@($id, 'Fixture', 'Fixture', $alternate, $controller, 'Fixture'))
+        for ($i = 0; $i -lt $id; $i++) { $registered.Add($null) }
+        $registered.Add($bound)
+        $down = $downKeysField.GetValue($context)
+        $down.Add($bound.KeyboardKey)
+        $down.Add($bound.ControllerKey)
+
+        $fixture.Pressed = $fixture.Held = [int]$key
+        $beginFrame.Invoke($null, @()) | Out-Null
+        Require (!$recognizeChord.Invoke($null, [object[]]@($key))) 'Bare letter was detected as a Reign chord.'
+        Require ($safePress.Invoke($null, [object[]]@($context, $id))) 'Bare native press was consumed.'
+        $fixture.Pressed = $alt
+        $fixture.Alt = $alt
+        Require (!$recognizeChord.Invoke($null, [object[]]@($key))) 'Adding Alt to a held letter retroactively claimed it.'
+        $fixture.Pressed = [int]$key
+        $fixture.ExtraModifier = [int][Enum]::Parse($inputKey, 'LeftControl')
+        Require (!$recognizeChord.Invoke($null, [object[]]@($key))) 'Control plus Alt was detected as a Reign chord.'
+        $fixture.ExtraModifier = -1
+        Require ($recognizeChord.Invoke($null, [object[]]@($key))) 'Alt and a fresh letter press did not form a chord.'
+        Require ($safePress.Invoke($null, [object[]]@($context, $id))) 'An unclaimed chord outside the campaign was consumed.'
+        $claimPress.Invoke($null, [object[]]@($key)) | Out-Null
+        Require (!$safePress.Invoke($null, [object[]]@($context, $id))) 'Claimed chord also triggered native navigation press.'
+        $fixture.ControllerPress = [int]$controller
+        Require ($safePress.Invoke($null, [object[]]@($context, $id))) 'Independent controller press was consumed.'
+        $fixture.ControllerPress = $fixture.Pressed = $fixture.Alt = -1
+        $beginFrame.Invoke($null, @()) | Out-Null
+
+        $fixture.Held = -1
+        if ($entry[0] -eq 'P') { $fixture.Alt = $alt }
+        $fixture.Released = [int]$key
+        $beginFrame.Invoke($null, @()) | Out-Null
+        Require (!$safeRelease.Invoke($null, [object[]]@($context, $id))) 'The claimed letter release leaked to the native binding.'
+        Require (!$safeRelease.Invoke($null, [object[]]@($context, $id))) 'A repeated native read consumed the claimed release.'
+        Require (!$baseMethod.Invoke($baseInstance, [object[]]@($context))) 'Base map bar handled the claimed letter release.'
+        if ($navalMethod) {
+            Require (!$navalMethod.Invoke($navalInstance, [object[]]@($context))) 'Naval map bar handled the claimed letter release.'
+        }
+        $fixture.ControllerRelease = [int]$controller
+        Require ($safeRelease.Invoke($null, [object[]]@($context, $id))) 'Independent controller release was consumed.'
+        $fixture.ControllerRelease = -1
+        $registered[$id] = $rebound
+        $down.Add($rebound.KeyboardKey)
+        $fixture.Released = [int]$alternate
+        Require ($safeRelease.Invoke($null, [object[]]@($context, $id))) 'Alternate keyboard binding for the same game key was consumed.'
+        $registered[$id] = $bound
+
+        $fixture.Released = $fixture.Alt = -1
+        $fixture.Pressed = $fixture.Held = [int]$key
+        Require ($safePress.Invoke($null, [object[]]@($context, $id))) 'A bare re-press before frame cleanup was consumed.'
+        $beginFrame.Invoke($null, @()) | Out-Null
+        $fixture.Pressed = $fixture.Held = -1
+        $fixture.Released = [int]$key
+        Require ($safeRelease.Invoke($null, [object[]]@($context, $id))) 'The following bare release was consumed.'
+        $fixture.Released = -1
+        $cases++
+    }
+
     $behavior = $client.GetType('ReignBeta.WorldSimulation.Campaign.ReignSocialEventsCampaignBehavior', $true)
     Record-ProbeStage 'checking-map-screen-types'
     $mapCheck = $behavior.GetMethod('IsCampaignMapScreen', $flags)
-    $mapScreen = [type]::GetType('SandBox.View.Map.MapScreen, SandBox.View', $true)
     $inventory = $sandbox.GetType('SandBox.GauntletUI.GauntletInventoryScreen', $true)
     $social = $client.GetType('ReignBeta.WorldSimulation.UI.ReignSocialEventScreen', $true)
-    Require ($mapCheck.Invoke($null, [object[]]@($mapScreen))) 'Campaign map type rejected.'
+    Require ($mapCheck.Invoke($null, [object[]]@($mapScreenType))) 'Campaign map type rejected.'
     foreach ($screen in @($inventory, $social, $null)) {
         Require (!$mapCheck.Invoke($null, [object[]]@($screen))) 'A non-map screen was accepted for wilderness presentation.'
     }
@@ -215,11 +323,22 @@ try {
     Require ($restored.IsDeferredWildernessEvent -and $restored.IsOpen(9999) -and !$restored.HasTimedOut(9999)) 'Managed pending-record round trip lost its state.'
     Require ($restored.GeneratedOpeningText -eq $record.GeneratedOpeningText) 'Round trip changed generated text.'
     Require ($restored.GeneratedInitiatorHeroStringId -eq $record.GeneratedInitiatorHeroStringId) 'Round trip lost the wilderness initiator.'
-    $saved = @($recordType.GetFields() | Where-Object { @($_.GetCustomAttributes($false) | Where-Object { $_.GetType().FullName -eq 'TaleWorlds.SaveSystem.SaveableFieldAttribute' }).Count -gt 0 })
-    Require ($saved.Count -eq 28) 'Unexpected native save field layout; initiator must be the additive field 28.'
-    foreach ($name in @('StatusValue', 'AnnouncementSent', 'IsGeneratedWildernessEvent', 'EventId', 'GeneratedOpeningText', 'GeneratedInitiatorHeroStringId')) {
-        Require ($saved.Name -contains $name) ('Pending state is missing a native save field: ' + $name)
+    $saved = @{}
+    foreach ($field in $recordType.GetFields()) {
+        $annotation = $field.GetCustomAttributesData() | Where-Object { $_.AttributeType.FullName -eq 'TaleWorlds.SaveSystem.SaveableFieldAttribute' } | Select-Object -First 1
+        if ($null -ne $annotation) { $saved.Add($field.Name, [int]$annotation.ConstructorArguments[0].Value) }
     }
+    Require ((($saved.Values | Sort-Object) -join ',') -eq ((1..29) -join ',')) 'Unexpected native social-event save field IDs.'
+    Require ($saved['GeneratedInitiatorHeroStringId'] -eq 28) 'The wilderness initiator save field changed.'
+    Require ($saved['TournamentParticipantHeroStringIds'] -eq 29) 'Tournament entrants must use the additive save field 29.'
+    foreach ($name in @('StatusValue', 'AnnouncementSent', 'IsGeneratedWildernessEvent', 'EventId', 'GeneratedOpeningText')) {
+        Require ($saved.ContainsKey($name)) ('Pending state is missing a native save field: ' + $name)
+    }
+    $tournament = [Activator]::CreateInstance($recordType)
+    $tournament.EventId = 'reign_tournament_after_town_probe'
+    $tournament.TournamentParticipantHeroStringIds.Add('probe_entrant')
+    $restoredTournament = [Newtonsoft.Json.JsonConvert]::DeserializeObject([Newtonsoft.Json.JsonConvert]::SerializeObject($tournament), $recordType)
+    Require ($restoredTournament.TournamentParticipantHeroStringIds.Count -eq 1 -and $restoredTournament.TournamentParticipantHeroStringIds[0] -eq 'probe_entrant') 'Round trip lost the confirmed tournament participant.'
     foreach ($state in @(1, 2, 3)) {
         $restored.StatusValue = $state
         Require (!$restored.IsDeferredWildernessEvent) 'An attended/resolved event would be reopened.'
@@ -235,6 +354,9 @@ try {
 Require-Exception { $baseMethod.Invoke($baseInstance, [object[]]@($empty)) } ([ArgumentOutOfRangeException])
 if ($navalMethod) { Require-Exception { $navalMethod.Invoke($navalInstance, [object[]]@($empty)) } ([ArgumentOutOfRangeException]) }
 Require ([HarmonyLib.Harmony]::GetPatchInfo($nativeRelease) -eq $null) 'Global InputContext release method was patched.'
+Require ([HarmonyLib.Harmony]::GetPatchInfo($nativePress) -eq $null) 'Global InputContext press method was patched.'
+$remainingNavigationPatches = [HarmonyLib.Harmony]::GetPatchInfo($mapNavigation)
+Require ($null -eq $remainingNavigationPatches -or @($remainingNavigationPatches.Transpilers | Where-Object owner -eq $owner).Count -eq 0) 'Local map navigation press patch was not removed.'
 Record-ProbeStage 'writing-report'
 [ordered]@{
     schema = 'reign-mapbar-input-probe-v1'; ok = $true

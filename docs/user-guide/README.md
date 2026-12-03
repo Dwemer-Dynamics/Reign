@@ -2,7 +2,7 @@
 
 Open [index.html](index.html) in a current desktop browser. Keep the `assets` folder beside it. The manual's contents, A–Z index, pictures and keyword search work without a web server or internet connection. Its single external reference is a deliberately clicked link to the base game's official Steam requirements.
 
-The guide covers ordinary play and rulership in plain language. Hardware figures identify published base-game requirements; Reign has no benchmarked RAM minimum or typical-use figure yet. The former 32 GB planning recommendation was withdrawn. The guide explicitly requires a cloud LLM for AI dialogue and a separately configured cloud image provider for optional new AI images. Offline *reading* does not imply offline AI gameplay.
+The guide covers ordinary play and rulership in plain language. Hardware figures identify published base-game requirements; Reign has no benchmarked RAM minimum or typical-use figure yet. The former 32 GB planning recommendation was withdrawn. The guide covers hosted text providers, compatible local text models, and separate image generation options. Its HTML, pictures and search can be used offline.
 
 Use the search field or Ctrl+K, the chapter contents, A–Z index, or browser Find. Search accepts everyday terms such as “wife,” “troops expensive,” “NPC won't leave,” and “become senator.” Enter opens the first result; Escape clears a search or closes the small-screen contents menu. Print uses the complete guide and index, including while a search is open.
 
@@ -13,10 +13,10 @@ Use the search field or Ctrl+K, the chapter contents, A–Z index, or browser Fi
 - `coverage.json` records exact source/illustration hashes and chapter coverage.
 - `captures.json` records user-supplied in-game pictures, preserved originals, dimensions, hashes and the visible evidence each provides.
 - `coverage-audit.md` records the editorial coverage review and its boundaries.
-- `action-reference.json` maps the conversation action registry to the guide's reference tables. It identifies alternate labels and retained follow-up entries. The original registry and builder sources used for this edition are hash-verified on E:.
+- `action-reference.json` maps the conversation action registry to the guide's reference tables. It identifies alternate labels and retained follow-up entries, pins the reviewed current registry and builder sources, and retains the previous archive receipt on E:.
 - `requirements-evidence.json` separates observed hardware data from recommendations.
 - `template.html`, `guide.css`, and `guide.js` supply the offline reader.
-- `build.py` builds the HTML, index data and original explanatory SVG diagrams using Python's standard library. Approved screen references and player captures are copied byte for byte. Their separate manifest entries prevent native replacements from being overwritten on rebuild. Image dimensions retain the original aspect ratio.
+- `build.py` builds the HTML, index data and original explanatory SVG diagrams using Python's standard library. Approved screen references and player captures are copied byte for byte. If a capture original is inaccessible, the existing copy must match the capture manifest hash and dimensions. The verifier reports how many retained copies it used.
 - `publish.py` creates the single-file Desktop reader with all pictures embedded and a compressed ZIP containing that same HTML file. Once configured on this machine, every successful rebuild verifies and refreshes both `Reign User Guide.html` and `Reign User Guide.zip` automatically. Machine-specific publication settings live in `%USERPROFILE%/.reign/user-guide-publication.json`, outside source control.
 - `verify.py` checks links, image provenance, source hashes, coverage, offline dependencies and the absence of gameplay tuning formulas.
 - `verify-search.cjs` checks real player-worded queries against the actual manual content with Node.js.
@@ -47,6 +47,8 @@ The user requested an ordinary HTML file on the Desktop, plus a ZIP for easier s
 
 Publication is enabled explicitly with `python docs/user-guide/publish.py --configure-desktop <actual-desktop-directory>`. After configuration, `build.py` refreshes both files automatically, and `python docs/user-guide/publish.py` can republish the current verified edition. The publisher verifies the document, every embedded picture and the ZIP's extracted contents, then replaces each file atomically. It does not create a background watcher. Changes must be made in the canonical guide sources and rebuilt; treat the Desktop files as shareable outputs.
 
+The sharing copy in Windows Documents is also named `Reign User Guide.zip`. After an update, replace it with the verified Desktop ZIP and check that the extracted HTML matches the Desktop reader.
+
 Do not overwrite the older `docs/REIGN_PLAYER_GUIDE.md` technical reference with this manual. It contains retained history and concurrent feature updates. The new manual deliberately omits numeric balance tables and formulas while retaining small consequential changes.
 
 ## Review and evidence
@@ -56,6 +58,8 @@ Claude, Grok and Gemini reviewed the editorial plan using selected task-authoriz
 Full consultation results and delivery/evidence packages belong in `E:/CodexStorage/Projects/Reign/UserGuide/2026-11-06-01a1b1c8`. Source-controlled working documentation remains in this folder. Browser inspection was interrupted by the user's physical Escape key and remains deferred; no browser-rendering pass or native-game acceptance is claimed.
 
 The November 9 review also checked the deployed wedding and economy worktrees and recent Reign task records. Their approval list, Claude review, source inventories, and action registry evidence are in `E:/CodexStorage/Projects/Reign/UserGuide/updates/2026-11-09-evidence`. For updates from a separate worktree, compare its actual deployment evidence alongside the canonical source monitor. Recount action IDs and menu aliases when the registry changes.
+
+The November 24 sharing edition was checked against the current paired source and published separately from baseline acceptance. The E: archive could not be read. The formal baseline remains November 9, so `status` still reports the cumulative changes from that date. Use the exact revisions, source snapshot, and topic notes in `coverage-audit.md` when resuming the review and archive workflow.
 
 ## In-game picture replacement progress
 

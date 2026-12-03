@@ -374,21 +374,7 @@ namespace ReignBeta.Court.Campaign
                 new JArray(shipment.MentionedHeroIds ?? new List<string>()));
         }
 
-        public static bool IsPlayerKingdomRuler()
-        {
-            Hero player = Hero.MainHero;
-            Clan playerClan = Clan.PlayerClan;
-            Kingdom kingdom = playerClan?.Kingdom;
-            return Hero.MainHero != null
-                && kingdom != null
-                && !kingdom.IsEliminated
-                // RulingClan and Kingdom.Leader are the native kingdom-authority
-                // signals. Clan.Leader can lag or be replaced independently in
-                // modded saves, so requiring it ejects a legitimate player ruler
-                // after hourly/fast-forward ticks.
-                && (kingdom.RulingClan == playerClan
-                    || kingdom.RulingClan?.Leader == player
-                    || kingdom.Leader == player);
-        }
+        public static bool IsPlayerKingdomRuler() =>
+            ReignBeta.WorldSimulation.Rulers.ReignRulerCampaignBehavior.PlayerRules(Clan.PlayerClan?.Kingdom);
     }
 }

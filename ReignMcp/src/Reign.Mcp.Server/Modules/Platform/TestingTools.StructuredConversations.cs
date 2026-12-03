@@ -13,7 +13,7 @@ public static class StructuredConversationTools
 
     [McpServerTool(Name = "reign_test_action_conversations", ReadOnly = false,
         Destructive = true, Idempotent = false, UseStructuredContent = true)]
-    [Description("Tests 1–8 player-built proposals or exact saved NPC-offer reviews through production Individual Chat on the paused, armed campaign-test Current. Natural playerText contains one {action} insertion marker; the native composer renders and attaches its protected sentence. reviewNpcOffer requires the existing NPC-authored offer with matching identity, revision, rendered terms and saved NPC signature; caller signatures grant no consent. Optional fixed cooperation changes willingness only. Captures decisions, journals and native snapshots. Requires separate provider authorization and independent effect assertions; no operator execution, time advance or save.")]
+    [Description("Tests 1–8 player-built proposals or exact saved NPC-offer reviews through production Individual Chat on the paused, armed campaign-test Current. Natural playerText contains one {action} insertion marker; the native composer renders and attaches its protected sentence. reviewNpcOffer requires the existing NPC-authored offer with matching identity, revision, rendered terms and saved NPC signature; caller signatures grant no consent. Optional fixed cooperation changes willingness only. An optional negotiatedReleaseAgreementId binds one separate temporary guest invitation to the freed NPC's original conversation. Captures decisions, journals and native snapshots. Requires separate provider authorization and independent effect assertions; no operator execution, time advance or save.")]
     public static async Task<IReadOnlyDictionary<string, object?>> TestActionConversations(
         ReignApiClient api, ReignMcpOptions options, CampaignTestService campaignTests,
         string campaignId, string campaignTestRunId, string batchId, string casesJson,
@@ -26,11 +26,13 @@ public static class StructuredConversationTools
         campaignTestRunId = Required(campaignTestRunId, nameof(campaignTestRunId));
         batchId = Required(batchId, nameof(batchId));
         var cases = ParseCases(casesJson);
-        CampaignTestAuthorization auth = await campaignTests.RequireArmedOwnedPausedActionSaveAsync(
-            campaignTestRunId, campaignId, cancellationToken).ConfigureAwait(false);
+        bool attachRelease = cases.Any(c => c.TryGetProperty("negotiatedReleaseAgreementId", out _));
+        var (auth, checkpoint, _) = await campaignTests.RequireArmedOwnedPausedActionCheckpointAsync(
+            campaignTestRunId, campaignId, attachRelease, cancellationToken).ConfigureAwait(false);
+        if (attachRelease) campaignTests.RequireRetainedRecoveryCheckpoint(auth);
         string liveRunId = "action-chat-" + batchId + "-" + Guid.NewGuid().ToString("N")[..8];
         ApiEnvelope started = await api.PostAsync("/tests/live/run/start",
-            BuildRequest(liveRunId, batchId, cases, auth), cancellationToken).ConfigureAwait(false);
+            BuildRequest(liveRunId, batchId, cases, auth, attachRelease ? checkpoint : null), cancellationToken).ConfigureAwait(false);
         return new Dictionary<string, object?> { ["ok"] = started.Ok, ["liveRunId"] = liveRunId,
             ["caseCount"] = cases.Count, ["expectedSaveName"] = auth.CurrentSaveName,
             ["semanticVerification"] = "requires independent native effect assertions",
@@ -38,12 +40,13 @@ public static class StructuredConversationTools
     }
 
     public static object BuildRequest(string liveRunId, string batchId,
-        List<JsonElement> cases, CampaignTestAuthorization auth)
+        List<JsonElement> cases, CampaignTestAuthorization auth, CampaignCheckpointReceipt? checkpoint = null)
     {
         var enrollment = new { campaignId = auth.CampaignId,
             campaignTestRunId = auth.CampaignTestRunId,
             disposableSaveName = auth.CurrentSaveName, protectedBaselineSaveName = auth.BaselineSaveName,
-            timelineId = auth.TimelineId, source = "reign_mcp_action_probe" };
+            timelineId = auth.TimelineId, source = "reign_mcp_action_probe",
+            checkpointSavePointId = checkpoint?.SavePointId, checkpointSha256 = checkpoint?.Sha256 };
         var steps = new List<object>();
         foreach (var item in cases)
         {
@@ -51,16 +54,24 @@ public static class StructuredConversationTools
             string actor = item.GetProperty("actorHeroId").GetString()!;
             bool cooperation = item.TryGetProperty("cooperationOverride", out var flag) && flag.GetBoolean();
             bool review = item.TryGetProperty("reviewNpcOffer", out var reviewFlag) && reviewFlag.GetBoolean();
+            string? releaseId = item.TryGetProperty("negotiatedReleaseAgreementId", out var release) ? release.GetString() : null;
+            if (releaseId is not null && (checkpoint is null || checkpoint.Attempt.RunId != auth.CampaignTestRunId
+                || checkpoint.Attempt.CampaignId != auth.CampaignId || checkpoint.Attempt.TimelineId != auth.TimelineId
+                || checkpoint.Attempt.BaselineSaveName != auth.BaselineSaveName || checkpoint.Attempt.SaveName != auth.CurrentSaveName))
+                throw new InvalidOperationException("The freed NPC conversation requires the exact retained Current checkpoint.");
             var items = item.TryGetProperty("observedItemIds", out var observed)
                 ? observed.EnumerateArray().Select(x => x.GetString()!).ToArray() : Array.Empty<string>();
-            steps.Add(new { operation = "open", targetSearch = actor,
-                actionProbeCaseId = caseId, timeoutSeconds = 120 });
+            if (releaseId is null)
+                steps.Add(new { operation = "open", targetSearch = actor, actionProbeCaseId = caseId, timeoutSeconds = 120 });
+            else
+                steps.Add(new { operation = "open", targetSearch = actor, actionProbeCaseId = caseId,
+                    negotiatedReleaseAgreementId = releaseId, expectedSaveName = auth.CurrentSaveName, enrollment, timeoutSeconds = 120 });
             steps.Add(new { operation = "gauntlet_snapshot", gauntletRunId = batchId,
                 heroIds = new[] { actor }, itemIds = items, actionProbeCaseId = caseId,
                 actionProbePhase = "before", timeoutSeconds = 120 });
             steps.Add(new { operation = "send", text = item.GetProperty("playerText").GetString(),
                 structuredActionDraft = item.GetProperty("agreement"),
-                reviewNpcOffer = review,
+                reviewNpcOffer = review, negotiatedReleaseAgreementId = releaseId,
                 structuredActionActorHeroId = actor, naturalLanguageCase = true,
                 actionAcceptanceProbe = true, actionProbeCaseId = caseId,
                 enrollment,
@@ -91,7 +102,7 @@ public static class StructuredConversationTools
             throw new ArgumentException("Supply 1–8 action conversation cases.");
         var output = new List<JsonElement>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        string[] allowed = { "caseId", "actorHeroId", "playerText", "agreement", "reviewNpcOffer", "cooperationOverride", "observedItemIds" };
+        string[] allowed = { "caseId", "actorHeroId", "playerText", "agreement", "reviewNpcOffer", "cooperationOverride", "observedItemIds", "negotiatedReleaseAgreementId" };
         foreach (var item in document.RootElement.EnumerateArray())
         {
             if (item.ValueKind != JsonValueKind.Object || item.EnumerateObject().Any(x => !allowed.Contains(x.Name)))
@@ -133,6 +144,12 @@ public static class StructuredConversationTools
             if (item.TryGetProperty("cooperationOverride", out var flag)
                 && flag.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
                 throw new ArgumentException("cooperationOverride must be a boolean.");
+            if (item.TryGetProperty("negotiatedReleaseAgreementId", out var releaseId)
+                && (document.RootElement.GetArrayLength() != 1 || !StructuredActionTools.ExactReleaseId(item, "negotiatedReleaseAgreementId")
+                    || releaseId.GetString() == agreementId.GetString()
+                    || clauses.GetArrayLength() != 1 || clauses[0].GetProperty("ActionId").GetString() != "accept_temporary_party_guest"
+                    || reviewFlag.ValueKind == JsonValueKind.True || flag.ValueKind == JsonValueKind.True))
+                throw new ArgumentException("Attach one separate temporary guest invitation to the exact negotiated-release meeting, with ordinary NPC consent.");
             if (item.TryGetProperty("observedItemIds", out var items))
             {
                 if (items.ValueKind != JsonValueKind.Array || items.GetArrayLength() > 16)

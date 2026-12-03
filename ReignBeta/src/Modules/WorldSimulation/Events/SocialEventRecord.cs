@@ -1,8 +1,10 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.SaveSystem;
+using ReignBeta.WorldSimulation.Campaign;
 using ReignBeta.WorldSimulation.Events;
 
 namespace ReignBeta.Events
@@ -93,6 +95,9 @@ namespace ReignBeta.Events
         [SaveableField(28)]
         public string GeneratedInitiatorHeroStringId;
 
+        [SaveableField(29)]
+        public List<string> TournamentParticipantHeroStringIds;
+
         // These are transient ceremony metadata, rebuilt from the wedding ledger.
         // Native save loading bypasses constructors and leaves them absent on
         // ordinary saved events. Never rely on a field initializer here.
@@ -107,12 +112,14 @@ namespace ReignBeta.Events
         {
             AttendeeHeroStringIds = new List<string>();
             MovedHeroStringIds = new List<string>();
+            TournamentParticipantHeroStringIds = new List<string>();
         }
 
         internal void NormalizeLoadedCollections()
         {
             AttendeeHeroStringIds = AttendeeHeroStringIds ?? new List<string>();
             MovedHeroStringIds = MovedHeroStringIds ?? new List<string>();
+            TournamentParticipantHeroStringIds = TournamentParticipantHeroStringIds ?? new List<string>();
         }
 
         public SocialEventStatus Status
@@ -162,20 +169,49 @@ namespace ReignBeta.Events
                 && hero.StringId == GeneratedExternalHeroStringId;
         }
 
-        public IEnumerable<Hero> GetAttendees()
+        internal List<Hero> GetPresentAttendees()
         {
-            if (AttendeeHeroStringIds == null)
+            if (IsGeneratedWildernessEvent) return GetAttendees().ToList();
+            var venue = GetSettlement();
+            if (venue == null) return new List<Hero>();
+            if (IsWedding) return GetAttendees().Where(hero => hero.CurrentSettlement == venue && !hero.IsPrisoner).ToList();
+
+            bool tournament = ReignSocialEventsCampaignBehavior.IsTournamentCelebrationRecord(this);
+            var fighters = tournament && TournamentParticipantHeroStringIds?.Count > 0
+                ? new HashSet<string>(TournamentParticipantHeroStringIds, StringComparer.OrdinalIgnoreCase)
+                : null;
+            return GetAttendees().Where(hero =>
+                ReignSocialEventsCampaignBehavior.IsSafeAttendee(hero, venue, tournament)
+                || (fighters?.Contains(hero.StringId) == true && ReignSocialEventsCampaignBehavior.CanAttendSocialEvent(hero)))
+                .ToList();
+        }
+
+        public IEnumerable<Hero> GetAttendees() => ResolveAttendees(AttendeeHeroStringIds);
+
+        internal IEnumerable<Hero> GetTournamentParticipants() => ResolveAttendees(TournamentParticipantHeroStringIds);
+
+        private static IEnumerable<Hero> ResolveAttendees(List<string> attendeeIds)
+        {
+            if (attendeeIds == null || attendeeIds.Count == 0)
             {
                 yield break;
             }
 
-            foreach (string stringId in AttendeeHeroStringIds)
+            var wanted = new HashSet<string>(attendeeIds, StringComparer.OrdinalIgnoreCase);
+            var byId = new Dictionary<string, Hero>(StringComparer.OrdinalIgnoreCase);
+            foreach (Hero hero in Hero.AllAliveHeroes)
             {
-                Hero hero = Hero.AllAliveHeroes.FirstOrDefault(x => x.StringId == stringId);
-                if (hero != null
-                    && hero != Hero.MainHero
-                    && !string.Equals(hero.StringId, Hero.MainHero?.StringId, System.StringComparison.OrdinalIgnoreCase))
+                if (hero != Hero.MainHero && hero?.StringId != null && wanted.Remove(hero.StringId))
                 {
+                    byId.Add(hero.StringId, hero);
+                    if (wanted.Count == 0) break;
+                }
+            }
+            foreach (string id in attendeeIds)
+            {
+                if (id != null && byId.TryGetValue(id, out Hero hero))
+                {
+                    byId.Remove(id);
                     yield return hero;
                 }
             }

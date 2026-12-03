@@ -34,7 +34,6 @@ namespace ReignBeta.Dialogue.UI
         private static bool _externalOverlayMode;
         private static bool _activeStateDisableRegistered;
         private static Action _releaseActiveStateDisable;
-        private static bool _ignoreNextHotkeyRelease;
         private static float _externalOverlayResumeDelay;
         private static CastleRoomSessionRecord _pendingCastleSession;
         private static Hero _pendingTargetedHero;
@@ -353,33 +352,39 @@ namespace ReignBeta.Dialogue.UI
 
         private static void TryOpenFromHotkey()
         {
-            if (ReignBetaSettings.Instance != null && !ReignBetaSettings.Instance.PartyChatEnabled)
-            {
-                return;
-            }
+            if (!ReignMapBarInputSafetyPatch.IsCampaignShortcutPressed(InputKey.P) || !CanHandleCampaignShortcut()) return;
+            ReignMapBarInputSafetyPatch.ClaimCampaignShortcutPress(InputKey.P);
+            if (IsOpen) Close();
+            else Open();
+        }
 
-            bool pressed = Input.IsKeyPressed(InputKey.BackSlash);
-            bool released = Input.IsKeyReleased(InputKey.BackSlash);
-            if (released && _ignoreNextHotkeyRelease)
-            {
-                _ignoreNextHotkeyRelease = false;
-                return;
-            }
-
-            if (!pressed && !released)
-            {
-                return;
-            }
-
-            _ignoreNextHotkeyRelease = pressed;
+        internal static bool CanHandleCampaignShortcut()
+        {
+            if (ReignBetaSettings.Instance?.PartyChatEnabled == false || ReignTavernHouseScreenManager.IsOpen)
+                return false;
             if (IsOpen)
             {
-                Close();
+                return !_externalOverlayMode && _hostScreen == ScreenManager.TopScreen
+                    && ScreenManager.FocusedLayer == _gauntletLayer && CanUseCampaignShortcut(_gauntletLayer);
             }
-            else
+            return !_pendingOpen && CanUseCampaignShortcut() && CanAttachToHost(ScreenManager.TopScreen);
+        }
+
+        internal static bool CanUseCampaignShortcut(ScreenLayer permittedFocusLayer = null) =>
+            TaleWorlds.CampaignSystem.Campaign.Current != null && Game.Current != null
+            && !ReignCampaignInitializationGate.IsPending && CharacterObject.PlayerCharacter != null
+            && ScreenManager.FocusedLayer != null && !CampaignTextEntryFocused()
+            && Government.UI.ReignGovernmentScreenManager.CanPresentOnMap(permittedFocusLayer, allowSettlementLanding: true);
+
+        private static bool CampaignTextEntryFocused()
+        {
+            var widget = (ScreenManager.FocusedLayer as GauntletLayer)?.UIContext?.EventManager?.FocusedWidget;
+            while (widget != null)
             {
-                Open();
+                if (widget is TaleWorlds.GauntletUI.BaseTypes.EditableTextWidget) return true;
+                widget = widget.ParentWidget;
             }
+            return false;
         }
 
         private static bool IsEscapePressedOrReleased()

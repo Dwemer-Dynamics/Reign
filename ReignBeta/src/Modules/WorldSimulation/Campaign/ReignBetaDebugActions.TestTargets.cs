@@ -1,3 +1,4 @@
+using ReignBeta.Relationships.Campaign;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -221,7 +222,7 @@ namespace ReignBeta.WorldSimulation.Campaign
             {
                 if (clan.Influence < 500f) ChangeClanInfluenceAction.Apply(clan, 500f - clan.Influence);
                 int relation = player.GetRelation(clan.Leader);
-                if (relation < 25) ChangeRelationAction.ApplyRelationChangeBetweenHeroes(player, clan.Leader, 25 - relation, false);
+                if (relation < 25) ReignNativePlayerRelation.ApplySettled(player, clan.Leader, 25 - relation, false);
             }
 
             int finalCount = kingdom.Clans.Count(x => IsUsableTestVassal(x, kingdom));

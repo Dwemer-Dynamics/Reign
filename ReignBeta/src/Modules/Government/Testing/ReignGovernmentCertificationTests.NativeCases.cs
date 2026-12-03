@@ -1,3 +1,4 @@
+using ReignBeta.Relationships.Campaign;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -99,7 +100,7 @@ namespace ReignBeta.Government.Testing
             ReignGovernmentStateRecord state = government.EnsureGovernment(kingdom);
             int priorMeetings = government._meetings.Count;
             ReignGovernmentMeetingRecord meeting = kingdom == null || state == null
-                ? null : government.RunSeasonalMeeting(kingdom, state, false);
+                ? null : government.RunSeasonalMeeting(kingdom, state);
             List<ReignGovernmentResolutionRecord> proposed = meeting == null
                 ? new List<ReignGovernmentResolutionRecord>()
                 : government._resolutions.Where(item => meeting.ResolutionIdsCsv.Split(',')
@@ -294,7 +295,7 @@ namespace ReignBeta.Government.Testing
                 if (member != null)
                 {
                     int current = member.GetRelation(kingdom.Leader);
-                    if (current != 100) ChangeRelationAction.ApplyRelationChangeBetweenHeroes(
+                    if (current != 100) ReignNativePlayerRelation.ApplySettled(
                         kingdom.Leader, member, 100 - current, false);
                     relationBefore[member.StringId] = member.GetRelation(kingdom.Leader);
                 }
@@ -416,7 +417,7 @@ namespace ReignBeta.Government.Testing
                 if (member != null)
                 {
                     int current = member.GetRelation(kingdom.Leader);
-                    if (current != 100) ChangeRelationAction.ApplyRelationChangeBetweenHeroes(
+                    if (current != 100) ReignNativePlayerRelation.ApplySettled(
                         kingdom.Leader, member, 100 - current, false);
                 }
                 seat.PartyId = party.PartyId;

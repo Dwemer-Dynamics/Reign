@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Government;
+using ReignBeta.WorldSimulation.Rulers;
 using TaleWorlds.CampaignSystem;
 
 namespace ReignBeta.Government.Campaign
@@ -76,6 +77,9 @@ namespace ReignBeta.Government.Campaign
             int lordSeats = seats.Count(x => (ReignGovernmentSeatSource)x.SeatSourceValue
                 == ReignGovernmentSeatSource.LandholdingClanLeader);
             int peopleSeats = seats.Count - lordSeats;
+            var capital = ReignRulerCampaignBehavior.GovernmentSeat(kingdom);
+            var lastMeeting = _meetings.Where(x => Same(x.KingdomStringId, kingdom.StringId))
+                .OrderByDescending(x => x.MeetingDay).FirstOrDefault();
             string failureChannel = lordSeats > peopleSeats ? "landholding_clan_relations_and_civil_war"
                 : peopleSeats > lordSeats ? "settlement_loyalty_and_native_town_rebellion"
                 : "mixed_settlement_and_landholding_clan_pressure";
@@ -86,6 +90,15 @@ namespace ReignBeta.Government.Campaign
                 ["authoritative"] = true,
                 ["privacy"] = "public_government_facts_only",
                 ["kingdomId"] = kingdom.StringId,
+                ["capitalSettlementId"] = capital?.StringId ?? string.Empty,
+                ["capitalSettlementName"] = capital?.Name?.ToString() ?? string.Empty,
+                ["capitalUnderSiege"] = capital?.IsUnderSiege == true,
+                ["lastMeeting"] = lastMeeting == null ? null : new JObject
+                {
+                    ["meetingId"] = lastMeeting.MeetingId, ["meetingDay"] = lastMeeting.MeetingDay,
+                    ["hostSettlementId"] = lastMeeting.HostSettlementStringId ?? string.Empty,
+                    ["playerAttended"] = lastMeeting.PlayerAttended
+                },
                 ["kingdomName"] = kingdom.Name?.ToString() ?? kingdom.StringId,
                 ["institution"] = state.InstitutionName,
                 ["institutionKind"] = ((ReignGovernmentInstitutionKind)state.InstitutionKindValue).ToString(),

@@ -93,6 +93,7 @@ namespace ReignBeta.WorldSimulation.Rulers
             _tick += Math.Max(0, dt);
             if (_tick < 5 || NativeCampaign.Current == null || Hero.MainHero == null || ReignCampaignInitializationGate.IsPending || ReignSaveSyncCampaignBehavior.IsNativeSaveInProgress) return;
             _tick = 0;
+            ReignServices.CourtWorld?.OfferPlayerCapitalChoice();
             if (!ReignRulerClient.RulerOptionsConfirmed) return;
             OptionsChanged();
             if (!_initialized) { InitializeWorld(); _initialized = true; }
@@ -134,7 +135,7 @@ namespace ReignBeta.WorldSimulation.Rulers
             foreach (var judgment in State.Judgments.Where(j => j.Stage == RulerJudgmentStage.Cancelled && j.ResolvedDay < 0
                 && ReignRulerPolicy.HasIssuedSentence(j) && (j.CancellationReason == "escaped_or_rescued" || j.CancellationReason == "custody_changed")))
                 ReignServices.News?.ReconcileCancelledJudgment(judgment);
-            if (Enabled(RulerOptions.Capitals)) foreach (var k in Kingdom.All.Where(k => !k.IsEliminated)) Capital(k);
+            if (Enabled(RulerOptions.Capitals)) foreach (var k in Kingdom.All.Where(k => !k.IsEliminated && !PlayerRules(k))) Capital(k);
             foreach (var a in Kingdom.All.Where(k => !k.IsEliminated))
                 foreach (var b in Kingdom.All.Where(k => !k.IsEliminated && string.CompareOrdinal(k.StringId, a.StringId) > 0 && a.IsAtWarWith(k))) GetWar(a, b, true);
         }
@@ -144,8 +145,10 @@ namespace ReignBeta.WorldSimulation.Rulers
             if (!Enabled(RulerOptions.Capitals)) return;
             foreach (var kingdom in Kingdom.All.Where(k => !k.IsEliminated).ToList())
             {
-                var ruler = kingdom.Leader; var capital = Capital(kingdom);
-                if (ruler == null || ruler == Hero.MainHero || ruler.IsPrisoner || !ruler.IsAlive || !ruler.IsActive || capital == null) continue;
+                var ruler = kingdom.Leader;
+                if (ruler == null || PlayerRules(kingdom) || ruler.IsPrisoner || !ruler.IsAlive || !ruler.IsActive) continue;
+                var capital = Capital(kingdom);
+                if (capital == null) continue;
                 // Accepted attendance owns this finite stay. Capital enforcement
                 // resumes after its owner releases the ruler; do not bounce them
                 // between the venue and capital or abandon their return intent.
@@ -176,25 +179,65 @@ namespace ReignBeta.WorldSimulation.Rulers
                 party.SetMoveGoToSettlement(capital, party.NavigationCapability, false);
             }
         }
+        internal static bool PlayerRules(Kingdom kingdom)
+        {
+            Hero player = Hero.MainHero;
+            Clan clan = Clan.PlayerClan;
+            // The native ruling clan can become authoritative before its leader is refreshed.
+            return player != null && clan != null && kingdom != null && !kingdom.IsEliminated && clan.Kingdom == kingdom
+                && (kingdom.RulingClan == clan || kingdom.RulingClan?.Leader == player || kingdom.Leader == player);
+        }
+
         internal Settlement Capital(Kingdom kingdom)
         {
             if (kingdom == null || kingdom.IsEliminated) return null;
+            if (PlayerRules(kingdom)) return ReignServices.CourtWorld?.CurrentCapital;
+            if (kingdom.Leader == null || kingdom.RulingClan == null) return null;
             var row = State.Capitals.FirstOrDefault(c => c.KingdomId == kingdom.StringId);
-            Settlement current = row == null ? null : Holding(row.SettlementId);
-            if (current != null && current.OwnerClan?.Kingdom == kingdom) return current;
-            var candidate = ReignRulerPolicy.SelectCapital(Settlement.All.Where(s => (s.IsTown || s.IsCastle) && s.OwnerClan?.Kingdom == kingdom && !s.IsUnderSiege)
+            Settlement current = RecordedCapital(kingdom, row);
+            if (current != null) return current;
+            var candidate = SelectNpcCapital(kingdom);
+            if (row == null) { row = new RulerCapital { KingdomId = kingdom.StringId }; State.Capitals.Add(row); }
+            row.SettlementId = candidate?.StringId ?? ""; row.RulingClanId = kingdom.RulingClan?.StringId ?? ""; row.SelectedDay = Day; row.Manual = false;
+            if (kingdom.Leader != null && Enabled(RulerOptions.Capitals)) State.Returns[kingdom.Leader.StringId] = row.SettlementId;
+            return candidate;
+        }
+
+        private static Settlement RecordedCapital(Kingdom kingdom, RulerCapital row)
+        {
+            var current = string.IsNullOrEmpty(row?.SettlementId) ? null : Settlement.Find(row.SettlementId);
+            return current?.IsFortification == true && current.OwnerClan?.Kingdom == kingdom ? current : null;
+        }
+
+        private static Settlement SelectNpcCapital(Kingdom kingdom)
+        {
+            var candidate = ReignRulerPolicy.SelectCapital(kingdom.Fiefs.Select(f => f.Settlement)
+                .Where(s => s.IsFortification && !s.IsUnderSiege && s.OwnerClan?.Kingdom == kingdom)
                 .Select(s => new RulerCapitalCandidate { Id = s.StringId, Town = s.IsTown, RulingClan = s.OwnerClan == kingdom.RulingClan,
                     GarrisonStrength = s.Town?.GarrisonParty?.Party.CalculateCurrentStrength() ?? 0, ClanTier = s.OwnerClan?.Tier ?? 0 }));
-            if (row == null) { row = new RulerCapital { KingdomId = kingdom.StringId }; State.Capitals.Add(row); }
-            row.SettlementId = candidate?.Id ?? ""; row.RulingClanId = kingdom.RulingClan?.StringId ?? ""; row.SelectedDay = Day; row.Manual = false;
-            if (kingdom.Leader != null) State.Returns[kingdom.Leader.StringId] = row.SettlementId;
-            return Holding(row.SettlementId);
+            return candidate == null ? null : Settlement.Find(candidate.Id);
+        }
+
+        // Public snapshots and attendance lookups must never write a capital or a ruler movement order.
+        internal static Settlement GovernmentSeat(Kingdom kingdom)
+        {
+            if (kingdom == null || kingdom.IsEliminated) return null;
+            if (PlayerRules(kingdom)) return ReignServices.CourtWorld?.CurrentCapital;
+            if (kingdom.Leader == null || kingdom.RulingClan == null) return null;
+            var ruler = ReignServices.Ruler;
+            if (ruler != null && Enabled(RulerOptions.Capitals))
+                return RecordedCapital(kingdom, ruler.State.Capitals.FirstOrDefault(c => c.KingdomId == kingdom.StringId)) ?? SelectNpcCapital(kingdom);
+            // With automatic ruler residences disabled, keep the conventional NPC government town.
+            return kingdom.Fiefs.Select(f => f.Settlement).Where(s => s.IsTown && s.OwnerClan?.Kingdom == kingdom)
+                .OrderByDescending(s => s.OwnerClan == kingdom.RulingClan).ThenBy(s => s.StringId, StringComparer.Ordinal).FirstOrDefault();
         }
         internal void DesignateCapital(Kingdom kingdom, Settlement town)
         {
-            if (kingdom == null || town?.IsTown != true || town.OwnerClan?.Kingdom != kingdom || town.IsUnderSiege) return;
-            Capital(kingdom); var row = State.Capitals.Single(c => c.KingdomId == kingdom.StringId);
-            row.SettlementId = town.StringId; row.Manual = true; row.SelectedDay = Day;
+            if (!PlayerRules(kingdom) || town?.IsTown != true || town.OwnerClan?.Kingdom != kingdom || town.IsUnderSiege) return;
+            var row = State.Capitals.FirstOrDefault(c => c.KingdomId == kingdom.StringId);
+            if (row == null) { row = new RulerCapital { KingdomId = kingdom.StringId }; State.Capitals.Add(row); }
+            row.SettlementId = town.StringId; row.RulingClanId = kingdom.RulingClan?.StringId ?? "";
+            row.Manual = true; row.SelectedDay = Day;
         }
         internal static int ArmyHealthy(MobileParty party) => party != null && party.Army?.LeaderParty == party
             ? party.Army.Parties.Where(p => p == party || p.AttachedTo == party).Sum(p => p.Party.NumberOfHealthyMembers) : 0;
