@@ -29,7 +29,7 @@ Pass the current Codex task UUID as `requestingTaskId` to `reign_validate`. Busy
 ## Procedure families
 
 - [Proof selection and evidence](testing/PROOF_AND_EVIDENCE.md)
-- [Campaign and runtime operations](testing/CAMPAIGN_AND_RUNTIME.md)
+- [Campaign operations, runtime and checkpoint recovery](testing/CAMPAIGN_AND_RUNTIME.md)
 - [Court and diplomatic testing](testing/COURT_AND_DIPLOMACY.md)
 - [Characters and portraits](testing/CHARACTERS_AND_PORTRAITS.md)
 - [Dialogue and provider testing](testing/DIALOGUE_AND_PROVIDERS.md)

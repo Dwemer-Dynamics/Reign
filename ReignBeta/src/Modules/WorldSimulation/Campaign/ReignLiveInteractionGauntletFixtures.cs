@@ -1,3 +1,4 @@
+using ReignBeta.Relationships.Campaign;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -617,7 +618,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                     Math.Min(100, row.Value<int?>("value") ?? 0));
                 int delta = targetValue - subject.GetRelation(target);
                 if (delta != 0)
-                    ChangeRelationAction.ApplyRelationChangeBetweenHeroes(
+                    ReignNativePlayerRelation.ApplySettled(
                         subject,
                         target,
                         delta,

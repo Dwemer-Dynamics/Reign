@@ -33,6 +33,7 @@ namespace ReignBeta.Platform.Runtime
             try
             {
                 _harmony = new Harmony(HarmonyId);
+                ReignBeta.Relationships.Campaign.ReignNativePlayerRelation.Install(_harmony);
                 _harmony.Patch(
                     AccessTools.Method(typeof(DefaultDiplomacyModel), "GetHeroesForEffectiveRelation"),
                     prefix: new HarmonyMethod(typeof(ReignIndividualRelationPatches), nameof(PreserveParticipantPairPrefix)));

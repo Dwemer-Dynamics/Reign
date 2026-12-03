@@ -289,6 +289,8 @@ namespace ReignBeta.Dialogue.UI
 
         private static void Close(bool invokeReturnCallback, string reason = "closed_by_player", bool retainContinuation = false)
         {
+            if (!retainContinuation)
+                ReignServices.RescueConversation?.ClosedGuestConversation(ActiveHero);
             if (!retainContinuation && _dataSource?.IsCalibrationMode != true)
                 ReignServices.IndividualConversation?.EndConversation();
             _dataSource?.SetFinalizationReason(reason);

@@ -1,5 +1,7 @@
 # Court and diplomatic testing
 
+The court module check retains the complete JSON case report under the validation artifact’s `data/tests/cli-reports`. Its `--json` response contains the exact counts, up to 32 failure summaries, the report path and SHA-256. Read that file for individual inputs and results. The `/court/tests` route and the CLI without `--json` return all case rows directly.
+
 Read only the procedure relevant to the current task. Existing provider, campaign, and deployment gates remain authoritative. Dated procedure history was retained during the 2026-09-12 guide split.
 
 ## Government named construction and Save Sync forks

@@ -22,6 +22,7 @@ namespace ReignBeta.WorldSimulation.Actions
                 .FirstOrDefault(j => j.Agreement.Id == a.Id);
             if (AgreementRules.IsExactCompletedReplay(a, completed)) return;
             ReignActionService.BindGuestReviews(a);
+            ReignServices.RescueConversation?.BindReleaseTerms(a);
             ReignSpouseSeparationAction.Bind(a);
             ReignServices.Government?.BindPetitionRevisions(a);
             ReignServices.NpcLives?.BindMeetingArrival(a);
@@ -33,6 +34,8 @@ namespace ReignBeta.WorldSimulation.Actions
                 string subject = ReignActionLanguage.Subject(player, i);
                 string political = ReignServices.Government?.GovernmentActionSentence(c, subject) ?? "";
                 if (c.ActionId == TavernHouseVisitAction.Id) c.DisplayText = ReignTavernHouseAction.Sentence(a);
+                else if (c.ActionId == ReignNegotiatedRelease.ActionId)
+                    c.DisplayText = subject + "release " + ReignActionService.HeroById(ReignActionService.Arg(c, "prisonerId"))?.Name + " into my care";
                 else if (c.ActionId == "marriage.propose")
                     c.DisplayText = "I propose that " + ReignActionService.HeroById(ReignActionService.Arg(c, "playerMatchId"))?.Name
                         + " marry " + ReignActionService.HeroById(ReignActionService.Arg(c, "prospectId"))?.Name;

@@ -1,3 +1,32 @@
+## Witnessed opinions at the market
+
+Use the existing `reign_start_war_economy_test` on the exact paused, armed, run-owned Current with retained recovery. First run `profile="snapshot"` and select a pair from `marketOpinionCandidates`. It returns the exact NPC lord party, town and two resident volunteer sellers. Prefer the player's current town when available. Then run the same tool with the selected IDs and a unique operation key.
+
+```json
+{
+  "campaignId": "<enrolled campaign>",
+  "campaignTestRunId": "<armed campaign-test run>",
+  "profile": "market_opinion_probe",
+  "fixtureRunId": "witnessed_market",
+  "operationId": "market_one",
+  "partyId": "<marketOpinionCandidates[].partyId>",
+  "settlementId": "<same candidate's settlementId>",
+  "confirmation": "start Reign war economy test on disposable save"
+}
+```
+
+Read `reign_get_live_test_report` for the resulting live run. A `market_cache_pending` receipt queues existing native relationship synchronization for the exact traders while time stays paused. Inspect `naturalProjections` for policy status, timeline, initialization and Save Sync alignment. After that ordinary sync finishes, repeat the same call. The pending read consumes no fixture receipt or stock. An inactive witnessed-opinion policy requires the campaign's real conversion checkpoint before native acceptance.
+
+The `observed` receipt contains fifteen town quote rows, five player inventory quote pairs, four named volunteer checks, three hostile affordability checks, six favorable purchase/sale reversals, and a same-realm provisioning exemption. Compare each quote to the loaded native price model's unadjusted equipment, trader, merchant, stock, supply and demand. Each warmed quote trace records 16 additional buy/sell pairs, elapsed ticks, cold reads and thread allocations when available. The natural projections retain the real owner, seller scores and town average. The five controlled score levels apply only during each synchronous native call group. The tool uses one existing item and one unit per transfer. A generic caravan's native fallback is measured separately when available. A missing hero-led caravan or second resident seller yields incomplete coverage and preserves the rows actually observed.
+
+For recruiting, inspect the named seller's `lastNotable`, buyer, native sentinel, applied opinion, resulting slot count, explicit overrides and volunteer stock. For purchases, inspect both wallets, both exact equipment counts, the native tariff receipt and security-adjusted tax pool. The player's shortfall uses the real inventory basket and native refusal with private one-item inventories. Funded transfers use the native `SellItemsAction` with the selected settlement context. The receipt says whether the party was physically present. The player trade screen and ordinary NPC orders remain separate acceptance observations.
+
+The fixture restores the native RNG, touched wallets, tax pool, equipment counts and temporary score inputs. After a completed or interrupted transaction branch, reload the retained Current before advancing time or saving. Native tariff history and incidental events can survive numeric cleanup. In passive World Test, `lastControlled` identifies the last observation made under controlled scores and `lastNotable` identifies the actual volunteer seller. Preserve the passive World Test and independent provider-guard evidence alongside the fixture receipt.
+
+On a guarded disposable save, observe the actual trader at the same settlement and compare the same equipment, stock and trade context. Capture player, noble and caravan quotes at town opinions of −100, −50, 0, +50 and +100. Compare purchase costs of 4×, 2.5×, 1×, 0.9× and 0.8× with sale proceeds of 0.25×, 0.4×, 1×, up to 1.1× and up to 1.2×. At favorable prices, sell one immediately repurchased item and verify its sale proceeds stay within its adjusted purchase price. Check matched native exemptions, wallets, stock and affordability. Check named volunteer sellers, perks and explicit relation overrides separately.
+
+World Test includes the current session's passive counters under `warEconomy.localMarketOpinions`. The last sample identifies the settlement, trading hero, operation and input/output. A recruitment sample's input is Bannerlord's relation-override sentinel. A cold read means the game used the native result. Warm the settlement through ordinary arrivals and relationship synchronization, then change its ownership, notable roster or a relevant opinion and check again. Restore the enrolled checkpoint and verify that a prior trader's scores cannot carry over.
+
 ## NPC clan caravans and convoys
 
 2026-11-11 saved-raid load recovery: `EnsureRaid` now checks the component's runtime `MapEvent` backlink before resolving its village. Native `MapEventComponent.MapEvent` is not serialized; native `MapEvent.OnAfterLoad` restores it through `Component.AfterLoad(this)`. An unbound retained component is skipped without assigning a native owner, creating/closing a receipt, resetting food capacity or replaying damage. The licensed-assembly hook probe invokes the production method with null and real unbound components for both initialization modes (four cases) and verifies the native backlink remains absent. This fixes the reported startup null dereference; actual protected-save load/save/reload acceptance remains required.

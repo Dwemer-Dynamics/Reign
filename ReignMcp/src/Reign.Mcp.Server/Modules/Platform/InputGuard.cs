@@ -4,16 +4,18 @@ namespace Reign.Mcp.Server;
 
 internal static partial class InputGuard
 {
-    [GeneratedRegex(@"^[A-Za-z0-9_.:\-]{1,160}$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\A[A-Za-z0-9_.:\-]+\z", RegexOptions.CultureInvariant)]
     private static partial Regex IdentifierPattern();
 
-    public static string OptionalIdentifier(string? value, string name)
+    public static string OptionalIdentifier(string? value, string name) => OptionalIdentifier(value, name, 160);
+
+    public static string OptionalIdentifier(string? value, string name, int maximumLength)
     {
         var result = value?.Trim() ?? string.Empty;
-        if (result.Length > 0 && !IdentifierPattern().IsMatch(result))
+        if (result.Length > maximumLength || (result.Length > 0 && !IdentifierPattern().IsMatch(result)))
         {
             throw new ArgumentException(
-                $"{name} must contain only letters, numbers, underscore, hyphen, period, or colon and be at most 160 characters.",
+                $"{name} must contain only letters, numbers, underscore, hyphen, period, or colon and be at most {maximumLength} characters.",
                 name);
         }
         return result;

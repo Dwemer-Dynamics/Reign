@@ -135,6 +135,11 @@ namespace ReignBeta.WorldSimulation.Campaign
                 await ReignMainThread.InvokeAsync(() => GuardPersonalGossipTest(command)).ConfigureAwait(false);
                 var evidence = await ReignPersonalGossipClient.PersonalGossipTestRequestAsync(request, captured.Item2).ConfigureAwait(false);
                 if (evidence?.Value<bool?>("ok") != true) return LiveCommandResult.Failed("Server rejected gossip fixture authorization.", evidence);
+                if (phase == "event_crowd")
+                    return await ReignMainThread.InvokeAsync(() => StageGossipEventCrowd(command, evidence)).ConfigureAwait(false);
+                if (phase == "snapshot" && test["eventFixtureId"] != null)
+                    evidence["eventCrowd"] = await ReignMainThread.InvokeAsync(() =>
+                        GossipEventObservation(FindGossipEvent(command), _eventSession)).ConfigureAwait(false);
                 evidence["nativeObservations"] = await ReignMainThread.InvokeAsync(() =>
                 {
                     GuardPersonalGossipTest(command);
@@ -221,12 +226,25 @@ namespace ReignBeta.WorldSimulation.Campaign
                     }
                     if (!new[] { "individual_chat", "party_chat", "social_event", "wilderness_event" }.Contains(conversation.Value<string>("mode")))
                         throw new InvalidOperationException("Unsupported production adapter.");
+                    bool stagedEvent = test["eventFixtureId"] != null;
+                    if (stagedEvent)
+                        await ReignMainThread.InvokeAsync(() => BindGossipEventConversation(command, conversation)).ConfigureAwait(false);
                     var observed = new JArray();
                     try
                     {
                         var opened = await OpenAsync(conversation).ConfigureAwait(false);
                         evidence["open"] = opened.Data;
                         if (opened.Status != "completed") return LiveCommandResult.Failed(opened.Error, evidence);
+                        if (stagedEvent)
+                        {
+                            var roster = await ReignMainThread.InvokeAsync(() =>
+                                GossipEventObservation(FindGossipEvent(command), _eventSession)).ConfigureAwait(false);
+                            evidence["eventCrowd"] = roster;
+                            if (!roster.Value<bool>("openSessionObserved") ||
+                                !roster["activeSpeakerIds"].Values<string>().OrderBy(id => id, StringComparer.Ordinal)
+                                    .SequenceEqual(conversation["targetSearches"].Values<string>().OrderBy(id => id, StringComparer.Ordinal)))
+                                return LiveCommandResult.Failed("The open native session did not select the exact requested speakers.", evidence);
+                        }
                         int index = 0;
                         foreach (var turn in turns)
                         {
@@ -234,8 +252,13 @@ namespace ReignBeta.WorldSimulation.Campaign
                             var send = (JObject)conversation.DeepClone(); send["text"] = turn.DeepClone();
                             send["commandId"] = command.Value<string>("commandId") + "-turn-" + index;
                             send["turnIndex"] = index++;
+                            var audience = stagedEvent ? await ReignMainThread.InvokeAsync(() =>
+                                GossipEventObservation(FindGossipEvent(command), _eventSession)).ConfigureAwait(false) : null;
+                            if (stagedEvent && !audience.Value<bool>("openSessionObserved"))
+                                return LiveCommandResult.Failed("The selected event changed before the turn.", evidence);
                             var reply = await SendAsync(send).ConfigureAwait(false);
                             var acceptedTurn = new JObject { ["playerText"] = turn.DeepClone(), ["status"] = reply.Status, ["error"] = reply.Error, ["result"] = reply.Data };
+                            if (audience != null) acceptedTurn["eventCrowdBeforeSend"] = audience;
                             observed.Add(acceptedTurn);
                             if (reply.Status != "completed") return LiveCommandResult.Failed(reply.Error, evidence);
                             // Observe the accepted source before closing the production session.

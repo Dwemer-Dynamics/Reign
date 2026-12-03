@@ -1,5 +1,6 @@
 using System.IO;
 using ReignBeta.Portraits.Integration;
+using ReignBeta.Platform.Runtime;
 using TaleWorlds.CampaignSystem;
 
 namespace AIPortraits;
@@ -33,6 +34,8 @@ public static class CharacterCacheId
 
 	private static string CacheDisplayName(Hero hero)
 	{
+		string tavernCacheName = ReignServices.TavernHouse?.GetPerson(hero)?.PortraitCacheName;
+		if (!string.IsNullOrEmpty(tavernCacheName)) return tavernCacheName;
 		string name = hero?.Name?.ToString();
 		string heroId = hero?.StringId ?? string.Empty;
 		string clanId = hero?.Clan?.StringId ?? string.Empty;

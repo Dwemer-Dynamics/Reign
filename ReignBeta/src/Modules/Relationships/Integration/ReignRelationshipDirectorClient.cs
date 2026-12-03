@@ -623,11 +623,13 @@ namespace ReignBeta.Relationships.Integration
                 .SelectMany(x => (x["heroIds"] as JArray ?? new JArray()).Values<string>())
                 .Where(x => !string.IsNullOrWhiteSpace(x)), StringComparer.OrdinalIgnoreCase);
             List<Hero> participants = eligible.Where(x => presentIds.Contains(x.StringId)).ToList();
+            var politics = ReignBeta.Government.Campaign.ReignGovernmentCampaignBehavior.CaptureRulerPoliticalRelations(ReignServices.Government, eligible);
             return new JObject
             {
                 ["campaignId"] = GetCampaignId(),["timelineId"] = ReignServices.WorldHistory?.TimelineId ?? "main",
                 ["worldDay"] = CurrentDirectorDay(),["playerId"] = Hero.MainHero?.StringId ?? string.Empty,["playerClanId"] = Clan.PlayerClan?.StringId ?? string.Empty,
-                ["presenceGroups"] = new JArray(groups),["heroes"] = new JArray(participants.Select(BuildAmbientLifecycleHero))
+                ["presenceGroups"] = new JArray(groups),["heroes"] = new JArray(participants.Select(BuildAmbientLifecycleHero)),
+                ["rulerWeek"] = new JObject { ["complete"] = true, ["daysPerWeek"] = CampaignTime.DaysInWeek, ["pairs"] = politics }
             };
         }
 

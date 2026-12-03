@@ -70,6 +70,10 @@
     ]
   },
   "referenceVariants": [
+    { "id": "reputation-log-empty", "referenceId": "reputation-log", "fileName": "ReignReputationLog.xml" },
+    { "id": "reputation-log-detail", "referenceId": "reputation-log", "fileName": "ReignReputationLog.xml" },
+    { "id": "reputation-log-unavailable", "referenceId": "reputation-log", "fileName": "ReignReputationLog.xml" },
+    { "id": "reputation-log-stale", "referenceId": "reputation-log", "fileName": "ReignReputationLog.xml" },
     {
       "id": "individual-chat-outfit-changing",
       "referenceId": "outfit-change",
@@ -450,6 +454,13 @@
     "role": "Exact palette, material, line-weight, ornament-density, and hierarchy authority."
   },
   "references": [
+    {
+      "id": "reputation-log",
+      "kind": "runtime",
+      "path": "approved-references/reputation-log.png",
+      "sha256": "c3809741c8bfaa9870ad6a65f88f104b10a73eb499fd5ec81925b10fe3927ed2",
+      "canvas": { "width": 1671, "height": 941 }
+    },
     {
       "id": "outfit-change",
       "kind": "runtime",

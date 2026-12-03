@@ -41,6 +41,60 @@ public sealed class McpHostIntegrationTests
         Assert.Equal("awaiting_player", result.Data.Value.GetProperty("rows")[0].GetProperty("incident").GetProperty("target_stance").GetString());
     }
 
+    [Theory]
+    [InlineData("witnessed incidents", true)]
+    [InlineData("spymaster intelligence", true)]
+    [InlineData("ruler correspondence", false)]
+    [InlineData("court attention", false)]
+    public async Task CourtEvidenceReadsOnePageFromTheSelectedTimeline(string subsystem, bool numbered)
+    {
+        const string observer = "observer_a";
+        string timeline = "restored_" + new string('a', 503);
+        int requests = 0;
+        var handler = new PressureObservationHandler(request =>
+        {
+            requests++;
+            Assert.Equal(HttpMethod.Get, request.Method);
+            Assert.Equal("/world-test/details", request.RequestUri!.AbsolutePath);
+            Assert.Null(request.Content);
+            string query = Uri.UnescapeDataString(request.RequestUri.Query);
+            Assert.Contains("campaignId=court_fixture", query);
+            Assert.Contains("timelineId=" + timeline, query);
+            Assert.Contains("subsystem=" + subsystem, query);
+            Assert.Contains("observer=" + observer, query);
+            Assert.Contains("pageSize=1", query);
+            if (numbered) Assert.Contains("incident=42", query);
+            else Assert.DoesNotContain("incident=", query);
+            return new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{"ok":true,"coverage":"observed","rows":[]}""")
+            };
+        });
+        var options = TestOptions.Create();
+        using var http = new HttpClient(handler) { BaseAddress = options.ServerBaseUri };
+        var result = await WorldTools.GetWorldDetails(new ReignApiClient(http, options, new SensitiveDataRedactor()),
+            campaignId: "court_fixture", timelineId: timeline, subsystem: subsystem,
+            incident: numbered ? 42 : null, observer: observer, pageSize: 1);
+        Assert.True(result.Ok);
+        Assert.Equal(1, requests);
+        Assert.Equal(0, result.Data!.Value.GetProperty("rows").GetArrayLength());
+    }
+
+    [Fact]
+    public void WitnessEvidenceFiltersRejectInvalidSelectionsBeforeReading()
+    {
+        void Details(string subsystem = "witnessed incidents", long? incident = null, string observer = "",
+            int size = 25, string timeline = "main") =>
+            _ = WorldTools.GetWorldDetails(null!, subsystem: subsystem, incident: incident, observer: observer, pageSize: size, timelineId: timeline);
+        Assert.Throws<ArgumentException>(() => Details(incident: 0));
+        Assert.Throws<ArgumentException>(() => Details("court attention", incident: 1));
+        Assert.Throws<ArgumentException>(() => Details("daily", observer: "hero"));
+        Assert.Throws<ArgumentException>(() => Details(observer: new string('a', 161)));
+        Assert.Throws<ArgumentException>(() => Details(timeline: new string('a', 513)));
+        Assert.Throws<ArgumentException>(() => Details(timeline: "wrong branch"));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Details(size: 101));
+    }
+
     private sealed class PressureObservationHandler(Func<HttpRequestMessage, HttpResponseMessage> response) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -92,7 +146,9 @@ public sealed class McpHostIntegrationTests
         await using var client = await McpClient.CreateAsync(transport);
         var tools = await client.ListToolsAsync();
         var names = tools.Select(tool => tool.Name).ToHashSet(StringComparer.Ordinal);
-        Assert.Contains("political pressures", tools.Single(tool => tool.Name == "reign_get_world_details").JsonSchema.GetRawText());
+        string worldDetails = tools.Single(tool => tool.Name == "reign_get_world_details").JsonSchema.GetRawText();
+        foreach (string field in new[] { "political pressures", "witnessed incidents", "ruler correspondence", "court attention", "spymaster intelligence", "incident", "observer" })
+            Assert.Contains(field, worldDetails);
 
         string[] expectedTools =
         [

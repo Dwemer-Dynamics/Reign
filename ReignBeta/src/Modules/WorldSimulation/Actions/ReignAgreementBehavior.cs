@@ -272,7 +272,7 @@ namespace ReignBeta.WorldSimulation.Actions
             {
                 var clause = j.Agreement.Clauses.Single(c => c.Id == step.ClauseId);
                 if (clause.ActionId == TavernHouseVisitAction.Id || clause.ActionId.StartsWith("give.") || clause.ActionId.StartsWith("government.") || clause.ActionId.StartsWith("npc_life.") || clause.ActionId == "expose_concealed_pregnancy"
-                    || clause.ActionId == AgreementRules.RulerInfluenceActionId) continue;
+                    || clause.ActionId == AgreementRules.RulerInfluenceActionId || clause.ActionId == ReignNegotiatedRelease.ActionId) continue;
                 var expected = CapturedRecord(j.Agreement, clause, step.Snapshot, step.Installment);
                 if (JToken.DeepEquals(AuthorityFields(expected), AuthorityFields(record))) return true;
             }
@@ -459,6 +459,20 @@ namespace ReignBeta.WorldSimulation.Actions
         }
         internal IEnumerable<string> CheckAssetReservations(ActionAgreement a)
         {
+            string Captive(ActionClause c) => c.ActionId == ReignNegotiatedRelease.ActionId
+                ? ReignActionService.HeroById(ReignActionService.Arg(c, "prisonerId"))?.CharacterObject?.StringId ?? ""
+                : c.ActionId == "give.prisoner" || c.ActionId == "marriage.release_prisoner" ? ReignActionService.Arg(c, "assetId") : "";
+            foreach (var term in a.Clauses)
+            {
+                string prisoner = Captive(term);
+                if (prisoner.Length == 0) continue;
+                if (_agreements.Values.Any(j => j.Agreement.Id != a.Id
+                    && (j.Agreement.State == AgreementState.Reserved || j.Agreement.State == AgreementState.Waiting
+                        || j.Agreement.State == AgreementState.InTransit || j.Agreement.State == AgreementState.RecoveryRequired)
+                    && j.Agreement.Clauses.Any(other => (other.ActionId == ReignNegotiatedRelease.ActionId || term.ActionId == ReignNegotiatedRelease.ActionId)
+                        && Captive(other) == prisoner && j.Steps.Any(s => s.ClauseId == other.Id && s.Reserved && !s.Returned && !s.Completed))))
+                    yield return "Another agreement reserves this prisoner in the current custody.";
+            }
             foreach (var clause in a.Clauses.Where(c => c.ActionId == "accept_temporary_party_guest"))
                 if (_agreements.Values.Any(j => j.Agreement.Id != a.Id
                     && (j.Agreement.State == AgreementState.Accepted || j.Agreement.State == AgreementState.Reserved || j.Agreement.State == AgreementState.Waiting
@@ -480,6 +494,8 @@ namespace ReignBeta.WorldSimulation.Actions
             ? ReignTavernHouseAction.Capture(a).ToString(Formatting.None)
             : c.ActionId == ReignSpouseSeparation.ActionId
             ? ReignSpouseSeparationAction.Capture(a, c)
+            : c.ActionId == ReignNegotiatedRelease.ActionId
+            ? JObject.FromObject(c).ToString(Formatting.None)
             : c.ActionId.StartsWith("npc_life.", StringComparison.Ordinal)
             ? JObject.FromObject(c).ToString(Formatting.None)
             : c.ActionId == "expose_concealed_pregnancy"
@@ -506,6 +522,8 @@ namespace ReignBeta.WorldSimulation.Actions
         {
             string key = Key(a, c, installment); if (_applied.Contains(key)) return;
             if (c.ActionId == TavernHouseVisitAction.Id) ReignTavernHouseAction.Apply(a);
+            else if (c.ActionId == ReignNegotiatedRelease.ActionId)
+                ReignServices.RescueConversation.QueueRelease(a, c, snapshot, key);
             else if (c.ActionId == ReignSpouseSeparation.ActionId) ReignSpouseSeparationAction.Apply(a, c, snapshot, key);
             else if (c.ActionId.StartsWith("npc_life.", StringComparison.Ordinal)) ReignServices.NpcLives.ApplyLifeAction(a, c, key);
             else if (c.ActionId == "expose_concealed_pregnancy") ReignServices.Family.ExposePregnancy(
@@ -540,6 +558,8 @@ namespace ReignBeta.WorldSimulation.Actions
         {
             if (!_applied.Contains(Key(a, c, installment))) return false;
             if (c.ActionId == TavernHouseVisitAction.Id) return ReignTavernHouseAction.Observe(a);
+            if (c.ActionId == ReignNegotiatedRelease.ActionId)
+                return ReignServices.RescueConversation?.ObservedRelease(Key(a, c, installment)) == true;
             if (c.ActionId == ReignSpouseSeparation.ActionId) return ReignSpouseSeparationAction.Observe(c, Key(a, c, installment));
             if (c.ActionId.StartsWith("npc_life.", StringComparison.Ordinal))
                 return ReignServices.NpcLives.ObserveLifeAction(a, c, Key(a, c, installment));

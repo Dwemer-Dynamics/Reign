@@ -1,3 +1,4 @@
+using ReignBeta.Relationships.Campaign;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -124,7 +125,7 @@ namespace ReignBeta.Government.Testing
                 seat.GovernmentLoyalty = 100;
             }
             int relation = affectedClan.Leader.GetRelation(kingdom.Leader);
-            if (relation != 100) ChangeRelationAction.ApplyRelationChangeBetweenHeroes(
+            if (relation != 100) ReignNativePlayerRelation.ApplySettled(
                 kingdom.Leader, affectedClan.Leader, 100 - relation, false);
             int relationBefore = affectedClan.Leader.GetRelation(kingdom.Leader);
             bool forced = government.ReduceGovernmentLevel(kingdom, true, out string forcedResult);
@@ -193,7 +194,7 @@ namespace ReignBeta.Government.Testing
             {
                 Hero member = FindHero(seat.HeroStringId);
                 if (member != null && member != kingdom.Leader)
-                    ChangeRelationAction.ApplyRelationChangeBetweenHeroes(kingdom.Leader, member,
+                    ReignNativePlayerRelation.ApplySettled(kingdom.Leader, member,
                         (opposed ? -100 : 100) - member.GetRelation(kingdom.Leader), false);
             }
             bool voted = business != null && government.RecommendBusiness(business.BusinessId, "accept", kingdom.Leader, out _)
@@ -337,7 +338,7 @@ namespace ReignBeta.Government.Testing
                     government.RecalculatePartyState(kingdom, state);
                 }
                 int before = government._resolutions.Count;
-                ReignGovernmentMeetingRecord meeting = government.RunSeasonalMeeting(kingdom, state, true);
+                ReignGovernmentMeetingRecord meeting = government.RunSeasonalMeeting(kingdom, state);
                 List<ReignGovernmentResolutionRecord> generated = government._resolutions.Skip(before).ToList();
                 ReignGovernmentResolutionRecord matching = generated.FirstOrDefault(record =>
                     MatchingTag(ReignGovernmentResolutionCatalog.Find(record.TemplateId)?.EvidenceTag ?? string.Empty));

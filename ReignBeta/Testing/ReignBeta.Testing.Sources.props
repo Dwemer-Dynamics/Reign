@@ -48,9 +48,11 @@
     <ReignTestingSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Campaign\ReignLiveInteractionPartyAgencyFixtures.TimeAndRecovery.cs" />
     <ReignTestingSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Campaign\ReignLiveInteractionPassiveWorldHost.cs" />
     <ReignTestingSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Campaign\ReignLiveInteractionPersonalGossipHost.cs" />
+    <ReignTestingSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Campaign\ReignLiveInteractionPersonalGossipHost.EventCrowd.cs" />
     <ReignTestingSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Campaign\ReignLiveInteractionStructuredActionHost.cs" />
     <ReignTestingSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Campaign\ReignLiveInteractionNotableStartupFixture.cs" />
     <ReignTestingSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Campaign\ReignLiveInteractionOrdinaryRansomFixture.cs" />
+    <ReignTestingSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Campaign\ReignLiveInteractionNegotiatedReleaseFixture.cs" />
     <ReignTestingSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Campaign\ReignRelationshipNativePullFixture.cs" />
     <ReignTestingSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Campaign\ReignRelationshipNativePullWire.cs" />
     <ReignTestingSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Campaign\ReignLiveInteractionTestHost.cs" />
@@ -59,6 +61,7 @@
     <ReignTestingSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Campaign\ReignLiveInteractionTestHost.Fixtures.cs" />
     <ReignTestingSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Campaign\ReignLiveInteractionTestHost.PartyAgency.cs" />
     <ReignTestingSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Campaign\ReignLiveInteractionUiCalibrationHost.cs" />
+    <ReignTestingSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Economy\ReignMarketOpinionTestHost.cs" />
     <ReignTestingSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Economy\ReignNpcCaravanTestHost.cs" />
     <ReignTestingSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Economy\ReignRaidFoodTestHost.cs" />
     <ReignTestingSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Economy\ReignWarEconomyNavalTestHost.cs" />

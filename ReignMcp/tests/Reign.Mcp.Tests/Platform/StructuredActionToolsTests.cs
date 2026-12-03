@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Reign.Mcp.Server;
 
 namespace Reign.Mcp.Tests;
@@ -597,6 +598,94 @@ public sealed class StructuredActionToolsTests
         }
     }
 
+    [Fact]
+    public void CheckpointSlotQueryRequiresNativeHeaderAndMatchingPhysicalBytesBeforeDisclosingAnOwner()
+    {
+        var (receipt, call, _, campaign) = RegisteredPointFixture("valid", 7, "head-7");
+        string slot = receipt.Attempt.SaveName;
+        var owner = receipt with { RegisteredPointEvidence = CampaignTestCheckpointOwnership.ReadNativeRegisteredPoint(
+            receipt, call.Data!.Value.GetProperty("save")) };
+        var query = CampaignTestService.CheckpointSlotQuery(campaign, slot, owner, owner.Sha256.ToUpperInvariant());
+        Assert.Equal(owner.SavePointId, query["observedSavePointId"]);
+        Assert.Equal(owner.Sha256.ToUpperInvariant(), query["observedNativeSha256"]);
+        Assert.Equal(2, CampaignTestService.CheckpointSlotQuery(campaign, slot, receipt, receipt.Sha256).Count);
+        Assert.Equal(2, CampaignTestService.CheckpointSlotQuery(campaign, slot, null, null).Count);
+        Assert.Throws<InvalidOperationException>(() => CampaignTestService.CheckpointSlotQuery(campaign, slot, null, receipt.Sha256));
+        Assert.Throws<InvalidOperationException>(() => CampaignTestService.CheckpointSlotQuery(campaign, slot, owner, new string('b', 64)));
+        Assert.Throws<InvalidOperationException>(() => CampaignTestService.CheckpointSlotQuery(campaign, slot, owner, null));
+        Assert.Throws<InvalidOperationException>(() => CampaignTestService.CheckpointSlotQuery("other", slot, owner, owner.Sha256));
+    }
+
+    [Theory]
+    [InlineData("one_pin")]
+    [InlineData("two_pins")]
+    [InlineData("empty_history")]
+    [InlineData("no_receipt")]
+    [InlineData("legacy")]
+    [InlineData("wrong_campaign")]
+    [InlineData("foreign")]
+    [InlineData("fenced")]
+    [InlineData("excess_registrations")]
+    [InlineData("missing_owner")]
+    [InlineData("two_owners")]
+    [InlineData("wrong_pin_count")]
+    [InlineData("wrong_hash")]
+    [InlineData("wrong_point")]
+    [InlineData("wrong_timeline")]
+    [InlineData("wrong_history")]
+    [InlineData("wrong_head")]
+    [InlineData("missing_head")]
+    [InlineData("unavailable")]
+    [InlineData("unfinished")]
+    [InlineData("inconsistent_vacancy")]
+    public void DuplicateSlotsRequireOneExactNativeOwnerAndEveryOtherRegistrationDetached(string scenario)
+    {
+        string head = scenario == "empty_history" ? "" : "head-42";
+        var (receipt, controller, registered, campaign) = RegisteredPointFixture("valid", head.Length == 0 ? 0 : 42, head);
+        string slot = receipt.Attempt.SaveName;
+        CampaignCheckpointReceipt? owner = receipt with { RegisteredPointEvidence = CampaignTestCheckpointOwnership.ReadNativeRegisteredPoint(
+            receipt, controller.Data!.Value.GetProperty("save")) };
+        var point = JsonNode.Parse(registered.GetRawText())!.AsObject();
+        point["worldHistoryHeadEventId"] = head;
+        var data = new JsonObject
+        {
+            ["ok"] = true, ["enabled"] = true, ["campaignId"] = campaign, ["checkpointSlot"] = slot,
+            ["foreignRegistration"] = false, ["registrationCount"] = 2, ["registrationUniqueStateCount"] = 13,
+            ["nativeOwnerCount"] = 1, ["detachedRollbackCount"] = 1, ["observedNativeSha256"] = receipt.Sha256, ["point"] = point
+        };
+        switch (scenario)
+        {
+            case "two_pins": data["registrationCount"] = 3; data["detachedRollbackCount"] = 2; break;
+            case "no_receipt": owner = null; break;
+            case "legacy": owner = receipt; break;
+            case "wrong_campaign": data["campaignId"] = "other"; break;
+            case "foreign": data["foreignRegistration"] = true; break;
+            case "fenced": data["ok"] = false; break;
+            case "excess_registrations": data["registrationCount"] = 4; data["detachedRollbackCount"] = 3; break;
+            case "missing_owner": data.Remove("nativeOwnerCount"); break;
+            case "two_owners": data["nativeOwnerCount"] = 2; break;
+            case "wrong_pin_count": data["detachedRollbackCount"] = 0; break;
+            case "wrong_hash": data["observedNativeSha256"] = new string('b', 64); break;
+            case "wrong_point": point["savePointId"] = receipt.Attempt.SourcePointId; break;
+            case "wrong_timeline": point["timelineId"] = "other"; break;
+            case "wrong_history": point["worldHistorySequence"] = 41; break;
+            case "wrong_head": point["worldHistoryHeadEventId"] = "other"; break;
+            case "missing_head": point.Remove("worldHistoryHeadEventId"); break;
+            case "unavailable": point["snapshotAvailable"] = false; break;
+            case "unfinished": point["saveFinalizedUtc"] = ""; break;
+            case "inconsistent_vacancy": data["registrationCount"] = 0; data.Remove("point"); break;
+        }
+        var envelope = new ApiEnvelope { Ok = true, Endpoint = "/api/save-sync/status", RetrievedUtc = "2026-12-02T12:00:00Z",
+            Data = JsonSerializer.SerializeToElement(data) };
+        if (scenario is "one_pin" or "two_pins" or "empty_history")
+        {
+            var (selected, count) = CampaignTestService.ParseCheckpointSlot(envelope, campaign, slot, owner);
+            Assert.Equal(receipt.SavePointId, selected!.Value.GetProperty("savePointId").GetString());
+            Assert.Equal(13, count);
+        }
+        else Assert.Throws<InvalidOperationException>(() => CampaignTestService.ParseCheckpointSlot(envelope, campaign, slot, owner));
+    }
+
     private static CampaignCheckpointReceipt TestCheckpoint(CampaignTestState state, string name) =>
         new(new CampaignCheckpointAttempt(Guid.NewGuid().ToString("N"), state.RunId, state.CampaignId,
             state.TimelineId, state.BaselineSaveName, name, state.BaselineSaveName, "",
@@ -761,16 +850,188 @@ public sealed class StructuredActionToolsTests
             Assert.Throws<InvalidOperationException>(() => CampaignTestCheckpointOwnership.ReadCompletion(attempt, controller));
     }
 
+    private const string RecoveryLiveRunId = "live-completed-save";
+
+    private static JsonObject CompletedCheckpointRun(CampaignCheckpointAttempt attempt, string id, string mode,
+        string operation, JsonObject result)
+    {
+        var command = new JsonObject
+        {
+            ["commandId"] = id + "-cmd-1", ["runId"] = id, ["campaignId"] = attempt.CampaignId,
+            ["gameInstanceId"] = attempt.GameInstanceId, ["mode"] = mode, ["presentation"] = "headless",
+            ["effects"] = "guarded", ["operation"] = operation, ["status"] = "completed",
+            ["completedUtc"] = "2026-12-02T10:00:30Z", ["result"] = result
+        };
+        return new JsonObject
+        {
+            ["ok"] = true, ["found"] = true, ["runId"] = id, ["campaignId"] = attempt.CampaignId,
+            ["gameInstanceId"] = attempt.GameInstanceId, ["mode"] = mode, ["presentation"] = "headless",
+            ["effects"] = "guarded", ["status"] = "completed", ["commandCount"] = 1, ["completedCommands"] = 1,
+            ["failedCommands"] = 0, ["failures"] = new JsonArray(), ["commands"] = new JsonArray(command),
+            ["startedUtc"] = "2026-12-02T10:00:10Z", ["completedUtc"] = "2026-12-02T10:00:31Z"
+        };
+    }
+
+    [Theory]
+    [InlineData("complete")]
+    [InlineData("recorded_registration_failure")]
+    [InlineData("recorded_controller_failure")]
+    [InlineData("recorded_file_failure")]
+    [InlineData("unrecognized_legacy_failure")]
+    [InlineData("recorded_point_mismatch")]
+    [InlineData("recorded_hash_mismatch")]
+    [InlineData("original_quiescence_missing")]
+    [InlineData("resolved_replay")]
+    [InlineData("interrupted")]
+    [InlineData("stale_intent")]
+    [InlineData("foreign_prior")]
+    [InlineData("wrong_event_order")]
+    [InlineData("unconfirmed")]
+    [InlineData("timeout")]
+    [InlineData("wrong_controller_save")]
+    [InlineData("wrong_controller_day")]
+    [InlineData("wrong_live_run")]
+    [InlineData("multiple_commands")]
+    [InlineData("failed_command")]
+    [InlineData("different_operation")]
+    [InlineData("wrong_save_authorization")]
+    [InlineData("stage_in_authorization")]
+    [InlineData("unguarded")]
+    [InlineData("old_report")]
+    [InlineData("report_after_outcome")]
+    [InlineData("finalization_busy")]
+    [InlineData("unregistered")]
+    [InlineData("prior_point")]
+    [InlineData("different_instance")]
+    [InlineData("different_timeline")]
+    [InlineData("different_active_point")]
+    [InlineData("unsafe_location")]
+    [InlineData("active_time")]
+    [InlineData("advanced_day")]
+    [InlineData("unaligned")]
+    public void UncertainCheckpointReconciliationRequiresTheCompletedIntentReportAndSamePausedCurrent(string mutation)
+    {
+        var (state, _) = PausedActionSnapshot(true);
+        var prior = state.CheckpointReceipts[0];
+        var attempt = prior.Attempt with
+        {
+            Id = Guid.NewGuid().ToString("N"), SourceSaveName = state.CurrentSaveName, SourcePointId = prior.SavePointId,
+            PreviousDestinationPointId = prior.SavePointId, PreviousDestinationSha256 = prior.Sha256,
+            StartedUtc = "2026-12-02T10:00:00Z"
+        };
+        string newPoint = Guid.NewGuid().ToString("N");
+        state.Status = "checkpoint_uncertain";
+        state.PendingCheckpoint = attempt;
+        var summary = new JsonObject { ["ok"] = true, ["timedOut"] = false, ["status"] = "completed",
+            ["activeSaveName"] = attempt.SaveName, ["worldDay"] = "27.5", ["error"] = "" };
+        state.Events.Add(new CampaignTestEvent { Operation = "checkpoint_intent", Evidence = attempt, Utc = "2026-12-02T10:00:01Z" });
+        state.Events.Add(new CampaignTestEvent { Operation = "checkpoint_uncertain", Evidence = summary, Utc = "2026-12-02T10:00:45Z",
+            Message = $"The checkpoint destination {attempt.SaveName} already exists without a current run-owned receipt. Preserve it and choose a different run id." });
+
+        if (mutation.StartsWith("recorded_", StringComparison.Ordinal) || mutation == "original_quiescence_missing")
+        {
+            summary["checkpointFailureStage"] = "registration_readback";
+            summary["checkpointAttemptId"] = attempt.Id;
+            summary["postSaveRuntimeQuiesced"] = true;
+            summary["completedSavePointId"] = newPoint;
+            summary["completedNativeSha256"] = new string('b', 64);
+        }
+
+        var save = JsonSerializer.SerializeToNode(new
+        {
+            saveName = attempt.SaveName, gameInstanceId = attempt.GameInstanceId, timelineId = attempt.TimelineId,
+            worldDay = 27.5, saveSyncAligned = true,
+            nativeSave = new { stage = "native_save_completed", succeeded = true, saveName = attempt.SaveName, sequence = 2, completedSequence = 2 },
+            saveFinalization = new { succeeded = true, requestedSaveName = attempt.SaveName, completedSaveName = attempt.SaveName, inFlight = 0 },
+            checkpointOwnership = new { id = attempt.Id, runId = attempt.RunId, gameInstanceId = attempt.GameInstanceId,
+                saveName = attempt.SaveName, savePointId = newPoint, sha256 = new string('b', 64),
+                nativeRegisteredPoint = new { schema = "reign-campaign-test-native-registered-point-v1",
+                    campaignId = attempt.CampaignId, timelineId = attempt.TimelineId, savePointId = newPoint,
+                    nativeSaveSequence = 2, worldHistorySequence = 19, nativeHistoryHeadEventId = "head-19" } }
+        })!.AsObject();
+        var run = CompletedCheckpointRun(attempt, RecoveryLiveRunId, "individual_chat", "save_checkpoint", save);
+        var cmd = run["commands"]![0]!.AsObject();
+        cmd["checkpointOwnership"] = JsonSerializer.SerializeToNode(attempt, JsonSerializerOptions.Web);
+        cmd["saveName"] = attempt.SaveName;
+        var current = JsonSerializer.SerializeToNode(new
+        {
+            campaignId = attempt.CampaignId, timelineId = attempt.TimelineId, activeSaveName = attempt.SaveName,
+            checkpointGameInstanceId = attempt.GameInstanceId, checkpointSavePointId = newPoint, worldDay = 27.5,
+            timeMode = "Stop", safeSettlement = true, saveSyncReady = true, saveSyncAlignmentPending = false
+        })!.AsObject();
+        var snapshot = CompletedCheckpointRun(attempt, "live-fresh-snapshot", "passive_world", "world_snapshot", current);
+        switch (mutation)
+        {
+            case "recorded_controller_failure": summary["checkpointFailureStage"] = "controller_completion"; break;
+            case "recorded_file_failure": summary["checkpointFailureStage"] = "native_file_verification"; break;
+            case "unrecognized_legacy_failure": state.Events[^1].Message = "The controller did not return a successful native receipt for this exact checkpoint attempt."; break;
+            case "recorded_point_mismatch": summary["completedSavePointId"] = prior.SavePointId; break;
+            case "recorded_hash_mismatch": summary["completedNativeSha256"] = new string('d', 64); break;
+            case "original_quiescence_missing": summary.Remove("postSaveRuntimeQuiesced"); break;
+            case "resolved_replay": state.PendingCheckpoint = null; state.Status = "checkpointed"; break;
+            case "interrupted": state.Status = "checkpoint_pending"; break;
+            case "stale_intent": state.Events[0] = state.Events[0] with { Evidence = prior.Attempt }; break;
+            case "wrong_event_order": state.Events.Reverse(); break;
+            case "foreign_prior": state.PendingCheckpoint = attempt with { PreviousDestinationSha256 = new string('c', 64) }; break;
+            case "unconfirmed": summary["ok"] = false; break;
+            case "timeout": summary["timedOut"] = true; break;
+            case "wrong_controller_save": summary["activeSaveName"] = state.BaselineSaveName; break;
+            case "wrong_controller_day": summary["worldDay"] = "28.5"; break;
+            case "wrong_live_run": run["runId"] = "live-other"; break;
+            case "multiple_commands": run["commands"]!.AsArray().Add(cmd.DeepClone()); break;
+            case "failed_command": cmd["status"] = "failed"; break;
+            case "different_operation": cmd["operation"] = "world_snapshot"; break;
+            case "wrong_save_authorization": cmd["checkpointOwnership"]!["sourcePointId"] = newPoint; break;
+            case "stage_in_authorization": cmd["checkpointOwnership"]!["partyAgencyStage"] = new JsonObject(); break;
+            case "unguarded": run["effects"] = "observed"; break;
+            case "old_report": run["startedUtc"] = "2026-12-02T09:59:00Z"; break;
+            case "report_after_outcome": run["completedUtc"] = "2026-12-02T10:01:00Z"; break;
+            case "finalization_busy": save["saveFinalization"]!["inFlight"] = 1; break;
+            case "unregistered": save["checkpointOwnership"]!.AsObject().Remove("nativeRegisteredPoint"); break;
+            case "prior_point": save["checkpointOwnership"]!["savePointId"] = prior.SavePointId; break;
+            case "different_instance": current["checkpointGameInstanceId"] = "game-after-restart"; break;
+            case "different_timeline": current["timelineId"] = "other"; break;
+            case "different_active_point": current["checkpointSavePointId"] = prior.SavePointId; break;
+            case "unsafe_location": current["safeSettlement"] = false; break;
+            case "active_time": current["timeMode"] = "Play"; break;
+            case "advanced_day": current["worldDay"] = 28.0; break;
+            case "unaligned": current["saveSyncAlignmentPending"] = true; break;
+        }
+        var retained = JsonSerializer.Deserialize<CampaignTestState>(JsonSerializer.Serialize(state, JsonSerializerOptions.Web),
+            JsonSerializerOptions.Web)!;
+        CampaignCheckpointReceipt ReadEvidence()
+        {
+            var (pending, original, recorded) = CampaignTestCheckpointOwnership.ReadCompletedCheckpointIntent(retained);
+            var envelope = new ApiEnvelope { Ok = true, Endpoint = "/tests/live/run/report", RetrievedUtc = "2026-12-02T10:01:00Z",
+                Data = JsonSerializer.SerializeToElement(run) };
+            var result = CampaignTestCheckpointOwnership.ReadCompletedCheckpointReport(pending, RecoveryLiveRunId, envelope, original, recorded);
+            var receipt = CampaignTestCheckpointOwnership.ReadNativeCompletion(pending, result);
+            CampaignTestCheckpointOwnership.RequireCompletedCheckpointSnapshot(receipt, result, FixtureCall(snapshot));
+            return receipt with { RegisteredPointEvidence = CampaignTestCheckpointOwnership.ReadNativeRegisteredPoint(receipt, result) };
+        }
+        if (mutation is "complete" or "recorded_registration_failure")
+        {
+            var receipt = ReadEvidence();
+            Assert.Equal(newPoint, receipt.SavePointId);
+            Assert.True(CampaignTestCheckpointOwnership.HasNativeRegisteredPoint(receipt));
+        }
+        else if (mutation == "unregistered") Assert.False(CampaignTestCheckpointOwnership.HasNativeRegisteredPoint(ReadEvidence()));
+        else Assert.Throws<InvalidOperationException>(() => ReadEvidence());
+        Assert.Equal(state.PendingCheckpoint, retained.PendingCheckpoint);
+        Assert.Equal(prior, retained.CheckpointReceipts[0]);
+    }
+
     [Theory]
     [InlineData(0L, "")]
     [InlineData(42L, "native-head")]
     public void CampaignCheckpointRetainsExactRegisteredPointHistoryObservation(long history, string head)
     {
         var (receipt, controller, point, ledgerCampaign) = RegisteredPointFixture("valid", history, head);
-        var observation = CampaignTestCheckpointOwnership.ObserveRegisteredPoint(receipt, controller, point, ledgerCampaign);
+        var observation = CampaignTestCheckpointOwnership.ReadNativeRegisteredPoint(receipt, controller.Data!.Value.GetProperty("save"));
         Assert.Equal(new CampaignRegisteredPointEvidence("reign-campaign-test-registered-point-evidence-v1",
             receipt.Attempt.CampaignId, receipt.Attempt.TimelineId, receipt.SavePointId, 14L, history, head), observation);
         var retained = receipt with { RegisteredPointEvidence = observation };
+        Assert.True(CampaignTestCheckpointOwnership.MatchesRegisteredHistory(retained, point, ledgerCampaign));
         string json = JsonSerializer.Serialize(retained, JsonSerializerOptions.Web);
         Assert.Contains("\"registeredPointEvidence\"", json, StringComparison.Ordinal);
         Assert.Equal(retained, JsonSerializer.Deserialize<CampaignCheckpointReceipt>(json, JsonSerializerOptions.Web));
@@ -801,7 +1062,8 @@ public sealed class StructuredActionToolsTests
     public void CampaignCheckpointOmitsUnprovedRegisteredPointHistoryWithoutRejectingTheReceipt(string mutation)
     {
         var (receipt, controller, point, ledgerCampaign) = RegisteredPointFixture(mutation, 42L, "native-head");
-        Assert.Null(CampaignTestCheckpointOwnership.ObserveRegisteredPoint(receipt, controller, point, ledgerCampaign));
+        var observed = CampaignTestCheckpointOwnership.ReadNativeRegisteredPoint(receipt, controller.Data!.Value.GetProperty("save"));
+        Assert.False(CampaignTestCheckpointOwnership.MatchesRegisteredHistory(receipt with { RegisteredPointEvidence = observed }, point, ledgerCampaign));
         Assert.DoesNotContain("\"registeredPointEvidence\"",
             JsonSerializer.Serialize(receipt, JsonSerializerOptions.Web), StringComparison.Ordinal);
         Assert.Equal(receipt.SavePointId, CampaignTestCheckpointOwnership.ReadCompletion(receipt.Attempt, controller).SavePointId);

@@ -85,6 +85,7 @@ namespace ReignBeta.Dialogue.UI
         private bool _firstMoveChosen;
         private Task<bool> _presentationInitializationTask = Task.FromResult(true);
         internal Task<bool> PresentationInitialization => _presentationInitializationTask;
+        internal string AcceptedRescueOpeningExchangeId { get; private set; }
         private Task<ConversationSessionStart> _conversationSessionTask;
         private readonly ConversationSessionStartGate _conversationStartGate;
         private Task<ReignConversationFinishResult> _conversationFinishTask;
@@ -575,6 +576,7 @@ namespace ReignBeta.Dialogue.UI
                             _conversationContext["approachOpening"] = false;
                             if (_conversationContext.Value<bool?>("rescueOpening") == true)
                             {
+                                if (reply.Ok) AcceptedRescueOpeningExchangeId = reply.ExchangeId;
                                 ReignServices.RescueConversation?.HeardRescue(_conversationContext["rescueContext"]?.Value<string>("eventId"), _hero);
                                 _conversationContext["rescueOpening"] = false;
                                 _conversationContext.Remove("sceneContextDirective");
@@ -664,6 +666,7 @@ namespace ReignBeta.Dialogue.UI
                         ClearFailedConversationTurn();
                         if (_conversationContext.Value<bool?>("rescueOpening") == true)
                         {
+                            if (npcOpening && !string.IsNullOrWhiteSpace(reply.Text)) AcceptedRescueOpeningExchangeId = reply.ExchangeId;
                             ReignServices.RescueConversation?.HeardRescue(_conversationContext["rescueContext"]?.Value<string>("eventId"), _hero);
                             // The opening instruction ends only after a usable response.
                             // Retain the dated rescue facts and unrelated directives.

@@ -31,7 +31,7 @@ namespace ReignBeta.Government.Campaign
         public ReignGovernmentMeetingRecord HoldPlayerMeeting(Kingdom kingdom)
         {
             ReignGovernmentStateRecord state = EnsureGovernment(kingdom);
-            if (state == null) return null;
+            if (state == null || !PlayerAttendsGovernment(kingdom, GovernmentCapital(kingdom))) return null;
             EnsureSessionCalendar(state);
             if (state.SessionProtocolVersion == 0) return null;
             if (state.NextMeetingDay >= 0f && CampaignTime.Now.ToDays < state.NextMeetingDay)
@@ -39,7 +39,7 @@ namespace ReignBeta.Government.Campaign
                 return _meetings.Where(x => Same(x.KingdomStringId, kingdom.StringId))
                     .OrderByDescending(x => x.MeetingDay).FirstOrDefault();
             }
-            return RunSeasonalMeeting(kingdom, state, true);
+            return RunSeasonalMeeting(kingdom, state);
         }
 
         public async Task<int> GeneratePlayerMeetingSpeakerStatementsAsync(string meetingId)
@@ -317,24 +317,30 @@ namespace ReignBeta.Government.Campaign
 
         internal ReignGovernmentMeetingRecord RunSeasonalMeeting(
             Kingdom kingdom,
-            ReignGovernmentStateRecord state,
-            bool playerAttended)
+            ReignGovernmentStateRecord state)
         {
+            Settlement capital = GovernmentCapital(kingdom);
+            if (capital == null || state == null || IsCharterPending(kingdom.StringId)) return null;
             EnsureSessionCalendar(state);
-            float day = state.NextMeetingDay;
+            if (state.SessionProtocolVersion == 0 || state.NextMeetingDay < 0f) return null;
+            // A deferred sitting takes place today. Never replay a season of past meetings on subsequent ticks.
+            float day = CurrentDay();
+            float next = NextGovernmentSessionDay(day);
+            if (next <= day) return null;
             ProcessParticipationSession(kingdom, state, day);
             var proposed = _resolutions.Where(x => x.KingdomStringId == kingdom.StringId
-                && Math.Abs(x.ProposedDay - CurrentDay()) < .01f).ToList();
+                && Math.Abs(x.ProposedDay - day) < .01f).ToList();
 
             var meeting = new ReignGovernmentMeetingRecord
             {
                 KingdomStringId = kingdom.StringId,
+                HostSettlementStringId = capital.StringId,
                 MeetingDay = day,
                 PartyIdsCsv = string.Join(",", GetParties(kingdom.StringId).Where(x => x.SeatCount > 0).Select(x => x.PartyId)),
                 SpeakerHeroIdsCsv = string.Join(",", GetParties(kingdom.StringId).Where(x => x.SeatCount > 0).Select(x => x.SpeakerHeroStringId)),
                 ResolutionIdsCsv = string.Join(",", proposed.Select(x => x.ResolutionId)),
                 ProviderCallCount = 0,
-                PlayerAttended = playerAttended,
+                PlayerAttended = PlayerAttendsGovernment(kingdom, capital),
                 Summary = proposed.Count == 0
                     ? state.InstitutionName + " found no evidence-backed demand to advance this session."
                     : state.InstitutionName + " advanced " + proposed.Count + " evidence-backed resolutions through party speakers.",
@@ -359,7 +365,7 @@ namespace ReignBeta.Government.Campaign
             meeting.SpeakerStatementsJson = statements.ToString(Newtonsoft.Json.Formatting.None);
             RecordGovernmentMeeting(meeting);
             state.LastMeetingDay = day;
-            state.NextMeetingDay = NextGovernmentSessionDay(day);
+            state.NextMeetingDay = next;
             state.LastMeetingSummary = meeting.Summary;
             state.Revision++;
             AdvanceRegularGovernmentSession(kingdom, state, day);

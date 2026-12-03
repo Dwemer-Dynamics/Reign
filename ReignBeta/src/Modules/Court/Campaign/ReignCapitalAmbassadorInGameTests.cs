@@ -1,3 +1,4 @@
+using ReignBeta.Relationships.Campaign;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -162,8 +163,9 @@ namespace ReignBeta.Court.Campaign
                     Hero ruler = origin?.Leader;
                     int beforeRelation = ruler == null ? -100 : Hero.MainHero.GetRelation(ruler);
                     if (ruler != null && beforeRelation < -30)
-                        ChangeRelationAction.ApplyRelationChangeBetweenHeroes(Hero.MainHero, ruler,
-                            -30 - beforeRelation, false);
+                        using (ReignNativePlayerRelation.SettledPair(Hero.MainHero, ruler))
+                            ChangeRelationAction.ApplyRelationChangeBetweenHeroes(Hero.MainHero, ruler,
+                                -30 - beforeRelation, false);
                     int afterRelation = ruler == null ? -100 : Hero.MainHero.GetRelation(ruler);
                     relationFixture = new JObject
                     {

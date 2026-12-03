@@ -1,11 +1,93 @@
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using ReignBeta.Reputation.Campaign;
+using ReignBeta.WorldSimulation.Campaign;
 using ReignBeta.WorldSimulation.Integration;
 
 namespace Reign.Mcp.Tests;
 
 public sealed class ReignWorldHistoryEventProofTests
 {
+    private sealed class SameHashBattle
+    {
+        public override int GetHashCode() => 0;
+        public override bool Equals(object? other) => other is SameHashBattle;
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    public void Closed_siege_waits_for_the_authoritative_result_and_credits_the_actual_outcome_once(bool won, bool closeFirst)
+    {
+        const double day = 91121.34076043635;
+        var receipt = new ReignSiegeOutcomeReceipt();
+        var outcomes = new List<bool>();
+        if (closeFirst) receipt.Close(day);
+        Assert.Empty(outcomes);
+        receipt.Complete(day, won, outcomes.Add);
+        receipt.Close(day);
+        receipt.Complete(day, won, outcomes.Add);
+        receipt.Complete(day, !won, outcomes.Add);
+        Assert.Equal(won, Assert.Single(outcomes));
+        Assert.True(receipt.Expired(day + 1));
+    }
+
+    [Fact]
+    public void Lifted_siege_without_a_winning_side_cannot_award_a_command_defeat()
+    {
+        var receipt = new ReignSiegeOutcomeReceipt();
+        receipt.Close(10);
+        var outcomes = new List<bool>();
+        receipt.Complete(11, false, outcomes.Add);
+        Assert.Empty(outcomes);
+        Assert.False(receipt.Recorded);
+        Assert.True(receipt.Expired(11));
+    }
+
+    [Fact]
+    public void Field_battles_in_the_same_tick_keep_distinct_receipts_and_restore_the_exact_active_event()
+    {
+        var receipts = new ReignBattleReceipts<SameHashBattle>();
+        var first = new SameHashBattle();
+        var second = new SameHashBattle();
+        var completed = receipts.For(first);
+        var active = receipts.For(second);
+        Assert.NotEqual(completed.Id, active.Id);
+        Assert.Same(active, receipts.For(second));
+        completed.HistoryCompleted = true;
+        completed.CommandsCompleted = true;
+        active.HistoryStarted = true;
+        Assert.True(receipts.For(first).CommandsCompleted);
+        var saved = Assert.Single(receipts.Active(new[] { first, second, new SameHashBattle() }));
+        Assert.Same(second, saved.Value);
+
+        var loaded = new SameHashBattle();
+        Assert.True(receipts.Restore(new[] { loaded }, new[] { saved.Key }));
+        Assert.Equal(active.Id, receipts.For(loaded).Id);
+        Assert.True(receipts.For(loaded).HistoryStarted);
+        Assert.False(receipts.For(loaded).CommandsCompleted);
+        Assert.NotEqual(active.Id, receipts.For(new SameHashBattle()).Id);
+    }
+
+    [Fact]
+    public void Ambiguous_saved_battle_receipts_remain_suppressed_until_the_affected_battles_end()
+    {
+        var receipts = new ReignBattleReceipts<SameHashBattle>();
+        var first = new SameHashBattle();
+        var second = new SameHashBattle();
+        string id = receipts.For(first).Id;
+        Assert.False(receipts.Restore(new[] { first, second }, new[] { id, id }));
+        Assert.Empty(receipts.For(first).Id);
+        Assert.Empty(receipts.For(second).Id);
+        var saved = receipts.Active(new[] { first, second }).ToArray();
+        var loaded = new[] { new SameHashBattle(), new SameHashBattle() };
+        Assert.True(receipts.Restore(loaded, saved.Select(pair => pair.Key).ToArray()));
+        Assert.All(loaded, battle => Assert.Empty(receipts.For(battle).Id));
+        Assert.NotEmpty(receipts.For(new SameHashBattle()).Id);
+    }
+
     [Fact]
     public void Proof_binds_the_immutable_envelope_and_compares_structured_json()
     {

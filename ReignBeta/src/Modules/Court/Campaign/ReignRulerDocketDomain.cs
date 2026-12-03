@@ -1,7 +1,9 @@
+#nullable enable annotations
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using Reign.Core.Contracts.Court;
+using Reign.Core.Contracts.Relationships;
 
 namespace ReignBeta.Court.Campaign
 {
@@ -133,6 +135,8 @@ namespace ReignBeta.Court.Campaign
         public ReignNobleRuling Ruling { get; set; }
         public string RuledForHeroId { get; set; } = string.Empty;
         public string RuledAgainstHeroId { get; set; } = string.Empty;
+        // Null on older records. An empty string records a new ruling without a named public accusation.
+        public string? PublicFindingSubjectHeroId { get; set; }
         public string ConvictedHeroId { get; set; } = string.Empty;
         public int AcceptanceTier { get; set; }
         public string ImmediateTermsJson { get; set; } = string.Empty;
@@ -155,6 +159,82 @@ namespace ReignBeta.Court.Campaign
             || State == ReignNobleMatterState.Active || State == ReignNobleMatterState.Deferred;
         public bool DemandsRevealed => DemandARevealed && DemandBRevealed;
         public bool IsMurder => string.Equals(TemplateId, "exceptional-murder", StringComparison.OrdinalIgnoreCase);
+
+        internal string OrdinaryPublicAccusationSubject()
+        {
+            if (!ActivationCommitted || string.IsNullOrWhiteSpace(MatterId)
+                || (Ruling != ReignNobleRuling.SideA && Ruling != ReignNobleRuling.SideB)) return string.Empty;
+            bool sideA = Ruling == ReignNobleRuling.SideA;
+            string role;
+            switch (TemplateId)
+            {
+                case "grave-corruption":
+                case "grave-stolen-relief":
+                case "grave-treasonous-correspondence":
+                    if (!sideA) return string.Empty;
+                    role = "principal_b";
+                    break;
+                case "grave-false-accusation":
+                    // A alleges deliberate fabrication by the original accuser (B).
+                    // B asks the court to uphold the original, unspecified accusation against A.
+                    role = sideA ? "principal_b" : "principal_a";
+                    break;
+                case "grave-embezzled-ransom":
+                    // The actual demands name the first and second custodians respectively.
+                    // In this template the person blamed is on the side selected by the ruler.
+                    role = sideA ? "principal_a" : "principal_b";
+                    break;
+                default:
+                    // Multi-party allegations leave the individual unnamed. Forfeiture adjudicates
+                    // a property demand. Mere negative tags supply no public accusation of a crime.
+                    return string.Empty;
+            }
+            var first = Participants?.Where(p => p?.Role == "principal_a").Take(2).ToArray();
+            var second = Participants?.Where(p => p?.Role == "principal_b").Take(2).ToArray();
+            if (first?.Length != 1 || second?.Length != 1 || string.IsNullOrWhiteSpace(first[0].HeroId)
+                || string.IsNullOrWhiteSpace(second[0].HeroId) || first[0].HeroId == second[0].HeroId
+                || RuledForHeroId != (sideA ? first[0].HeroId : second[0].HeroId)
+                || RuledAgainstHeroId != (sideA ? second[0].HeroId : first[0].HeroId)) return string.Empty;
+            return role == "principal_a" ? first[0].HeroId : second[0].HeroId;
+        }
+
+        internal bool DiscloseSignedCharge(ReignNobleEvidenceItem item, string speakerId, string visibleReply, string supportingQuote)
+        {
+            if (TemplateId != ReignWitnessOutcomeRules.FalseChargeTemplate || !ActivationCommitted
+                || State != ReignNobleMatterState.Active || item == null || item.EvidenceId != ReignWitnessOutcomeRules.SignedChargeEvidence
+                || item.SourceHeroId != speakerId || ActiveAudienceHeroIds?.Contains(speakerId) != true) return false;
+            var claimant = Participants?.FirstOrDefault(p => p?.Role == "principal_a" && p.HeroId == speakerId);
+            if (claimant == null || string.IsNullOrWhiteSpace(claimant.HeroName) || string.IsNullOrWhiteSpace(supportingQuote)
+                || supportingQuote.Length > 2000 || string.IsNullOrWhiteSpace(visibleReply)
+                || visibleReply.IndexOf(supportingQuote, StringComparison.OrdinalIgnoreCase) < 0) return false;
+            string excerpt = ReignWitnessOutcomeRules.SignedChargeExcerpt(claimant.HeroName);
+            if (supportingQuote.IndexOf(excerpt, StringComparison.OrdinalIgnoreCase) < 0) return false;
+            // The named custodian's accepted reveal tables the matching signed record in the court history.
+            item.PublishedChargeExcerpt = excerpt;
+            return true;
+        }
+
+        internal ReignNobleEvidenceItem? PublicSignedCharge(string campaignId, string timelineId, string truthHash)
+        {
+            if (TemplateId != ReignWitnessOutcomeRules.FalseChargeTemplate || Ruling != ReignNobleRuling.SideA
+                || CanonicalWinningRole != "principal_a" || string.IsNullOrEmpty(ActivationReceiptId) || EffectsCommitted
+                || (State != ReignNobleMatterState.Active && State != ReignNobleMatterState.Deferred)
+                || string.IsNullOrEmpty(campaignId) || string.IsNullOrEmpty(timelineId) || CampaignId != campaignId || TimelineId != timelineId
+                || !string.IsNullOrEmpty(SupersededByRecordId)
+                || string.IsNullOrEmpty(truthHash) || CanonicalTruthHash != truthHash
+                || OrdinaryPublicAccusationSubject() != RuledAgainstHeroId || string.IsNullOrWhiteSpace(RuledAgainstHeroId)) return null;
+            var claimant = Participants.First(p => p.HeroId == RuledForHeroId);
+            var accuser = Participants.First(p => p.HeroId == RuledAgainstHeroId);
+            if (string.IsNullOrWhiteSpace(claimant.HeroName) || string.IsNullOrWhiteSpace(accuser.HeroName)
+                || string.Equals(claimant.HeroName,accuser.HeroName,StringComparison.OrdinalIgnoreCase)
+                || CanonicalTruth != ReignWitnessOutcomeRules.SignedChargeEntry(accuser.HeroName, claimant.HeroName)) return null;
+            var entries = Evidence?.Where(item => item?.EvidenceId == ReignWitnessOutcomeRules.SignedChargeEvidence).Take(2).ToList();
+            if (entries?.Count != 1) return null;
+            var entry = entries[0];
+            return entry.Revealed && entry.Reliable && entry.CompleteChain && entry.ImplicatesHeroId == accuser.HeroId
+                && entry.SourceHeroId == claimant.HeroId && entry.PublicDescription == CanonicalTruth
+                && entry.PublishedChargeExcerpt == ReignWitnessOutcomeRules.SignedChargeExcerpt(claimant.HeroName) ? entry : null;
+        }
 
         internal string PublicMurderArrestEvidenceId(string campaignId, string timelineId, string accusedId)
         {
@@ -217,6 +297,7 @@ namespace ReignBeta.Court.Campaign
         public string ImplicatesHeroId { get; set; } = string.Empty;
         public bool Reliable { get; set; }
         public bool CompleteChain { get; set; }
+        public string PublishedChargeExcerpt { get; set; } = string.Empty;
         public bool Revealed { get; set; }
     }
 

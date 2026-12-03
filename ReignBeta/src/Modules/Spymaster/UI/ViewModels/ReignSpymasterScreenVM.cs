@@ -15,6 +15,7 @@ using ReignBeta.Court.Campaign;
 using ReignBeta.Platform.Integration;
 using ReignBeta.Spymaster.Campaign;
 using ReignBeta.Spymaster.Integration;
+using ReignShared.Spymaster;
 
 namespace ReignBeta.Spymaster.UI
 {
@@ -45,6 +46,8 @@ namespace ReignBeta.Spymaster.UI
         private bool _appointmentPending;
         private float _clock;
         private int _socialRefreshGeneration;
+        private bool _checkingOrder;
+        private bool _closed;
 
         public ReignSpymasterScreenVM(ReignCourtCampaignBehavior court, Action close)
         {
@@ -82,7 +85,8 @@ namespace ReignBeta.Spymaster.UI
         [DataSourceProperty] public bool IsLands => IsIntelligence && _lands;
         [DataSourceProperty] public bool IsPeople => IsIntelligence && !_lands;
         [DataSourceProperty] public bool ShowPeopleGroups => IsPeople;
-        [DataSourceProperty] public bool ShowSocialItem => IsReputation && _action != null && (_action.Id.Contains("mitigate"));
+        private bool KnownRumor => ReignSpymasterCore.UsesKnownRumor(_action?.Id);
+        [DataSourceProperty] public bool ShowSocialItem => IsReputation && _action != null && (_action.Id.Contains("mitigate") || KnownRumor);
         [DataSourceProperty] public string PeopleGroupText => _peopleGroup == "own_nobles" ? "OWN NOBLES" : _peopleGroup == "notables" ? "YOUR NOTABLES" : "FOREIGN NOBLES";
         [DataSourceProperty] public string SocialScopeText => _socialScope == "self" ? "YOUR REPUTATION" : _socialScope == "kingdom" ? "YOUR KINGDOM" : "FOREIGN LORDS";
         [DataSourceProperty] public string TargetName => _target?.Label ?? "Select target";
@@ -100,8 +104,9 @@ namespace ReignBeta.Spymaster.UI
             get
             {
                 if (_action == null || _court.ActiveSpymaster == null) return "Appoint a Spymaster and choose an operation.";
+                if (KnownRumor && _socialItem==null) return "Investigate this person's rumors, then choose a report and audience.";
                 ReignSpymasterMissionQuote quote =
-                    _court.GetSpymasterQuote(_action.Id, CurrentTargetType(), _target?.Id);
+                    _court.GetSpymasterQuote(_action.Id, CurrentTargetType(), _target?.Id,_socialItem?.Wider??false,_socialItem?.Discount??0);
                 return quote.GoldCost.ToString("N0") + " denars  •  " + quote.DurationDays.ToString("0.0") + " days  •  Success "
                     + quote.SuccessChance.ToString("0") + "%  •  Detection " + quote.DetectionChance.ToString("0") + "%  •  " + quote.DifficultyLabel;
             }
@@ -111,7 +116,8 @@ namespace ReignBeta.Spymaster.UI
             get
             {
                 if (_action == null || _court.ActiveSpymaster == null) return "UNKNOWN";
-                return (_court.GetSpymasterQuote(_action.Id, CurrentTargetType(), _target?.Id)?.DifficultyLabel
+                if (KnownRumor && _socialItem==null) return "UNKNOWN";
+                return (_court.GetSpymasterQuote(_action.Id, CurrentTargetType(), _target?.Id,_socialItem?.Wider??false,_socialItem?.Discount??0)?.DifficultyLabel
                     ?? "UNKNOWN").ToUpperInvariant();
             }
         }
@@ -120,7 +126,7 @@ namespace ReignBeta.Spymaster.UI
         [DataSourceProperty] public bool IsOrdinaryAssessment => !IsChallengingAssessment;
         [DataSourceProperty] public bool CanBegin => _court.ActiveSpymaster?.IsAlive == true && _court.ActiveSpymaster.IsActive
             && !_court.ActiveSpymaster.IsPrisoner && _court.ActiveSpymasterMissionCount < _court.SpymasterMissionCapacity
-            && _target != null && _action != null && (!ShowSocialItem || _socialItem != null);
+            && !_checkingOrder && _target != null && _action != null && (!ShowSocialItem || _socialItem != null);
         [DataSourceProperty] public bool CanBreakout => _court.CanAttemptSpymasterBreakout;
         [DataSourceProperty] public string BreakoutText => "BREAK OUT SPYMASTER — " + _court.GetSpymasterBreakoutChance().ToString("0") + "%";
 
@@ -134,6 +140,8 @@ namespace ReignBeta.Spymaster.UI
 
         public override void OnFinalize()
         {
+            _closed=true;
+            ++_socialRefreshGeneration;
             _court.StateChanged -= OnStateChanged;
             base.OnFinalize();
         }
@@ -391,6 +399,11 @@ namespace ReignBeta.Spymaster.UI
         {
             error = string.Empty;
             if (!CanBegin) { error = "Complete the operation selections first."; StatusText = error; return false; }
+            if (ReignSpymasterCore.UsesOfficeReport(_action.Id, _socialItem?.WitnessKey))
+            {
+                _=DispatchWitnessOrderAsync();
+                return true;
+            }
             if (_action.Id.StartsWith("fabricate_", StringComparison.OrdinalIgnoreCase) && string.IsNullOrWhiteSpace(fabricatedText))
             {
                 error = "An organic fabrication test must supply the text that the normal inquiry would collect.";
@@ -492,6 +505,33 @@ namespace ReignBeta.Spymaster.UI
         private void StartSelected(string fabricatedText)
         {
             TryExecuteAutomationBegin(fabricatedText, out _);
+        }
+
+        private async System.Threading.Tasks.Task DispatchWitnessOrderAsync()
+        {
+            var target=_target;var action=_action;var selected=_socialItem;
+            bool Current()=>!_closed && _target==target && _action==action && _socialItem==selected;
+            _checkingOrder=true;StatusText="Checking the office's report and price…";RefreshSelectionProperties();
+            string result;
+            try
+            {
+                if (selected.Draft==null || CampaignTime.Now.ToDays-selected.Draft.StartedDay>.25)
+                    selected.Draft=_court.PrepareKnownRumor(action.Id,target.Id,target.Label,selected.WitnessKey,
+                        selected.Office,selected.Reach,selected.Wider,selected.Discount);
+                result=await _court.StartKnownRumorAsync(selected.Draft,Current).ConfigureAwait(false);
+            }
+            catch (Exception ex) { result="The order could not be confirmed. "+ex.Message; }
+            await ReignMainThread.InvokeAsync(()=>
+            {
+                _checkingOrder=false;
+                if (_closed) return;
+                if (Current())
+                {
+                    StatusText=string.IsNullOrEmpty(result) ? "Operation dispatched. The report and audience are recorded." : result;
+                    if (string.IsNullOrEmpty(result)) _=RefreshSocialItemsAsync();
+                }
+                RefreshReports(true);RefreshSelectionProperties();
+            }).ConfigureAwait(false);
         }
 
         private void RefreshAll()
@@ -598,6 +638,7 @@ namespace ReignBeta.Spymaster.UI
                 AddActions(_socialScope == "self"
                     ? new[] { Pair("mitigate_own_rumor", "Mitigate one of your rumors"), Pair("mitigate_own_reputation", "Mitigate one of your reputations") }
                     : new[] { Pair("mitigate_target_rumor", "Mitigate target rumor"), Pair("mitigate_target_reputation", "Mitigate target reputation"),
+                        Pair("spread_known_rumor","Spread a known rumor"), Pair("embellish_known_rumor","Embellish a known rumor"),
                         Pair("fabricate_positive", "Promote positive reputation"), Pair("fabricate_moderate", "Fabricate harmful rumor"), Pair("fabricate_severe", "Fabricate severe reputation") });
             }
             _target = TargetOptions.FirstOrDefault(x => string.Equals(x.Id, preferredTargetId, StringComparison.OrdinalIgnoreCase))
@@ -690,16 +731,56 @@ namespace ReignBeta.Spymaster.UI
             string targetId = _target?.Id;
             string actionId = _action?.Id;
             SocialItems.Clear(); _socialItem = null;
-            if (_target == null || _action == null || !_action.Id.Contains("mitigate")) { RefreshSelectionProperties(); return; }
+            if (_target == null || _action == null || !ShowSocialItem) { RefreshSelectionProperties(); return; }
             try
             {
-                JObject status = await ReignSpymasterServerClient.GetSocialStatusAsync(_target.Id).ConfigureAwait(false);
+                bool known=KnownRumor;
+                bool mitigation=ReignSpymasterCore.IsMitigation(actionId);
+                var fence=ReignServerClient.RequestFence.Capture();
+                var spy=_court.ActiveSpymaster;
+                bool Current()=>!_closed && fence.IsCurrent() && refreshGeneration==_socialRefreshGeneration && _court.ActiveSpymaster==spy;
+                JObject status = await ReignSpymasterServerClient.WitnessOperationAsync("list",
+                    new ReignSpymasterMission { MissionType=actionId,TargetStringId=targetId,SpymasterHeroStringId=spy?.StringId??"" },
+                    fence,Current).ConfigureAwait(false);
+                bool numbered=known || status?.Value<bool?>("legacy")!=true;
+                if (!numbered && mitigation && Current())
+                    status=await ReignSpymasterServerClient.GetSocialStatusAsync(targetId,Current).ConfigureAwait(false);
                 await ReignMainThread.InvokeAsync(() =>
                 {
-                    if (refreshGeneration != _socialRefreshGeneration
+                    if (!Current()
                         || !string.Equals(_target?.Id, targetId, StringComparison.OrdinalIgnoreCase)
                         || !string.Equals(_action?.Id, actionId, StringComparison.OrdinalIgnoreCase)) return;
                     bool reputation = _action.Id.Contains("reputation");
+                    if (numbered)
+                    {
+                        foreach (JObject row in (status?["items"] as JArray ?? new JArray()).OfType<JObject>())
+                        {
+                            if (mitigation)
+                            {
+                                string key=(string)row["id"];
+                                string label="#"+row["number"]+" v"+row["version"]+" · "+row["description"];
+                                SocialItems.Add(new ReignSpymasterOptionVM(key,label,"Informed contacts",SelectSocialItem)
+                                    { WitnessKey=key,Office=(string)status["officeId"],Reach=(int)row["reach"] });
+                                continue;
+                            }
+                            foreach (bool wider in new[]{false,true})
+                            {
+                                string circle=(string)row[wider ? "widerAudience" : "audience"];
+                                if (string.IsNullOrEmpty(circle)) continue;
+                                string key=(string)row["id"];
+                                string label="#"+row["number"]+" v"+row["version"]+" · "+circle+" · "+row["description"];
+                                SocialItems.Add(new ReignSpymasterOptionVM(key+(wider ? "|wider" : "|current"),label,circle,SelectSocialItem)
+                                { WitnessKey=key,Office=(string)status["officeId"],Reach=(int)row["reach"]+(wider ? 1 : 0),
+                                    Wider=wider,Discount=(int)row["discount"] });
+                            }
+                        }
+                        _socialItem=SocialItems.FirstOrDefault(x=>x.Id==preferredSocialItemId);
+                        SetSelected(SocialItems,_socialItem);
+                        StatusText=SocialItems.Count==0 ? (string)status?["error"] ?? "The office has no eligible report on this person." :
+                            mitigation ? "Choose a discovered report to address with informed contacts." :
+                                "Choose a discovered report and the audience to approach.";
+                        RefreshSelectionProperties();return;
+                    }
                     JArray rows = status?[reputation ? "reputations" : "rumors"] as JArray ?? new JArray();
                     foreach (JToken row in rows)
                     {
@@ -766,6 +847,10 @@ namespace ReignBeta.Spymaster.UI
 
     public sealed class ReignSpymasterOptionVM : ViewModel
     {
+        internal string WitnessKey,Office;
+        internal ReignSpymasterMission Draft;
+        internal int Reach,Discount;
+        internal bool Wider;
         private readonly Action<ReignSpymasterOptionVM> _select;
         private bool _isSelected;
         public ReignSpymasterOptionVM(string id, string label, string detail, Action<ReignSpymasterOptionVM> select)

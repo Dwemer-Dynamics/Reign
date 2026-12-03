@@ -134,6 +134,7 @@ namespace ReignBeta.Platform.Campaign
                     obligation.Reason = "ally_already_at_war_with_aggressor";
                     ReignWarOriginRecord existing = FindActiveWarOrigin(ally.StringId, aggressor.StringId);
                     obligation.ResultingWarId = existing?.WarId ?? string.Empty;
+                    RecordHonoredDefense(obligation, ally, defender, pact.IsPublic);
                     continue;
                 }
 
@@ -143,7 +144,16 @@ namespace ReignBeta.Platform.Campaign
                 obligation.ResultingWarId = child?.WarId ?? string.Empty;
                 obligation.Status = ally.IsAtWarWith(aggressor) ? "honored_joined_war" : "failed";
                 obligation.Reason = ally.IsAtWarWith(aggressor) ? "joined_same_day" : "native_declaration_failed";
+                if (obligation.Status == "honored_joined_war") RecordHonoredDefense(obligation, ally, defender, pact.IsPublic);
             }
+        }
+
+        private static void RecordHonoredDefense(ReignTreatyObligationRecord obligation, Kingdom ally, Kingdom defender, bool publicTreaty)
+        {
+            if (ally?.Leader == null || defender?.Leader == null || string.IsNullOrEmpty(obligation.ObligationId)) return;
+            ReignBeta.Platform.Runtime.ReignServices.WorldHistory?.RecordSocialOutcome("witness_defense",ally.Leader,"defending_ally",
+                "obligation|" + obligation.ObligationId, ally.Leader.Name + " honored the defensive obligation to " + defender.Name + ".",
+                witnessHeroes:new[] { defender.Leader },witnessAccess:publicTreaty ? "official_result" : "firsthand");
         }
 
         private void OnAuthoritativePeaceMade(IFaction first, IFaction second, MakePeaceAction.MakePeaceDetail detail)

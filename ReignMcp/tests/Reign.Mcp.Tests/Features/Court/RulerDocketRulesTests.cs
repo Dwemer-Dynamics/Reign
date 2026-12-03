@@ -1,9 +1,79 @@
 using Reign.Core.Contracts.Court;
+using Reign.Core.Contracts.Relationships;
+using ReignBeta.Court.Campaign;
 
 namespace Reign.Mcp.Tests.Features.Court;
 
 public sealed class RulerDocketRulesTests
 {
+    [Theory]
+    [InlineData("grave-corruption", "b", "")]
+    [InlineData("grave-stolen-relief", "b", "")]
+    [InlineData("grave-treasonous-correspondence", "b", "")]
+    [InlineData("grave-false-accusation", "b", "a")]
+    [InlineData("grave-embezzled-ransom", "a", "b")]
+    [InlineData("exceptional-regicide-plot", "", "")]
+    [InlineData("exceptional-treason", "", "")]
+    [InlineData("exceptional-grand-corruption", "", "")]
+    [InlineData("exceptional-mass-starvation", "", "")]
+    [InlineData("exceptional-battle-betrayal", "", "")]
+    [InlineData("exceptional-land-seizure", "", "")]
+    public void OrdinaryCourtFindingsFollowAuthoredSides(string template, string onA, string onB)
+    {
+        var matter = new ReignNobleDocketMatter { TemplateId=template, MatterId="case", ActivationCommitted=true };
+        var card = Assert.IsType<ReignNobleMatterTemplate>(ReignNobleDocketCatalog.Find(template));
+        for (int i=0; i<card.MinimumPrincipals; i++)
+            matter.Participants.Add(new() { HeroId=i==0 ? "a" : i==1 ? "b" : "other"+i, Role=i==0 ? "principal_a" : "principal_b" });
+        matter.Ruling=ReignNobleRuling.SideA; matter.RuledForHeroId="a"; matter.RuledAgainstHeroId="b";
+        Assert.Equal(onA,matter.OrdinaryPublicAccusationSubject());
+        matter.Ruling=ReignNobleRuling.SideB; matter.RuledForHeroId="b"; matter.RuledAgainstHeroId="a";
+        Assert.Equal(onB,matter.OrdinaryPublicAccusationSubject());
+        matter.RuledForHeroId="other";
+        Assert.Empty(matter.OrdinaryPublicAccusationSubject());
+    }
+
+    [Fact]
+    public void FalseChargeRequiresTheDisclosedSignedDocumentAndCorrectNamedJudgment()
+    {
+        var matter = new ReignNobleDocketMatter { MatterId="case", CampaignId="campaign", TimelineId="main",
+            TemplateId=ReignWitnessOutcomeRules.FalseChargeTemplate, CanonicalWinningRole="principal_a", ActivationCommitted=true,
+            ActivationReceiptId="activated", State=ReignNobleMatterState.Active, Ruling=ReignNobleRuling.SideA,
+            CanonicalTruth=ReignWitnessOutcomeRules.SignedChargeEntry("Accuser","Claimant"), CanonicalTruthHash="receipt",
+            RuledForHeroId="a", RuledAgainstHeroId="b" };
+        matter.Participants.Add(new() { HeroId="a",HeroName="Claimant",Role="principal_a" });
+        matter.Participants.Add(new() { HeroId="b",HeroName="Accuser",Role="principal_b" });
+        matter.ActiveAudienceHeroIds.AddRange(new[] { "a","b" });
+        matter.Evidence.Add(new() { EvidenceId="truth_chain",SourceHeroId="a",ImplicatesHeroId="b",
+            Revealed=true,Reliable=true,CompleteChain=true,PublicDescription="The records support the underlying claim." });
+        Assert.Null(matter.PublicSignedCharge("campaign","main","receipt"));
+        var document = new ReignNobleEvidenceItem { EvidenceId=ReignWitnessOutcomeRules.SignedChargeEvidence,
+            SourceHeroId="a", ImplicatesHeroId="b", PublicDescription=matter.CanonicalTruth, Reliable=true, CompleteChain=true };
+        matter.Evidence.Add(document);
+        string excerpt = ReignWitnessOutcomeRules.SignedChargeExcerpt("Claimant");
+        string published = "I bring the register. " + matter.CanonicalTruth;
+        Assert.False(matter.DiscloseSignedCharge(document,"b",published,excerpt));
+        Assert.False(matter.DiscloseSignedCharge(document,"a","I have no evidence.",excerpt));
+        Assert.False(matter.DiscloseSignedCharge(document,"a",published,"I bring the register."));
+        Assert.True(matter.DiscloseSignedCharge(document,"a",published,excerpt));
+        Assert.Null(matter.PublicSignedCharge("campaign","main","receipt"));
+        document.Revealed=true;
+        Assert.Same(document,matter.PublicSignedCharge("campaign","main","receipt"));
+        Assert.Null(matter.PublicSignedCharge("campaign","branch","receipt"));
+        Assert.Null(matter.PublicSignedCharge("campaign","main","other-hash"));
+        var persisted = Newtonsoft.Json.JsonConvert.DeserializeObject<ReignNobleDocketMatter>(
+            Newtonsoft.Json.JsonConvert.SerializeObject(matter))!;
+        persisted.Normalize();
+        Assert.Equal(excerpt,persisted.PublicSignedCharge("campaign","main","receipt")?.PublishedChargeExcerpt);
+        matter.Evidence.Add(document);
+        Assert.Null(matter.PublicSignedCharge("campaign","main","receipt"));
+        matter.Evidence.RemoveAt(matter.Evidence.Count-1);
+        matter.CanonicalWinningRole="";
+        Assert.Null(matter.PublicSignedCharge("campaign","main","receipt"));
+        matter.CanonicalWinningRole="principal_a"; matter.Ruling=ReignNobleRuling.SideB;
+        matter.RuledForHeroId="b"; matter.RuledAgainstHeroId="a";
+        Assert.Null(matter.PublicSignedCharge("campaign","main","receipt"));
+    }
+
     [Fact]
     public void LaunchHarnessExposesExplicitGuardrailScheduleMigrationAndSoakPhases()
     {

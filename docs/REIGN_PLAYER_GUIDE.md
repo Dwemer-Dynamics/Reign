@@ -29,7 +29,7 @@ If the game and this document disagree, treat that as documentation drift or a b
 3. [Characters, personality, status, and knowledge](#chapter-3-characters-personality-status-and-knowledge)
 4. [Conversation, party chat, correspondence, and social events](#chapter-4-conversation-party-chat-correspondence-and-social-events)
 5. [Relationships, romance, marriage, pregnancy, and family](#chapter-5-relationships-romance-marriage-pregnancy-and-family)
-6. [Rumors, reputations, and Public Standing](#chapter-6-rumors-reputations-and-public-standing)
+6. [Rumors, reputations, and witnessed deeds](#chapter-6-rumors-reputations-and-witnessed-deeds)
 7. [Court, capitals, government, councils, family chambers, and ambassadors](#chapter-7-court-capitals-government-councils-family-chambers-and-ambassadors)
 8. [Spymaster, intelligence, sabotage, and covert politics](#chapter-8-spymaster-intelligence-sabotage-and-covert-politics)
 9. [Diplomacy and political pressure](#chapter-9-diplomacy-and-political-pressure)
@@ -74,7 +74,7 @@ Reign holds the campaign behind a preparation screen until its critical foundati
 - synchronize hero identity and portrait records;
 - seed opening family, co-located, and political relationships from permanent MBTI compatibility;
 - prepare family, temporary-party-guest, rebellion, diplomacy, social-event, court, ruler-docket, Government, and reputation state;
-- process initial rumors, reputations, Public Standing, and native relationship projections;
+- prepare local knowledge, direct relationships and native relationship projections;
 - wait until critical queues are durably idle; and
 - seal the prepared campaign before normal play and protected saving begin.
 
@@ -102,9 +102,10 @@ An NPC can agree to a gift, marriage, transfer, arrest, order, or treaty in dial
 
 | Feature | Where to find it | Key prerequisite |
 |---|---|---|
+| Rumors & Reputations Log | Campaign map, `Alt+L` | Entries reflect what the player has learned |
 | Individual AI dialogue | Speak to an eligible adult living NPC | Reign and local server enabled |
-| Party Chat | MCM utility/hotkey; default `\` | Eligible heroes in party or current safe location |
-| Correspondence | MCM utility/hotkey; default `Ctrl+M` | A known living contact |
+| Party Chat | MCM utility or `Alt+P` | Eligible heroes in party or current safe location |
+| Correspondence | MCM utility or `Alt+M` | A known living contact |
 | Social event | Announced town-menu option | Open event in the current town |
 | Wilderness event | Appears on open campaign map | Traveling outside settlements with eligible party heroes |
 | Court / Rule Mode | Town or castle menu | Player rules a kingdom and has designated a capital |
@@ -323,7 +324,7 @@ Semantic retrieval uses the local **BAAI/bge-small-en-v1.5** embedding worker by
 
 ## Party Chat
 
-Party Chat is a living group conversation. Open it through the MCM utility or its configurable hotkey (default `\`). Participants can include eligible heroes in the main party and, in safe settlement contexts, relevant present heroes such as local leaders or household members.
+Party Chat is a living group conversation. Open it through the MCM utility or `Alt+P`. Participants can include eligible heroes in the main party and, in safe settlement contexts, relevant present heroes such as local leaders or household members.
 
 The screen lets the player:
 
@@ -338,7 +339,7 @@ Each NPC speaks only for themselves. Group transcripts are stored whole for char
 
 ## Correspondence
 
-Open Correspondence through the MCM utility or its configurable hotkey (default `Ctrl+M`). The contact list contains known living eligible characters and can also surface commanders who have sent urgent order reports.
+Open Correspondence through the MCM utility or `Alt+M`. The contact list contains known living eligible characters and can also surface commanders who have sent urgent order reports.
 
 Letters have a dispatch day, delivery day, thread, status, unread count, and persistent body. Their status moves through in-transit, delivered, and read states. Sending closes the compose screen after successful dispatch; selecting a correspondent displays the complete thread and marks delivered incoming letters read.
 
@@ -479,118 +480,41 @@ After birth, normal eligibility returns, but Reign does not magically reconstruc
 
 ---
 
-# Chapter 6: Rumors, reputations, and Public Standing
+# Chapter 6: Rumors, reputations, and witnessed deeds
 
-## Chapter summary
+## Reading the Log
 
-Rumors are temporary, uncertain reports. Reputations are durable public conclusions. Public Standing is the numerical social weight those active signals exert. Reign separates all three so that gossip can fade or be disproved, repeated evidence can harden into a lasting reputation, and a charming subject can soften—but not erase—the damage.
+From the campaign map, press **Alt+L** to open your **Rumors & Reputations Log**. Favorable accounts appear on the left and adverse accounts on the right. Select an entry to read the deed, its date and how you learned about it. Each page scrolls independently. Use **Older**, **Newer** and **Refresh** to follow a story. **Reach unknown** means you have yet to learn how far it travelled.
 
-## Rumor lifecycle
+## How news reaches a listener
 
-A rumor normally lasts **45 days**. Each eligible underlying event gets a saved deterministic exposure roll, so reloading does not reroll history. The same thread and archetype cannot be exposed twice on the same day.
+Reign gives an accepted public incident a stable number. The court, a witness or an official result supplies the origin. Access follows the actual audience and later deliveries. At a 50-guest social event, any eligible bystander can hear the five active speakers. Up to three of the most likely gossips get independent rolls to start one telling. Loyalty, relationship, discretion, personality and severity all matter.
 
-Repeated exposures inside the 45-day window have the following promotion chance:
+Someone who hears a credible account can change their opinion. A different eyewitness who personally confirms it can increase that reaction. Passing the same story back through another messenger spends no additional relation. Private conduct needs a witness or a later substantiated disclosure. The record distinguishes what was alleged, who spoke and what the listener has grounds to believe.
 
-| Exposure number | Chance to become a reputation |
-|---:|---:|
-| 1st | 0% |
-| 2nd | 30% |
-| 3rd | 60% |
-| 4th and later | 90% |
+## Why the same deed can have different consequences
 
-Some decisive public outcomes create a reputation directly. Promotion creates the durable reputation and suppresses the matching active rumor without deleting its historical record.
+A battle win can build up goodwill among the people who learn of it. A ruler's public humiliation, reciprocal flirting between married nobles, or a proven breach can cost much more than a familiar greeting. Account for who witnessed it, the listener's stake and temperament, and the evidence. At +80, a 25-point loss leaves +55. At +20, the same loss leaves −5. A marriage or alliance decision can also take a family's known conduct into account. An innocent relative receives no personal relation penalty solely for sharing the family name.
 
-A correction can disprove a rumor and reset its active exposure streak. It does not automatically erase a reputation that society already accepted as established fact.
+Local notables' opinions matter when recruiting volunteers. Town prices take account of the trading party's leader, local notables and the owner. These effects follow the characters involved in the transaction.
 
-## Public Standing and relationship projection
+## Direct relationships, trust and favoritism
 
-Positive and negative active contributions are summed separately. The subject's Charm mitigates only negative effects, scaling linearly to a maximum **60% reduction at Charm 300**. Observers in the subject's kingdom receive full strength; observers in other kingdoms receive half strength.
+Direct gains toward the player share a budget per NPC per campaign day. Ordinary gains total ten. The first larger award can raise the day's allowance to the size of that award. For example, +6, +18 and +4 apply as +6, +12 and 0. Losses take effect normally. A listener's response to a public deed is a separate change.
 
-Projection is directional and affects only existing, socially connected pairs. An affair's co-participant is not treated as an observer condemning the other participant for that same affair.
+Repeated meaningful conversations can provoke jealousy among other nobles. Each ruler and their nobles also have a weekly chance to move closer or farther apart in each direction, based on personality compatibility and political alignment. This includes nobles serving away from court.
 
-Parameterized **Favors [person]** signals create person-specific jealousy, but Public Standing collapses any number of current favorites into a single global **-5 rumor / -10 reputation** penalty.
+When talking, each speaker sees their own outlook toward the people present. Trust, days of real contact, personality and the privacy of the present audience determine what they can share. Important mutual commitments can change how they remember their relationship.
 
-## Complete reputation catalog
+## Intelligence, corrections and older saves
 
-Values below are `rumor / established reputation` Public Standing contributions. “Direct” means the signal normally begins as a reputation. “Derived” means Reign computes it from other state and it is not a normal manually removable tag.
+Commission **Person Rumors** on the intended subject. A successful discovery gives the office a numbered account and version. In a later operation, choose that account to spread it or embellish it. Building on a discovered adverse report is easier than inventing a story. Read the quoted cost and scope before paying.
 
-### Personal and family conduct
+A wider telling can reach a clan or kingdom. A listener who already credited the original deed can react to new, substantiated consequences or a successful embellishment. A challenge or retraction reaches individuals in turn. The original battle, promise or ruling stays in World History.
 
-| Reputation | Meaning | Value |
-|---|---|---:|
-| Disloyal | Betrayed a spouse's or partner's trust | -5 / -15 |
-| Promiscuous | Intimacy outside accepted bonds | -5 / -15 |
-| Marital Strife | A marriage is publicly troubled | -5 / -10 |
-| Divorcee | A completed divorce | 0 / -5 for men; 0 / -20 for women |
-| Flirt | A validated explicit flirt exchange | 0 / -5 |
-| The Unchaste | Publicly condemned sexual conduct | 0 / -5 for men; 0 / -50 for women |
-| Infertile | A season of opportunity without a child | -10 / -20 |
-| Dynasty Secure | Living acknowledged children strengthen succession | +1 per child, maximum +50 |
+The conversion archives former Public Standing records at a verified Save Sync checkpoint and preserves existing direct relationships. Old deeds do not generate a second round of relation changes. The character editor can show the archive. World Test shows which observers acquired a numbered account, when they heard it and what was actually applied.
 
-Gendered values model the unequal social norms of the setting; they are not a statement of moral approval by the mod.
-
-### Combat and command
-
-| Reputation | Meaning | Value |
-|---|---|---:|
-| Strong Captain | Repeatedly performs well as a party commander | +5 / +10 |
-| Weak Captain | Repeatedly performs poorly as a party commander | -5 / -10 |
-| Tactician | Credited with sound tactical performance | +5 / +10 |
-| Failed Tactician | Blamed for tactical failure | -5 / -10 |
-| Siege Commander | Successfully directs a siege | +5 / +10 |
-| Inept Besieger | Fails conspicuously in siege command | -10 / -20 |
-| Siege Breaker | Relieves or breaks a siege | +5 / +10 |
-| Champion of the Pit | Wins major tournament glory | +5 / +15 |
-| Duelist | Wins a duel | +5 / +10 |
-| Fallen Challenger | Loses a duel | -5 / -10 |
-| Coward | Publicly fails a courage test or abandons danger | -10 / -20 |
-| War Crowned | Ruler publicly wins a war | direct +15 |
-| Defeated Crown | Ruler publicly loses a war | direct -15 |
-| Battlemaster | Derived pattern of superior martial reputation | derived +10 |
-| The Frail | Derived pattern of persistent martial weakness | derived -10 |
-
-### Governance and realm stewardship
-
-| Reputation | Meaning | Value |
-|---|---|---:|
-| Realm Builder | Holdings and prosperity expand | +5 / +10 |
-| Realm in Decline | The realm visibly contracts or deteriorates | -5 / -15 |
-| Provider of the Realm | Food security and recovery are credited to the ruler | +5 / +15 |
-| Starving Crown | Hunger and failed provision are blamed on the ruler | -10 / -20 |
-| Unifier | The ruler binds clans and realm together | +5 / +15 |
-| Fractured Crown | The ruler presides over division | -10 / -20 |
-| Keeper of Order | Security and law improve | +5 / +10 |
-| Lawless Crown | Crime and insecurity spread | -5 / -15 |
-| Guardian of Commons | Villages and common prosperity recover | +5 / +10 |
-| Lord of Empty Fields | Rural decline and depopulation are blamed on the ruler | -5 / -15 |
-| Consolidator | Holdings are governed with sustainable concentration | +5 / +15 |
-| Overextended Crown | Expansion outruns control and administration | -10 / -20 |
-| Fair Hand of Crown | Titles and fiefs are distributed fairly | +5 / +15 |
-| Hoarder of Titles | The ruler monopolizes titles or holdings | -10 / -20 |
-| Gatherer of Banners | Lords and armies rally to the crown | +5 / +15 |
-| Scatterer of Banners | Lords and armies abandon the crown | -10 / -20 |
-| Steward of the Realm | Derived pattern of sound rule | derived +10 |
-| Ruinous Crown | Derived pattern of destructive rule | derived -15 |
-
-### Court and social position
-
-| Reputation | Meaning | Value |
-|---|---|---:|
-| Well Regarded | Mild positive court standing | derived +5 |
-| Court Favorite | Strong positive court standing | derived +10 |
-| Beloved of Court | Exceptional positive court standing | derived +15 |
-| Ill Regarded | Mild negative court standing | derived -5 |
-| Shunned at Court | Strong negative court standing | derived -10 |
-| Court Pariah | Exceptional negative court standing | derived -15 |
-| Favors [person] | Ruler visibly favors a specific courtier | -5 / -10 globally, plus person-specific jealousy |
-| Attentive Lord | Ruler remains personally present for 5 consecutive days | +5 / +15 |
-| Absent Lord | Ruler remains away for 15 consecutive days | -10 / -25 |
-
-## Where reputations come from
-
-Reign producers include battles, sieges, tournaments, duels, wars, realm statistics, food and security, court presence, favoritism, romance, affairs, marriage, divorce, children, arrest accusations, kingdom events, political choices, and validated conversation conduct. Ordinary producer exposure chances range roughly from 5% to 30%; decisive war outcomes are direct and certain.
-
-Spymaster missions can reveal, mitigate, fabricate, promote, disprove, or sometimes remove these signals. That system is covered in Chapter 8.
+See the complete reference for direct relation amounts, the evidence weights, the people affected by each deed and the decisions that read their opinions. [Relationship sources and consumers](../ReignServer/docs/server/WitnessRelationSources.md)
 
 ---
 
@@ -602,7 +526,9 @@ Rule Mode turns rulership into a place-bound institution rather than a remote om
 
 ## Designating a capital and entering Rule Mode
 
-Only the current ruler of a kingdom can designate a capital. Use **Designate Capital** in a town belonging to the player's kingdom. A capital can later be moved or cleared through the supported capital workflow.
+When you become ruler, choose a safe town belonging to your kingdom as its capital. You confirm the choice even if the kingdom owns just one town. If you choose **Choose later**, you can use **Designate Capital** in a kingdom town or wait for the prompt to return. Older saves may ask you to confirm a previously recorded seat. NPC rulers select their own capitals automatically.
+
+Your government meets at your chosen capital. Attend in person to convene a meeting there. If the capital falls under siege, meetings wait until a safe seat is available. If you lose the town, choose a replacement. You can also move the capital by selecting **Designate Capital** in another eligible town.
 
 After a capital has existed, use **Enter Rule Mode** in a safe town or castle belonging to the player's kingdom. A captive cannot hold court. A siege interrupts the session.
 
@@ -691,7 +617,7 @@ Opening the Royal Council requests bounded reports only from occupied seats. Top
 
 ## Representative Government
 
-Every kingdom receives a culture-specific representative institution. It is a second political axis alongside noble **Political Pressure**: Government represents organized members and people-side interests; Political Pressure represents ruler and noble pressures. Government does not directly rewrite Public Standing or a rebellion probability.
+Every kingdom receives a culture-specific representative institution. It is a second political axis alongside noble **Political Pressure**: Government represents organized members and people-side interests; Political Pressure represents ruler and noble pressures. Government decisions can give those involved a reason to change their opinions.
 
 The Royal Court's **Government** entrance opens the ruler view, including parties, coalition, speakers, resolutions, members, lobbying, authority changes, and action approval or override controls. In any keep, **Explore the keep → Castle Layout → Government** opens the current realm's read-only public view; it does not grant ruler controls to an observer.
 
@@ -919,9 +845,9 @@ If a mission becomes invalid or is cancelled, spent money is not refunded. Reign
 
 ## Rumor and reputation control
 
-Against a rumor, a successful mitigation has an **82%** chance to remove/disprove it; otherwise it greatly weakens its projection. Against an established reputation, only **15%** of successes remove it; otherwise it is mitigated. Mitigated social effects use a **0.35 multiplier**.
+Commission **Person Rumors** on the intended subject. A successful discovery gives the office a numbered account and version. In a later operation, choose that account to spread it or embellish it. Building on a discovered adverse report is easier than inventing a story. Read the quoted cost and scope before paying.
 
-Fabrication creates a traceable social signal through the normal rumor/reputation system. It does not rewrite World History into making the allegation objectively true.
+A wider telling can reach a clan or kingdom. A listener who already credited the original deed can react to new, substantiated consequences or a successful embellishment. A challenge or retraction reaches individuals in turn. The original battle, promise or ruling stays in World History.
 
 ## Assassination, capture, and breakout
 
@@ -1005,7 +931,7 @@ Starting an incompatible war can end trade, non-aggression, defensive, alliance,
 | Non-aggression pact | -40 | -10 |
 | Defensive pact, alliance, or guarantee | -50 | -10 |
 
-Public war declarations and breaches also affect wider Public Standing and recorded diplomatic history. Pre-existing wars are seeded into the history ledger with an explicit “unknown prior origin” rather than assigned a fabricated cause.
+Public war declarations and breaches become part of diplomatic history and can reach the people in the realms involved. Pre-existing wars are seeded into the history ledger with an explicit “unknown prior origin” rather than assigned a fabricated cause.
 
 ## Political pressure and diplomacy
 
@@ -1427,9 +1353,9 @@ The Mod Configuration Menu controls which production systems are active in Banne
 | Enable Social Events | Scheduled town events and their player UI |
 | Enable Tournament Celebrations | Tournament-linked feast/fair/dance opportunities |
 | Enable Party Chat | Group conversation screen and hotkey |
-| Party Chat Hotkey | Defaults to backslash (`\`) |
+| Party Chat Hotkey | `Alt+P` |
 | Enable Correspondence | Letter screen, delivery, replies, and unread state |
-| Correspondence Hotkey | Defaults to `Ctrl+M` |
+| Correspondence Hotkey | `Alt+M` |
 | Enable Court System | Rule Mode, ruler petitions, Government, capital, offices, councils, Family Chambers, and court tabs; enabled by default for new configurations while an explicitly saved Off value remains honored |
 | Castle Chat Image Generation | Room backgrounds, independent of the general AI Portraits switch |
 | Enable Passive NPC Relationships | Background directional relationship director |
@@ -1760,8 +1686,8 @@ This chapter is the discovery index for subtle or easily missed behavior. The lo
 | A village stopped offering recruits | Manpower/hearth economy; Chapter 11 |
 | An NPC dungeon holds prisoners longer | Equalized NPC dungeon hold rate; Chapter 2 |
 | A stranger remembers a battle but another does not | World History versus knowledge receipts; Chapter 2 |
-| A rumor disappeared but the reputation remained | Rumor promotion/correction; Chapter 6 |
-| A ruler favors one courtier and others grow jealous | Favors [person] and directional projection; Chapter 6 |
+| Two people disagree about a corrected report | Individual knowledge and the arrival of corrections; Chapter 6 |
+| A ruler favors one courtier and others grow jealous | Personal jealousy and weekly ruler relationships; Chapter 6 |
 | A foreign ruler changes policy without a random war popup | Political pressure and diplomacy; Chapters 2 and 9 |
 | A town sends food to another town | Realm relief network; Chapter 11 |
 | Patrol size reduced a garrison | Real patrol manpower; Chapter 11 |
@@ -1793,7 +1719,7 @@ This chapter is the discovery index for subtle or easily missed behavior. The lo
 
 **Court noble:** One of Reign's 720 authored nobles in 120 landless households.
 
-**Derived reputation:** A computed label produced from a pattern of active social facts rather than a normal manually created tag.
+**Derived reputation** identifies a historical label in an older campaign's archive.
 
 **Foundation traits:** Reign's 43 private personality dimensions, represented at -2 through +2 and as stable percentages.
 
@@ -1805,13 +1731,13 @@ This chapter is the discovery index for subtle or easily missed behavior. The lo
 
 **Objective history:** Facts the campaign actually recorded, independent of what any character believes.
 
-**Public Standing:** The summed positive and negative social contribution of active rumors and reputations.
+**Public Standing** was the old combined opinion measure. Earlier entries appear in the archive after conversion.
 
 **Reign point:** An immutable server snapshot bound to a native Bannerlord save through Save Sync identity.
 
-**Reputation:** A durable public conclusion established through repetition or a decisive event.
+**Reputation** is the opinion a listener forms from the deeds and accounts they know.
 
-**Rumor:** A temporary, uncertain, second-hand social report, normally lasting 45 days.
+**Rumor** is a numbered account with a source, a version and the people who have learned it.
 
 **Rule Mode:** The place-bound court interface available to the player ruler in an eligible kingdom town or castle after designating a capital.
 

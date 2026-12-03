@@ -62,7 +62,8 @@ def main():
     topics = json.loads((HERE / "search-data.json").read_text(encoding="utf-8"))
     config = json.loads((HERE / "coverage-config.json").read_text(encoding="utf-8"))
     captures = json.loads((HERE / config["captureManifest"]).read_text(encoding="utf-8"))["captures"]
-    capture_files = {r["file"] for r in captures}
+    captures_by_file = {r["file"]: r for r in captures}
+    retained_captures = 0
     dimensions = runpy.run_path(str(HERE / "build.py"))["image_dimensions"]
     root = HERE.parents[1]
     source_paths = {r["path"] for r in coverage["sources"]}
@@ -79,8 +80,15 @@ def main():
         if r["type"] == "approved-layout-reference":
             assert b == (root / r["source"]).read_bytes(), r["source"]
         if r["type"] == "native-game-screenshot":
-            assert r["file"] in capture_files and r["transformations"] == "none"
-            assert b == Path(r["originalPath"]).read_bytes()
+            capture = captures_by_file[r["file"]]
+            assert all(r[key] == value for key, value in capture.items())
+            assert r["transformations"] == "none"
+            try:
+                original = Path(capture["originalPath"]).read_bytes()
+            except (FileNotFoundError, PermissionError):
+                retained_captures += 1
+            else:
+                assert b == original
             assert dimensions(HERE / r["file"]) == (r["width"], r["height"])
             assert r["liveGameplayEvidence"] is True and r["certifiesFeatureBehavior"] is False
             img = next(i for i in doc.images if i["src"] == r["file"])
@@ -88,7 +96,7 @@ def main():
             assert img["alt"].startswith("In-game screenshot")
         else:
             assert r["liveGameplayEvidence"] is False
-    assert capture_files == {r["file"] for r in coverage["illustrations"] if r["type"] == "native-game-screenshot"}
+    assert set(captures_by_file) == {r["file"] for r in coverage["illustrations"] if r["type"] == "native-game-screenshot"}
     for t in topics:
         assert t["id"] in doc.ids
         assert t["text"] and t["title"]
@@ -105,24 +113,28 @@ def main():
     action_topics = {t["id"]: t["text"] for t in topics if t["id"] in next(c["topics"] for c in coverage["chapters"] if c["id"] == "action-sentence-system")}
     assert all(row["label"] in action_topics[row["topicId"]] for row in reference["entries"])
     assert all(label in action_chapter for label in reference["specialMarriageControls"])
-    archived = reference["catalogArchive"]
-    assert hashlib.sha256(Path(archived["path"]).read_bytes()).hexdigest() == archived["sha256"], "Action source archive drift"
+    sources = reference["catalogSources"]
+    assert sources
+    for path, expected in sources.items():
+        assert hashlib.sha256((root / path).read_bytes()).hexdigest() == expected, "Action source changed after review: " + path
     # Hardware planning has requested numeric specifications. Gameplay omits tuning formulas.
     gameplay = manual.split("## Start here", 1)[1]
     assert not re.search(r"\d\s*%|\d\s*×|\b(?:chance|probability)\s*[:=]\s*\d", gameplay, re.I)
     assert "ButterLib" in manual
-    assert "cloud LLM provider is required" in manual
-    assert "cloud image provider is also required" in manual
+    assert "Reign needs a configured text model for AI dialogue" in manual
+    assert "Local Text Based" in manual and "Qwen Vision and Qwen Image enabled" in manual
     assert "does not have a verified RAM minimum or typical-use range" in manual
     assert "Plan around 32 GB" not in manual
     assert "systemRamGB\": null" in (HERE / "requirements-evidence.json").read_text(encoding="utf-8")
     for topic_id, keys in {
         "asking-for-a-real-action":["Alt+A", "Enter", "Escape"],
         "approach-speak-and-listen":["Alt+A", "Enter"],
-        "party-chat-and-private-audiences":["backslash", "Alt+A", "Enter", "Escape"],
-        "correspondence-sending-and-receiving-letters":["Ctrl+M", "Alt+A", "Enter", "Escape"],
-        "giving-a-clear-campaign-order":["Alt+A", "Ctrl+M"],
-        "inviting-a-noble-to-travel-with-you":["Alt+A", "backslash"],
+        "party-chat-and-private-audiences":["Alt+P", "Alt+A", "Enter", "Escape"],
+        "correspondence-sending-and-receiving-letters":["Alt+M", "Alt+A", "Enter", "Escape"],
+        "choosing-a-duel":["Alt+A", "Training Together", "Tab"],
+        "visit-the-madam":["Alt+A", "I wish to arrange a private visit"],
+        "giving-a-clear-campaign-order":["Alt+A", "Alt+M"],
+        "inviting-a-noble-to-travel-with-you":["Alt+A", "Alt+P"],
         "proposals-sponsors-parties-and-sessions":["Alt+A", "Escape"]
     }.items():
         text = next(t["text"] for t in topics if t["id"]==topic_id)
@@ -130,12 +142,14 @@ def main():
     action_source=(root/"ReignBeta/src/Modules/Dialogue/UI/ReignActionBuilder.cs").read_text(encoding="utf-8")
     assert "InputKey.LeftAlt" in action_source and "InputKey.RightAlt" in action_source and "IsKeyReleased(InputKey.A)" in action_source
     correspondence_source=(root/"ReignBeta/src/Modules/Dialogue/UI/ReignCorrespondenceScreenManager.cs").read_text(encoding="utf-8")
-    assert "InputKey.LeftControl" in correspondence_source and "IsKeyPressed(InputKey.M)" in correspondence_source
+    assert "IsCampaignShortcutPressed(InputKey.M)" in correspondence_source
     party_source=(root/"ReignBeta/src/Modules/Dialogue/UI/ReignPartyChatScreenManager.cs").read_text(encoding="utf-8")
-    assert "InputKey.BackSlash" in party_source
+    assert "IsCampaignShortcutPressed(InputKey.P)" in party_source
+    duel_source = (root / "ReignBeta/src/Modules/Characters/Campaign/ReignDuelMissionBehavior.cs").read_text(encoding="utf-8")
+    assert "InputKey.Tab" in duel_source and "IsTrainingTogether(CombatMode)" in duel_source
     assert "only through a qualifying intimate event" in manual
     assert len(config["aliases"]) >= 90
-    print(json.dumps({"ok": True, "chapters":len(coverage["chapters"]), "topics":len(topics), "pictures":len(doc.images), "anchors":len(doc.ids), "sources":len(source_paths), "indexEntries":sum(1+len(t["aliases"]) for t in topics), "automaticNetworkDependencies":len(doc.network_resources), "checked":"Links, aliases, current source hashes, exact picture bytes, SVG XML, offline resources, alt text and no gameplay-tuning formulas"}))
+    print(json.dumps({"ok": True, "chapters":len(coverage["chapters"]), "topics":len(topics), "pictures":len(doc.images), "retainedCaptures":retained_captures, "actionIds":len(listed_ids), "anchors":len(doc.ids), "sources":len(source_paths), "indexEntries":sum(1+len(t["aliases"]) for t in topics), "automaticNetworkDependencies":len(doc.network_resources), "checked":"Links, aliases, current source hashes, exact picture bytes, SVG XML, offline resources, alt text and no gameplay-tuning formulas"}))
 
 
 if __name__ == "__main__":

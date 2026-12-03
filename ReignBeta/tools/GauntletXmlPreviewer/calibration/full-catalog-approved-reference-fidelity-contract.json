@@ -3,6 +3,10 @@
   "description": "All-interface approved-reference masks. Entries backed by reign-fixed-region-composite-v1 specs are loaded directly so source composition and rendered/native acceptance share one dynamic-region authority.",
   "screens": [
     {
+      "id": "reputation-log",
+      "fixedRegionSpec": "../../../artwork/ui-modern-style-kit/specs/screen-reputation-log-fixed-region-mask.json"
+    },
+    {
       "id": "party-banter",
       "fixedRegionSpec": "../../../artwork/ui-modern-style-kit/specs/screen-banter-fixed-region-mask.json"
     },

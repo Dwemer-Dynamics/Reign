@@ -43,6 +43,8 @@ namespace ReignBeta.WorldSimulation.Domain
         float GetSpymasterLoyaltyDelta(Town town);
 
         // Rulers.
+        Settlement CurrentCapital { get; }
+        void OfferPlayerCapitalChoice();
         bool IsNobleVisitorReserved(Hero hero);
     }
 }

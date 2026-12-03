@@ -1,26 +1,8 @@
 {
   "schema": "reign-guide-action-reference-v1",
-  "edition": "2026-11-09",
+  "edition": "2026-12-02",
   "scope": "Conversation action registry, including current menu choices, special flows, older aliases and follow-up entries.",
   "catalogVersion": 1,
-  "catalogArchive": {
-    "path": "E:\\CodexStorage\\Projects\\reign\\UserGuide\\updates\\2026-11-09-evidence\\action-catalog-source-e7a45305df0df84b.zip",
-    "sha256": "b38573ec3328c17c713ba45e5d7933cdb13de37a905e287c252c738f3c516692",
-    "entries": {
-      "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionCatalog.cs": "a3b8916292d1688869fe7e47d7876a5d305df2245e06519ad6a77381f7695022",
-      "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionParameters.cs": "f41691d74ae3529d591d6b5a3f87add1ddf4ae84ee8069a7b2b39b7c0b6d58fc",
-      "ReignServer/shared/Reign.Core.Contracts/Actions/ReignNpcLifeActionCatalog.cs": "6efcfbd4c2adbee5ce4d998ade874e81fd776bf63f3c6a66d284006e9beeb86f",
-      "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionConversationPolicy.cs": "720348794bb31f3a997d49d8a852becbcd422753ec019dd8c4c80cd15daeeca8",
-      "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionContracts.cs": "fa76af3b884227f0c04aea8ed44b9d1abe9f829cc7b6fd52cdd41beca1d24e9b",
-      "ReignServer/shared/Reign.Core.Contracts/Actions/ReignSpouseSeparation.cs": "adcf7dbacd13981b5a24c6a7df38df8849379ea437fe2a375ddc0c12d198825c",
-      "ReignBeta/src/Modules/Dialogue/UI/ReignActionBuilder.cs": "c16051a9d956d330e5f1141c227cc7607a555f2f21974f8f4376a7cdb2fe98c4",
-      "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignActionBuilderVM.cs": "1cc1fc74d04c191954d1c869d7492f1f0b512786d0191f8e41b2de8da8b38c0a",
-      "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignCorrespondenceScreenVM.cs": "ec2f57a782f65a51e86ba7d243303879fab86fce21abb52d0cb603fb9dfea625",
-      "ReignBeta/src/Modules/WorldSimulation/Actions/ReignActionService.cs": "7d28c1d8b6678e5e8ec795030790d8cdb4534110e2cb03f48ba4d438c78a9a44",
-      "ReignBeta/src/Modules/Relationships/Campaign/ReignPlayerMarriageOffers.cs": "06fe55a3d790bec4205718049ab122d507d01d5c6ce5c8c5ef5efeb57ec8ac87",
-      "ReignBeta/src/Modules/Relationships/Campaign/ReignWeddings.cs": "45eb313882ba89432c89b9a28f897c3fb416c68111d9361ea5979f2a90478d52"
-    }
-  },
   "definitionGroups": {
     "legacy": [
       "declare_war",
@@ -158,7 +140,8 @@
       "marriage.propose",
       "marriage.appeal",
       "marriage.release_prisoner",
-      "leave_spouse"
+      "leave_spouse",
+      "release_to_me"
     ],
     "campaign": [
       "campaign.establish_party",
@@ -220,6 +203,9 @@
       "npc_life.summon_meeting",
       "npc_life.change_meeting",
       "npc_life.cancel_meeting"
+    ],
+    "tavern": [
+      "tavern.visit.pay"
     ]
   },
   "entries": [
@@ -285,6 +271,13 @@
       ],
       "label": "Expose their concealed pregnancy",
       "topicId": "personal-and-family-actions"
+    },
+    {
+      "label": "Arrange a private visit",
+      "topicId": "personal-and-family-actions",
+      "ids": [
+        "tavern.visit.pay"
+      ]
     },
     {
       "ids": [
@@ -403,6 +396,13 @@
         "prepare_arrest"
       ],
       "label": "Prepare arrest",
+      "topicId": "arrests-and-direct-conflict"
+    },
+    {
+      "ids": [
+        "release_to_me"
+      ],
+      "label": "Release a prisoner to me",
       "topicId": "arrests-and-direct-conflict"
     },
     {
@@ -1460,5 +1460,39 @@
     "Trade Embargo retired",
     "scene follow uses Follow",
     "Native operator console catalog and test setup are separate"
-  ]
+  ],
+  "previousCatalogArchive": {
+    "path": "E:\\CodexStorage\\Projects\\reign\\UserGuide\\updates\\2026-11-09-evidence\\action-catalog-source-e7a45305df0df84b.zip",
+    "sha256": "b38573ec3328c17c713ba45e5d7933cdb13de37a905e287c252c738f3c516692",
+    "entries": {
+      "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionCatalog.cs": "a3b8916292d1688869fe7e47d7876a5d305df2245e06519ad6a77381f7695022",
+      "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionParameters.cs": "f41691d74ae3529d591d6b5a3f87add1ddf4ae84ee8069a7b2b39b7c0b6d58fc",
+      "ReignServer/shared/Reign.Core.Contracts/Actions/ReignNpcLifeActionCatalog.cs": "6efcfbd4c2adbee5ce4d998ade874e81fd776bf63f3c6a66d284006e9beeb86f",
+      "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionConversationPolicy.cs": "720348794bb31f3a997d49d8a852becbcd422753ec019dd8c4c80cd15daeeca8",
+      "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionContracts.cs": "fa76af3b884227f0c04aea8ed44b9d1abe9f829cc7b6fd52cdd41beca1d24e9b",
+      "ReignServer/shared/Reign.Core.Contracts/Actions/ReignSpouseSeparation.cs": "adcf7dbacd13981b5a24c6a7df38df8849379ea437fe2a375ddc0c12d198825c",
+      "ReignBeta/src/Modules/Dialogue/UI/ReignActionBuilder.cs": "c16051a9d956d330e5f1141c227cc7607a555f2f21974f8f4376a7cdb2fe98c4",
+      "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignActionBuilderVM.cs": "1cc1fc74d04c191954d1c869d7492f1f0b512786d0191f8e41b2de8da8b38c0a",
+      "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignCorrespondenceScreenVM.cs": "ec2f57a782f65a51e86ba7d243303879fab86fce21abb52d0cb603fb9dfea625",
+      "ReignBeta/src/Modules/WorldSimulation/Actions/ReignActionService.cs": "7d28c1d8b6678e5e8ec795030790d8cdb4534110e2cb03f48ba4d438c78a9a44",
+      "ReignBeta/src/Modules/Relationships/Campaign/ReignPlayerMarriageOffers.cs": "06fe55a3d790bec4205718049ab122d507d01d5c6ce5c8c5ef5efeb57ec8ac87",
+      "ReignBeta/src/Modules/Relationships/Campaign/ReignWeddings.cs": "45eb313882ba89432c89b9a28f897c3fb416c68111d9361ea5979f2a90478d52"
+    }
+  },
+  "catalogSources": {
+    "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionCatalog.cs": "02b6f5b2d686f657eeb88814d5c5c57f28c4c9d1ab1c06a59b6a1a6a3abf8782",
+    "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionParameters.cs": "e77f7e580948405ad96ce531cc364d441d73f213ebaa5ea3ddd83d5aaeadec8a",
+    "ReignServer/shared/Reign.Core.Contracts/Actions/ReignNpcLifeActionCatalog.cs": "6efcfbd4c2adbee5ce4d998ade874e81fd776bf63f3c6a66d284006e9beeb86f",
+    "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionConversationPolicy.cs": "bcf93c5f10e3dcf4da3b3c0da0bb5808dd50addb800f6fedd0b785ce438e5ade",
+    "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionContracts.cs": "3893d89104241d82b1f562fa373c1ff942ebfb407fa2d97748ed96b32a432caf",
+    "ReignServer/shared/Reign.Core.Contracts/Actions/ReignSpouseSeparation.cs": "adcf7dbacd13981b5a24c6a7df38df8849379ea437fe2a375ddc0c12d198825c",
+    "ReignBeta/src/Modules/Dialogue/UI/ReignActionBuilder.cs": "ddcb3f43f12c81e4332d9240bec1a41003362b18c39afecfea886c47197cfccf",
+    "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignActionBuilderVM.cs": "0a089e366a2fe47833a49e415d1fee5ff65f5223e45bf42995f41085383e3782",
+    "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignCorrespondenceScreenVM.cs": "2f19da04e94167d36c8d4d4c77ea217436af2d2d949a014d9c5c097e1d17c753",
+    "ReignBeta/src/Modules/WorldSimulation/Actions/ReignActionService.cs": "79628e18b112b9a791c56aef189da3435b6658a28ab926f96520f92305bc59db",
+    "ReignBeta/src/Modules/Relationships/Campaign/ReignPlayerMarriageOffers.cs": "65995776729ae0f69c14b794f3b5a488fe528000d7988747cce7cb5459e943bc",
+    "ReignBeta/src/Modules/Relationships/Campaign/ReignWeddings.cs": "56c40e15fa1c68d40ebb5c9837e0019e0fd44a73f0cb57307250228a79394c1d",
+    "ReignServer/shared/Reign.Core.Contracts/Actions/TavernHouseVisitAction.cs": "1963feb22d694f81590da65dcdb5c1e4e8c012d277117c9cc5f85d7fb4c12640",
+    "ReignServer/shared/Reign.Core.Contracts/Actions/ReignNegotiatedRelease.cs": "b2458c009c7e037a9f9a809a5864de80edc689aac22f1dcf30f65fe3552e7d8c"
+  }
 }

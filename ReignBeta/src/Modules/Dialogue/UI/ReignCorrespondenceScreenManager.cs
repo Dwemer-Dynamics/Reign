@@ -179,10 +179,14 @@ namespace ReignBeta.Dialogue.UI
 
         private static void TryHotkey()
         {
-            if (ReignBetaSettings.Instance != null && !ReignBetaSettings.Instance.CorrespondenceEnabled) return;
-            bool control = Input.IsKeyDown(InputKey.LeftControl) || Input.IsKeyDown(InputKey.RightControl);
-            if (control && Input.IsKeyPressed(InputKey.M)) Open();
+            if (!ReignMapBarInputSafetyPatch.IsCampaignShortcutPressed(InputKey.M) || !CanHandleCampaignShortcut()) return;
+            ReignMapBarInputSafetyPatch.ClaimCampaignShortcutPress(InputKey.M);
+            Open();
         }
+
+        internal static bool CanHandleCampaignShortcut() =>
+            !IsOpen && !_pending && ReignBetaSettings.Instance?.CorrespondenceEnabled != false
+            && ReignPartyChatScreenManager.CanUseCampaignShortcut() && CanAttach(ScreenManager.TopScreen);
 
         private static bool CanAttach(ScreenBase screen)
         {

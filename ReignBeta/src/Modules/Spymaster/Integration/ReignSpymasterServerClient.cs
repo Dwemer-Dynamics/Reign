@@ -50,12 +50,27 @@ namespace ReignBeta.Spymaster.Integration
                 : ReignServerClient.PostOwnedJsonAsync("/court/spymaster/memory", payload, requestOwner);
         }
 
-        public static Task<JObject> GetSocialStatusAsync(string subjectId)
+        public static Task<JObject> GetSocialStatusAsync(string subjectId,Func<bool> owner=null)
         {
             JObject payload = BasePayload();
             payload["subjectId"] = subjectId ?? string.Empty;
             payload["worldDay"] = TaleWorlds.CampaignSystem.CampaignTime.Now.ToDays;
-            return ReignServerClient.PostJsonAsync("/court/spymaster/social/status", payload);
+            return owner==null ? ReignServerClient.PostJsonAsync("/court/spymaster/social/status", payload)
+                : ReignServerClient.PostOwnedJsonAsync("/court/spymaster/social/status",payload,owner);
+        }
+
+        internal static Task<JObject> WitnessOperationAsync(string action, ReignSpymasterMission mission,
+            ReignServerClient.RequestFence fence, Func<bool> owner)
+        {
+            JObject payload = BasePayload();
+            payload["action"] = action;
+            payload["restoreGeneration"] = fence.SharedActivityGeneration;
+            payload["worldDay"] = TaleWorlds.CampaignSystem.CampaignTime.Now.ToDays;
+            payload["mission"] = JObject.FromObject(mission);
+            if (action == "resolve" && (ReignShared.Spymaster.ReignSpymasterCore.UsesOfficeReport(mission.MissionType,mission.SocialItemId)
+                || ReignShared.Spymaster.ReignSpymasterCore.IsFabrication(mission.MissionType)))
+                payload["gossipPresence"] = new JObject();
+            return ReignServerClient.PostOwnedJsonAsync("/court/spymaster/witness",payload,owner);
         }
 
         public static Task<JObject> ApplySocialOperationAsync(ReignSpymasterMission mission)

@@ -49,7 +49,8 @@ namespace ReignBeta.WorldSimulation.Campaign
         private bool _timelineReady;
         private readonly List<JObject> _deferred = new List<JObject>();
         private readonly Dictionary<string, JObject> _publicNewsAttempts = new Dictionary<string, JObject>(StringComparer.Ordinal);
-        private readonly Dictionary<int, BattleSnapshot> _battleSnapshots = new Dictionary<int, BattleSnapshot>();
+        private readonly ReignBattleReceipts<MapEvent> _battleReceipts = new ReignBattleReceipts<MapEvent>();
+        private readonly Dictionary<string, BattleSnapshot> _battleSnapshots = new Dictionary<string, BattleSnapshot>(StringComparer.Ordinal);
         private readonly Dictionary<string, string> _reconciliationState = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> _observedEntities = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, float> _recentEventKeys = new Dictionary<string, float>(StringComparer.Ordinal);
@@ -185,6 +186,7 @@ namespace ReignBeta.WorldSimulation.Campaign
             dataStore.SyncData("_reign_worldHistoryOwnedJusticeOrigin", ref _ownedJusticeHistoryOrigin);
             dataStore.SyncData("_reign_worldHistoryHeadEventId", ref _headEventId);
             dataStore.SyncData("_reign_worldHistorySequence", ref _sequence);
+            SyncBattleReceipts(dataStore);
             dataStore.SyncData("_reign_worldHistoryCompleteFromDay", ref _historyCompleteFromDay);
             dataStore.SyncData("_reign_contactSampleDay", ref _contactSampleDay);
             dataStore.SyncData("_reign_contactPartyId", ref _contactPartyId);
@@ -282,28 +284,56 @@ namespace ReignBeta.WorldSimulation.Campaign
             ReignWorldHistoryTransport.FlushAll();
         }
 
+        internal ReignBattleReceipts<MapEvent>.Entry BattleReceiptFor(MapEvent battle) => _battleReceipts.For(battle);
+
+        private void SyncBattleReceipts(IDataStore dataStore)
+        {
+            var events = new List<MapEvent>();
+            var ids = new List<string>();
+            var active = TaleWorlds.CampaignSystem.Campaign.Current?.MapEventManager?.MapEvents;
+            if (dataStore.IsSaving && active != null)
+                foreach (var pair in _battleReceipts.Active(active))
+                {
+                    events.Add(pair.Value);
+                    ids.Add(pair.Key);
+                }
+            dataStore.SyncData("_reign_battleReceiptEvents", ref events);
+            dataStore.SyncData("_reign_battleReceiptIds", ref ids);
+            if (dataStore.IsLoading)
+            {
+                _battleSnapshots.Clear();
+                if (!_battleReceipts.Restore(events ?? new List<MapEvent>(), ids ?? new List<string>()))
+                    ReignLog.Warn("World History found ambiguous saved battle receipts. Affected battles cannot publish new outcomes.");
+            }
+        }
+
         private void OnMapEventStarted(MapEvent mapEvent, PartyBase attacker, PartyBase defender)
         {
             if (mapEvent == null) return;
             CaptureSharedPartyContact();
+            var receipt = BattleReceiptFor(mapEvent);
+            if (receipt.Id.Length == 0 || receipt.HistoryStarted || receipt.HistoryCompleted) return;
             string correlation = BattleCorrelation(mapEvent);
             BattleSnapshot snapshot = new BattleSnapshot { CorrelationId = correlation };
             foreach (PartyBase party in mapEvent.InvolvedParties ?? Enumerable.Empty<PartyBase>())
             {
                 snapshot.PrisonerHeroesByParty[PartyId(party)] = HeroPrisoners(party).ToList();
             }
-            _battleSnapshots[mapEvent.GetHashCode()] = snapshot;
+            _battleSnapshots[correlation] = snapshot;
             JArray entities = BuildMapEventEntities(mapEvent, false);
             snapshot.StartEntities = (JArray)entities.DeepClone();
             Emit("battle_started", "started", DescribeMapEvent(mapEvent, "started"), correlation, mapEvent.MapEventSettlement, entities, true, "ordinary",
                 new JObject { ["battleType"] = mapEvent.EventType.ToString(), ["positionX"] = mapEvent.Position.X, ["positionY"] = mapEvent.Position.Y });
+            receipt.HistoryStarted = true;
         }
 
         private void OnMapEventEnded(MapEvent mapEvent)
         {
             if (mapEvent == null) return;
-            _battleSnapshots.TryGetValue(mapEvent.GetHashCode(), out BattleSnapshot snapshot);
-            string correlation = snapshot?.CorrelationId ?? BattleCorrelation(mapEvent);
+            var receipt = BattleReceiptFor(mapEvent);
+            if (receipt.Id.Length == 0 || receipt.HistoryCompleted) return;
+            string correlation = BattleCorrelation(mapEvent);
+            _battleSnapshots.TryGetValue(correlation, out BattleSnapshot snapshot);
             JArray entities = BuildMapEventEntities(mapEvent, true);
             if (snapshot != null)
             {
@@ -328,7 +358,8 @@ namespace ReignBeta.WorldSimulation.Campaign
                     ["attackerCasualties"] = mapEvent.AttackerSide?.TroopCasualties ?? 0,
                     ["defenderCasualties"] = mapEvent.DefenderSide?.TroopCasualties ?? 0
                 });
-            _battleSnapshots.Remove(mapEvent.GetHashCode());
+            receipt.HistoryCompleted = true;
+            _battleSnapshots.Remove(correlation);
         }
 
         private JArray BuildMapEventEntities(MapEvent mapEvent, bool outcome)
@@ -550,6 +581,14 @@ namespace ReignBeta.WorldSimulation.Campaign
 
         private void OnHeroRelationChanged(Hero first, Hero second, int change, bool showNotification, ChangeRelationAction.ChangeRelationDetail detail, Hero originalFirst, Hero originalSecond)
         {
+            var award=ReignBeta.Relationships.Campaign.ReignNativePlayerRelation.Consume(first,second,originalFirst,originalSecond,change);
+            if (award!=null)
+            {
+                award["detail"]=detail.ToString();
+                Emit("native_player_relation_change","completed","A native personal relation changed.",string.Empty,first.CurrentSettlement,
+                    new JArray(Entity(first,"participant"),Entity(second,"participant")),true,"private",award,"reign_system","relationships",stageReadySystemFact:true);
+                return;
+            }
             Emit("hero_relation_changed", "completed", "Relations between " + Name(first) + " and " + Name(second) + " changed by " + change + ".", string.Empty, first?.CurrentSettlement,
                 new JArray(Entity(first, "relationship participant"), Entity(second, "relationship participant"), Entity(originalFirst, "relationship action source"), Entity(originalSecond, "relationship action source")), true, "ordinary",
                 new JObject { ["change"] = change, ["detail"] = detail.ToString() });
@@ -644,7 +683,7 @@ namespace ReignBeta.WorldSimulation.Campaign
         internal void RecordMissionParticipant(Hero hero)
         {
             MapEvent battle = PartyBase.MainParty?.MapEvent;
-            if (hero != null && battle != null && _battleSnapshots.TryGetValue(battle.GetHashCode(), out BattleSnapshot snapshot))
+            if (hero != null && battle != null && _battleSnapshots.TryGetValue(BattleCorrelation(battle), out BattleSnapshot snapshot))
                 snapshot.MissionHeroes.Add(hero.StringId);
         }
 
@@ -892,7 +931,8 @@ namespace ReignBeta.WorldSimulation.Campaign
 
         public void RecordSocialOutcome(string archetypeId, Hero subject, string role, string sourceKey,
             string summary, JObject evidence = null, JArray counterOnlyTagIds = null,
-            bool forceExposure = false, bool forcePromotion = false)
+            bool forceExposure = false, bool forcePromotion = false, IEnumerable<Hero> witnessHeroes = null,
+            string witnessAccess = "firsthand")
         {
             if (subject == null || subject.IsDead) return;
             float adultAge = TaleWorlds.CampaignSystem.Campaign.Current?.Models?.AgeModel?.HeroComesOfAge ?? 18f;
@@ -907,6 +947,9 @@ namespace ReignBeta.WorldSimulation.Campaign
             payload["isPlayer"] = subject == Hero.MainHero;
             payload["sex"] = subject.IsFemale ? "female" : "male";
             payload["sourceEventId"] = sourceKey ?? string.Empty;
+            var outcome = ReignBeta.Reputation.Campaign.ReignWitnessOutcomeCapture.Capture(
+                archetypeId, sourceKey, subject, witnessHeroes, witnessAccess);
+            if (outcome != null) payload["witnessOutcome"] = outcome;
             payload["provenanceSummary"] = summary ?? string.Empty;
             payload["forceExposure"] = forceExposure;
             payload["forcePromotion"] = forcePromotion;
@@ -1185,7 +1228,11 @@ namespace ReignBeta.WorldSimulation.Campaign
         private IEnumerable<Hero> PartyHeroes(PartyBase party) => party?.MemberRoster?.GetTroopRoster().Where(x => x.Character?.HeroObject != null).Select(x => x.Character.HeroObject).Distinct() ?? Enumerable.Empty<Hero>();
         private IEnumerable<Hero> HeroPrisoners(PartyBase party) => party?.PrisonRoster?.GetTroopRoster().Where(x => x.Character?.HeroObject != null).Select(x => x.Character.HeroObject).Distinct() ?? Enumerable.Empty<Hero>();
         private string PartyId(PartyBase party) => party?.Id ?? string.Empty;
-        private string BattleCorrelation(MapEvent mapEvent) => "map_event_" + mapEvent.GetHashCode().ToString("x") + "_" + mapEvent.BattleStartTime.ToHours.ToString("0.000");
+        private string BattleCorrelation(MapEvent mapEvent)
+        {
+            string id = BattleReceiptFor(mapEvent).Id;
+            return id.Length == 0 ? string.Empty : "map_event_" + id;
+        }
         private string FindRecentBattleCorrelation(PartyBase party) => _battleSnapshots.Values.LastOrDefault(x => x.PrisonerHeroesByParty.ContainsKey(PartyId(party)))?.CorrelationId ?? string.Empty;
         private string DescribeMapEvent(MapEvent mapEvent, string phase) => mapEvent.EventType + " " + phase + " near " + (Name(mapEvent.MapEventSettlement) == "unknown" ? "the campaign position" : Name(mapEvent.MapEventSettlement)) + ".";
         private float CurrentDay() => TaleWorlds.CampaignSystem.Campaign.Current == null ? 0f : (float)CampaignTime.Now.ToDays;

@@ -274,7 +274,12 @@ namespace ReignBeta.Persistence.Campaign
                     && loaded.RestoreGeneration == observedRestoreGeneration
                     && loaded.Origin == (ownedOrigin.Length != 0
                         ? ownedOrigin : ReignHttpTransport.PinnableOrigin(ReignServerEndpoint.ConfiguredBaseUrl())))
+                {
                     payload["editorNativeOwnerSessionId"] = loaded.LoadSessionId;
+                    payload["witnessPolicyBoundary"] = new JObject { ["version"] = 1,
+                        ["restoreGeneration"] = loaded.RestoreGeneration, ["nativeLoadSessionId"] = loaded.LoadSessionId,
+                        ["spymaster"] = ReignServices.Court?.CaptureWitnessOfficeBoundary() };
+                }
                 lock (NativeSaveObservationGate)
                     payload["nativeSaveName"] = _expectedNativeSaveName ?? string.Empty;
                 payload["worldHistoryOutboxDrained"] = historyDrained;

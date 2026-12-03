@@ -1,5 +1,10 @@
 # Spymaster module (client)
 
+The reputation screen offers spreading or embellishing an investigated report.
+The player chooses a numbered version and an audience. A confirmed server
+quote is rechecked on the game thread before the native treasury debit.
+Mission completion and report recovery reuse the original operation ID.
+
 Spymaster. The spymaster court office: missions, reports and their UI. Compiled out with Court when `ExcludeCourt=true`.
 
 > Generated from the source tree on 2026-11-17 and checked by hand. `reign.modules.json` stays authoritative for ownership and validation routing; `docs/agent/ARCHITECTURE.md` describes the current structure and its direction.
