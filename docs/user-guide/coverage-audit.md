@@ -100,3 +100,7 @@ Reviewed the paired `unstable` client `0ef99fd61e55ce026040109c60a8c24a8f4050b8`
 The current shared catalog exposes 184 definition IDs, which match 174 manual rows after aliases are grouped. Claude reviewed the changed player-facing passages. Its feedback informed the exact trade controls, the distinction between scene and campaign health, custody confirmation, provider settings, and recovery instructions. Registry matching, source digests, search and embedded-image checks are separate evidence.
 
 The E: archive was inaccessible during this update. The 14 existing capture copies match the prior capture manifest by digest and dimensions. The formal source baseline remains the November 9 snapshot, and the next archive-backed review still needs its exact predecessor bytes. The shared edition reflects development source, with prior native acceptance limits retained.
+
+## December 3 paired release check
+
+Checked the player-facing claims affected by the paired integration. Updated the provider requirements to cover the Custom OpenAI-compatible text route and the Local Text Based character portrait option, and updated the optional response-length and Individual Chat controls. Linked the guide's Alt+P and Alt+M checks to the actual shortcut handlers. Existing gameplay preview boundaries and original screenshots remain the guide's coverage limits.

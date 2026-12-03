@@ -2,7 +2,7 @@
 
 Open [index.html](index.html) in a current desktop browser. Keep the `assets` folder beside it. The manual's contents, A–Z index, pictures and keyword search work without a web server or internet connection. Its single external reference is a deliberately clicked link to the base game's official Steam requirements.
 
-The guide covers ordinary play and rulership in plain language. Hardware figures identify published base-game requirements; Reign has no benchmarked RAM minimum or typical-use figure yet. The former 32 GB planning recommendation was withdrawn. The guide explicitly requires a cloud LLM for AI dialogue and a separately configured cloud image provider for optional new AI images. Offline *reading* does not imply offline AI gameplay.
+The guide covers ordinary play and rulership in plain language. Hardware figures identify published base-game requirements; Reign has no benchmarked RAM minimum or typical-use figure yet. The former 32 GB planning recommendation was withdrawn. The guide covers hosted text providers, compatible local text models, and separate image generation options. Its HTML, pictures and search can be used offline.
 
 Use the search field or Ctrl+K, the chapter contents, A–Z index, or browser Find. Search accepts everyday terms such as “wife,” “troops expensive,” “NPC won't leave,” and “become senator.” Enter opens the first result; Escape clears a search or closes the small-screen contents menu. Print uses the complete guide and index, including while a search is open.
 

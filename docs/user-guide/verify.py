@@ -121,20 +121,20 @@ def main():
     gameplay = manual.split("## Start here", 1)[1]
     assert not re.search(r"\d\s*%|\d\s*×|\b(?:chance|probability)\s*[:=]\s*\d", gameplay, re.I)
     assert "ButterLib" in manual
-    assert "cloud LLM provider is required" in manual
-    assert "cloud image provider is also required" in manual
+    assert "Reign needs a configured text model for AI dialogue" in manual
+    assert "Local Text Based" in manual and "Qwen Vision and Qwen Image enabled" in manual
     assert "does not have a verified RAM minimum or typical-use range" in manual
     assert "Plan around 32 GB" not in manual
     assert "systemRamGB\": null" in (HERE / "requirements-evidence.json").read_text(encoding="utf-8")
     for topic_id, keys in {
         "asking-for-a-real-action":["Alt+A", "Enter", "Escape"],
         "approach-speak-and-listen":["Alt+A", "Enter"],
-        "party-chat-and-private-audiences":["backslash", "Alt+A", "Enter", "Escape"],
-        "correspondence-sending-and-receiving-letters":["Ctrl+M", "Alt+A", "Enter", "Escape"],
+        "party-chat-and-private-audiences":["Alt+P", "Alt+A", "Enter", "Escape"],
+        "correspondence-sending-and-receiving-letters":["Alt+M", "Alt+A", "Enter", "Escape"],
         "choosing-a-duel":["Alt+A", "Training Together", "Tab"],
         "visit-the-madam":["Alt+A", "I wish to arrange a private visit"],
-        "giving-a-clear-campaign-order":["Alt+A", "Ctrl+M"],
-        "inviting-a-noble-to-travel-with-you":["Alt+A", "backslash"],
+        "giving-a-clear-campaign-order":["Alt+A", "Alt+M"],
+        "inviting-a-noble-to-travel-with-you":["Alt+A", "Alt+P"],
         "proposals-sponsors-parties-and-sessions":["Alt+A", "Escape"]
     }.items():
         text = next(t["text"] for t in topics if t["id"]==topic_id)
@@ -142,9 +142,9 @@ def main():
     action_source=(root/"ReignBeta/src/Modules/Dialogue/UI/ReignActionBuilder.cs").read_text(encoding="utf-8")
     assert "InputKey.LeftAlt" in action_source and "InputKey.RightAlt" in action_source and "IsKeyReleased(InputKey.A)" in action_source
     correspondence_source=(root/"ReignBeta/src/Modules/Dialogue/UI/ReignCorrespondenceScreenManager.cs").read_text(encoding="utf-8")
-    assert "InputKey.LeftControl" in correspondence_source and "IsKeyPressed(InputKey.M)" in correspondence_source
+    assert "IsCampaignShortcutPressed(InputKey.M)" in correspondence_source
     party_source=(root/"ReignBeta/src/Modules/Dialogue/UI/ReignPartyChatScreenManager.cs").read_text(encoding="utf-8")
-    assert "InputKey.BackSlash" in party_source
+    assert "IsCampaignShortcutPressed(InputKey.P)" in party_source
     duel_source = (root / "ReignBeta/src/Modules/Characters/Campaign/ReignDuelMissionBehavior.cs").read_text(encoding="utf-8")
     assert "InputKey.Tab" in duel_source and "IsTrainingTogether(CombatMode)" in duel_source
     assert "only through a qualifying intimate event" in manual

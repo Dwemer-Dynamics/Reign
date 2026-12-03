@@ -8,15 +8,15 @@ A practical, illustrated manual for Mount & Blade II: Bannerlord Reign. Source-r
 
 Reign is a Windows PC single-player mod with a local companion server. You need a licensed Bannerlord installation compatible with your Reign package, its required native modules and installed dependencies, and the launcher's dedicated **ReignServer WSL** environment. Use a current supported 64-bit Windows installation with WSL 2 and virtualization available. Check the package's supported game version before updating Bannerlord; this guide is not a promise of compatibility with every future release or other mod.
 
-**A cloud LLM provider is required for Reign's AI dialogue and generated character responses.** Configure a supported provider/account and its credentials in the Control Center, with internet access and sufficient provider allowance or credit. The local Reign server manages the game connection, data, memory, and requests; it is not a replacement for the cloud language model. Some background rules run locally, but that does not make the full AI experience offline.
+**Reign needs a configured text model for AI dialogue.** In the Control Center, choose a supported hosted service or configure a compatible local model under **Custom OpenAI-compatible API**. Hosted services need internet access and their own account or credentials. The Reign server manages the game connection, campaign data, memory, and model requests.
 
 **Ollama Cloud** is a cloud text option and uses its own cloud account key. See [Provider choices, costs, and privacy](#provider-choices-costs-and-privacy) for key setup and what to do when a reply contains dialogue only.
 
-**A cloud image provider is also required if you enable optional AI-generated portraits or scene images.** It is configured separately from dialogue. Working chat does not prove image generation is configured. Existing bundled or cached images can display without generating a new one; new image requests need the selected image route to be available. You can play with optional image generation disabled.
+**New AI images use their own settings.** Choose a supported cloud image provider or a compatible local image route for the relevant image type. **Local Text Based** character portraits use Local Model Desk with Qwen Vision and Qwen Image enabled. Existing bundled or cached images can display with generation disabled.
 
 Provider charges and subscription limits belong to the selected service. More conversations, longer exchanges, events, and new images can use more allowance. Never put an API key into NPC chat; save credentials only in the provider settings intended for them.
 
-![Diagram — Your PC runs Bannerlord, the Reign server, and memory services; dialogue and optional new images use separately configured cloud providers.](assets/requirements.svg)
+![Diagram — Your PC runs Bannerlord, the Reign server, and memory services; dialogue and optional new images use separately configured model routes.](assets/requirements.svg)
 
 ### RAM: plan for the game and the server together
 
@@ -72,7 +72,7 @@ You still play Bannerlord. A description of a gift does not create an item, a bo
 
 1. Use the installed Reign launcher and its managed server controls. Start the local server and open the Control Center. Check its health before loading a campaign.
 2. In the Bannerlord launcher, enable ReignBeta and the required installed dependencies: Harmony, ButterLib, UIExtenderEx, and Mod Configuration Menu, alongside the required native modules. Use the dependency ordering shown by your installed package. Arena Overhaul belongs to Reign's module; avoid enabling a second standalone copy alongside it.
-3. In the Control Center, confirm your selected dialogue provider is configured. Configure image generation separately if you want it. A local server does not by itself make cloud AI requests free or offline.
+3. In the Control Center, confirm your selected dialogue provider is configured. Configure image generation separately if you want it. Hosted services still require provider access.
 4. Load your campaign. Let Reign finish its preparation screen. If a stage fails, use **Retry**; the preparation records completed work.
 5. Approach an available adult NPC and have a short conversation. Press **Alt+P** or use **MCM → Utilities → Open Party Chat** if you want a group conversation. **Alt+M** opens Correspondence from a suitable campaign-map screen.
 6. Save with the server running. Pay attention to any Save Sync warning. Keep a matching campaign backup and native save before major changes.
@@ -105,7 +105,7 @@ These are the bindings in the reviewed source; the guide does not assume that an
 
 ### Approach, speak, and listen
 
-Open an eligible person's Reign conversation. With NPC Lives enabled, **Approach** can begin with what they are doing and how receptive they are. Speak naturally and be specific. “Could you tell me about your work?” is a useful first question. You can ask about their interests, recent events they might know, your relationship, or a practical request.
+Open an eligible person's Reign conversation. Select **Approach** to invite them to speak first, or start typing to make the first move yourself. NPC-initiated events can open with the NPC speaking. Speak naturally and be specific. “Could you tell me about your work?” is a useful first question. You can ask about their interests, recent events they might know, your relationship, or a practical request.
 
 Use **Enter** or **Numpad Enter** to send a ready message. **Alt+A** opens the action builder when this conversation has an eligible participant and is not busy. **Escape** first backs out of a supported open image or outfit layer, or closes the conversation when no protected decision is in the way. A pregnancy choice has its own controls; do not assume Escape answers it.
 
@@ -1319,7 +1319,7 @@ Reign checks the available campaign portrait for that character and appearance b
 
 ### View scenes and outfit previews
 
-**View** in individual or Party Chat can request an illustration of the current scene. It uses the current conversation and relevant people as context; the resulting image can appear in the transcript and open larger. It is optional cloud image work, not an automatic screenshot of the native scene.
+**View** in individual or Party Chat can request an illustration of the current scene. It uses the current conversation and relevant people as context; the resulting image can appear in the transcript and open larger. It requests an optional new image through the configured scene image route.
 
 An image can help you visualize a situation but cannot prove that a gift was delivered, a person arrived, or a battle occurred. If clothing is being changed, use the supported before/after preview and keep/revert choices rather than treating a generated picture as a completed equipment transfer.
 
@@ -1436,8 +1436,8 @@ The utilities **Open Party Chat** and **Open Correspondence** provide alternativ
 | Area | When an ordinary player needs it |
 |---|---|
 | General / launcher controls | Confirm server health and open its managed controls |
-| LLM Backend and Models | Configure the cloud dialogue account/provider and model routes |
-| AI Image Generation | Configure the separate cloud image provider and portrait options |
+| LLM Backend and Models | Configure the dialogue provider, model routes and maximum NPC reply length |
+| AI Image Generation | Configure image providers, local model connection and portrait options |
 | Options | Participation XP, correspondence pacing, news, approaches, NPC Lives, ruler-related choices, and other exposed gameplay preferences |
 | Campaign Backups | Save Sync status, export, import, and confirmed campaign deletion |
 | Characters | Advanced inspection or correction of a person's record and portrait variant |
@@ -1467,9 +1467,9 @@ If your installation only shows **Enable NPC Caravan Investment Pilot** in MCM, 
 
 ### Provider choices, costs, and privacy
 
-Keep cloud dialogue and cloud image configuration separate. A provider can be configured yet temporarily unavailable, out of allowance, or unable to serve the selected model. Use the supported saved route and its diagnostic feedback.
+Configure dialogue and image providers separately. A provider can be configured yet temporarily unavailable, out of allowance, or unable to serve the selected model. Use the supported saved route and its diagnostic feedback.
 
-In **LLM Backend and Models**, select the text provider and model you want. For **Ollama Cloud**, use an Ollama Cloud key, which can come from a matching global key or your Reign-only setting. If the model returns a usable speech-only reply, Reign can display and remember the words. Actions, consent, relationship changes, and special event outcomes still need a reply the game can process for effects. Check the recorded result before retrying important terms. If your model repeatedly returns only speech when you need actions, select another supported model.
+In **LLM Backend and Models**, select the text provider and model you want. For **Ollama Cloud**, use an Ollama Cloud key, which can come from a matching global key or your Reign-only setting. If the model returns a usable speech-only reply, Reign can display and remember the words. Actions, consent, relationship changes, and special event outcomes still need a reply the game can process for effects. Check the recorded result before retrying important terms. If your model repeatedly returns only speech when you need actions, select another supported model. Use **Max NPC Reply Characters** in **LLM Backend** to shorten new dialogue and narrated gestures. Enter zero to use each conversation’s built-in limits.
 
 If your installation has **DwemerDistro Global API Keys** connected, Reign can use a matching key for that provider and endpoint. Choose a key when there is more than one match, or use **Save Reign-only key** to override it for this slot. Clearing an override can return the slot to its eligible global key. On setups without the shared store, use the ordinary local key field and Save controls.
 
@@ -1481,7 +1481,7 @@ Turn detailed conversation capture on only when you need it and understand what 
 
 ### Chat is slow or not answering
 
-Check that the launcher-managed server is healthy, the selected cloud LLM provider is configured and available, and the game points to the installation's correct local URL. Initial character preparation can take longer than a warm conversation. A long cloud response does not prove your graphics card is too weak.
+Check that the launcher-managed server is healthy, the selected text provider is configured and available, and the game points to the installation's correct local URL. Initial character preparation can take longer than a warm conversation. A long cloud response does not prove your graphics card is too weak.
 
 Keep the pending operation's status in view. Reopening may recover a result already being generated. If the request clearly failed, use its retry path; do not send many copies of the same request or change every provider setting at once. If reporting it, keep the error, approximate time, NPC, conversation surface, and relevant diagnostics.
 
@@ -1497,7 +1497,7 @@ For a guide, follow them. For a departing guest, allow the return journey and in
 
 Check eligibility first. Court needs rulership and appropriate location; a full Royal Court needs a capital. Homes lists known available residents. Party Chat uses available eligible people. A pregnant NPC may be withdrawn. An ambassador can still be traveling or recalled.
 
-For pictures, distinguish cached display from new generation. Check **Enable AI Portraits** and the relevant scene switch, then the separate cloud image settings. Missing optional artwork should not be treated as a missing character. A Preview feature may also differ between the reviewed source and your installed package.
+For pictures, distinguish cached display from new generation. Check **Enable AI Portraits** and the relevant scene switch, then the separate image provider settings. Missing optional artwork should not be treated as a missing character. A Preview feature may also differ between the reviewed source and your installed package.
 
 ### Saving warns, preparation stalls, or a rollback seems wrong
 

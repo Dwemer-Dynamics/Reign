@@ -16,7 +16,7 @@ const cases=[
  ['troops expensive','troops-cost-more-than-in-native-bannerlord'],
  ['Whoremonger','visit-the-madam'],
  ['letters','correspondence-sending-and-receiving-letters'],
- ['Ctrl+M','the-controls-worth-knowing-first'],
+ ['Alt+M','the-controls-worth-knowing-first'],
  ['Alt+A','asking-for-a-real-action'],
  ['homes','visit-the-homes'],
  ['garrison wages','garrisons-patrols-and-demobilization'],
