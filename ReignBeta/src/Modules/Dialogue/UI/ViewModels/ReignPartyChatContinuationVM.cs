@@ -22,6 +22,14 @@ namespace ReignBeta.Dialogue.UI
         private bool _restoringPartyChat;
         private bool _continuedPartyChat;
         private float _continuationRefresh;
+        [DataSourceProperty] public int ChatOpenVersion { get; private set; }
+
+        private void ScrollToRestoredTranscript()
+        {
+            ChatOpenVersion++;
+            OnPropertyChanged(nameof(ChatOpenVersion));
+        }
+
         [DataSourceProperty] public bool ShowPartyContinuation => !_castleMode && !IsHomesMode && !_targetedReviewMode
             && !_banterReadOnly && string.IsNullOrWhiteSpace(_session.ApproachRequestId) && !_banterHandoff;
         private bool _banterHandoff;
@@ -139,7 +147,8 @@ namespace ReignBeta.Dialogue.UI
                 }
                 _partyOrigin = saved; _continuedPartyChat = true;
                 _lifeApproachedKey = LifeAudienceKey(GetSelectedHeroes());
-                RefreshLabels(); ChatScrollVersion++;
+                RefreshLabels();
+                ScrollToRestoredTranscript();
                 OnPropertyChanged(nameof(View)); RefreshContinueAvailability();
             }
             finally { _restoringPartyChat = false; }

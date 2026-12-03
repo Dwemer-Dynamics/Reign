@@ -83,7 +83,7 @@
             </Widget>
             <Widget Id="ReignChatLogPanelBackground" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1548" SuggestedHeight="294" HorizontalAlignment="Left" MarginLeft="62" MarginTop="500" />
 
-            <ReignAutoScrollPanel Type="ReignBeta.UI.Widgets.ReignAutoScrollPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1490" SuggestedHeight="258" HorizontalAlignment="Left" MarginLeft="88" MarginTop="516" AutoHideScrollBars="false" MouseScrollAxis="Vertical" InnerPanel="ReignChatClip\ReignChatList" ClipRect="ReignChatClip" VerticalScrollbar="..\ReignChatScrollbar" ChatScrollVersion="@ChatScrollVersion">
+            <ReignAutoScrollPanel Type="ReignBeta.UI.Widgets.ReignAutoScrollPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1490" SuggestedHeight="258" HorizontalAlignment="Left" MarginLeft="88" MarginTop="516" AutoHideScrollBars="false" MouseScrollAxis="Vertical" InnerPanel="ReignChatClip\ReignChatList" ClipRect="ReignChatClip" VerticalScrollbar="..\ReignChatScrollbar" ChatScrollVersion="@ChatScrollVersion" ChatOpenVersion="@ChatOpenVersion">
               <Children>
                 <Widget Id="ReignChatClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
                   <Children>

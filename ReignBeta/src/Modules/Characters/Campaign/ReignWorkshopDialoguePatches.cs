@@ -1,6 +1,9 @@
 using System;
 using HarmonyLib;
+using ReignBeta.Platform.Integration;
+using ReignBeta.Platform.Runtime;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.Settlements.Workshops;
@@ -35,7 +38,25 @@ namespace ReignBeta.Characters.Campaign
             harmony.Patch(AccessTools.Method(owner, "can_player_buy_workshop_clickable_condition")
                 ?? throw new MissingMethodException(owner.FullName, "can_player_buy_workshop_clickable_condition"),
                 prefix: new HarmonyMethod(patches, nameof(BeforePurchase)));
+            var trade = AccessTools.Method(typeof(ChangeOwnerOfWorkshopAction), nameof(ChangeOwnerOfWorkshopAction.ApplyByPlayerBuying),
+                new[] { typeof(Workshop) });
+            if (trade != null)
+                harmony.Patch(trade, prefix: new HarmonyMethod(patches, nameof(BeforeWorkshopTrade)),
+                    postfix: new HarmonyMethod(patches, nameof(AfterWorkshopTrade)));
+            else ReignLog.Warn("Native workshop trade binding unavailable. Workshop purchase news is disabled.");
             _harmony = harmony;
+        }
+
+        private static void BeforeWorkshopTrade(Workshop __0, out Hero __state) => __state = __0?.Owner;
+
+        private static void AfterWorkshopTrade(Workshop __0, Hero __state)
+        {
+            try
+            {
+                if (__state != null && __state != Hero.MainHero && __0?.Owner == Hero.MainHero)
+                    ReignServices.WorldHistory?.RecordWorkshopPurchase(__0, __state);
+            }
+            catch (Exception error) { ReignLog.Exception("Workshop purchase news", error); }
         }
 
         internal static void Unapply()

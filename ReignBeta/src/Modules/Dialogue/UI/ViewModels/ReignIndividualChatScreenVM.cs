@@ -103,6 +103,7 @@ namespace ReignBeta.Dialogue.UI
         private readonly bool _isOfficialAmbassadorMode;
         private readonly bool _calibrationMode;
         private int _chatScrollVersion;
+        [DataSourceProperty] public int ChatOpenVersion { get; private set; }
         private const float HeaderPortraitApertureWidth = 210f;
         private const float HeaderPortraitApertureHeight = 310f;
         private const float HeaderPortraitCoverOverscan = 1.04f;
@@ -1145,7 +1146,8 @@ namespace ReignBeta.Dialogue.UI
                 _loadFence.IsCurrent).ConfigureAwait(false);
         }
 
-        private async Task LoadHistoryAsync(Func<bool> requestOwner = null, bool releaseInput = true)
+        private async Task LoadHistoryAsync(Func<bool> requestOwner = null, bool releaseInput = true,
+            bool opening = false)
         {
             ReignServerClient.RequestFence fence = null;
             Func<bool> historyCurrent = () => !_isFinalized && fence != null && fence.IsCurrent()
@@ -1201,6 +1203,11 @@ namespace ReignBeta.Dialogue.UI
                     if (_isOfficialAmbassadorMode) AddOfficialOpeningNotice();
                     if (_recoverableInputs.Count > 0)
                         AddSystemLine(_recoverableInputs.Count + " saved message(s) have unconfirmed delivery. With an empty message box, select Recover to review the newest draft. Nothing is sent automatically.");
+                    if (opening)
+                    {
+                        ChatOpenVersion++;
+                        OnPropertyChanged(nameof(ChatOpenVersion));
+                    }
                 }).ConfigureAwait(false);
             }
             catch (Exception ex)
@@ -1237,7 +1244,7 @@ namespace ReignBeta.Dialogue.UI
             try
             {
                 await EnsureConversationSessionAsync().ConfigureAwait(false);
-                await LoadHistoryAsync().ConfigureAwait(false);
+                await LoadHistoryAsync(opening: true).ConfigureAwait(false);
                 // An explicit entry is already the player's decision to hear this NPC.
                 await ReignMainThread.InvokeAsync(() =>
                 {

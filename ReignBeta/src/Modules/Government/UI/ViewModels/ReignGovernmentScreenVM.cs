@@ -276,6 +276,7 @@ namespace ReignBeta.Government.UI
         [DataSourceProperty] public int MemberCount => Members.Count;
         [DataSourceProperty] public int ParticipantCount => Participants.Count;
         [DataSourceProperty] public int TranscriptCount => Transcript.Count;
+        [DataSourceProperty] public int TranscriptOpenVersion { get; private set; }
         [DataSourceProperty] public int OptionCount => Options.Count;
         [DataSourceProperty] public int OptionRowCount => OptionRows.Count;
         [DataSourceProperty] public int PartyCount => Parties.Count;
@@ -341,7 +342,11 @@ namespace ReignBeta.Government.UI
 
         private void SetSelectedBusiness(ReignGovernmentBusinessRecord business)
         {
-            if (_selected?.BusinessId != business?.BusinessId) _hearingViewRevision++;
+            if (_selected?.BusinessId != business?.BusinessId)
+            {
+                _hearingViewRevision++;
+                TranscriptOpenVersion++;
+            }
             _selected = business;
         }
         public void ExecuteCallVote()

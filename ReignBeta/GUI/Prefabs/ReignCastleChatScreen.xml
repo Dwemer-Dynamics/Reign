@@ -80,7 +80,7 @@
             </ListPanel>
 
             <TextWidget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="900" SuggestedHeight="22" MarginLeft="575" MarginTop="541" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="14" Brush.TextHorizontalAlignment="Center" Brush.TextVerticalAlignment="Center" Brush.FontColor="#A88A54FF" Text="@CastleRoomName" />
-            <ReignAutoScrollPanel Type="ReignBeta.UI.Widgets.ReignAutoScrollPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1114" SuggestedHeight="190" MarginLeft="468" MarginTop="565" AutoHideScrollBars="false" MouseScrollAxis="Vertical" InnerPanel="CastleChatClip\CastleChatList" ClipRect="CastleChatClip" VerticalScrollbar="..\CastleChatScrollbar" ChatScrollVersion="@ChatScrollVersion">
+            <ReignAutoScrollPanel Type="ReignBeta.UI.Widgets.ReignAutoScrollPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1114" SuggestedHeight="190" MarginLeft="468" MarginTop="565" AutoHideScrollBars="false" MouseScrollAxis="Vertical" InnerPanel="CastleChatClip\CastleChatList" ClipRect="CastleChatClip" VerticalScrollbar="..\CastleChatScrollbar" ChatScrollVersion="@ChatScrollVersion" ChatOpenVersion="@ChatOpenVersion">
               <Children>
                 <Widget Id="CastleChatClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
                   <Children>

@@ -134,7 +134,7 @@
                     <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="900" SuggestedHeight="48" HorizontalAlignment="Center" MarginTop="342" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="19" Brush.TextHorizontalAlignment="Center" Brush.FontColor="#C5BDAFFF" Text="@HomeDirectoryText" DoNotAcceptEvents="true" />
                   </Children>
                 </Widget>
-                <ReignAutoScrollPanel Type="ReignBeta.UI.Widgets.ReignAutoScrollPanel" ChatScrollVersion="@ChatScrollVersion" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="34" MarginRight="52" MarginTop="34" MarginBottom="32" AutoHideScrollBars="false" MouseScrollAxis="Vertical" InnerPanel="PartyChatClip\PartyChatList" ClipRect="PartyChatClip" VerticalScrollbar="..\PartyChatScrollbar" IsVisible="@HasChatSession">
+                <ReignAutoScrollPanel Type="ReignBeta.UI.Widgets.ReignAutoScrollPanel" ChatScrollVersion="@ChatScrollVersion" ChatOpenVersion="@ChatOpenVersion" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="34" MarginRight="52" MarginTop="34" MarginBottom="32" AutoHideScrollBars="false" MouseScrollAxis="Vertical" InnerPanel="PartyChatClip\PartyChatList" ClipRect="PartyChatClip" VerticalScrollbar="..\PartyChatScrollbar" IsVisible="@HasChatSession">
                   <Children>
                     <Widget Id="PartyChatClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
                       <Children>

@@ -196,7 +196,7 @@ public sealed class GovernmentParticipationContractTests
         Assert.Contains("if (_composer == text) return;", screen, StringComparison.Ordinal);
         Assert.Contains("_composerRevision++;", screen, StringComparison.Ordinal);
         Assert.Contains("if (_view == view) return;", screen, StringComparison.Ordinal);
-        Assert.Contains("if (_selected?.BusinessId != business?.BusinessId) _hearingViewRevision++;", screen, StringComparison.Ordinal);
+        Assert.Matches(@"if \(_selected\?\.BusinessId != business\?\.BusinessId\)\s*\{\s*_hearingViewRevision\+\+;\s*TranscriptOpenVersion\+\+;", screen);
         Assert.Contains("SetView(\"policy\");",
             File.ReadAllText(Path.Combine(directory, "ReignGovernmentParticipationVM.cs")), StringComparison.Ordinal);
     }
@@ -730,7 +730,7 @@ public sealed class GovernmentParticipationContractTests
         string host = TestSourceLocator.PartialTypeSourceText(Path.Combine(workspace,
             "ReignBeta/src/Modules/WorldSimulation/Campaign/ReignLiveInteractionTestHost.cs"));
         Assert.Contains("_presentationInitializationTask = InitializePresentationAsync();", view);
-        Assert.Contains("await LoadHistoryAsync()", view);
+        Assert.Contains("await LoadHistoryAsync(opening: true)", view);
         Assert.Contains("if (HasAcceptedNpcInvitation && !_isFinalized)", view);
         Assert.Contains("(_presentationInitializing && !npcOpening)", view);
         Assert.Contains("WaitForIndividualPresentationAsync(_activeRunId, _individualVm, _individualVm.ConversationHero)", host);
