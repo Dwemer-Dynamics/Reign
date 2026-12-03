@@ -95,8 +95,38 @@ public sealed class MemoryPrecisionContractTests
         string? fixtureRuntime=Environment.GetEnvironmentVariable("REIGN_VALIDATION_WORKER_RUNTIME");
         string runtime=string.IsNullOrWhiteSpace(fixtureRuntime) ? "/var/www/html/ReignServer/runtime" : fixtureRuntime;
         Assert.True(runtime.StartsWith('/'),"REIGN_VALIDATION_WORKER_RUNTIME must be a Linux absolute path.");
-        foreach(string arg in new[]{"-d",distro,"--","python3","-c",
-            "import pathlib,subprocess,os,sys,hashlib; r=pathlib.Path(sys.argv[2]); assert r.is_absolute(), 'Worker runtime must be a Linux absolute path'; req=next(p for p in [r/'current/services/vector-worker/requirements-linux.txt',r/'current/VectorWorker/requirements-linux.txt'] if p.is_file()); py=r/'venvs'/hashlib.sha256(req.read_bytes()).hexdigest()/'bin/python'; tok=r/'model-versions'/hashlib.sha256((r/'current/embedding-model.lock.json').read_bytes()).hexdigest()/'tokenizer.json'; assert py.is_file() and tok.is_file(), 'Managed worker dependencies are required'; script=subprocess.check_output(['wslpath','-u',sys.argv[1]],text=True).strip(); env=dict(os.environ,REIGN_PRECISION_TEST_TOKENIZER=str(tok),PYTHONDONTWRITEBYTECODE='1',PYTHONUNBUFFERED='1',OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1'); sys.exit(subprocess.call([str(py),'-B',script,'--runtime-contracts'],env=env))",test,runtime}) start.ArgumentList.Add(arg);
+        // The contracts verify file-backed SQLite close/reopen and data parity.
+        // A private tmpfs directory preserves those semantics without measuring
+        // hundreds of synchronous writes to the WSL distribution's virtual disk.
+        const string executeRuntimeContracts = """
+            import hashlib
+            import os
+            import pathlib
+            import subprocess
+            import sys
+            import tempfile
+
+            runtime = pathlib.Path(sys.argv[2])
+            assert runtime.is_absolute(), "Worker runtime must be a Linux absolute path"
+            requirements = next(path for path in (
+                runtime / "current/services/vector-worker/requirements-linux.txt",
+                runtime / "current/VectorWorker/requirements-linux.txt",
+            ) if path.is_file())
+            dependency_hash = hashlib.sha256(requirements.read_bytes()).hexdigest()
+            model_hash = hashlib.sha256((runtime / "current/embedding-model.lock.json").read_bytes()).hexdigest()
+            python = runtime / "venvs" / dependency_hash / "bin/python"
+            tokenizer = runtime / "model-versions" / model_hash / "tokenizer.json"
+            assert python.is_file() and tokenizer.is_file(), "Managed worker dependencies are required"
+            script = subprocess.check_output(["wslpath", "-u", sys.argv[1]], text=True).strip()
+            with tempfile.TemporaryDirectory(prefix="reign-precision-contract-", dir="/dev/shm") as scratch:
+                environment = dict(os.environ, TMPDIR=scratch, REIGN_PRECISION_TEST_TOKENIZER=str(tokenizer),
+                                   PYTHONDONTWRITEBYTECODE="1", PYTHONUNBUFFERED="1",
+                                   OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
+                result = subprocess.run([str(python), "-B", script, "--runtime-contracts"], env=environment)
+            sys.exit(result.returncode)
+            """;
+        foreach (string arg in new[] { "-d", distro, "--", "python3", "-c", executeRuntimeContracts, test, runtime })
+            start.ArgumentList.Add(arg);
         using var process=Process.Start(start)!;
         var output=process.StandardOutput.ReadToEndAsync(); var error=process.StandardError.ReadToEndAsync();
         // This subprocess imports the managed Python dependencies before it can run
