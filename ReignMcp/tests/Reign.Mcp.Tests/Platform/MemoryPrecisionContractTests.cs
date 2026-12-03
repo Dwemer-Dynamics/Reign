@@ -96,12 +96,35 @@ public sealed class MemoryPrecisionContractTests
         string runtime=string.IsNullOrWhiteSpace(fixtureRuntime) ? "/var/www/html/ReignServer/runtime" : fixtureRuntime;
         Assert.True(runtime.StartsWith('/'),"REIGN_VALIDATION_WORKER_RUNTIME must be a Linux absolute path.");
         foreach(string arg in new[]{"-d",distro,"--","python3","-c",
-            "import pathlib,subprocess,os,sys,hashlib; r=pathlib.Path(sys.argv[2]); assert r.is_absolute(), 'Worker runtime must be a Linux absolute path'; req=next(p for p in [r/'current/services/vector-worker/requirements-linux.txt',r/'current/VectorWorker/requirements-linux.txt'] if p.is_file()); py=r/'venvs'/hashlib.sha256(req.read_bytes()).hexdigest()/'bin/python'; tok=r/'model-versions'/hashlib.sha256((r/'current/embedding-model.lock.json').read_bytes()).hexdigest()/'tokenizer.json'; assert py.is_file() and tok.is_file(), 'Managed worker dependencies are required'; script=subprocess.check_output(['wslpath','-u',sys.argv[1]],text=True).strip(); env=dict(os.environ,REIGN_PRECISION_TEST_TOKENIZER=str(tok),PYTHONDONTWRITEBYTECODE='1'); sys.exit(subprocess.call([str(py),'-B',script,'--runtime-contracts'],env=env))",test,runtime}) start.ArgumentList.Add(arg);
+            "import pathlib,subprocess,os,sys,hashlib; r=pathlib.Path(sys.argv[2]); assert r.is_absolute(), 'Worker runtime must be a Linux absolute path'; req=next(p for p in [r/'current/services/vector-worker/requirements-linux.txt',r/'current/VectorWorker/requirements-linux.txt'] if p.is_file()); py=r/'venvs'/hashlib.sha256(req.read_bytes()).hexdigest()/'bin/python'; tok=r/'model-versions'/hashlib.sha256((r/'current/embedding-model.lock.json').read_bytes()).hexdigest()/'tokenizer.json'; assert py.is_file() and tok.is_file(), 'Managed worker dependencies are required'; script=subprocess.check_output(['wslpath','-u',sys.argv[1]],text=True).strip(); env=dict(os.environ,REIGN_PRECISION_TEST_TOKENIZER=str(tok),PYTHONDONTWRITEBYTECODE='1',PYTHONUNBUFFERED='1',OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1'); sys.exit(subprocess.call([str(py),'-B',script,'--runtime-contracts'],env=env))",test,runtime}) start.ArgumentList.Add(arg);
         using var process=Process.Start(start)!;
         var output=process.StandardOutput.ReadToEndAsync(); var error=process.StandardError.ReadToEndAsync();
-        using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(60));
-        try { await process.WaitForExitAsync(timeout.Token); }
-        catch(OperationCanceledException) {process.Kill(true);throw new TimeoutException("Isolated worker runtime contracts exceeded 60 seconds.");}
+        // This subprocess imports the managed Python dependencies before it can run
+        // the contracts. Reserve time for a cold WSL filesystem cache.
+        const int timeoutSeconds = 120;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(timeoutSeconds));
+        try
+        {
+            await process.WaitForExitAsync(timeout.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            if (!process.HasExited)
+                process.Kill(entireProcessTree: true);
+            try
+            {
+                await Task.WhenAll(output, error).WaitAsync(TimeSpan.FromSeconds(5));
+            }
+            catch (TimeoutException)
+            {
+                // A terminated WSL child may take longer to close its redirected pipes.
+            }
+            if (output.IsCompletedSuccessfully)
+                this.output.WriteLine(await output);
+            if (error.IsCompletedSuccessfully)
+                this.output.WriteLine(await error);
+            throw new TimeoutException($"Isolated worker runtime contracts exceeded {timeoutSeconds} seconds.");
+        }
         string stdout=await output, stderr=await error;
         this.output.WriteLine(stdout);
         this.output.WriteLine(stderr);
