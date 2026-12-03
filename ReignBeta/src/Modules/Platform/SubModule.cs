@@ -265,6 +265,7 @@ namespace ReignBeta
         protected override void OnApplicationTick(float dt)
         {
             base.OnApplicationTick(dt);
+            RunTickStage("campaign shortcut input", ReignMapBarInputSafetyPatch.BeginInputFrame);
             RunTickStage("frame interval diagnostics", () => ReignLog.ObserveFrameInterval(
                 TaleWorlds.CampaignSystem.Campaign.Current != null && CharacterObject.PlayerCharacter != null
                 && Mission.Current == null && !ReignCampaignInitializationGate.IsPending));

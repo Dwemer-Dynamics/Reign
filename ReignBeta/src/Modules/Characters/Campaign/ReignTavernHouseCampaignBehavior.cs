@@ -37,6 +37,7 @@ namespace ReignBeta.Characters.Campaign
         private TavernHouseState _state = new TavernHouseState();
         private readonly PopulationIdentityIndex<TavernHousePerson> _identityIndex = new PopulationIdentityIndex<TavernHousePerson>(p => p.HeroId);
         private TavernHouseCastCatalog _catalog;
+        private Dictionary<string, TavernHouseCastPerson> _renamedCast;
         private readonly RealTimeMaintenanceCadence _maintenanceCadence = new RealTimeMaintenanceCadence();
         private readonly PausedPopulationCatchup _pausedCatchup = new PausedPopulationCatchup();
         private TaleWorlds.CampaignSystem.Campaign _sessionCampaign;
@@ -143,6 +144,8 @@ namespace ReignBeta.Characters.Campaign
                 string path = Path.Combine(BasePath.Name, "Modules", "ReignBeta", "ModuleData", "reign_tavern_cast.json");
                 _catalog = JsonConvert.DeserializeObject<TavernHouseCastCatalog>(File.ReadAllText(path));
                 TavernHouseRules.ValidateCatalog(_catalog);
+                _renamedCast = _catalog.Towns.SelectMany(t => t.People).Where(p => !string.IsNullOrEmpty(p.PreviousName))
+                    .ToDictionary(p => p.Id, StringComparer.Ordinal);
                 var missing = Town.AllTowns.Where(t => !_catalog.Towns.Any(c => c.TownId == t.Settlement.StringId)).Select(t => t.Settlement.StringId).ToArray();
                 if (missing.Length > 0) throw new InvalidOperationException("Tavern cast coverage is missing towns: " + string.Join(", ", missing));
                 _ready = ReignTavernHousePatches.Ready;
@@ -329,6 +332,9 @@ namespace ReignBeta.Characters.Campaign
                     Depart(person, false, hero.IsAlive ? "retired_at_40" : "died");
                     if (hero.IsAlive) hero.SetNewOccupation(Occupation.Townsfolk);
                 }
+                else if (person.Generation == 0 && _renamedCast.TryGetValue(person.CastId, out var authored)
+                    && person.Name == authored.PreviousName)
+                    RefreshAuthoredName(town, person, hero, authored);
             }
             PromoteMadam(town);
             foreach (var slot in _state.Slots.Where(s => s.TownId == town.StringId).OrderBy(s => s.Index))
@@ -340,6 +346,21 @@ namespace ReignBeta.Characters.Campaign
             }
             PromoteMadam(town);
             return created;
+        }
+
+        private void RefreshAuthoredName(Settlement town, TavernHousePerson person, Hero hero, TavernHouseCastPerson authored)
+        {
+            if (!TavernHouseRules.TryGetAuthoredRename(person, authored, hero.Name.ToString(), out string previousBiography)) return;
+            // An open visit binds the names in its roster signature.
+            if (GetOpenVisit(town) != null || ReignSaveSyncCoordinator.IsAlignmentPending
+                || ReignSaveSyncCampaignBehavior.IsNativeSaveInProgress || ReignSaveSyncCoordinator.IsSaveFinalizationPending) return;
+            // Keep the existing disk, pending-work and texture keys for this Hero.
+            if (string.IsNullOrEmpty(person.PortraitCacheName)) person.PortraitCacheName = person.Name;
+            hero.SetName(new TextObject("{=!}" + authored.Name), hero.FirstName);
+            person.Name = authored.Name;
+            if (person.Biography == previousBiography) person.Biography = authored.Biography;
+            if (hero.EncyclopediaText?.ToString() == previousBiography)
+                hero.EncyclopediaText = new TextObject("{=!}" + authored.Biography);
         }
 
         private void Depart(TavernHousePerson person, bool recruited, string reason)

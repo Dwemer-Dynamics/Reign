@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using TaleWorlds.CampaignSystem;
@@ -94,6 +95,9 @@ namespace ReignBeta.Events
         [SaveableField(28)]
         public string GeneratedInitiatorHeroStringId;
 
+        [SaveableField(29)]
+        public List<string> TournamentParticipantHeroStringIds;
+
         // These are transient ceremony metadata, rebuilt from the wedding ledger.
         // Native save loading bypasses constructors and leaves them absent on
         // ordinary saved events. Never rely on a field initializer here.
@@ -108,12 +112,14 @@ namespace ReignBeta.Events
         {
             AttendeeHeroStringIds = new List<string>();
             MovedHeroStringIds = new List<string>();
+            TournamentParticipantHeroStringIds = new List<string>();
         }
 
         internal void NormalizeLoadedCollections()
         {
             AttendeeHeroStringIds = AttendeeHeroStringIds ?? new List<string>();
             MovedHeroStringIds = MovedHeroStringIds ?? new List<string>();
+            TournamentParticipantHeroStringIds = TournamentParticipantHeroStringIds ?? new List<string>();
         }
 
         public SocialEventStatus Status
@@ -165,21 +171,34 @@ namespace ReignBeta.Events
 
         internal List<Hero> GetPresentAttendees()
         {
+            if (IsGeneratedWildernessEvent) return GetAttendees().ToList();
             var venue = GetSettlement();
-            return GetAttendees().Where(hero => IsGeneratedWildernessEvent || (venue != null &&
-                (IsWedding ? hero.CurrentSettlement == venue && !hero.IsPrisoner :
-                    ReignSocialEventsCampaignBehavior.IsSafeAttendee(hero, venue)))).ToList();
+            if (venue == null) return new List<Hero>();
+            if (IsWedding) return GetAttendees().Where(hero => hero.CurrentSettlement == venue && !hero.IsPrisoner).ToList();
+
+            bool tournament = ReignSocialEventsCampaignBehavior.IsTournamentCelebrationRecord(this);
+            var fighters = tournament && TournamentParticipantHeroStringIds?.Count > 0
+                ? new HashSet<string>(TournamentParticipantHeroStringIds, StringComparer.OrdinalIgnoreCase)
+                : null;
+            return GetAttendees().Where(hero =>
+                ReignSocialEventsCampaignBehavior.IsSafeAttendee(hero, venue, tournament)
+                || (fighters?.Contains(hero.StringId) == true && ReignSocialEventsCampaignBehavior.CanAttendSocialEvent(hero)))
+                .ToList();
         }
 
-        public IEnumerable<Hero> GetAttendees()
+        public IEnumerable<Hero> GetAttendees() => ResolveAttendees(AttendeeHeroStringIds);
+
+        internal IEnumerable<Hero> GetTournamentParticipants() => ResolveAttendees(TournamentParticipantHeroStringIds);
+
+        private static IEnumerable<Hero> ResolveAttendees(List<string> attendeeIds)
         {
-            if (AttendeeHeroStringIds == null || AttendeeHeroStringIds.Count == 0)
+            if (attendeeIds == null || attendeeIds.Count == 0)
             {
                 yield break;
             }
 
-            var wanted = new HashSet<string>(AttendeeHeroStringIds, System.StringComparer.OrdinalIgnoreCase);
-            var byId = new Dictionary<string, Hero>(System.StringComparer.OrdinalIgnoreCase);
+            var wanted = new HashSet<string>(attendeeIds, StringComparer.OrdinalIgnoreCase);
+            var byId = new Dictionary<string, Hero>(StringComparer.OrdinalIgnoreCase);
             foreach (Hero hero in Hero.AllAliveHeroes)
             {
                 if (hero != Hero.MainHero && hero?.StringId != null && wanted.Remove(hero.StringId))
@@ -188,7 +207,7 @@ namespace ReignBeta.Events
                     if (wanted.Count == 0) break;
                 }
             }
-            foreach (string id in AttendeeHeroStringIds)
+            foreach (string id in attendeeIds)
             {
                 if (id != null && byId.TryGetValue(id, out Hero hero))
                 {

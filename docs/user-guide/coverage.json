@@ -46,7 +46,8 @@
         "ReignBeta/src/Modules/Dialogue/UI/Widgets/ReignActionEditableTextWidget.cs",
         "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignActionBuilderVM.cs",
         "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignActionComposerVM.cs",
-        "docs/agent/ACTION_SYSTEM.md"
+        "docs/agent/ACTION_SYSTEM.md",
+        "docs/agent/BETA_PROMPT_NEWS_AGREEMENTS_2026-11-14.md"
       ],
       "notes": "Alt+A, Enter and Escape are grounded in the builder/host source, with text-edit shortcuts from the protected editor.",
       "topics": [
@@ -67,7 +68,8 @@
         "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionConversationPolicy.cs",
         "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignActionBuilderVM.cs",
         "ReignBeta/src/Modules/WorldSimulation/Actions/ReignActionService.cs",
-        "docs/agent/ACTION_SYSTEM.md"
+        "docs/agent/ACTION_SYSTEM.md",
+        "ReignServer/shared/Reign.Core.Contracts/Actions/TavernHouseVisitAction.cs"
       ],
       "notes": "Covers all IDs from the separately hash-verified integration action registry. Groups aliases and identifies event, wedding, follow-up, and legacy routes. The native operator console is separate.",
       "topics": [
@@ -254,7 +256,8 @@
         "docs/agent/GOVERNMENT_HEARING_IMPLEMENTATION.md",
         "docs/agent/GOVERNMENT_SESSIONS_20261015.md",
         "ReignBeta/src/Modules/Government/Campaign/ReignGovernmentCampaignBehavior.cs",
-        "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionCatalog.cs"
+        "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionCatalog.cs",
+        "ReignBeta/src/Modules/Government/Campaign/ReignGovernmentConstructionResolution.cs"
       ],
       "notes": "Updated participation/hearing policy takes precedence over legacy per-method hearing buttons and simple member-headcount claims.",
       "topics": [
@@ -325,7 +328,8 @@
         "ReignBeta/src/Modules/Characters/Campaign/ReignDuelModePolicy.cs",
         "ReignBeta/src/Modules/Characters/Campaign/ReignDuelCombatPatches.cs",
         "ReignBeta/src/Modules/WorldSimulation/Arrests/ReignArrestCampaignBehavior.cs",
-        "ReignBeta/src/Modules/Rebellion/Campaign/ReignRebellionCampaignBehavior.cs"
+        "ReignBeta/src/Modules/Rebellion/Campaign/ReignRebellionCampaignBehavior.cs",
+        "ReignBeta/src/Modules/WorldSimulation/World/ReignSurrenderService.cs"
       ],
       "topics": [
         "choosing-a-duel",
@@ -350,7 +354,8 @@
         "ReignBeta/src/Modules/WorldSimulation/Economy/ReignEconomyModels.cs",
         "ReignBeta/src/Modules/WorldSimulation/Economy/ReignMedicalDischarge.cs",
         "ReignBeta/src/Modules/WorldSimulation/Economy/ReignMedicalDischargePolicy.cs",
-        "ReignServer/shared/Reign.Core.Contracts/Economy/WarEconomyOptions.cs"
+        "ReignServer/shared/Reign.Core.Contracts/Economy/WarEconomyOptions.cs",
+        "ReignServer/src/Modules/Platform/WarEconomyOptions.cs"
       ],
       "notes": "Active balance work; prose deliberately omits unstable numeric tuning. Current source and acceptance limits retained.",
       "topics": [
@@ -392,7 +397,8 @@
         "ReignBeta/src/Modules/Arena/ArenaOverhaul/ModSettings/HeroPracticeSettings.cs",
         "ReignBeta/src/Modules/Arena/ArenaOverhaul/ModSettings/CompanionPracticeSettings.cs",
         "ReignBeta/src/Modules/Arena/ArenaOverhaul/TeamTournament/TeamTournamentRosterPolicy.cs",
-        "docs/agent/REIGN_XP_REWARDS.md"
+        "docs/agent/REIGN_XP_REWARDS.md",
+        "docs/agent/BETA_FIX_BATCH_2026-11-14.md"
       ],
       "topics": [
         "arena-overhaul-is-included",
@@ -412,7 +418,8 @@
         "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignIndividualChatOutfit.cs",
         "docs/agent/REIGN_INTERFACE_DESIGN_RULES.md",
         "ReignBeta/src/Modules/WorldSimulation/Runtime/ReignDungeonEscapePatches.cs",
-        "ReignBeta/src/Modules/WorldSimulation/Rulers/ReignRulerNativePatches.cs"
+        "ReignBeta/src/Modules/WorldSimulation/Rulers/ReignRulerNativePatches.cs",
+        "ReignBeta/src/Modules/Platform/Runtime/ReignBloodFeudPatches.cs"
       ],
       "topics": [
         "portraits-and-look-at-them",
@@ -430,7 +437,9 @@
         "ReignBeta/src/Modules/Persistence/Integration/ReignSaveSyncDeletionPatch.cs",
         "AGENTS.md",
         "ReignServer/src/Modules/Persistence/CampaignBackups.cs",
-        "ReignServer/ui/index.html"
+        "ReignServer/ui/index.html",
+        "ReignServer/src/Modules/Persistence/SaveSync.Calendar.cs",
+        "ReignServer/src/Modules/Persistence/SaveSync.Recovery.cs"
       ],
       "topics": [
         "a-bannerlord-save-and-reign-memory-belong-together",
@@ -449,7 +458,9 @@
         "docs/agent/REIGN_XP_REWARDS.md",
         "docs/agent/PLAYER_ATTENTION_AND_APPROACHES.md",
         "docs/agent/NPC_LIVES_AND_STORYLINES_PLAN.md",
-        "ReignServer/src/Modules/Platform/WarEconomyOptions.cs"
+        "ReignServer/src/Modules/Platform/WarEconomyOptions.cs",
+        "docs/agent/testing/DIALOGUE_AND_PROVIDERS.md",
+        "ReignServer/ui/index.html"
       ],
       "topics": [
         "which-settings-window-to-use",
@@ -643,6 +654,10 @@
       "sha256": "4ef4be282ee13798b0c2479068dd7e879f38775732a660b819dd7593587a71de"
     },
     {
+      "path": "ReignBeta/src/Modules/Government/Campaign/ReignGovernmentConstructionResolution.cs",
+      "sha256": "35523583fee9ee7a2ee1dac90ae27bf6917701691588d733a27564dbb4769f02"
+    },
+    {
       "path": "ReignBeta/src/Modules/KingdomEvents/Campaign/ReignKingdomEventsCampaignBehavior.cs",
       "sha256": "2fc7e610332a4abb4ff829537ca45d2cab6fd9a8eeadc7ad601ac5549dc65cdd"
     },
@@ -659,12 +674,16 @@
       "sha256": "d2d292b52409137825bdb805c4f695c27796c134a33458377273185b376eea03"
     },
     {
+      "path": "ReignBeta/src/Modules/Platform/Runtime/ReignBloodFeudPatches.cs",
+      "sha256": "5fb253ecac48a834cec1075e64d2393e2489d8f8cf344240443ce77d1c7adbb9"
+    },
+    {
       "path": "ReignBeta/src/Modules/Platform/Settings/ReignBetaSettings.cs",
       "sha256": "b12bce38d22aadbfb076ec77214780c75bfee12cb8516ed8952dbbcc44bd678f"
     },
     {
       "path": "ReignBeta/src/Modules/Rebellion/Campaign/ReignRebellionCampaignBehavior.cs",
-      "sha256": "0707474f104b52c7c6716e339eee3aa98b122dac6a4c677fe5cc124f7faf7cc2"
+      "sha256": "6b43f81e594aef60a041ddafc53666cf9d899f95af10b95945c0c55305fbd093"
     },
     {
       "path": "ReignBeta/src/Modules/Relationships/Campaign/ReignArrangedMarriage.cs",
@@ -751,6 +770,10 @@
       "sha256": "70b46dc437e08123b76e17d06f504ff26b1ca2e8929bf4ae05ba7a1a549e9148"
     },
     {
+      "path": "ReignBeta/src/Modules/WorldSimulation/World/ReignSurrenderService.cs",
+      "sha256": "c0e1c553353271d2fa6d0d7dfbb16d015ec792e07fe277992610b6b24610b490"
+    },
+    {
       "path": "ReignServer/AGENTS.md",
       "sha256": "9a5fcb60b9386dcbca06084e5945e552c44641f1498c63d5e2b8243b95761873"
     },
@@ -775,6 +798,10 @@
       "sha256": "6efcfbd4c2adbee5ce4d998ade874e81fd776bf63f3c6a66d284006e9beeb86f"
     },
     {
+      "path": "ReignServer/shared/Reign.Core.Contracts/Actions/TavernHouseVisitAction.cs",
+      "sha256": "1963feb22d694f81590da65dcdb5c1e4e8c012d277117c9cc5f85d7fb4c12640"
+    },
+    {
       "path": "ReignServer/shared/Reign.Core.Contracts/Economy/WarEconomyOptions.cs",
       "sha256": "67ad62316b1cb2591649ea3f7b80096be6bd384d102fa83267100cad2fb70cd8"
     },
@@ -785,6 +812,14 @@
     {
       "path": "ReignServer/src/Modules/Persistence/CampaignBackups.cs",
       "sha256": "f6ebdad62b66ac007e0fa0a25a2a72e6d4d1ef3e591eaddb977a6e0ce370440a"
+    },
+    {
+      "path": "ReignServer/src/Modules/Persistence/SaveSync.Calendar.cs",
+      "sha256": "fcc945e9d7a9695259632c4969de3f38d1facc9fc2afc6f59f60b3d93cc82134"
+    },
+    {
+      "path": "ReignServer/src/Modules/Persistence/SaveSync.Recovery.cs",
+      "sha256": "eb176e85756928c44314c26140f00de3f6cdf6d07a6551c82b658c2645632a4c"
     },
     {
       "path": "ReignServer/src/Modules/Platform/WarEconomyOptions.cs",
@@ -817,6 +852,14 @@
     {
       "path": "docs/agent/AI_ART_DIALOGUE_FLOW_AUDIT_2026-09-06.md",
       "sha256": "fc09ca06529d3df7a4de8b9f61fba2af3eb86d6f60acca5b63b2c107ad28748c"
+    },
+    {
+      "path": "docs/agent/BETA_FIX_BATCH_2026-11-14.md",
+      "sha256": "48a7d128e0b7003892e94920483695e2c3fb8ee91cee060d1c60b368052bc214"
+    },
+    {
+      "path": "docs/agent/BETA_PROMPT_NEWS_AGREEMENTS_2026-11-14.md",
+      "sha256": "25642579c1f98a7c2a9fe76e992a4de199b1c285d5dd07b67e2346f8863734cd"
     },
     {
       "path": "docs/agent/CHARACTER_NARRATIVE_V5.md",
@@ -891,12 +934,16 @@
       "sha256": "a4adf13f1f47d829abd9b81bdc1178110e2853e2dc0f8ece7804c88477c9bb59"
     },
     {
+      "path": "docs/agent/testing/DIALOGUE_AND_PROVIDERS.md",
+      "sha256": "f70b5938807e48a5dbfebcc06b78e2b0b4a66c51dea5179c4c792c89ee6fbb00"
+    },
+    {
       "path": "docs/agent/testing/WAR_ECONOMY.md",
       "sha256": "d89fc8b614dbecddca9693ef76b3db0513aa0dc597f09d7a90c8ea460d86a959"
     },
     {
       "path": "docs/user-guide/action-reference.json",
-      "sha256": "22be2fce26295c7a5622b770f3465ad97520702b37e9f55c483b6b19868b5ab1"
+      "sha256": "81eb44dafdba7b4ceda7022110740af2696e3255fe71f6928776cde825b45e02"
     },
     {
       "path": "docs/user-guide/requirements-evidence.json",

@@ -908,6 +908,9 @@ namespace ReignBeta.WorldSimulation.Campaign
                 return;
             }
 
+            if (IsTournamentCelebrationRecord(record))
+                RefreshTournamentAttendees(record, record.GetSettlement()?.Town);
+
             record.Status = SocialEventStatus.Attended;
             _currentSession = new ReignSocialEventSession(record);
             Show("You attend the " + record.DisplayName + ".");
@@ -1011,7 +1014,7 @@ namespace ReignBeta.WorldSimulation.Campaign
 
             SocialEventTemplate template = SocialEventTemplateCatalog.GetTournamentCelebrationForCulture(town.Culture?.StringId);
 
-            List<Hero> attendees = SelectEventAttendees(town);
+            List<Hero> attendees = FindSafeAttendees(town.Settlement, includeAllTownHeroes: true);
             if (attendees.Count < 1)
             {
                 return false;
@@ -1052,7 +1055,7 @@ namespace ReignBeta.WorldSimulation.Campaign
 
         private void OnTournamentFinished(CharacterObject winner, MBReadOnlyList<CharacterObject> participants, Town town, ItemObject prize)
         {
-            BeginTournamentCelebrationWindDown(town, CurrentCampaignDay(), winner, prize,
+            BeginTournamentCelebrationWindDown(town, CurrentCampaignDay(), participants, winner,
                 TeamTournamentOutcome.ForFinishedEvent(participants));
         }
 
@@ -1101,14 +1104,20 @@ namespace ReignBeta.WorldSimulation.Campaign
             }
         }
 
-        private void BeginTournamentCelebrationWindDown(Town town, float now, CharacterObject winner = null, ItemObject prize = null,
-            TeamTournamentOutcome teamOutcome = null)
+        private void BeginTournamentCelebrationWindDown(Town town, float now, IEnumerable<CharacterObject> participants,
+            CharacterObject winner, TeamTournamentOutcome teamOutcome)
         {
             if (town?.Settlement == null)
             {
                 return;
             }
 
+            List<string> fighterIds = (participants ?? Enumerable.Empty<CharacterObject>())
+                .Select(character => character?.HeroObject)
+                .Where(ReignConversationEligibility.IsAdultLivingNpc)
+                .Select(hero => hero.StringId)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
             foreach (SocialEventRecord record in _events)
             {
                 if (record == null
@@ -1119,6 +1128,8 @@ namespace ReignBeta.WorldSimulation.Campaign
                     continue;
                 }
 
+                record.TournamentParticipantHeroStringIds = fighterIds;
+                RefreshTournamentAttendees(record, town);
                 BeginTournamentCelebrationWindDown(record, now, "tournament finished");
                 string winnerName = winner?.HeroObject?.Name?.ToString() ?? winner?.Name?.ToString();
                 if (!string.IsNullOrWhiteSpace(winnerName))
@@ -1203,9 +1214,26 @@ namespace ReignBeta.WorldSimulation.Campaign
 
         private static bool IsActiveTournamentCelebrationRecord(SocialEventRecord record)
         {
-            return record?.EventId != null
-                && record.EventId.StartsWith(TournamentCelebrationEventIdPrefix)
-                && !record.EventId.StartsWith(TournamentCelebrationAfterEventIdPrefix);
+            return IsTournamentCelebrationRecord(record)
+                && !record.EventId.StartsWith(TournamentCelebrationAfterEventIdPrefix, StringComparison.Ordinal);
+        }
+
+        internal static bool IsTournamentCelebrationRecord(SocialEventRecord record) =>
+            record?.EventId?.StartsWith(TournamentCelebrationEventIdPrefix, StringComparison.Ordinal) == true;
+
+        private static void RefreshTournamentAttendees(SocialEventRecord record, Town town)
+        {
+            if (town?.Settlement == null) return;
+
+            // The finished tournament supplies its own presence evidence for this celebration.
+            // A fighter can be missing from the native settlement roster after the arena closes.
+            List<Hero> attendees = FindSafeAttendees(town.Settlement, includeAllTownHeroes: true)
+                .Concat(record.GetTournamentParticipants().Where(CanAttendSocialEvent))
+                .ToList();
+            record.AttendeeHeroStringIds = attendees.Select(hero => hero.StringId)
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (!record.AttendeeHeroStringIds.Contains(record.HostHeroStringId, StringComparer.OrdinalIgnoreCase))
+                record.HostHeroStringId = PickHost(town, attendees)?.StringId ?? string.Empty;
         }
 
         private void RepairAttendeeRosters()
@@ -1292,7 +1320,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                 && x.ExpiresDay < cutoff && !recentWilderness.Contains(x));
         }
 
-        internal static List<Hero> FindSafeAttendees(Settlement settlement)
+        internal static List<Hero> FindSafeAttendees(Settlement settlement, bool includeAllTownHeroes = false)
         {
             List<Hero> attendees = new List<Hero>();
             if (settlement == null)
@@ -1300,8 +1328,8 @@ namespace ReignBeta.WorldSimulation.Campaign
                 return attendees;
             }
 
-            attendees.AddRange(settlement.HeroesWithoutParty.Where(hero => IsSafeAttendee(hero, settlement)));
-            attendees.AddRange(settlement.Notables.Where(hero => IsSafeAttendee(hero, settlement)));
+            attendees.AddRange(settlement.HeroesWithoutParty.Where(hero => IsSafeAttendee(hero, settlement, includeAllTownHeroes)));
+            attendees.AddRange(settlement.Notables.Where(hero => IsSafeAttendee(hero, settlement, includeAllTownHeroes)));
             foreach (MobileParty party in settlement.Parties)
             {
                 if (party?.CurrentSettlement != settlement)
@@ -1309,7 +1337,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                     continue;
                 }
 
-                if (party.LeaderHero != null && IsSafeAttendee(party.LeaderHero, settlement))
+                if (IsSafeAttendee(party.LeaderHero, settlement, includeAllTownHeroes))
                 {
                     attendees.Add(party.LeaderHero);
                 }
@@ -1317,7 +1345,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                 foreach (var element in party.MemberRoster.GetTroopRoster())
                 {
                     Hero hero = element.Character?.HeroObject;
-                    if (element.Number > 0 && IsSafeAttendee(hero, settlement))
+                    if (element.Number > 0 && IsSafeAttendee(hero, settlement, includeAllTownHeroes))
                     {
                         attendees.Add(hero);
                     }
@@ -1368,14 +1396,12 @@ namespace ReignBeta.WorldSimulation.Campaign
             return recentAppearances * 180;
         }
 
-        internal static bool IsSafeAttendee(Hero hero, Settlement settlement)
-        {
-            if (!ReignConversationEligibility.IsAdultLivingNpc(hero) || hero.IsPrisoner || hero.IsWounded)
-            {
-                return false;
-            }
+        internal static bool CanAttendSocialEvent(Hero hero) =>
+            ReignConversationEligibility.IsAdultLivingNpc(hero) && !hero.IsPrisoner && !hero.IsWounded;
 
-            if (settlement == null)
+        internal static bool IsSafeAttendee(Hero hero, Settlement settlement, bool includeAllTownHeroes = false)
+        {
+            if (settlement == null || !CanAttendSocialEvent(hero))
             {
                 return false;
             }
@@ -1394,7 +1420,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                 return false;
             }
 
-            return hero.IsLord || hero.IsNotable || hero.IsWanderer;
+            return includeAllTownHeroes || hero.IsLord || hero.IsNotable || hero.IsWanderer;
         }
 
         private static Hero PickHost(Town town, List<Hero> attendees)

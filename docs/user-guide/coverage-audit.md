@@ -85,3 +85,18 @@ The Action sentence system chapter accounts for all 183 definitions in the revie
 Claude reviewed both halves of the action chapter and every new feature passage. Review refinements included the event-only offers, who can request a separation, insert versus send, the limits of supervised commands, and the different marriage and petition routes. Source review retained the complete guarded Aserai playthrough evidence and confirmed the offered control names. Raw review responses and the source comparison are under E:/CodexStorage/Projects/Reign/UserGuide/updates/2026-11-09-evidence.
 
 The canonical baseline review covers 123 exact changed inputs. Separate hash inventories cover the economy integration and wedding worktrees. Their deployments support the additional implemented topics. The NPC Clan Trade candidate passed Options browser checks. Its deployment remains pending release validation at this review, so the manual describes the installed pilot and marks the replacement as a preview. Recheck the release receipt on the next guide update.
+
+## November 24 sharing edition
+
+Reviewed the paired `unstable` client `0ef99fd61e55ce026040109c60a8c24a8f4050b8` and server `3af3fcc750244b4829c2da1088542f0f056c05cf` against the November 9 manual. The source monitor recorded snapshot `7ec9358d5dbec854ff4424db338abc880e3c1e463b71c71b1ad2c78c13fc18` across 2,307 inputs. It found 1,946 changed, added or removed inputs and no unmapped inputs. The editorial pass used the paired Git history, current behavior and the available beta and audit records. Unmerged work, source moves and test-only changes do not establish player-facing behavior.
+
+| Area | Changes incorporated |
+|---|---|
+| Action sentences and custody | Roster-specific category visibility, active tavern visit offer, in-person versus courier timing and reservations, named-captive delivery to an authorized dungeon, personal surrender, verified ransom, and guest admission after a qualifying liberation. |
+| Ruling and diplomacy | Exact Court review and current judgment history, construction proof and deadline, native diplomacy settings, scheduled War Council intelligence, verified Spymaster effects and recovered mitigation, delayed sovereign verdicts and sentences, and recognition of rebel independence. |
+| Economy and combat | Single-fee NPC clan caravans and War Sails convoys under Options, tournament prize variety and guest rosters, private Practice and Training Together, and disabled automatic native blood feuds. |
+| People, providers and persistence | Ollama Cloud text and speech-only handling, global key selection, attributable memories and gossip, verified diplomatic marriage effects, saved calendar and capacity, interrupted reports and backup recovery, portrait reuse and outfit confirmation, and scoped Character Editor edits and undo. |
+
+The current shared catalog exposes 184 definition IDs, which match 174 manual rows after aliases are grouped. Claude reviewed the changed player-facing passages. Its feedback informed the exact trade controls, the distinction between scene and campaign health, custody confirmation, provider settings, and recovery instructions. Registry matching, source digests, search and embedded-image checks are separate evidence.
+
+The E: archive was inaccessible during this update. The 14 existing capture copies match the prior capture manifest by digest and dimensions. The formal source baseline remains the November 9 snapshot, and the next archive-backed review still needs its exact predecessor bytes. The shared edition reflects development source, with prior native acceptance limits retained.

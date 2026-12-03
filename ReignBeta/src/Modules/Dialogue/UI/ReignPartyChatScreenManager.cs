@@ -352,28 +352,29 @@ namespace ReignBeta.Dialogue.UI
 
         private static void TryOpenFromHotkey()
         {
-            if (ReignBetaSettings.Instance != null && !ReignBetaSettings.Instance.PartyChatEnabled)
-            {
-                return;
-            }
-
-            if (!IsCampaignShortcutPressed(InputKey.P))
-            {
-                return;
-            }
-
-            if (IsOpen)
-            {
-                if (!CampaignTextEntryFocused()) Close();
-            }
-            else if (CanUseCampaignShortcut())
-            {
-                Open();
-            }
+            if (!ReignMapBarInputSafetyPatch.IsCampaignShortcutPressed(InputKey.P) || !CanHandleCampaignShortcut()) return;
+            ReignMapBarInputSafetyPatch.ClaimCampaignShortcutPress(InputKey.P);
+            if (IsOpen) Close();
+            else Open();
         }
 
-        internal static bool CanUseCampaignShortcut() =>
-            !CampaignTextEntryFocused() && Government.UI.ReignGovernmentScreenManager.CanPresentOnMap(allowSettlementLanding: true);
+        internal static bool CanHandleCampaignShortcut()
+        {
+            if (ReignBetaSettings.Instance?.PartyChatEnabled == false || ReignTavernHouseScreenManager.IsOpen)
+                return false;
+            if (IsOpen)
+            {
+                return !_externalOverlayMode && _hostScreen == ScreenManager.TopScreen
+                    && ScreenManager.FocusedLayer == _gauntletLayer && CanUseCampaignShortcut(_gauntletLayer);
+            }
+            return !_pendingOpen && CanUseCampaignShortcut() && CanAttachToHost(ScreenManager.TopScreen);
+        }
+
+        internal static bool CanUseCampaignShortcut(ScreenLayer permittedFocusLayer = null) =>
+            TaleWorlds.CampaignSystem.Campaign.Current != null && Game.Current != null
+            && !ReignCampaignInitializationGate.IsPending && CharacterObject.PlayerCharacter != null
+            && ScreenManager.FocusedLayer != null && !CampaignTextEntryFocused()
+            && Government.UI.ReignGovernmentScreenManager.CanPresentOnMap(permittedFocusLayer, allowSettlementLanding: true);
 
         private static bool CampaignTextEntryFocused()
         {
@@ -384,14 +385,6 @@ namespace ReignBeta.Dialogue.UI
                 widget = widget.ParentWidget;
             }
             return false;
-        }
-
-        internal static bool IsCampaignShortcutPressed(InputKey key)
-        {
-            return Input.IsKeyPressed(key)
-                && (Input.IsKeyDown(InputKey.LeftAlt) || Input.IsKeyDown(InputKey.RightAlt))
-                && !Input.IsKeyDown(InputKey.LeftControl) && !Input.IsKeyDown(InputKey.RightControl)
-                && !Input.IsKeyDown(InputKey.LeftShift) && !Input.IsKeyDown(InputKey.RightShift);
         }
 
         private static bool IsEscapePressedOrReleased()

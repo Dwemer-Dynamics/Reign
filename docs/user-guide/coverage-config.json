@@ -36,7 +36,8 @@
         "ReignBeta/src/Modules/Dialogue/UI/Widgets/ReignActionEditableTextWidget.cs",
         "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignActionBuilderVM.cs",
         "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignActionComposerVM.cs",
-        "docs/agent/ACTION_SYSTEM.md"
+        "docs/agent/ACTION_SYSTEM.md",
+        "docs/agent/BETA_PROMPT_NEWS_AGREEMENTS_2026-11-14.md"
       ],
       "notes": "Alt+A, Enter and Escape are grounded in the builder/host source, with text-edit shortcuts from the protected editor."
     },
@@ -48,7 +49,8 @@
         "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionConversationPolicy.cs",
         "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignActionBuilderVM.cs",
         "ReignBeta/src/Modules/WorldSimulation/Actions/ReignActionService.cs",
-        "docs/agent/ACTION_SYSTEM.md"
+        "docs/agent/ACTION_SYSTEM.md",
+        "ReignServer/shared/Reign.Core.Contracts/Actions/TavernHouseVisitAction.cs"
       ],
       "notes": "Covers all IDs from the separately hash-verified integration action registry. Groups aliases and identifies event, wedding, follow-up, and legacy routes. The native operator console is separate."
     },
@@ -144,7 +146,8 @@
         "docs/agent/GOVERNMENT_HEARING_IMPLEMENTATION.md",
         "docs/agent/GOVERNMENT_SESSIONS_20261015.md",
         "ReignBeta/src/Modules/Government/Campaign/ReignGovernmentCampaignBehavior.cs",
-        "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionCatalog.cs"
+        "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionCatalog.cs",
+        "ReignBeta/src/Modules/Government/Campaign/ReignGovernmentConstructionResolution.cs"
       ],
       "notes": "Updated participation/hearing policy takes precedence over legacy per-method hearing buttons and simple member-headcount claims."
     },
@@ -181,7 +184,8 @@
         "ReignBeta/src/Modules/Characters/Campaign/ReignDuelModePolicy.cs",
         "ReignBeta/src/Modules/Characters/Campaign/ReignDuelCombatPatches.cs",
         "ReignBeta/src/Modules/WorldSimulation/Arrests/ReignArrestCampaignBehavior.cs",
-        "ReignBeta/src/Modules/Rebellion/Campaign/ReignRebellionCampaignBehavior.cs"
+        "ReignBeta/src/Modules/Rebellion/Campaign/ReignRebellionCampaignBehavior.cs",
+        "ReignBeta/src/Modules/WorldSimulation/World/ReignSurrenderService.cs"
       ]
     },
     "economy-and-survival": {
@@ -198,7 +202,8 @@
         "ReignBeta/src/Modules/WorldSimulation/Economy/ReignEconomyModels.cs",
         "ReignBeta/src/Modules/WorldSimulation/Economy/ReignMedicalDischarge.cs",
         "ReignBeta/src/Modules/WorldSimulation/Economy/ReignMedicalDischargePolicy.cs",
-        "ReignServer/shared/Reign.Core.Contracts/Economy/WarEconomyOptions.cs"
+        "ReignServer/shared/Reign.Core.Contracts/Economy/WarEconomyOptions.cs",
+        "ReignServer/src/Modules/Platform/WarEconomyOptions.cs"
       ],
       "notes": "Active balance work; prose deliberately omits unstable numeric tuning. Current source and acceptance limits retained."
     },
@@ -221,7 +226,8 @@
         "ReignBeta/src/Modules/Arena/ArenaOverhaul/ModSettings/HeroPracticeSettings.cs",
         "ReignBeta/src/Modules/Arena/ArenaOverhaul/ModSettings/CompanionPracticeSettings.cs",
         "ReignBeta/src/Modules/Arena/ArenaOverhaul/TeamTournament/TeamTournamentRosterPolicy.cs",
-        "docs/agent/REIGN_XP_REWARDS.md"
+        "docs/agent/REIGN_XP_REWARDS.md",
+        "docs/agent/BETA_FIX_BATCH_2026-11-14.md"
       ]
     },
     "pictures-appearance-and-memories": {
@@ -233,7 +239,8 @@
         "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignIndividualChatOutfit.cs",
         "docs/agent/REIGN_INTERFACE_DESIGN_RULES.md",
         "ReignBeta/src/Modules/WorldSimulation/Runtime/ReignDungeonEscapePatches.cs",
-        "ReignBeta/src/Modules/WorldSimulation/Rulers/ReignRulerNativePatches.cs"
+        "ReignBeta/src/Modules/WorldSimulation/Rulers/ReignRulerNativePatches.cs",
+        "ReignBeta/src/Modules/Platform/Runtime/ReignBloodFeudPatches.cs"
       ]
     },
     "saving-loading-and-backups": {
@@ -243,7 +250,9 @@
         "ReignBeta/src/Modules/Persistence/Integration/ReignSaveSyncDeletionPatch.cs",
         "AGENTS.md",
         "ReignServer/src/Modules/Persistence/CampaignBackups.cs",
-        "ReignServer/ui/index.html"
+        "ReignServer/ui/index.html",
+        "ReignServer/src/Modules/Persistence/SaveSync.Calendar.cs",
+        "ReignServer/src/Modules/Persistence/SaveSync.Recovery.cs"
       ]
     },
     "settings-and-the-control-center": {
@@ -254,7 +263,9 @@
         "docs/agent/REIGN_XP_REWARDS.md",
         "docs/agent/PLAYER_ATTENTION_AND_APPROACHES.md",
         "docs/agent/NPC_LIVES_AND_STORYLINES_PLAN.md",
-        "ReignServer/src/Modules/Platform/WarEconomyOptions.cs"
+        "ReignServer/src/Modules/Platform/WarEconomyOptions.cs",
+        "docs/agent/testing/DIALOGUE_AND_PROVIDERS.md",
+        "ReignServer/ui/index.html"
       ]
     },
     "help-glossary-and-edition-notes": {
@@ -758,7 +769,9 @@
       "taxes",
       "repeal",
       "obligation",
-      "deadline"
+      "deadline",
+      "construction obligation",
+      "project completion"
     ],
     "talking-to-the-right-authority": [
       "diplomacy",
@@ -877,7 +890,10 @@
       "sparring",
       "duel XP",
       "blocked hits",
-      "training damage"
+      "training damage",
+      "Training Together",
+      "Tab to stop training",
+      "full damage practice"
     ],
     "arrests-accusation-confirmation-and-custody": [
       "arrest",
@@ -887,7 +903,10 @@
       "release",
       "rescind",
       "prisoner",
-      "custody"
+      "custody",
+      "personal surrender",
+      "prisoner handover",
+      "authorized dungeon"
     ],
     "captured-rulers-and-sovereign-judgment": [
       "captured ruler",
@@ -897,7 +916,9 @@
       "submission",
       "annexation",
       "ruler handover",
-      "life and death"
+      "life and death",
+      "ruler judgment wait",
+      "execution deadline"
     ],
     "rebellion-and-civil-war": [
       "rebellion",
@@ -906,7 +927,8 @@
       "reunification",
       "independence",
       "rebel surrender",
-      "informers"
+      "informers",
+      "recognize rebel independence"
     ],
     "troops-cost-more-than-in-native-bannerlord": [
       "troops expensive",
@@ -1067,7 +1089,9 @@
       "prison escape",
       "foreign governor",
       "stability fixes",
-      "map bar input"
+      "map bar input",
+      "blood feuds",
+      "disable feud executions"
     ],
     "a-bannerlord-save-and-reign-memory-belong-together": [
       "Save Sync",
@@ -1083,7 +1107,8 @@
       "too many saves",
       "delete save",
       "rolling save",
-      "snapshot limit"
+      "snapshot limit",
+      "Save Sync slot occupancy"
     ],
     "exporting-and-restoring-a-campaign": [
       "backup",
@@ -1141,7 +1166,11 @@
       "NanoGPT",
       "AtlasCloud",
       "Reign Image Generator",
-      "Qdrant"
+      "Qdrant",
+      "Ollama Cloud",
+      "speech-only replies",
+      "Global API Keys",
+      "Reign-only key"
     ],
     "chat-is-slow-or-not-answering": [
       "chat not responding",
@@ -1205,7 +1234,10 @@
       "household stipend",
       "NPC caravan",
       "landless clan trade",
-      "caravan pilot"
+      "caravan pilot",
+      "merchant crews",
+      "formation fee",
+      "NPC sea convoy"
     ],
     "battle-medical-discharge": [
       "battle injury retirement",
@@ -1218,7 +1250,8 @@
       "caravan and convoy switches",
       "sea convoy price",
       "war economy options",
-      "garrison savings"
+      "garrison savings",
+      "Save economy options"
     ],
     "gifts-and-exchanges": [
       "Give gold",
@@ -1242,7 +1275,8 @@
       "Join my party as a temporary guest",
       "Extend your stay in my party",
       "Leave my party",
-      "Accept the risks of fighting your own faction"
+      "Accept the risks of fighting your own faction",
+      "Arrange a private visit"
     ],
     "marriage-actions-and-wedding-choices": [
       "Propose an arranged marriage",

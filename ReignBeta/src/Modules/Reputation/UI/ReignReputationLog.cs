@@ -23,15 +23,30 @@ namespace ReignBeta.Reputation.UI
         {
             if (_layer == null)
             {
-                if (ReignPartyChatScreenManager.IsCampaignShortcutPressed(InputKey.L) &&
-                    ReignPartyChatScreenManager.CanUseCampaignShortcut()) Open(null);
+                if (ReignMapBarInputSafetyPatch.IsCampaignShortcutPressed(InputKey.L) && CanHandleCampaignShortcut())
+                {
+                    ReignMapBarInputSafetyPatch.ClaimCampaignShortcutPress(InputKey.L);
+                    Open(null);
+                }
                 return;
             }
             if (_closeRequested || _host != ScreenManager.TopScreen || !_host.HasLayer(_layer) ||
-                !_view.Current() || Input.IsKeyReleased(InputKey.Escape) || _layer.Input.IsKeyReleased(InputKey.Escape) ||
-                ReignPartyChatScreenManager.IsCampaignShortcutPressed(InputKey.L))
+                !_view.Current() || Input.IsKeyReleased(InputKey.Escape) || _layer.Input.IsKeyReleased(InputKey.Escape))
+            {
                 Close();
+                return;
+            }
+            if (ReignMapBarInputSafetyPatch.IsCampaignShortcutPressed(InputKey.L) && CanHandleCampaignShortcut())
+            {
+                ReignMapBarInputSafetyPatch.ClaimCampaignShortcutPress(InputKey.L);
+                Close();
+            }
         }
+
+        internal static bool CanHandleCampaignShortcut() => _layer == null
+            ? ReignPartyChatScreenManager.CanUseCampaignShortcut()
+            : !_closeRequested && _host == ScreenManager.TopScreen && _host.HasLayer(_layer) && _view.Current()
+                && ScreenManager.FocusedLayer == _layer && ReignPartyChatScreenManager.CanUseCampaignShortcut(_layer);
 
         internal static void Open(string fixture)
         {
