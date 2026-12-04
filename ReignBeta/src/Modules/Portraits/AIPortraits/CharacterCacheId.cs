@@ -13,9 +13,7 @@ public static class CharacterCacheId
 		{
 			return null;
 		}
-		string id = Build(CacheDisplayName(hero), hero.CharacterObject.StringId);
-		ReignCampaignPortraitClient.RememberHero(id, hero.StringId);
-		return id;
+		return Bind(hero.CharacterObject, hero);
 	}
 
 	public static string ForCharacter(CharacterObject character)
@@ -24,17 +22,24 @@ public static class CharacterCacheId
 		{
 			return null;
 		}
-		string name = character.HeroObject != null
-			? CacheDisplayName(character.HeroObject)
+		return Bind(character, character.HeroObject);
+	}
+
+	private static string Bind(CharacterObject character, Hero hero)
+	{
+		var tavernPerson = ReignServices.TavernHouse?.GetPerson(hero);
+		string name = hero != null
+			? CacheDisplayName(hero, tavernPerson?.PortraitCacheName)
 			: character.Name?.ToString();
 		string id = Build(name, character.StringId);
-		ReignCampaignPortraitClient.RememberHero(id, character.HeroObject?.StringId);
+		string castId = tavernPerson == null ? null : ReignSharedPortraitProduct.AuthoredCastKey(tavernPerson.CastId,
+			tavernPerson.Generation, tavernPerson.Initialized, tavernPerson.HeroId, hero?.StringId);
+		ReignCampaignPortraitClient.RememberHero(id, hero?.StringId, castId);
 		return id;
 	}
 
-	private static string CacheDisplayName(Hero hero)
+	private static string CacheDisplayName(Hero hero, string tavernCacheName)
 	{
-		string tavernCacheName = ReignServices.TavernHouse?.GetPerson(hero)?.PortraitCacheName;
 		if (!string.IsNullOrEmpty(tavernCacheName)) return tavernCacheName;
 		string name = hero?.Name?.ToString();
 		string heroId = hero?.StringId ?? string.Empty;

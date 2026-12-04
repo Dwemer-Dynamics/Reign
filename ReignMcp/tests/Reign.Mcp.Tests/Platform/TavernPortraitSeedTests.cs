@@ -6,15 +6,14 @@ namespace Reign.Mcp.Tests;
 public sealed class TavernPortraitSeedTests
 {
     [ClientArtifactFact]
-    public async Task EveryTavernSeedsAndRepairsFromTheActualClientDespitePackageTimestampChanges()
+    public async Task AllTavernCastProductsUseTheSharedLookupWithPortableDerivatives()
     {
         string client = MapBarInputSafetyTests.CurrentClientArtifact()!;
         string evidence = Path.Combine(new DirectoryInfo(AppContext.BaseDirectory).Parent!.FullName,
             "tavern-portrait-probe", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(evidence);
-        // net472 File.Replace cannot safely use the deep worktree/report path.
-        // Keep evidence durable while this exact test owns a short scratch root.
-        string scratch = Path.Combine(Path.GetTempPath(), "reign-tavern-seed-" + Guid.NewGuid().ToString("N"));
+        string scratchParent = Path.Combine(TestOptions.FindWorkspace(), ".codex-build", "tavern-portrait-scratch");
+        string scratch = Path.Combine(scratchParent, "reign-tavern-shared-" + Guid.NewGuid().ToString("N"));
         string shellRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell", "v1.0");
         var start = new ProcessStartInfo(Path.Combine(shellRoot, "powershell.exe"))
         {
@@ -45,7 +44,7 @@ public sealed class TavernPortraitSeedTests
         finally
         {
             string absolute = Path.GetFullPath(scratch);
-            string temporaryRoot = Path.GetFullPath(Path.GetTempPath()).TrimEnd(Path.DirectorySeparatorChar);
+            string temporaryRoot = Path.GetFullPath(scratchParent).TrimEnd(Path.DirectorySeparatorChar);
             if (!string.Equals(Path.GetDirectoryName(absolute), temporaryRoot, StringComparison.OrdinalIgnoreCase)
                 || !string.Equals(Path.GetFileName(absolute), Path.GetFileName(scratch), StringComparison.Ordinal))
                 throw new InvalidOperationException("Portrait probe cleanup escaped its owned temporary directory.");
@@ -55,14 +54,13 @@ public sealed class TavernPortraitSeedTests
         using var report = JsonDocument.Parse(File.ReadAllText(Path.Combine(evidence, "report.json")));
         var result = report.RootElement;
         Assert.True(result.GetProperty("ok").GetBoolean());
-        Assert.Equal(result.GetProperty("catalogCastCount").GetInt32(), result.GetProperty("firstVisitPassed").GetInt32());
-        Assert.Equal(result.GetProperty("catalogCastCount").GetInt32(), result.GetProperty("repairPassed").GetInt32());
-        Assert.Equal(result.GetProperty("catalogTownCount").GetInt32(), result.GetProperty("towns").GetArrayLength());
+        Assert.Equal(284, result.GetProperty("sharedCastsPassed").GetInt32());
+        Assert.Equal(57, result.GetProperty("catalogTownCount").GetInt32());
         Assert.True(result.GetProperty("relocatedTimestampCasePassed").GetBoolean());
-        Assert.Equal(3, result.GetProperty("corruptionCasesRejectedWithoutCacheChanges").GetInt32());
-        Assert.True(result.GetProperty("delayedLookupRetried").GetBoolean());
+        Assert.Equal(3, result.GetProperty("corruptionCasesRejected").GetInt32());
+        Assert.True(result.GetProperty("replacementIdentityRejected").GetBoolean());
         Assert.True(result.GetProperty("unrelatedMasterPreserved").GetBoolean());
-        Assert.True(result.GetProperty("sourcePackUnchanged").GetBoolean());
+        Assert.True(result.GetProperty("sharedInventoryUnchanged").GetBoolean());
         Assert.Equal(scratch, result.GetProperty("scratchRoot").GetString());
         Assert.False(Directory.Exists(scratch));
     }
