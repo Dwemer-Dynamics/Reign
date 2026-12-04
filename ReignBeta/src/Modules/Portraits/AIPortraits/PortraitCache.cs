@@ -511,7 +511,10 @@ public static class PortraitCache
 			if (!stillOwnsWorld() || IsPending(id) || PortraitProductTransaction.HasRecoveryJournal(directory)
 				|| File.Exists(Path.Combine(directory, PendingGenerationFileName))) return false;
 			var paths = LocalPublicationPaths(directory);
-			if (PortraitProductTransaction.ReadPublicationBasis(paths) != default) return false;
+			var local = PortraitProductTransaction.ReadPublicationBasis(paths);
+			if (local != default && (!string.IsNullOrEmpty(local.Custom) || !string.IsNullOrEmpty(local.GenerationReceipt)
+				|| !string.IsNullOrEmpty(local.OutfitReceipt) || !HasAuthoredSharedPortrait(id)
+				|| !IsLegacyAuthoredPortrait(id, paths.Master, verifyNow: true))) return false;
 			Directory.CreateDirectory(directory);
 			var products = new List<(string Path, byte[] Bytes)> { (custom ? paths.Custom : paths.Master, image) };
 			if (receipt != null) products.Add((custom ? paths.OutfitReceipt : paths.GenerationReceipt,
@@ -1410,7 +1413,8 @@ public static class PortraitCache
 		}
 
 		string diskPath = DiskPath(id);
-		if (File.Exists(diskPath))
+		bool authored = TryGetAuthoredSharedPortrait(id, out string authoredPath);
+		if (File.Exists(diskPath) && (!authored || !IsLegacyAuthoredPortrait(id, diskPath)))
 		{
 			path = diskPath;
 			return true;
@@ -1420,14 +1424,38 @@ public static class PortraitCache
 		// shared seed keyed by that id therefore belongs to a different person
 		// as soon as a new campaign is created. Player portraits may still come
 		// from this campaign's cache or character record, but never from _shared.
+		if (authored)
+		{
+			path = authoredPath;
+			ReignCampaignPortraitClient.QueueSharedOverride(id);
+			return true;
+		}
 		if (!IsCampaignSpecificPlayerIdentity(id)
 			&& TryGetSeedPortraitPath(id, requireCustom: false, out path))
 		{
+			ReignCampaignPortraitClient.QueueSharedOverride(id);
 			return true;
 		}
 
 		ReignCampaignPortraitClient.Queue(id);
 		return false;
+	}
+
+	internal static bool HasAuthoredSharedPortrait(string id) => TryGetAuthoredSharedPortrait(id, out _);
+
+	private static bool TryGetAuthoredSharedPortrait(string id, out string path)
+	{
+		path = null;
+		var binding = ReignCampaignPortraitClient.GetTavernBinding(id);
+		return binding.CastId != null && TryGetPortraitInSeedFolder(Path.Combine(SeedCacheDir, binding.CastId), false, out path);
+	}
+
+	private static bool IsLegacyAuthoredPortrait(string id, string master, bool verifyNow = false)
+	{
+		var binding = ReignCampaignPortraitClient.GetTavernBinding(id);
+		if (binding.CastId == null || File.Exists(Path.Combine(Path.GetDirectoryName(master), GenerationReceiptFileName))) return false;
+		string campaign = PortraitRequestScope.Current?.CampaignId ?? ReignCampaignIdentity.CurrentCampaignId();
+		return ReignSharedPortraitProduct.IsLegacyTavernCopy(master, id, campaign, binding.HeroId, binding.CastId, verifyNow);
 	}
 
 	private static bool IsCampaignSpecificPlayerIdentity(string id)

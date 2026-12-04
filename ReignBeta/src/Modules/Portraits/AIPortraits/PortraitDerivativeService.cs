@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using ReignBeta.Portraits.Integration;
 using ReignPortraits;
 using TaleWorlds.Library;
 
@@ -578,7 +579,8 @@ public static class PortraitDerivativeService
 		{
 			string json = File.ReadAllText(manifestPath);
 			PortraitDerivativeManifestV2 manifest = JsonConvert.DeserializeObject<PortraitDerivativeManifestV2>(json);
-			if (PortraitDerivativeCore.IsCurrentV2(manifest, sourcePath, outputDirectory))
+			if (PortraitDerivativeCore.IsCurrentV2(manifest, sourcePath, outputDirectory)
+				|| ReignSharedPortraitProduct.TryUsePackagedDerivatives(PortraitCache.SeedCacheDir, sourcePath, outputDirectory, manifest))
 			{
 				ready = ToReadySet(manifest, sourcePath, outputDirectory);
 				_ready[key] = ready;

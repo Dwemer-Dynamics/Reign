@@ -16,7 +16,7 @@ Obtain the canonical all/Release validation plan after a fresh restore. Query th
 
 Edit client/UI/integration tooling in Reign. Edit the server, shared source, native generator and release tools in ReignServer. Use explicit reviewed Git paths in the owning repository. Shared files are not copied between repositories. Releases record both commit IDs and file hashes so compatible versions can be restored together.
 
-Campaigns, saves, database clusters, API credentials, logs, campaign-generated portraits, writable caches, build output and deployment backups are external state. Keep them out of Git. The approved shared portrait seed library and complete 284-person Tavern House portrait pack are required first-party module content in the public Reign repository. Store their PNGs through Git LFS and verify their tracked inventories at `ReignBeta/PortraitCache/shared-portrait-inventory.json` and `ReignBeta/TavernHousePortraits/portrait-inventory.json`. A clean checkout and local deployment must include both libraries; neither can depend on task staging or a previous installation. Campaign recovery uses its separate database/Save Sync backup procedure. Source snapshots are not campaign backups.
+Campaigns, saves, database clusters, API credentials, logs, campaign-generated portraits, writable caches, build output and deployment backups are external state. Keep them out of Git. The approved first-party library, including the complete 284-person Tavern House cast, ships under `ReignBeta/PortraitCache/_shared`. Store shared portrait PNGs through Git LFS and verify them with `ReignBeta/PortraitCache/shared-portrait-inventory.json`. Recover campaign portraits through the database and Save Sync procedure.
 
 ## Initial launch cutover
 

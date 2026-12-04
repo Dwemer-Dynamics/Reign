@@ -19,7 +19,8 @@ namespace ReignBeta.Portraits.Integration
         private const int MaxBase64Characters = 32 * 1024 * 1024;
         private static readonly SemaphoreSlim Requests = new SemaphoreSlim(2, 2);
         private static readonly HttpClient Client = ReignHttpTransport.CreateLocalServerHttpClient(2, timeoutSeconds: 12);
-        private static readonly Dictionary<string, string> HeroIds = new Dictionary<string, string>(StringComparer.Ordinal);
+        private static readonly Dictionary<string, (string HeroId, string CastId)> HeroIds =
+            new Dictionary<string, (string HeroId, string CastId)>(StringComparer.Ordinal);
         internal enum Lookup { Unavailable, Missing, Generated, Custom }
         private static readonly Dictionary<string, (string Owner, DateTime Expires, Task<Lookup> Pending)> Reads
             = new Dictionary<string, (string Owner, DateTime Expires, Task<Lookup> Pending)>(StringComparer.Ordinal);
@@ -38,18 +39,41 @@ namespace ReignBeta.Portraits.Integration
             _saveGeneration = generation;
         }
 
-        internal static void RememberHero(string cacheKey, string heroId)
+        internal static void RememberHero(string cacheKey, string heroId, string castId = null)
         {
             var scope = ReignMainThread.CurrentGameScope;
             if (scope == null || string.IsNullOrWhiteSpace(cacheKey) || string.IsNullOrWhiteSpace(heroId)) return;
+            bool newCastBinding = false;
             lock (HeroIds)
             {
                 ResetBindingsIfNeeded(scope, ReignSaveSyncCoordinator.CampaignGeneration);
-                if (HeroIds.TryGetValue(cacheKey, out string previous))
+                if (HeroIds.TryGetValue(cacheKey, out var previous))
                 {
-                    if (previous != heroId) HeroIds[cacheKey] = ""; // An ambiguous native id cannot select an archive.
+                    if (previous.HeroId != heroId) HeroIds[cacheKey] = default; // Ambiguity cannot select an archive or shared cast.
+                    else if (previous.CastId != castId)
+                    {
+                        HeroIds[cacheKey] = (heroId, castId);
+                        Reads.Remove(cacheKey);
+                        newCastBinding = !string.IsNullOrEmpty(castId);
+                    }
                 }
-                else HeroIds.Add(cacheKey, heroId);
+                else
+                {
+                    HeroIds.Add(cacheKey, (heroId, castId));
+                    newCastBinding = !string.IsNullOrEmpty(castId);
+                }
+            }
+            if (newCastBinding) PortraitCache.InvalidateAvailability(cacheKey);
+        }
+
+        internal static (string HeroId, string CastId) GetTavernBinding(string cacheKey)
+        {
+            var scope = ReignMainThread.CurrentGameScope;
+            if (scope == null || string.IsNullOrEmpty(cacheKey)) return default;
+            lock (HeroIds)
+            {
+                ResetBindingsIfNeeded(scope, ReignSaveSyncCoordinator.CampaignGeneration);
+                return HeroIds.TryGetValue(cacheKey, out var binding) ? binding : default;
             }
         }
 
@@ -57,6 +81,7 @@ namespace ReignBeta.Portraits.Integration
         // character directory directly. Warm the normal cache from a confirmed
         // immutable response instead, and render a placeholder meanwhile.
         internal static void Queue(string cacheKey) => _ = Find(cacheKey, waitForSlot: false);
+        internal static void QueueSharedOverride(string cacheKey) => _ = Find(cacheKey, waitForSlot: false, sharedFallback: true);
 
         internal static bool TryGetSettled(string cacheKey, out Lookup lookup)
         {
@@ -67,7 +92,7 @@ namespace ReignBeta.Portraits.Integration
 
         internal static Task<Lookup> FindAsync(string cacheKey) => Find(cacheKey, waitForSlot: true);
 
-        private static Task<Lookup> Find(string cacheKey, bool waitForSlot)
+        private static Task<Lookup> Find(string cacheKey, bool waitForSlot, bool sharedFallback = false)
         {
             var scope = ReignMainThread.CurrentGameScope;
             if (scope == null || string.IsNullOrEmpty(cacheKey) || ReignSaveSyncCoordinator.IsAlignmentPending
@@ -79,13 +104,14 @@ namespace ReignBeta.Portraits.Integration
             lock (HeroIds)
             {
                 ResetBindingsIfNeeded(scope, saveGeneration);
-                if (!HeroIds.TryGetValue(cacheKey, out string heroId) || string.IsNullOrEmpty(heroId)) return Unavailable;
+                if (!HeroIds.TryGetValue(cacheKey, out var hero) || string.IsNullOrEmpty(hero.HeroId)) return Unavailable;
                 DateTime now = DateTime.UtcNow;
                 if (Reads.TryGetValue(cacheKey, out var read) && read.Owner == owner
-                    && (!read.Pending.IsCompleted || read.Expires > now)) return read.Pending;
+                    && (!read.Pending.IsCompleted || read.Expires > now || sharedFallback
+                        && read.Pending.Status == TaskStatus.RanToCompletion && read.Pending.Result != Lookup.Unavailable)) return read.Pending;
                 bool hasSlot = Requests.Wait(0);
                 if (!hasSlot && !waitForSlot) return Unavailable;
-                var pending = ReadAsync(cacheKey, heroId, expectedScope, scope, saveGeneration, hasSlot);
+                var pending = ReadAsync(cacheKey, hero.HeroId, expectedScope, scope, saveGeneration, hasSlot);
                 Reads[cacheKey] = (owner, now.AddSeconds(20), pending);
                 return pending;
             }
@@ -108,7 +134,7 @@ namespace ReignBeta.Portraits.Integration
                     lock (HeroIds)
                         return ReferenceEquals(ReignMainThread.CurrentGameScope, scope)
                             && ReignSaveSyncCoordinator.CampaignGeneration == saveGeneration
-                            && HeroIds.TryGetValue(cacheKey, out string activeHero) && activeHero == hero;
+                            && HeroIds.TryGetValue(cacheKey, out var activeHero) && activeHero.HeroId == hero;
                 }
                 bool OwnsRequest() => LiveScope() && fence?.IsCurrentActionPoll() == true;
                 await ReignRequestOwnership.InvokeScopedAsync(scope, LiveScope, () =>
@@ -143,6 +169,9 @@ namespace ReignBeta.Portraits.Integration
                 }
                 if (response.Value<string>("status") != "current" || response["custom"]?.Type != JTokenType.Boolean)
                     return Lookup.Unavailable;
+                if (response.Value<bool?>("sharedTavernDefault") == true && response.Value<bool?>("custom") == false
+                    && PortraitCache.HasAuthoredSharedPortrait(cacheKey))
+                    return Lookup.Missing;
                 string data = response.Value<string>("imageBase64");
                 if (string.IsNullOrEmpty(data) || data.Length > MaxBase64Characters) return Lookup.Unavailable;
                 byte[] image = Convert.FromBase64String(data);
