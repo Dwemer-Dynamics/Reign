@@ -37,6 +37,11 @@ namespace ReignBeta.WorldSimulation.PartyAgency
         public const float MinimumFixedTermDays = 1f;
         public const float MinimumReturnHours = 1f;
         public const float MaximumReturnHours = 12f;
+        internal static readonly PartyRole[] GuestPartyRoles =
+        {
+            PartyRole.Scout, PartyRole.Surgeon, PartyRole.Engineer, PartyRole.Quartermaster,
+            PartyRole.FirstMate, PartyRole.Navigator
+        };
 
         private List<ReignTemporaryPartyGuestRecord> _records = new List<ReignTemporaryPartyGuestRecord>();
         private bool _reviewInquiryOpen;
@@ -45,6 +50,7 @@ namespace ReignBeta.WorldSimulation.PartyAgency
         private string _reviewInquirySessionId = string.Empty;
         private bool _ownsReviewTimeLock;
         private TaleWorlds.CampaignSystem.Campaign _reviewTimeLockCampaign;
+        private MapEvent _guestPlayerBattle;
         private readonly Dictionary<string, ReignGuestReviewSession> _reviewCloseResolutions =
             new Dictionary<string, ReignGuestReviewSession>(StringComparer.OrdinalIgnoreCase);
 
@@ -62,6 +68,9 @@ namespace ReignBeta.WorldSimulation.PartyAgency
             CampaignEvents.MapEventEnded.AddNonSerializedListener(this, OnMapEventEnded);
             CampaignEvents.MobilePartyDestroyed.AddNonSerializedListener(this, OnMobilePartyDestroyed);
             CampaignEvents.CanHeroEquipmentBeChangedEvent.AddNonSerializedListener(this, OnCanHeroEquipmentBeChanged);
+            CampaignEvents.OnPartySizeChangedEvent.AddNonSerializedListener(this, OnGuestPartySizeChanged);
+            CampaignEvents.HeroPrisonerTaken.AddNonSerializedListener(this, (captor, hero) => OnGuestUnavailableForRole(hero));
+            CampaignEvents.HeroKilledEvent.AddNonSerializedListener(this, (hero, killer, detail, show) => OnGuestUnavailableForRole(hero));
         }
 
         public override void SyncData(IDataStore dataStore)
@@ -98,6 +107,52 @@ namespace ReignBeta.WorldSimulation.PartyAgency
         private void OnCanHeroEquipmentBeChanged(Hero hero, ref bool canBeChanged)
         {
             if (IsTemporaryGuestEquipmentLocked(hero)) canBeChanged = false;
+        }
+
+        internal bool IsTemporaryGuestRoleCandidate(Hero hero)
+        {
+            if (hero == null || !hero.IsAlive || hero.IsPrisoner || hero.IsChild
+                || hero.PartyBelongedTo != MobileParty.MainParty || MobileParty.MainParty == null
+                || MobileParty.MainParty.MemberRoster.GetTroopCount(hero.CharacterObject) != 1) return false;
+            var record = FindLiveRecord(hero.StringId);
+            return record != null && (record.Phase == ReignTemporaryGuestPhase.Active || record.Phase == ReignTemporaryGuestPhase.ReviewDue)
+                && !record.TemporarilyExcludedFromBattle;
+        }
+
+        internal IEnumerable<Hero> TemporaryGuestRoleCandidates()
+        {
+            return Records.Where(record => record.IsLive).Select(record => FindHero(record.HeroStringId))
+                .Where(IsTemporaryGuestRoleCandidate);
+        }
+
+        internal bool RequiresGuestRoleAdmission(Hero hero) => hero != null && hero.Clan != Clan.PlayerClan
+            && hero.CompanionOf != Clan.PlayerClan && _records.Any(record => record != null
+                && record.Phase != ReignTemporaryGuestPhase.AwaitingStart && record.HeroStringId == hero.StringId);
+
+        private void OnGuestPartySizeChanged(PartyBase party)
+        {
+            if (party == MobileParty.MainParty?.Party) ReconcileGuestRoles();
+        }
+
+        private void OnGuestUnavailableForRole(Hero hero)
+        {
+            if (RequiresGuestRoleAdmission(hero) || FindLiveRecord(hero?.StringId) != null)
+                MobileParty.MainParty?.RemoveAllPartyRolesOfHero(hero);
+        }
+
+        private void ReconcileGuestRoles()
+        {
+            var party = MobileParty.MainParty;
+            if (party == null) return;
+            foreach (Hero hero in GuestPartyRoles.Select(party.GetRoleHolder).Where(RequiresGuestRoleAdmission).Distinct())
+            {
+                var record = FindLiveRecord(hero.StringId);
+                if (record?.TemporarilyExcludedFromBattle == true && hero.IsAlive && !hero.IsPrisoner) continue;
+                if (record == null || record.Phase == ReignTemporaryGuestPhase.Returning
+                    || !hero.IsAlive || hero.IsPrisoner || hero.PartyBelongedTo != party
+                    || party.MemberRoster.GetTroopCount(hero.CharacterObject) != 1)
+                    party.RemoveAllPartyRolesOfHero(hero);
+            }
         }
 
         public ReignActionResult AcceptGuest(ReignWorldActionRecord action, Hero hero)
@@ -670,6 +725,7 @@ namespace ReignBeta.WorldSimulation.PartyAgency
 
         private void OnGameLoadFinished()
         {
+            ReconcileGuestRoles();
             _reviewCloseResolutions.Clear();
             ClearReviewInquiry();
             ReleaseReviewTimeLock();
@@ -684,6 +740,7 @@ namespace ReignBeta.WorldSimulation.PartyAgency
 
         private void OnHourlyTick()
         {
+            ReconcileGuestRoles();
             float now = CurrentDay();
             foreach (ReignTemporaryPartyGuestRecord record in Records.Where(x => x.IsLive || x.WageArrearsGold > 0).ToList())
             {
@@ -761,6 +818,7 @@ namespace ReignBeta.WorldSimulation.PartyAgency
         private void OnMapEventStarted(MapEvent mapEvent, PartyBase attacker, PartyBase defender)
         {
             if (mapEvent == null || !mapEvent.IsPlayerMapEvent) return;
+            _guestPlayerBattle = mapEvent;
             BattleSideEnum opponent = mapEvent.PlayerSide.GetOppositeSide();
             foreach (ReignTemporaryPartyGuestRecord record in Records.Where(x => x.IsLive).ToList())
             {
@@ -771,8 +829,8 @@ namespace ReignBeta.WorldSimulation.PartyAgency
                 {
                     if (hero.PartyBelongedTo == MobileParty.MainParty)
                     {
-                        MobileParty.MainParty.MemberRoster.AddToCounts(hero.CharacterObject, -1);
                         record.TemporarilyExcludedFromBattle = true;
+                        MobileParty.MainParty.MemberRoster.AddToCounts(hero.CharacterObject, -1);
                     }
                     continue;
                 }
@@ -784,6 +842,8 @@ namespace ReignBeta.WorldSimulation.PartyAgency
 
         private void OnMapEventEnded(MapEvent mapEvent)
         {
+            if (mapEvent == null || (!ReferenceEquals(mapEvent, _guestPlayerBattle) && !mapEvent.IsPlayerMapEvent)) return;
+            _guestPlayerBattle = null;
             foreach (ReignTemporaryPartyGuestRecord record in Records.Where(x => x.IsLive).ToList())
             {
                 Hero hero = FindHero(record.HeroStringId);
@@ -795,6 +855,7 @@ namespace ReignBeta.WorldSimulation.PartyAgency
                 }
                 ApplyVerifiedOwnFactionCombatResult(record, hero);
             }
+            ReconcileGuestRoles();
         }
 
         internal bool ApplyVerifiedOwnFactionCombatResult(
@@ -928,6 +989,7 @@ namespace ReignBeta.WorldSimulation.PartyAgency
             record.ReturnDueDay = CurrentDay() + hours / CampaignTime.HoursInDay;
             record.Phase = ReignTemporaryGuestPhase.Returning;
             record.LastStateChangeDay = CurrentDay();
+            OnGuestUnavailableForRole(hero);
             if (hero.PartyBelongedTo == MobileParty.MainParty)
                 MobileParty.MainParty.MemberRoster.AddToCounts(hero.CharacterObject, -1);
             if (hero.CurrentSettlement != null) LeaveSettlementAction.ApplyForCharacterOnly(hero);
@@ -958,6 +1020,7 @@ namespace ReignBeta.WorldSimulation.PartyAgency
 
         private void CompleteUnavailable(ReignTemporaryPartyGuestRecord record)
         {
+            OnGuestUnavailableForRole(FindHero(record.HeroStringId));
             if (record.WageAccrualEndDay <= 0f) record.WageAccrualEndDay = CurrentDay();
             record.Phase = ReignTemporaryGuestPhase.Completed;
             record.LastStateChangeDay = CurrentDay();

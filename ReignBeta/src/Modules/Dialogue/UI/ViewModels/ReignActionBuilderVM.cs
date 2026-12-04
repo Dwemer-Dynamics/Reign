@@ -57,6 +57,7 @@ namespace ReignBeta.Dialogue.UI
         private int _editIndex = -1;
         private Action<string> _entryAccept;
         private bool _finalized;
+        private int _renderGeneration;
         private List<ActionParameter> _parameters;
         public ReignActionBuilderVM(IReadOnlyList<Hero> participants, Action<ActionAgreement> accept, Action cancel, ActionAgreement existing = null,
             bool correspondence = false, string weddingId = "", TavernHouseActionContext tavern = null)
@@ -91,7 +92,19 @@ namespace ReignBeta.Dialogue.UI
             }
         }
         [DataSourceProperty] public string Error => _error;
-        [DataSourceProperty] public string Search { get => _search; set { _search = value ?? ""; OnPropertyChangedWithValue(_search); _renderStep?.Invoke(); } }
+        [DataSourceProperty]
+        public string Search
+        {
+            get => _search;
+            set
+            {
+                string search = value ?? "";
+                if (_search == search) return;
+                _search = search;
+                OnPropertyChangedWithValue(_search);
+                _renderStep?.Invoke();
+            }
+        }
         [DataSourceProperty] public string Entry { get => _entry; set { _entry = value ?? ""; OnPropertyChangedWithValue(_entry); } }
         [DataSourceProperty] public bool EntryVisible => _entryVisible;
         [DataSourceProperty] public bool CanAccept => _review && _agreement.Clauses.Count > 0;
@@ -103,9 +116,18 @@ namespace ReignBeta.Dialogue.UI
         }
         private void Step(string title, Action render, bool entry = false, bool review = false)
         {
+            // Gauntlet can synchronously feed Search back through the data binding.
+            // A previous step's closure must never see the restored draft.
+            int generation = ++_renderGeneration;
+            _renderStep = null;
             _title = title; _entryVisible = entry; _review = review; _search = ""; _error = "";
             _entryAccept = null;
-            OnPropertyChanged(nameof(Search)); _renderStep = render; render(); Refresh();
+            OnPropertyChanged(nameof(Search));
+            _search = "";
+            render();
+            if (generation != _renderGeneration) return;
+            _renderStep = render;
+            Refresh();
         }
         private void Choice(string label, Action select, bool enabled = true, string detail = "")
         {
@@ -436,9 +458,11 @@ namespace ReignBeta.Dialogue.UI
         });
         private void ShowParameter()
         {
+            if (_clause == null || _parameters == null) return;
             if (_clause.ActionId == "accept_temporary_party_guest" && ReignServices.RescueConversation?.GuestInvitation(_clause.ActorId) == true)
                 _parameters.RemoveAll(p => p.Key == "terms.termKind" || p.Key == "terms.durationDays" || p.Key == "terms.reviewIntervalDays");
-            while (_parameterIndex < _parameters.Count && IsUnusedWageDetail(_parameters[_parameterIndex]))
+            while (_parameterIndex < _parameters.Count && (IsUnusedWageDetail(_parameters[_parameterIndex])
+                || SkipGuestDuration(_parameters[_parameterIndex])))
             {
                 _clause.Arguments.Remove(_parameters[_parameterIndex].Key);
                 _labels.Remove(_parameters[_parameterIndex].Key);
@@ -483,10 +507,16 @@ namespace ReignBeta.Dialogue.UI
                 _ = LoadSocialChoicesAsync(_clause, _renderStep);
 #endif
         }
+        private bool GuestServiceTerm => _clause?.ActionId == "accept_temporary_party_guest"
+            || _clause?.ActionId == "renew_temporary_party_guest";
+
+        private bool SkipGuestDuration(ActionParameter parameter) => GuestServiceTerm
+            && parameter.Key == "terms.durationDays" && ReignActionService.Arg(_clause, "terms.termKind") != "fixed";
+
         private void UnspecifiedChoice(ActionParameter parameter)
         {
             // This navigation option stays first even when the entity search has no matches.
-            if (!parameter.Required)
+            if (!parameter.Required && !(GuestServiceTerm && parameter.Key == "terms.durationDays"))
                 Choices.Add(new ReignActionChoiceVM("Leave unspecified", "", true, () => Pick(parameter, "", "")));
         }
 
@@ -547,6 +577,14 @@ namespace ReignBeta.Dialogue.UI
             : value.Length == 0 ? "" : char.ToUpperInvariant(value[0]) + value.Substring(1).Replace('_', ' ');
         private void Pick(ActionParameter p, string value, string label)
         {
+            if (_clause == null || _parameters == null || _parameterIndex >= _parameters.Count || _parameters[_parameterIndex] != p) return;
+            if (GuestServiceTerm && p.Key == "terms.termKind" && value == "open_ended")
+            {
+                _clause.Arguments.Remove("terms.durationDays");
+                _labels.Remove("terms.durationDays");
+                _clause.DurationDays = 0;
+            }
+            if (GuestServiceTerm && p.Key == "terms.durationDays") _clause.DurationDays = 0;
             if (_clause.ActionId == ReignNegotiatedRelease.ActionId && p.Key == "prisonerId"
                 && ReignActionService.Arg(_clause, p.Key) != value)
             {
@@ -562,8 +600,10 @@ namespace ReignBeta.Dialogue.UI
         public void ExecuteNext()
         {
             if (_entryVisible && _entryAccept != null) { _entryAccept(Entry.Trim()); return; }
-            if (!_entryVisible || _parameterIndex >= _parameters.Count) return;
+            if (!_entryVisible || _clause == null || _parameters == null || _parameterIndex >= _parameters.Count) return;
             var p = _parameters[_parameterIndex];
+            if (GuestServiceTerm && p.Key == "terms.durationDays" && Entry.Trim().Length == 0)
+            { ShowError("Enter the length of the fixed stay in days."); return; }
             string parameterError = AgreementRules.ValidateParameterValue(p, Entry.Trim());
             if (parameterError.Length > 0) { _error = parameterError; Refresh(); return; }
             Pick(p, Entry.Trim(), Entry.Trim());

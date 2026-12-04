@@ -165,6 +165,7 @@ namespace ReignBeta.Dialogue.UI
             private readonly ReignBanterWindowState _window;
             private bool _canJoin;
             private int _scrollVersion;
+            private string _sessionId;
             private string _transcript = "", _status = "";
             internal BanterPanelVM(ReignBanterWindowState window, Action collapse, Action join) { _window = window; _collapse = collapse; _join = join; }
             [DataSourceProperty] public bool Collapsed => _window.Collapsed;
@@ -184,6 +185,7 @@ namespace ReignBeta.Dialogue.UI
             [DataSourceProperty] public string Status => _status;
             [DataSourceProperty] public bool CanJoin => _canJoin;
             [DataSourceProperty] public int ChatScrollVersion => _scrollVersion;
+            [DataSourceProperty] public int ChatOpenVersion { get; private set; }
             internal void RefreshGeometry()
             {
                 foreach (string property in new[] { nameof(Collapsed), nameof(Expanded), nameof(PanelLeft), nameof(PanelTop), nameof(PanelWidth), nameof(PanelHeight), nameof(DragWidth), nameof(TitleWidth), nameof(TranscriptWidth), nameof(TranscriptHeight), nameof(StatusWidth), nameof(CollapseText) }) OnPropertyChanged(property);
@@ -193,6 +195,13 @@ namespace ReignBeta.Dialogue.UI
                 string text = string.Join("\n\n", (e["transcript"] as JArray ?? new JArray()).OfType<JObject>()
                     .Select(x => (x.Value<string>("speaker") ?? "Traveler") + ": " + (x.Value<string>("text") ?? "")));
                 if (text != _transcript) { _transcript = text; _scrollVersion++; OnPropertyChanged(nameof(Transcript)); OnPropertyChanged(nameof(ChatScrollVersion)); }
+                string sessionId = e.Value<string>("sessionId");
+                if (sessionId != _sessionId)
+                {
+                    _sessionId = sessionId;
+                    ChatOpenVersion++;
+                    OnPropertyChanged(nameof(ChatOpenVersion));
+                }
                 string state = busy ? "Joining…" : e.Value<string>("state") == "generating" && text.Length == 0 ? "Someone is about to speak…" : "";
                 if (state != _status) { _status = state; OnPropertyChanged(nameof(Status)); }
                 if (_canJoin != !busy) { _canJoin = !busy; OnPropertyChanged(nameof(CanJoin)); }

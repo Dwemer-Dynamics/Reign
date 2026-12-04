@@ -43,7 +43,6 @@ namespace ReignBeta.Dialogue.UI
         private string _selectedSubtitle = "";
         private string _busyText = "Loading correspondence...";
         private bool _isBusy = true;
-        private int _chatScrollVersion;
         private volatile bool _finalized;
 
         public ReignCorrespondenceScreenVM(Action close, Hero preselected = null, bool calibrationMode = false)
@@ -120,11 +119,7 @@ namespace ReignBeta.Dialogue.UI
         }
 
         [DataSourceProperty]
-        public int ChatScrollVersion
-        {
-            get { return _chatScrollVersion; }
-            set { if (value != _chatScrollVersion) { _chatScrollVersion = value; OnPropertyChangedWithValue(value); } }
-        }
+        public int ChatOpenVersion { get; private set; }
 
         public async void ExecuteSend()
         {
@@ -407,7 +402,8 @@ namespace ReignBeta.Dialogue.UI
                 }
             }
 
-            ChatScrollVersion++;
+            ChatOpenVersion++;
+            OnPropertyChanged(nameof(ChatOpenVersion));
         }
 
         private async Task MarkSelectedLettersReadAsync(ReignCorrespondenceContactVM contact, int version)

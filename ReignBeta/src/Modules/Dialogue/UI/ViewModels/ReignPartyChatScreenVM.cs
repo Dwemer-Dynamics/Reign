@@ -1128,6 +1128,7 @@ namespace ReignBeta.Dialogue.UI
             {
                 AddChatLine(line.Speaker, line.Text, line.Role, line.ExchangeId);
             }
+            ScrollToRestoredTranscript();
             PersistCastleTranscript();
             ReignLog.Info("Castle Chat transcript recovered from server session="
                 + _session.SessionId + " lines=" + recovered.Count);

@@ -223,7 +223,7 @@
                     InnerPanel="LetterClip\LetterList"
                     ClipRect="LetterClip"
                     VerticalScrollbar="..\LetterScrollbar"
-                    ChatScrollVersion="@ChatScrollVersion">
+                    ChatOpenVersion="@ChatOpenVersion">
               <Children>
                 <Widget Id="LetterClip"
                         WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"
