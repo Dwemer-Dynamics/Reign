@@ -52,6 +52,7 @@ namespace ReignBeta.Characters.Campaign
         private string _lastError = "";
         private bool _ready;
         private readonly TavernHouseHeroLookup<Hero> _passHeroes = new TavernHouseHeroLookup<Hero>(Hero.Find);
+        private readonly Dictionary<string, string> _refreshedBiographyRoles = new Dictionary<string, string>(StringComparer.Ordinal);
         private readonly Dictionary<string, List<TavernHousePerson>> _passPeople = new Dictionary<string, List<TavernHousePerson>>(StringComparer.Ordinal);
         private bool _populationPassActive;
         private long _lookupPassCount;
@@ -118,6 +119,7 @@ namespace ReignBeta.Characters.Campaign
             foreach (var visit in _state.Visits.Where(v => v.PaymentState == "applying"))
             { visit.PaymentState = "recovery_required"; visit.Paid = false; }
             _ready = false; _authorizedRecruitId = null; _portraitRetryUtc.Clear();
+            _refreshedBiographyRoles.Clear();
             _populationPassActive = false; _passHeroes.Clear(); _passPeople.Clear();
             _nextRecruitmentRecoveryUtc = DateTime.MinValue; _recruitmentRecoveryIndex = 0;
         }
@@ -158,6 +160,59 @@ namespace ReignBeta.Characters.Campaign
         public TavernHousePerson GetPerson(Hero hero) => hero == null ? null : _identityIndex.Find(_state.People, hero.StringId);
         public bool IsActiveStaff(Hero hero) => TavernHouseRules.IsActive(GetPerson(hero));
         internal bool IsOwnedIdentity(Hero hero) => GetPerson(hero) != null;
+
+        internal string CharacterBiography(Hero hero)
+        {
+            var person = GetPerson(hero);
+            if (person?.Initialized != true) return null;
+            return TavernHouseDescriptions.Biography(person.Biography, person.Name,
+                TavernHouseDescriptions.Role(TavernHouseRules.IsActive(person), person.Madam));
+        }
+
+        internal string CharacterEncyclopediaText(Hero hero, string text)
+        {
+            string biography = CharacterBiography(hero);
+            if (string.IsNullOrWhiteSpace(biography)) return text;
+            var person = GetPerson(hero);
+            string role = TavernHouseDescriptions.Role(TavernHouseRules.IsActive(person), person.Madam);
+            // A late response can still carry the uncorrected authored prefix.
+            // Strip it only if it resolves to the same verified saved biography.
+            string previous = person.Biography ?? "";
+            if (!string.IsNullOrWhiteSpace(text) && !text.StartsWith(previous, StringComparison.Ordinal))
+            {
+                string firstParagraph = text.Split(new[] { "\r\n\r\n", "\n\n" }, 2, StringSplitOptions.None)[0];
+                if (TavernHouseDescriptions.Biography(firstParagraph, person.Name, role) == biography)
+                    previous = firstParagraph;
+            }
+            return TavernHouseDescriptions.JoinPublicBiography(biography, previous, text, role);
+        }
+
+        internal bool CanInviteAtSocialEvent(Hero hero, Settlement town)
+        {
+            return _ready && hero != null && hero.Age >= TavernHouseRules.MinimumInvitationAge
+                && IsAvailable(hero, town) && GetPerson(hero)?.Madam != true
+                && GetOpenVisit(town)?.ParticipantHeroIds?.Contains(hero.StringId) != true;
+        }
+
+        private void RefreshOccupationDescriptions(Settlement town)
+        {
+            if (GetOpenVisit(town) != null || ReignSaveSyncCoordinator.IsAlignmentPending
+                || ReignSaveSyncCampaignBehavior.IsNativeSaveInProgress || ReignSaveSyncCoordinator.IsSaveFinalizationPending) return;
+            foreach (var person in PeopleInTown(town.StringId).Where(p => p.Initialized))
+            {
+                string role = TavernHouseDescriptions.Role(TavernHouseRules.IsActive(person), person.Madam);
+                if (_refreshedBiographyRoles.TryGetValue(person.HeroId, out string refreshedRole) && refreshedRole == role)
+                    continue;
+                Hero hero = PopulationHero(person.HeroId);
+                if (hero?.IsAlive != true) continue;
+                string current = hero.EncyclopediaText?.ToString() ?? "";
+                string corrected = CharacterEncyclopediaText(hero, current);
+                person.Biography = CharacterBiography(hero);
+                if (!string.Equals(current, corrected, StringComparison.Ordinal))
+                    hero.EncyclopediaText = new TextObject("{=!}" + corrected);
+                _refreshedBiographyRoles[person.HeroId] = role;
+            }
+        }
         internal bool AllowsRecruitment(Hero hero) => !IsActiveStaff(hero) || _authorizedRecruitId == hero?.StringId;
         public IReadOnlyList<Hero> GetStaff(Settlement town) => town?.IsTown != true ? Array.Empty<Hero>()
             : PeopleInTown(town.StringId).Where(TavernHouseRules.IsActive).OrderByDescending(p => p.Madam)
@@ -345,6 +400,7 @@ namespace ReignBeta.Characters.Campaign
                 else if (TavernHouseRules.ReplacementDue(slot, Day)) { CreatePerson(town, slot, null); created++; if (--budget == 0) break; }
             }
             PromoteMadam(town);
+            RefreshOccupationDescriptions(town);
             return created;
         }
 
@@ -358,9 +414,19 @@ namespace ReignBeta.Characters.Campaign
             if (string.IsNullOrEmpty(person.PortraitCacheName)) person.PortraitCacheName = person.Name;
             hero.SetName(new TextObject("{=!}" + authored.Name), hero.FirstName);
             person.Name = authored.Name;
-            if (person.Biography == previousBiography) person.Biography = authored.Biography;
-            if (hero.EncyclopediaText?.ToString() == previousBiography)
-                hero.EncyclopediaText = new TextObject("{=!}" + authored.Biography);
+            string role = TavernHouseDescriptions.Role(true, person.Madam);
+            string savedBiography = person.Biography;
+            if (TavernHouseDescriptions.Biography(savedBiography, authored.PreviousName, role)
+                == TavernHouseDescriptions.Biography(previousBiography, authored.PreviousName, role))
+            {
+                string corrected = TavernHouseDescriptions.Biography(authored.Biography, authored.Name, role);
+                string current = hero.EncyclopediaText?.ToString() ?? "";
+                if (current.StartsWith(savedBiography, StringComparison.Ordinal))
+                    hero.EncyclopediaText = new TextObject("{=!}" +
+                        TavernHouseDescriptions.JoinPublicBiography(corrected, savedBiography, current, role));
+                person.Biography = corrected;
+                _refreshedBiographyRoles.Remove(person.HeroId);
+            }
         }
 
         private void Depart(TavernHousePerson person, bool recruited, string reason)
@@ -407,7 +473,7 @@ namespace ReignBeta.Characters.Campaign
                 string name = slot.Generation == 0 ? authored.Name : WandererNames.Choose(cast.CultureId, slot.Female, identity,
                     _state.People.Select(p => p.Name).Concat(Hero.AllAliveHeroes.Select(h => h.Name.ToString())));
                 string biography = slot.Generation == 0 ? authored.Biography
-                    : name + " settled in " + town.Name + " as an adult and chose work at its tavern house. " + authored.Personality;
+                    : name + " settled in " + town.Name + " as an adult and began working at its brothel. " + authored.Personality;
                 BodyProperties body;
                 if (slot.Generation == 0)
                 {
@@ -466,6 +532,8 @@ namespace ReignBeta.Characters.Campaign
             hero.SetTraitLevel(DefaultTraits.Generosity, authored.Generosity);
             hero.SetTraitLevel(DefaultTraits.Valor, authored.Valor);
             hero.Level = person.Madam ? 20 : 12; hero.HeroDeveloper.InitializeHeroDeveloper();
+            person.Biography = TavernHouseDescriptions.Biography(person.Biography, person.Name,
+                TavernHouseDescriptions.Role(true, person.Madam));
             hero.EncyclopediaText = new TextObject("{=!}" + person.Biography);
             hero.ChangeState(Hero.CharacterStates.Active);
             if (hero.CurrentSettlement != town) EnterSettlementAction.ApplyForCharacterOnly(hero, town);
@@ -592,13 +660,19 @@ namespace ReignBeta.Characters.Campaign
             finally { _authorizedRecruitId = null; }
         }
 
-        public JObject Metadata(Hero hero)
+        public JObject Metadata(Hero hero, bool includeBiography = true)
         {
             var person = GetPerson(hero);
-            return person == null ? null : new JObject { ["schema"] = 1, ["identityId"] = person.Id, ["castId"] = person.CastId,
+            if (person?.Initialized != true) return null;
+            var metadata = new JObject { ["schema"] = 1, ["identityId"] = person.Id, ["castId"] = person.CastId,
                 ["heroStringId"] = person.HeroId, ["townId"] = person.TownId, ["name"] = person.Name, ["madam"] = person.Madam,
-                ["active"] = TavernHouseRules.IsActive(person), ["biography"] = person.Biography, ["personality"] = person.Personality,
-                ["generation"] = person.Generation, ["cultureId"] = person.CultureId };
+                ["active"] = TavernHouseRules.IsActive(person), ["generation"] = person.Generation, ["cultureId"] = person.CultureId };
+            if (includeBiography)
+            {
+                metadata["biography"] = CharacterBiography(hero);
+                metadata["personality"] = person.Personality;
+            }
+            return metadata;
         }
         public JObject RuntimeSnapshot() => new JObject { ["schema"] = 1, ["ready"] = _ready, ["error"] = _lastError,
             ["townCount"] = _state.InitializedTownIds.Count, ["people"] = JArray.FromObject(_state.People),
