@@ -9,29 +9,19 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 trap { [Console]::Error.WriteLine($_.Exception.ToString() + [Environment]::NewLine + $_.ScriptStackTrace); exit 1 }
 if ($env:REIGN_VALIDATION_MODE -ne '1') { throw 'This probe requires canonical isolated validation.' }
-$probeRoot = [IO.Path]::GetFullPath($EvidenceDirectory)
-[IO.Directory]::CreateDirectory($probeRoot) | Out-Null
+function Require([bool]$Condition, [string]$Message) { if (!$Condition) { throw $Message } }
+function Hash([string]$Path) { (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant() }
 $scratch = [IO.Path]::GetFullPath($ScratchDirectory)
-$temporaryRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\')
-if (-not [string]::Equals([IO.Path]::GetDirectoryName($scratch), $temporaryRoot, [StringComparison]::OrdinalIgnoreCase) -or
-    [IO.Path]::GetFileName($scratch) -notmatch '^reign-tavern-seed-[a-f0-9]{32}$') {
-    throw 'The portrait probe requires its parent-owned temporary scratch directory.'
-}
+$scratchParent = [IO.Path]::GetFullPath((Join-Path $Workspace '.codex-build\tavern-portrait-scratch'))
+Require ([IO.Path]::GetDirectoryName($scratch) -eq $scratchParent -and [IO.Path]::GetFileName($scratch) -cmatch '^reign-tavern-shared-[a-f0-9]{32}$') 'Invalid parent-owned portrait scratch path.'
 [IO.Directory]::CreateDirectory($scratch) | Out-Null
 function Progress([string]$Stage) {
-    [IO.File]::WriteAllText((Join-Path $probeRoot 'progress.json'),
-        (@{ stage = $Stage; utc = [DateTime]::UtcNow.ToString('o') } | ConvertTo-Json -Compress))
+    @{stage=$Stage; utc=[DateTime]::UtcNow.ToString('o')} | ConvertTo-Json -Compress |
+        Set-Content -LiteralPath (Join-Path $EvidenceDirectory 'progress.json')
 }
-function Require([bool]$Condition, [string]$Message) { if (!$Condition) { throw $Message } }
-function Remove-ProbeDirectory([string]$Path) {
-    $resolved = [IO.Path]::GetFullPath($Path)
-    Require ($resolved.StartsWith($scratch + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) 'Unsafe probe cleanup path.'
-    if ([IO.Directory]::Exists($resolved)) { Remove-Item -LiteralPath $resolved -Recurse -Force }
-}
-function Hash([string]$Path) { return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant() }
+
 Progress 'loading-client'
-$clientPath = [IO.Path]::GetFullPath($ClientAssembly)
-$script:assemblyRoots = @([IO.Path]::GetDirectoryName($clientPath))
+$script:assemblyRoots = @([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($ClientAssembly)))
 if ($BannerlordPath) { $script:assemblyRoots += Join-Path $BannerlordPath 'bin\Win64_Shipping_Client' }
 $resolver = [ResolveEventHandler] {
     param($sender, $eventArgs)
@@ -44,156 +34,91 @@ $resolver = [ResolveEventHandler] {
 }
 [AppDomain]::CurrentDomain.add_AssemblyResolve($resolver)
 [Reflection.Assembly]::Load('Newtonsoft.Json') | Out-Null
-$client = [Reflection.Assembly]::LoadFrom($clientPath)
+$client = [Reflection.Assembly]::LoadFrom($ClientAssembly)
 $flags = [Reflection.BindingFlags]'Public,NonPublic,Static'
-$install = $client.GetType('ReignBeta.Portraits.Integration.ReignTavernPortraitPack', $true).GetMethod('Install', $flags)
-$seed = $client.GetType('ReignBeta.Portraits.Integration.ReignTavernHousePortraitSeed', $true)
-$requiresRepair = $seed.GetMethod('RequiresSeedRepair', $flags)
-$retryType = $seed.GetNestedType('VisitRetries', [Reflection.BindingFlags]::NonPublic)
-$retryMethod = $retryType.GetMethod('TryHandle', [Reflection.BindingFlags]'Instance,NonPublic')
-$visit = [Activator]::CreateInstance($retryType, $true)
-$script:attempts = 0
-$attempt = [Func[bool]] { $script:attempts++; return $script:attempts -ge 3 }
-$finished = [Func[bool]] { return $true }
-$unexpected = [Func[bool]] { throw 'A completed card was checked again.' }
-Require (-not $retryMethod.Invoke($visit, [object[]]@('first', $attempt))) 'First pending lookup was treated as settled.'
-Require (-not $retryMethod.Invoke($visit, [object[]]@('first', $attempt))) 'A pending eye click bypassed the lookup.'
-Require ($retryMethod.Invoke($visit, [object[]]@('second', $finished))) 'A second card could not settle independently.'
-Require ($retryMethod.Invoke($visit, [object[]]@('first', $attempt))) 'The delayed lookup was not retried.'
-Require ($retryMethod.Invoke($visit, [object[]]@('first', $unexpected))) 'The admitted card did not remain settled.'
-Require ($retryMethod.Invoke($visit, [object[]]@('second', $unexpected))) 'The existing portrait was checked again.'
-$reopened = [Activator]::CreateInstance($retryType, $true)
-$unavailable = [Func[bool]] { return $false }
-Require (-not $retryMethod.Invoke($reopened, [object[]]@('first', $unavailable))) 'A new visit reused a prior admission.'
-$core = $client.GetType('ReignPortraits.PortraitDerivativeCore', $true)
-$current = $core.GetMethod('IsCurrentV2', $flags)
+$common = $client.GetType('ReignBeta.Portraits.Integration.ReignSharedPortraitProduct', $true)
+$resolve = $common.GetMethod('AuthoredCastKey', $flags)
+$portable = $common.GetMethod('TryUsePackagedDerivatives', $flags)
+$legacy = $common.GetMethod('IsLegacyTavernCopy', $flags)
 $manifestType = $client.GetType('ReignPortraits.PortraitDerivativeManifestV2', $true)
-function Read-Manifest([string]$Directory) {
-    return [Newtonsoft.Json.JsonConvert]::DeserializeObject(
-        [IO.File]::ReadAllText((Join-Path $Directory '.portrait_derivatives.json')), $manifestType)
+function Admit([string]$Shared, [string]$Cast) {
+    $folder = Join-Path $Shared $Cast
+    $master = Join-Path $folder 'portrait.png'
+    $manifest = [Newtonsoft.Json.JsonConvert]::DeserializeObject(
+        [IO.File]::ReadAllText((Join-Path $folder '.portrait_derivatives.json')), $manifestType)
+    return $portable.Invoke($null, [object[]]@($Shared.PSObject.BaseObject, $master.PSObject.BaseObject,
+        $folder.PSObject.BaseObject, $manifest.PSObject.BaseObject))
 }
-function Install-Pack([string]$Root, [string]$Cast, [string]$Target) {
-    return $install.Invoke($null, [object[]]@([string]$Root, [string]$Cast, [string]$Target))
-}
-function Is-Current($Manifest, [string]$Master, [string]$Directory) {
-    return $current.Invoke($null, [object[]]@($Manifest.PSObject.BaseObject, [string]$Master, [string]$Directory))
-}
-$pack = Join-Path $Workspace 'ReignBeta\TavernHousePortraits'
-$inventoryPath = Join-Path $pack 'portrait-inventory.json'
+
+$shared = Join-Path $Workspace 'ReignBeta\PortraitCache\_shared'
+$inventoryPath = Join-Path (Split-Path -Parent $shared) 'shared-portrait-inventory.json'
 $inventoryHash = Hash $inventoryPath
-$inventory = Get-Content -LiteralPath $inventoryPath -Raw | ConvertFrom-Json
-$expected = @{}
-foreach ($file in $inventory.files) { $expected[$file.path] = $file.sha256 }
-$catalog = Get-Content -LiteralPath (Join-Path $Workspace 'ReignBeta\ModuleData\reign_tavern_cast.json') -Raw | ConvertFrom-Json
-$castCount = @($catalog.Towns | ForEach-Object { $_.People }).Count
-Require ($castCount -eq $inventory.castCount) 'Catalog and portrait inventory disagree.'
-Require ($inventory.files.Count -eq $castCount * 6) 'Every cast must have six inventory entries.'
-$imageFiles = @('portrait.png', 'thumbnail.png', 'thumbnail_wide.png', 'portrait_chest.png', 'zoom.png')
-function Assert-Cache([string]$Cast, [string]$Target) {
-    $manifest = Read-Manifest $Target
-    Require (Is-Current $manifest (Join-Path $Target 'portrait.png') $Target) ('Cache manifest rejected: ' + $Cast)
-    Require ($manifest.SourcePath -eq (Join-Path $Target 'portrait.png')) ('Cache manifest retained a foreign path: ' + $Cast)
-    foreach ($name in $imageFiles) {
-        Require ((Hash (Join-Path $Target $name)) -eq $expected[$Cast + '/' + $name]) ('Cache pixels changed: ' + $Cast + '/' + $name)
-    }
-}
-$firstVisit = 0; $repair = 0; $oldRejections = 0
-$townReports = @()
-foreach ($town in $catalog.Towns) {
-    Progress ('town:' + $town.TownId)
-    $townCasts = @()
+$inventory = Get-Content -Raw -LiteralPath $inventoryPath | ConvertFrom-Json
+$cast = Get-Content -Raw -LiteralPath (Join-Path $Workspace 'ReignBeta\ModuleData\reign_tavern_cast.json') | ConvertFrom-Json
+Require ($inventory.schema -ceq 'reign-shared-content-inventory-v1' -and $inventory.root -ceq '_shared') 'Incorrect shared inventory.'
+$passed = 0
+foreach ($town in $cast.Towns) {
+    Progress ('verifying-' + $town.TownId)
     foreach ($person in $town.People) {
-        $source = Join-Path $pack $person.Id
-        $sourceManifestHash = Hash (Join-Path $source '.portrait_derivatives.json')
-        $oldManifest = Read-Manifest $source
-        $rejectedBefore = -not (Is-Current $oldManifest (Join-Path $source 'portrait.png') $source)
-        if ($rejectedBefore) { $oldRejections++ }
-        $target = Join-Path $scratch $person.Id
-        try {
-            $masterHash = Install-Pack $pack $person.Id $target
-            Require ($masterHash -eq $expected[$person.Id + '/portrait.png']) 'Installed wrong master.'
-            Assert-Cache $person.Id $target
-            $firstVisit++
-            # Reproduce the observed cache: master plus a stale manifest, with all four derivatives absent.
-            foreach ($name in $imageFiles | Where-Object { $_ -ne 'portrait.png' }) { Remove-Item -LiteralPath (Join-Path $target $name) }
-            Copy-Item -LiteralPath (Join-Path $source '.portrait_derivatives.json') -Destination (Join-Path $target '.portrait_derivatives.json') -Force
-            Install-Pack $pack $person.Id $target | Out-Null
-            Assert-Cache $person.Id $target
-            $repair++
-            Require ((Hash (Join-Path $source '.portrait_derivatives.json')) -eq $sourceManifestHash) 'Source manifest was modified.'
-            $townCasts += @{ castId = $person.Id; oldTimestampCheckRejected = $rejectedBefore; firstVisit = $true; repair = $true }
-        }
-        finally { Remove-ProbeDirectory $target }
+        $owned = $resolve.Invoke($null, [object[]]@([string]$person.Id, [int]0, $true, 'CharacterObject_1', 'CharacterObject_1'))
+        $otherSave = $resolve.Invoke($null, [object[]]@([string]$person.Id, [int]0, $true, 'CharacterObject_2', 'CharacterObject_2'))
+        Require ($owned -ceq $person.Id -and $otherSave -ceq $person.Id -and (Admit $shared $person.Id)) ('Shared cast unavailable: '+$person.Id)
+        $passed++
     }
-    $townReports += @{ townId = $town.TownId; townName = $town.TownName; castCount = $town.People.Count; casts = $townCasts }
 }
-Progress 'relocated-package-and-corruption-controls'
-$fixture = Join-Path $scratch 'relocated-pack'
-$target = Join-Path $scratch 'relocated-cache'
-$cast = $catalog.Towns[0].People[0].Id
-$source = Join-Path $fixture $cast
-[IO.Directory]::CreateDirectory($source) | Out-Null
-Copy-Item -LiteralPath $inventoryPath -Destination (Join-Path $fixture 'portrait-inventory.json')
-foreach ($name in ($imageFiles + '.portrait_derivatives.json')) {
-    Copy-Item -LiteralPath (Join-Path (Join-Path $pack $cast) $name) -Destination (Join-Path $source $name)
-    [IO.File]::SetLastWriteTimeUtc((Join-Path $source $name), [DateTime]::UtcNow.AddDays(-3))
+Require ($passed -eq 284) 'Incomplete original cast.'
+$sample = [string]$cast.Towns[0].People[0].Id
+Require ($null -eq $resolve.Invoke($null, [object[]]@($sample,[int]1,$true,'replacement','replacement'))) 'A replacement inherited the authored picture.'
+Require ($null -eq $resolve.Invoke($null, [object[]]@($sample,[int]0,$true,'original','unrelated'))) 'A different hero inherited the authored picture.'
+Require ($null -eq $resolve.Invoke($null, [object[]]@('reign_tavern_../wrong',[int]0,$true,'same','same'))) 'A malformed cast ID was admitted.'
+
+Progress 'relocation-and-corruption'
+$fixtureShared = Join-Path $scratch '_shared'
+$fixtureFolder = Join-Path $fixtureShared $sample
+[IO.Directory]::CreateDirectory($fixtureFolder) | Out-Null
+$entries = @($inventory.files | Where-Object { $_.path.StartsWith($sample + '/', [StringComparison]::Ordinal) })
+Require ($entries.Count -eq 6) 'Incomplete sample.'
+foreach ($entry in $entries) {
+    $from = Join-Path $shared ($entry.path.Replace('/','\'))
+    $to = Join-Path $fixtureShared ($entry.path.Replace('/','\'))
+    [IO.File]::Copy($from, $to)
+    [IO.File]::SetLastWriteTimeUtc($to, [DateTime]::UtcNow.AddYears(2))
 }
-$relocated = Read-Manifest $source
-Require (-not (Is-Current $relocated (Join-Path $source 'portrait.png') $source)) 'Fixture did not reproduce old timestamp rejection.'
-Install-Pack $fixture $cast $target | Out-Null
-Assert-Cache $cast $target
-$seedReceipt = Join-Path $target '.tavern_seed.json'
-$cachedMaster = Join-Path $target 'portrait.png'
-$sourceMaster = Join-Path $source 'portrait.png'
-$masterHash = Hash $cachedMaster
-@{ castId = $cast; masterSha256 = $masterHash; sourceSha256 = $masterHash; derivativesReady = $true } |
-    ConvertTo-Json -Compress | Set-Content -LiteralPath $seedReceipt -Encoding UTF8
-$repairArgs = [object[]]@([string]$seedReceipt, [string]$cast, [string]$sourceMaster, [string]$target)
-Require (-not $requiresRepair.Invoke($null, $repairArgs)) 'An intact shipped portrait was scheduled for repair.'
-Remove-Item -LiteralPath (Join-Path $target 'thumbnail.png')
-Require ($requiresRepair.Invoke($null, $repairArgs)) 'The shipped master could not repair its missing derivative.'
-$otherCast = $catalog.Towns[0].People[1].Id
-Copy-Item -LiteralPath (Join-Path (Join-Path $pack $otherCast) 'portrait.png') -Destination $cachedMaster -Force
-Require (-not $requiresRepair.Invoke($null, $repairArgs)) 'A stale seed receipt would overwrite a different portrait.'
-$priorMasterHash = Hash $cachedMaster
-@{ castId = $cast; masterSha256 = $priorMasterHash; sourceSha256 = $priorMasterHash; derivativesReady = $true } |
-    ConvertTo-Json -Compress | Set-Content -LiteralPath $seedReceipt -Encoding UTF8
-Require ($requiresRepair.Invoke($null, $repairArgs)) 'A prior shipped master bound to this cast was not eligible for the refreshed pack.'
-Set-Content -LiteralPath $seedReceipt -Value '{' -Encoding UTF8
-Require (-not $requiresRepair.Invoke($null, $repairArgs)) 'A corrupt receipt would overwrite a different portrait.'
-Install-Pack $fixture $cast $target | Out-Null
-Require ($requiresRepair.Invoke($null, $repairArgs)) 'An exact shipped master could not recover a corrupt receipt.'
-$corruptionCases = 0
-foreach ($name in @('portrait.png', 'thumbnail.png', '.portrait_derivatives.json')) {
-    $file = Join-Path $source $name
-    $bytes = [IO.File]::ReadAllBytes($file)
-    $originalByte = $bytes[$bytes.Length - 1]
-    $bytes[$bytes.Length - 1] = $originalByte -bxor 1
-    [IO.File]::WriteAllBytes($file, $bytes)
-    $cachedManifestHash = Hash (Join-Path $target '.portrait_derivatives.json')
-    $rejected = $false
-    try { Install-Pack $fixture $cast $target | Out-Null }
-    catch { $rejected = $_.Exception.ToString().Contains('inventory hash') }
-    Require $rejected ('Corrupt product was accepted: ' + $name)
-    Assert-Cache $cast $target
-    Require ((Hash (Join-Path $target '.portrait_derivatives.json')) -eq $cachedManifestHash) 'Rejected product modified the cache.'
-    $bytes[$bytes.Length - 1] = $originalByte
-    [IO.File]::WriteAllBytes($file, $bytes)
-    $corruptionCases++
+@{ schema = $inventory.schema; root = $inventory.root; files = $entries } | ConvertTo-Json -Depth 5 |
+    Set-Content -Encoding UTF8 -LiteralPath (Join-Path $scratch 'shared-portrait-inventory.json')
+Require (Admit $fixtureShared $sample) 'Relocation or timestamps rejected an unchanged shared portrait.'
+$corruption = 0
+foreach ($name in @('portrait.png','thumbnail.png','.portrait_derivatives.json')) {
+    $path = Join-Path $fixtureFolder $name
+    $bytes = [IO.File]::ReadAllBytes($path)
+    $changed = [byte[]]$bytes.Clone()
+    if ($name -eq '.portrait_derivatives.json') {
+        $content = [Text.Encoding]::UTF8.GetString($bytes)
+        $ticks = [regex]::Match($content, '"SourceLastWriteUtcTicks"\s*:\s*(\d+)').Groups[1]
+        Require $ticks.Success 'No timestamp digit to change in the derivative manifest.'
+        $digitOffset = $ticks.Index + $ticks.Length - 1
+        $changed = [Text.Encoding]::UTF8.GetBytes($content.Substring(0, $digitOffset) +
+            $(if ($content[$digitOffset] -eq '0') { '1' } else { '0' }) + $content.Substring($digitOffset + 1))
+        Require ($changed.Length -eq $bytes.Length) 'Manifest mutation must preserve file length.'
+    } else {
+        $changed[$changed.Length - 2] = [byte]($changed[$changed.Length - 2] -bxor 1)
+    }
+    [IO.File]::WriteAllBytes($path, $changed)
+    Require (-not (Admit $fixtureShared $sample)) ("Shared inventory admitted corrupt bytes: $name")
+    [IO.File]::WriteAllBytes($path, $bytes)
+    $corruption++
 }
-Remove-ProbeDirectory $target
-Remove-ProbeDirectory $fixture
-Require ((Hash $inventoryPath) -eq $inventoryHash) 'Source inventory was modified.'
-$report = [ordered]@{
-    schema = 'reign-tavern-portrait-seed-probe-v1'; ok = $true
-    clientSha256 = Hash $clientPath; inventorySha256 = $inventoryHash
-    catalogTownCount = $catalog.Towns.Count; catalogCastCount = $castCount
-    oldTimestampCheckRejections = $oldRejections; firstVisitPassed = $firstVisit; repairPassed = $repair
-    relocatedTimestampCasePassed = $true; corruptionCasesRejectedWithoutCacheChanges = $corruptionCases
-    delayedLookupRetried = $true; unrelatedMasterPreserved = $true
-    sourcePackUnchanged = $true; towns = $townReports
-    scratchRoot = $scratch
-}
-$report | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $probeRoot 'report.json') -Encoding UTF8
-Progress 'complete'
-Write-Output ('Passed: ' + $catalog.Towns.Count + ' towns, ' + $firstVisit + ' first visits, ' + $repair + ' repairs, relocated timestamps, and corruption rejection.')
+$oldMaster = (Join-Path $fixtureFolder 'portrait.png').PSObject.BaseObject
+$oldReceipt = Join-Path $fixtureFolder '.tavern_seed.json'
+$oldHash = Hash $oldMaster
+@{ schema='reign-tavern-portrait-seed-v1'; castId=$sample; heroStringId='original'; cacheKey='saved key'; campaignId='current'; masterSha256=$oldHash } |
+    ConvertTo-Json | Set-Content -Encoding UTF8 -LiteralPath $oldReceipt
+Require ($legacy.Invoke($null, [object[]]@($oldMaster,'saved key','current','original',$sample.PSObject.BaseObject,$true))) 'A verified legacy copy was not recognized.'
+Require (-not $legacy.Invoke($null, [object[]]@($oldMaster,'saved key','other','original',$sample.PSObject.BaseObject,$true))) 'A receipt from another campaign was accepted.'
+[IO.File]::WriteAllBytes($oldMaster, [byte[]]@(1,2,3))
+Require (-not $legacy.Invoke($null, [object[]]@($oldMaster,'saved key','current','original',$sample.PSObject.BaseObject,$true))) 'An unrelated campaign master was classified as a shipped copy.'
+Require ((Hash $inventoryPath) -ceq $inventoryHash) 'The shared source inventory was modified.'
+@{ ok=$true; sharedCastsPassed=$passed; catalogTownCount=$cast.Towns.Count; relocatedTimestampCasePassed=$true;
+   corruptionCasesRejected=$corruption; replacementIdentityRejected=$true; unrelatedMasterPreserved=$true;
+   sharedInventoryUnchanged=$true; sharedInventorySha256=$inventoryHash; scratchRoot=$scratch } |
+    ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $EvidenceDirectory 'report.json')
