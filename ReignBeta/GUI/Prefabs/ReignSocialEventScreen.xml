@@ -202,7 +202,7 @@
             </Widget>
 
             <!-- The two shell variants expose different log heights; each retains auto-scroll and the same data source. -->
-            <ReignAutoScrollPanel Id="SocialEventChatViewport" Type="ReignBeta.UI.Widgets.ReignAutoScrollPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="966" SuggestedHeight="92" MarginLeft="656" MarginTop="749" AutoHideScrollBars="false" MouseScrollAxis="Vertical" InnerPanel="SocialEventChatClip\SocialEventChatList" ClipRect="SocialEventChatClip" VerticalScrollbar="..\SocialEventChatScrollbar" ChatScrollVersion="@ChatScrollVersion" IsVisible="@ShowPhaseControls">
+            <ReignAutoScrollPanel Id="SocialEventChatViewport" Type="ReignBeta.UI.Widgets.ReignAutoScrollPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="966" SuggestedHeight="92" MarginLeft="656" MarginTop="749" AutoHideScrollBars="false" MouseScrollAxis="Vertical" InnerPanel="SocialEventChatClip\SocialEventChatList" ClipRect="SocialEventChatClip" VerticalScrollbar="..\SocialEventChatScrollbar" ChatScrollVersion="@ChatScrollVersion" ChatOpenVersion="@ChatOpenVersion" IsVisible="@ShowPhaseControls">
               <Children>
                 <Widget Id="SocialEventChatClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
                   <Children>
@@ -226,7 +226,7 @@
               </Children>
             </ScrollbarWidget>
 
-            <ReignAutoScrollPanel Id="WildernessEventChatViewport" Type="ReignBeta.UI.Widgets.ReignAutoScrollPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="966" SuggestedHeight="145" MarginLeft="646" MarginTop="698" AutoHideScrollBars="false" MouseScrollAxis="Vertical" InnerPanel="WildernessEventChatClip\WildernessEventChatList" ClipRect="WildernessEventChatClip" VerticalScrollbar="..\WildernessEventChatScrollbar" ChatScrollVersion="@ChatScrollVersion" IsVisible="@ShowWildernessArt">
+            <ReignAutoScrollPanel Id="WildernessEventChatViewport" Type="ReignBeta.UI.Widgets.ReignAutoScrollPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="966" SuggestedHeight="145" MarginLeft="646" MarginTop="698" AutoHideScrollBars="false" MouseScrollAxis="Vertical" InnerPanel="WildernessEventChatClip\WildernessEventChatList" ClipRect="WildernessEventChatClip" VerticalScrollbar="..\WildernessEventChatScrollbar" ChatScrollVersion="@ChatScrollVersion" ChatOpenVersion="@ChatOpenVersion" IsVisible="@ShowWildernessArt">
               <Children>
                 <Widget Id="WildernessEventChatClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
                   <Children>

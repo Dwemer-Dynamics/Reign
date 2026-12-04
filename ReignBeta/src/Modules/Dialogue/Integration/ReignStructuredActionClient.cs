@@ -82,8 +82,51 @@ namespace ReignBeta.Dialogue.Integration
             if (npc?.IsChild != true)
                 context["governmentPetitions"] = ReignServices.Government
                     ?.PetitionNegotiationContext(npc, Hero.MainHero, offer);
+            if (offer == null && receipt == null && npc is { IsDead: false, IsChild: false } && playerId != npcId
+                && !string.IsNullOrEmpty(playerId))
+                context["npcOfferGuide"] = NpcOfferGuide(behavior, npc, playerId, contextId, channel);
             payload["structuredActionProtocolVersion"] = ActionNegotiation.ProtocolVersion;
             payload["structuredActionContext"] = context;
+        }
+
+        // Offer discovery is read-only. Preview throws away the representative draft;
+        // the NPC still chooses its terms and both sides must approve the real offer.
+        private static JObject NpcOfferGuide(ReignAgreementBehavior behavior, Hero npc, string playerId,
+            string conversationId, AgreementChannel channel)
+        {
+            double now = ReignActionService.Now;
+            var opportunities = new JArray();
+            void Discover(string actionId, string parameter, string value, bool guest = false)
+            {
+                var clause = new ActionClause { ActionId = actionId, ActorId = npc.StringId, RecipientId = playerId };
+                clause.Arguments[parameter] = value;
+                if (guest) clause.Arguments["terms.purpose"] = "Travel together";
+                var sample = new ActionAgreement
+                {
+                    PlayerId = playerId, NpcId = npc.StringId, ConversationId = conversationId,
+                    ProposerId = npc.StringId, Origin = ActionOrigin.Conversation, Channel = channel
+                };
+                sample.Clauses.Add(clause);
+                if (ReignActionService.Preview(sample).Count == 0)
+                    opportunities.Add(new JObject { ["actionId"] = actionId, ["actorId"] = npc.StringId,
+                        ["recipientId"] = playerId, ["exampleArgument"] = parameter, ["exampleValue"] = value });
+            }
+
+            if (channel == AgreementChannel.InPerson)
+            {
+                bool activeGuest = ReignServices.TemporaryPartyGuest?.Records.Any(record => record.IsLive
+                    && record.HeroStringId == npc.StringId) == true;
+                Discover(activeGuest ? "renew_temporary_party_guest" : "accept_temporary_party_guest",
+                    "terms.termKind", "open_ended", guest: true);
+                Discover("duel_player", "terms.duelMode", "practice");
+            }
+            if (npc.Gold > 0) Discover("give.gold", "quantity", "1");
+            var pending = behavior.Offers.Where(offer => ActionNegotiation.IsPendingNpcOffer(offer,
+                    playerId, npc.StringId, conversationId, channel, now))
+                .OrderByDescending(offer => offer.CreatedDay).ThenBy(offer => offer.Id, StringComparer.Ordinal).Take(4)
+                .Select(offer => new JObject { ["actionIds"] = new JArray(offer.Clauses.Select(clause => clause.ActionId).Distinct().Take(6)) });
+            return new JObject { ["schema"] = "reign-npc-offer-guide-v1", ["opportunities"] = opportunities,
+                ["pendingActionPackages"] = new JArray(pending) };
         }
 
         // Arrival is observation, not a bargaining turn. Supply the same verified

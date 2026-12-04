@@ -64,6 +64,7 @@ namespace ReignBeta.WorldSimulation.UI
         private bool _isBusy;
         private bool _isOverlayVisible = true;
         private int _chatScrollVersion;
+        [DataSourceProperty] public int ChatOpenVersion { get; private set; }
         private bool _isPortraitPreviewVisible;
         private string _portraitPreviewName;
         private string _portraitPreviewId;
@@ -1039,6 +1040,8 @@ namespace ReignBeta.WorldSimulation.UI
                     if (_personalSceneClosed) return;
                     foreach (var line in (history["lines"] as JArray ?? new JArray()).OfType<JObject>())
                         AddChatLine(line.Value<string>("speaker") ?? "", line.Value<string>("text") ?? "", line.Value<string>("role") ?? "npc");
+                    ChatOpenVersion++;
+                    OnPropertyChanged(nameof(ChatOpenVersion));
                 }).ConfigureAwait(false);
             }
             catch (Exception ex) { await ReignMainThread.InvokeAsync(() => AddSystemLine(ex.Message)).ConfigureAwait(false); }
