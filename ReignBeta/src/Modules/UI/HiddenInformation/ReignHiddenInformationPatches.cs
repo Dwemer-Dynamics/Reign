@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Reflection;
 using HarmonyLib;
+using ReignBeta.Platform.Runtime;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.LogEntries;
 using TaleWorlds.CampaignSystem.ViewModelCollection;
@@ -134,6 +135,12 @@ namespace ReignBeta.UI.HiddenInformation
             if (hero == null)
             {
                 return;
+            }
+            if (!__instance.IsInformationHidden && !string.IsNullOrWhiteSpace(__instance.InformationText))
+            {
+                string text = ReignServices.TavernHouse?.CharacterEncyclopediaText(hero, __instance.InformationText);
+                if (!string.IsNullOrWhiteSpace(text) && !string.Equals(text, __instance.InformationText, StringComparison.Ordinal))
+                    __instance.InformationText = text;
             }
             if (__instance.IsPregnant && ReignHiddenInformationPolicy.ShouldMaskEarlyPregnancy(hero))
                 __instance.IsPregnant = false;

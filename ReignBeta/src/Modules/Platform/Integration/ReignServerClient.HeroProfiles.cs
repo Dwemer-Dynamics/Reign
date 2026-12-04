@@ -898,6 +898,9 @@ namespace ReignBeta.Platform.Integration
                 return string.Empty;
             }
 
+            string houseBiography = ReignServices.TavernHouse?.CharacterBiography(hero);
+            if (!string.IsNullOrWhiteSpace(houseBiography)) return houseBiography;
+
             lock (NativeDescriptionLock)
             {
                 if (NativeDescriptions.TryGetValue(hero.StringId, out string preserved))
@@ -980,6 +983,7 @@ namespace ReignBeta.Platform.Integration
                 }
 
                 GetNativeEncyclopediaText(hero);
+                encyclopediaText = ReignServices.TavernHouse?.CharacterEncyclopediaText(hero, encyclopediaText) ?? encyclopediaText;
 
                 string current = hero.EncyclopediaText?.ToString() ?? string.Empty;
                 if (string.Equals(current.Trim(), encyclopediaText.Trim(), StringComparison.Ordinal))

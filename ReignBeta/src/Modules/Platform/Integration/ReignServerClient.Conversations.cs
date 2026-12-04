@@ -199,7 +199,8 @@ namespace ReignBeta.Platform.Integration
             Hero speaker,
             string playerText,
             bool approachOpening = false,
-            Func<bool> requestOwner = null)
+            Func<bool> requestOwner = null,
+            bool tavernInvitation = false)
         {
             ReignEventReply reply = new ReignEventReply();
             try
@@ -224,7 +225,7 @@ namespace ReignBeta.Platform.Integration
                 {
                     EnsureRequestOwner(requestOwner, "social event response capture");
                     fence = RequestFence.Capture();
-                    ReignHeroKnowledge.MarkMet(speaker);
+                    if (!tavernInvitation) ReignHeroKnowledge.MarkMet(speaker);
                     attendees = session.Record.GetAttendees().ToList();
                     return BuildSocialEventPayload(session, speaker, playerText);
                 }).ConfigureAwait(false);
@@ -233,10 +234,19 @@ namespace ReignBeta.Platform.Integration
                 payload["turnType"] = approachOpening ? "npc_approach_opening" : "player_reply";
                 payload["approachOpening"] = approachOpening;
                 await EnsureRequestOwnerAsync(requestOwner, "social event context selection").ConfigureAwait(false);
-                await AttachContextBundlesAsync(payload, "social_event", speaker, attendees).ConfigureAwait(false);
+                if (tavernInvitation)
+                {
+                    payload["socialOpeningKind"] = ReignBeta.Shared.Characters.TavernHouseRules.SocialInvitationOpening;
+                    string invitationTurn = session.Record.EventId + ":tavern-worker-invitation";
+                    payload["sceneTurnId"] = invitationTurn;
+                    payload["turnId"] = invitationTurn;
+                }
+                else await AttachContextBundlesAsync(payload, "social_event", speaker, attendees).ConfigureAwait(false);
                 Stopwatch timer = Stopwatch.StartNew();
-                JObject response = await ReignWandererClient.PostWandererConversationAsync("/events/social/respond", payload, speaker, approachOpening ? string.Empty : playerText,
-                    null, requestOwner).ConfigureAwait(false);
+                JObject response = tavernInvitation
+                    ? await PostOwnedJsonAsync("/events/social/respond", payload, requestOwner).ConfigureAwait(false)
+                    : await ReignWandererClient.PostWandererConversationAsync("/events/social/respond", payload, speaker,
+                        approachOpening ? string.Empty : playerText, null, requestOwner).ConfigureAwait(false);
                 timer.Stop();
                 reply.Ok = response.Value<bool?>("ok") == true;
                 reply.HeroStringId = speaker.StringId;
@@ -258,8 +268,15 @@ namespace ReignBeta.Platform.Integration
                 }
 
                 Func<bool> current = () => fence.IsCurrent() && RequestOwnerCurrent(requestOwner);
-                await ReignMainThread.InvokeAsync(() => { if (current()) ApplyHeroEncyclopediaText(speaker, reply.EncyclopediaText); }).ConfigureAwait(false);
-                if (reply.Ok)
+                await ReignMainThread.InvokeAsync(() =>
+                {
+                    if (!current()) return;
+                    ApplyHeroEncyclopediaText(speaker, reply.EncyclopediaText);
+                    if (tavernInvitation && reply.Ok && !string.IsNullOrWhiteSpace(reply.Text)
+                        && ReignServices.TavernHouse?.CanInviteAtSocialEvent(speaker, session.Record.GetSettlement()) == true)
+                        ReignHeroKnowledge.MarkMet(speaker);
+                }).ConfigureAwait(false);
+                if (reply.Ok && !tavernInvitation)
                 {
                     // The adjudication capture is owner-checked on the game thread.
                     await ReignCorrespondenceClient.ApplyConversationRelationshipAssessmentsAsync(

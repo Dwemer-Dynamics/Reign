@@ -53,6 +53,42 @@ namespace ReignBeta.WorldSimulation.CampaignCommands
                     StringComparison.OrdinalIgnoreCase));
         }
 
+        internal static bool IsActivePatrolOrder(ReignCampaignOrderRecord order) => order != null && !order.IsTerminal
+            && order.Objective == "patrol" && order.Status == "active" && !order.AwaitingGuidance
+            && (order.DeadlineDay <= 0d || CurrentDay() < order.DeadlineDay);
+
+        internal static bool TryGetActivePatrolAnchor(ReignCampaignOrderRecord order, MobileParty party,
+            out CampaignVec2 center, out bool waypoint)
+        {
+            center = CampaignVec2.Invalid;
+            waypoint = false;
+            if (!IsActivePatrolOrder(order)) return false;
+            if (TryReadExactPoint(order, party, out center))
+            {
+                // AnchorIndex counts dispatched waypoints. Verify the active last waypoint,
+                // not merely any GoToPoint movement with a patrol record in the journal.
+                waypoint = party.DefaultBehavior == AiBehavior.GoToPoint && TryGetLastPatrolWaypoint(order, party, out CampaignVec2 assigned)
+                    && party.TargetPosition.Distance(assigned) <= 0.1f;
+                return waypoint;
+            }
+            var target = party.TargetSettlement;
+            if (party.DefaultBehavior != AiBehavior.PatrolAroundPoint || target == null) return false;
+            bool matches = string.IsNullOrWhiteSpace(order.TargetSettlementStringId)
+                ? (order.AnchorSettlementIdsCsv ?? "").Split(',').Contains(target.StringId)
+                : target.StringId == order.TargetSettlementStringId;
+            if (!matches) return false;
+            center = target.Position;
+            return true;
+        }
+
+        internal static bool TryGetLastPatrolWaypoint(ReignCampaignOrderRecord order, MobileParty party, out CampaignVec2 waypoint)
+        {
+            waypoint = CampaignVec2.Invalid;
+            if (!IsActivePatrolOrder(order) || order.AnchorIndex <= 0 || !TryReadExactPoint(order, party, out CampaignVec2 center)) return false;
+            waypoint = PatrolWaypoint(center, order.AnchorIndex - 1);
+            return true;
+        }
+
         public override void RegisterEvents()
         {
             ReignServices.CampaignCommand = this;

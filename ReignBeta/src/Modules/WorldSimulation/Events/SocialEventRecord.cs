@@ -98,6 +98,15 @@ namespace ReignBeta.Events
         [SaveableField(29)]
         public List<string> TournamentParticipantHeroStringIds;
 
+        [SaveableField(30)]
+        public bool TavernInvitationArrivalRolled;
+
+        [SaveableField(31)]
+        public bool TavernInvitationBreakRolled;
+
+        [SaveableField(32)]
+        public bool TavernInvitationAdmitted;
+
         // These are transient ceremony metadata, rebuilt from the wedding ledger.
         // Native save loading bypasses constructors and leaves them absent on
         // ordinary saved events. Never rely on a field initializer here.
