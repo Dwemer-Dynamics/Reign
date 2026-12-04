@@ -19,7 +19,7 @@
     "reign.testing.json",
     "reign.repositories.json",
     "Directory.Build.props",
-    "ReignBeta/TavernHousePortraits/portrait-inventory.json"
+    "ReignBeta/PortraitCache/shared-portrait-inventory.json"
   ],
   "managedSourceRoots": [
     ".codex",
@@ -45,6 +45,7 @@
     "PortraitCache/**",
     "ReignBeta/server/**",
     "ReignBeta/staging/**",
+    "ReignBeta/TavernHousePortraits/**",
     "ReignServer/app/**",
     "ReignServer/data/**",
     "ReignServer/logs/**",
@@ -131,7 +132,6 @@
   ],
   "maxOrdinaryFileBytes": 26214400,
   "largeFileAllowlist": [
-    "ReignBeta/PortraitCache/_shared/**/*.png",
-    "ReignBeta/TavernHousePortraits/**/*.png"
+    "ReignBeta/PortraitCache/_shared/**/*.png"
   ]
 }

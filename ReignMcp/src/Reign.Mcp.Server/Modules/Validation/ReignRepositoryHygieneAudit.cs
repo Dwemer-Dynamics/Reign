@@ -98,7 +98,7 @@ public sealed class ReignRepositoryHygieneAudit : IReignRepositoryHygieneAudit
             }
         }
 
-        if (policy.RequiredTrackedPaths.Contains("ReignBeta/TavernHousePortraits/portrait-inventory.json",
+        if (policy.RequiredTrackedPaths.Contains("ReignBeta/PortraitCache/shared-portrait-inventory.json",
                 StringComparer.OrdinalIgnoreCase))
             AuditTavernPortraitInventory(options.WorkspaceRoot, tracked, issues);
 
@@ -292,17 +292,17 @@ public sealed class ReignRepositoryHygieneAudit : IReignRepositoryHygieneAudit
     internal static void AuditTavernPortraitInventory(string workspaceRoot, ISet<string> tracked,
         List<RepositoryHygieneIssue> issues)
     {
-        const string relativeRoot = "ReignBeta/TavernHousePortraits";
-        string root = Path.Combine(workspaceRoot, "ReignBeta", "TavernHousePortraits");
-        string inventoryPath = Path.Combine(root, "portrait-inventory.json");
+        const string relativeRoot = "ReignBeta/PortraitCache/_shared";
+        const string inventoryRelative = "ReignBeta/PortraitCache/shared-portrait-inventory.json";
+        string root = Path.Combine(workspaceRoot, "ReignBeta", "PortraitCache", "_shared");
+        string inventoryPath = Path.Combine(workspaceRoot, inventoryRelative);
         try
         {
             using JsonDocument document = JsonDocument.Parse(File.ReadAllText(inventoryPath));
             JsonElement inventory = document.RootElement;
-            if (inventory.GetProperty("schema").GetString() != "reign-tavern-portrait-inventory-v1"
-                || inventory.GetProperty("root").GetString() != "TavernHousePortraits"
-                || inventory.GetProperty("castCount").GetInt32() != 284)
-                throw new InvalidDataException("Unsupported or incomplete tavern portrait inventory.");
+            if (inventory.GetProperty("schema").GetString() != "reign-shared-content-inventory-v1"
+                || inventory.GetProperty("root").GetString() != "_shared")
+                throw new InvalidDataException("Unsupported shared portrait inventory.");
             var cast = JsonDocument.Parse(File.ReadAllText(Path.Combine(workspaceRoot, "ReignBeta",
                 "ModuleData", "reign_tavern_cast.json")));
             using (cast)
@@ -311,7 +311,8 @@ public sealed class ReignRepositoryHygieneAudit : IReignRepositoryHygieneAudit
                     .SelectMany(town => town.GetProperty("People").EnumerateArray())
                     .Select(person => person.GetProperty("Id").GetString()!)
                     .ToHashSet(StringComparer.Ordinal);
-                if (castIds.Count != 284) throw new InvalidDataException("Authored tavern cast is incomplete.");
+                if (castIds.Count != 284 || castIds.Any(id => id == null || !Regex.IsMatch(id, @"\Areign_tavern_[A-Za-z0-9_]+\z")))
+                    throw new InvalidDataException("Authored tavern cast is incomplete or invalid.");
                 string[] names = [".portrait_derivatives.json", "portrait.png", "portrait_chest.png",
                     "thumbnail.png", "thumbnail_wide.png", "zoom.png"];
                 var expected = castIds.SelectMany(id => names.Select(name => id + "/" + name))
@@ -320,6 +321,7 @@ public sealed class ReignRepositoryHygieneAudit : IReignRepositoryHygieneAudit
                 foreach (JsonElement entry in inventory.GetProperty("files").EnumerateArray())
                 {
                     string path = entry.GetProperty("path").GetString() ?? "";
+                    if (!path.StartsWith("reign_tavern_", StringComparison.OrdinalIgnoreCase)) continue;
                     if (!expected.Contains(path) || !listed.Add(path))
                         throw new InvalidDataException("Unexpected or duplicate tavern portrait inventory path.");
                     string repoPath = relativeRoot + "/" + path;
@@ -333,27 +335,28 @@ public sealed class ReignRepositoryHygieneAudit : IReignRepositoryHygieneAudit
                             "A shipped tavern portrait file is missing.");
                         continue;
                     }
-                    var file = new FileInfo(fullPath);
+                    using var file = File.OpenRead(fullPath);
                     if (file.Length != entry.GetProperty("bytes").GetInt64()
-                        || !Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(fullPath)))
+                        || !Convert.ToHexString(SHA256.HashData(file))
                             .Equals(entry.GetProperty("sha256").GetString(), StringComparison.OrdinalIgnoreCase))
                         AddIssue(issues, "shipped-content-mismatch", repoPath, "tavern-portrait",
                             "A shipped tavern portrait differs from its inventory or is an LFS pointer.");
                 }
                 if (!listed.SetEquals(expected))
                     throw new InvalidDataException("Tavern inventory omits a cast member or required derivative.");
-                var actual = Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
+                var actual = Directory.EnumerateDirectories(root)
+                    .Where(directory => Path.GetFileName(directory).StartsWith("reign_tavern_", StringComparison.OrdinalIgnoreCase))
+                    .SelectMany(directory => Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
                     .Select(path => Path.GetRelativePath(root, path).Replace('\\', '/'))
-                    .Where(path => path != "portrait-inventory.json")
                     .ToHashSet(StringComparer.Ordinal);
                 if (!actual.SetEquals(expected))
-                    throw new InvalidDataException("Tavern portrait pack contains missing or extra files.");
+                    throw new InvalidDataException("Shared tavern portrait folders contain missing or extra files.");
             }
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException
             or KeyNotFoundException or InvalidOperationException or InvalidDataException)
         {
-            AddIssue(issues, "shipped-content-invalid", relativeRoot + "/portrait-inventory.json",
+            AddIssue(issues, "shipped-content-invalid", inventoryRelative,
                 "tavern-portrait", "Tavern portrait inventory is unavailable or invalid: " + error.Message);
         }
     }

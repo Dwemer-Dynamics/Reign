@@ -147,13 +147,13 @@ public sealed class ReignRepositoryHygieneAuditTests
     }
 
     [Fact]
-    public void TavernInventoryRejectsMissingPackCastCorruptionAndLfsPointer()
+    public void SharedInventoryRejectsMissingTavernCastCorruptionAndLfsPointer()
     {
         string root = Path.Combine(Path.GetTempPath(), "reign-tavern-inventory-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         try
         {
-            string pack = Path.Combine(root, "ReignBeta", "TavernHousePortraits");
+            string pack = Path.Combine(root, "ReignBeta", "PortraitCache", "_shared");
             Directory.CreateDirectory(pack);
             string castPath = Path.Combine(root, "ReignBeta", "ModuleData", "reign_tavern_cast.json");
             Directory.CreateDirectory(Path.GetDirectoryName(castPath)!);
@@ -177,13 +177,13 @@ public sealed class ReignRepositoryHygieneAuditTests
                     File.WriteAllBytes(Path.Combine(folder, name), bytes);
                     files.Add(new { path = relative, bytes = bytes.Length,
                         sha256 = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant() });
-                    tracked.Add("ReignBeta/TavernHousePortraits/" + relative);
+                    tracked.Add("ReignBeta/PortraitCache/_shared/" + relative);
                 }
             }
-            File.WriteAllText(Path.Combine(pack, "portrait-inventory.json"), JsonSerializer.Serialize(new
+            files.Add(new { path = "noble/portrait.png", bytes = 3, sha256 = "irrelevant_to_tavern_coverage" });
+            File.WriteAllText(Path.Combine(Path.GetDirectoryName(pack)!, "shared-portrait-inventory.json"), JsonSerializer.Serialize(new
             {
-                schema = "reign-tavern-portrait-inventory-v1", root = "TavernHousePortraits",
-                castCount = 284, files
+                schema = "reign-shared-content-inventory-v1", root = "_shared", files
             }));
             List<RepositoryHygieneIssue> Audit()
             {
@@ -199,9 +199,9 @@ public sealed class ReignRepositoryHygieneAuditTests
             File.Delete(sample);
             Assert.Contains(Audit(), issue => issue.Category == "shipped-content-missing");
             File.WriteAllBytes(sample, [1, 2, 3]);
-            tracked.Remove("ReignBeta/TavernHousePortraits/" + ids[0] + "/portrait.png");
+            tracked.Remove("ReignBeta/PortraitCache/_shared/" + ids[0] + "/portrait.png");
             Assert.Contains(Audit(), issue => issue.Category == "required-path-not-tracked");
-            tracked.Add("ReignBeta/TavernHousePortraits/" + ids[0] + "/portrait.png");
+            tracked.Add("ReignBeta/PortraitCache/_shared/" + ids[0] + "/portrait.png");
             File.WriteAllText(castPath, JsonSerializer.Serialize(new
             {
                 Towns = new[] { new { People = ids.Skip(1).Select(id => new { Id = id }).ToArray() } }
@@ -219,7 +219,7 @@ public sealed class ReignRepositoryHygieneAuditTests
         string workspace = TestOptions.FindWorkspace();
         string verifier = File.ReadAllText(Path.Combine(workspace, "ReignServer", "scripts", "Test-ReignClientContent.ps1"));
         string deploy = File.ReadAllText(Path.Combine(workspace, "ReignServer", "scripts", "Deploy-LocalWsl.ps1"));
-        foreach (string name in new[] { "GUI", "ModuleData", "EventArt", "TavernArt", "Videos", "PortraitCache", "TavernHousePortraits" })
+        foreach (string name in new[] { "GUI", "ModuleData", "EventArt", "TavernArt", "Videos", "PortraitCache" })
         {
             Assert.Contains("'" + name + "'", verifier, StringComparison.Ordinal);
             Assert.Contains("'" + name + "'", deploy, StringComparison.Ordinal);

@@ -71,7 +71,9 @@ public sealed class TavernHouseUiContractTests
         Assert.Contains("if (_fixture) return;", vm, StringComparison.Ordinal);
         Assert.Contains("if (_fixture || ReignBetaSettings.Instance == null) return;", vm, StringComparison.Ordinal);
         Assert.Contains("if (_fixture || _finalized || member?.Hero == null) return;", vm, StringComparison.Ordinal);
-        Assert.Contains("bool portraitChecked = _fixture || TrySeedPortrait(member);", vm, StringComparison.Ordinal);
+        Assert.Contains("new ReignPartyChatMemberVM(hero, false, PreviewPortrait, PreviewPortrait, PreviewPortrait, null)",
+            fixture, StringComparison.Ordinal);
+        Assert.DoesNotContain("TrySeedPortrait", vm, StringComparison.Ordinal);
         Assert.Contains("if (!_fixture &&", vm, StringComparison.Ordinal);
     }
 
