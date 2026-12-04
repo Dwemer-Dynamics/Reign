@@ -10,7 +10,11 @@ using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.GameComponents;
 using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.ViewModelCollection.ClanManagement;
+using TaleWorlds.CampaignSystem.ViewModelCollection.ClanManagement.Categories;
 using TaleWorlds.Core;
+using TaleWorlds.Core.ImageIdentifiers;
+using TaleWorlds.Localization;
 using ReignBeta.Platform.Integration;
 using ReignBeta.Platform.Runtime;
 
@@ -23,6 +27,8 @@ namespace ReignBeta.WorldSimulation.PartyAgency
         private static readonly List<MethodBase> HookTargets = new List<MethodBase>();
         private static Harmony _harmony;
         private static string _lastPatchError = string.Empty;
+        private static MethodInfo _roleSuitability;
+        private static MethodInfo _roleProperties;
 
         internal static void Apply()
         {
@@ -61,6 +67,7 @@ namespace ReignBeta.WorldSimulation.PartyAgency
                 Patch(typeof(RecruitmentCampaignBehavior), "HourlyTickParty", nameof(ProtectedPartyPrefix), null);
                 Patch(typeof(DefaultClanFinanceModel), "AddExpenseFromLeaderParty", nameof(LeaderPartyExpensePrefix), null);
                 Patch(typeof(DefaultClanFinanceModel), "AddPartyExpense", nameof(ProtectedPartyExpensePrefix), null);
+                InstallGuestRoleHooks();
                 ReignLog.Info("Temporary noble guest camp protections loaded hooks=" + PatchedHooks.Count + ".");
             }
             catch (Exception ex)
@@ -72,6 +79,68 @@ namespace ReignBeta.WorldSimulation.PartyAgency
             }
         }
 
+        private static void InstallGuestRoleHooks()
+        {
+            var harmony = new Harmony(HarmonyId + ".roles");
+            try
+            {
+                var type = typeof(ClanPartiesVM);
+                _roleSuitability = AccessTools.Method(type, "IsHeroAssignableForRole",
+                    new[] { typeof(Hero), typeof(PartyRole), typeof(MobileParty), typeof(TextObject).MakeByRefType() });
+                _roleProperties = AccessTools.Method(type, "GetChangeRoleCandidateProperties", new[] { typeof(Hero), typeof(PartyRole) });
+                var candidates = AccessTools.Method(type, "GetChangeRoleCandidates", Type.EmptyTypes);
+                var assign = AccessTools.Method(type, "AssignHeroToRole", new[] { typeof(Hero), typeof(PartyRole) });
+                if (_roleSuitability == null || _roleProperties == null || candidates == null || assign == null)
+                    throw new MissingMethodException("Native clan party role picker");
+                harmony.Patch(candidates, postfix: new HarmonyMethod(typeof(ReignTemporaryPartyGuestPatches), nameof(AddGuestRoleCandidates)));
+                harmony.Patch(assign, prefix: new HarmonyMethod(typeof(ReignTemporaryPartyGuestPatches), nameof(VerifyGuestRoleSelection)));
+            }
+            catch (Exception error)
+            {
+                harmony.UnpatchAll(harmony.Id);
+                _roleSuitability = _roleProperties = null;
+                ReignLog.Exception("Temporary guest party role binding", error);
+            }
+        }
+
+        private static void AddGuestRoleCandidates(ClanPartiesVM __instance, PartyRole ____currentSelectedRole,
+            ref IEnumerable<ClanCardSelectionItemInfo> __result)
+        {
+            var party = __instance.CurrentSelectedParty?.Party?.MobileParty;
+            if (party == null || party != MobileParty.MainParty
+                || !ReignTemporaryPartyGuestCampaignBehavior.GuestPartyRoles.Contains(____currentSelectedRole)) return;
+            var service = ReignServices.TemporaryPartyGuest;
+            if (service == null) return;
+            var heroes = service.TemporaryGuestRoleCandidates().Distinct().ToArray();
+            if (heroes.Length == 0) return;
+            var candidates = __result.ToList();
+            foreach (Hero hero in heroes.Where(hero => !candidates.Any(candidate => ReferenceEquals(candidate.Identifier, hero))))
+            {
+                object[] check = { hero, ____currentSelectedRole, party, null };
+                bool allowed = (bool)_roleSuitability.Invoke(__instance, check);
+                var properties = (IEnumerable<ClanCardSelectionItemPropertyInfo>)_roleProperties.Invoke(__instance,
+                    new object[] { hero, ____currentSelectedRole });
+                var skill = TaleWorlds.CampaignSystem.Campaign.Current.Models.ClanMemberPartyRoleModel
+                    .GetRelevantSkillForPartyRole(____currentSelectedRole);
+                candidates.Add(new ClanCardSelectionItemInfo(hero, hero.Name,
+                    new CharacterImageIdentifier(CharacterCode.CreateFrom(hero.CharacterObject)),
+                    (CardSelectionItemSpriteType)0, skill?.ToString() ?? string.Empty,
+                    skill == null ? string.Empty : hero.GetSkillValue(skill).ToString(), properties,
+                    !allowed, (TextObject)check[3], null, party.GetRoleHolder(____currentSelectedRole) == hero));
+            }
+            __result = candidates;
+        }
+
+        private static bool VerifyGuestRoleSelection(ClanPartiesVM __instance, Hero __0, PartyRole __1)
+        {
+            var service = ReignServices.TemporaryPartyGuest;
+            if (service?.RequiresGuestRoleAdmission(__0) != true) return true;
+            return __instance.CurrentSelectedParty?.Party?.MobileParty == MobileParty.MainParty
+                && service.IsTemporaryGuestRoleCandidate(__0)
+                && ReignTemporaryPartyGuestCampaignBehavior.GuestPartyRoles.Contains(__1)
+                && (bool)_roleSuitability.Invoke(__instance, new object[] { __0, __1, MobileParty.MainParty, null });
+        }
+
         internal static JObject BuildDiagnostics()
         {
             return new JObject
@@ -81,7 +150,8 @@ namespace ReignBeta.WorldSimulation.PartyAgency
                 ["requiredHookCount"] = 20,
                 ["patchedHookCount"] = PatchedHooks.Count,
                 ["patchedHooks"] = new JArray(PatchedHooks.OrderBy(x => x)),
-                ["lastPatchError"] = _lastPatchError ?? string.Empty
+                ["lastPatchError"] = _lastPatchError ?? string.Empty,
+                ["guestRolesAvailable"] = _roleSuitability != null
             };
         }
 

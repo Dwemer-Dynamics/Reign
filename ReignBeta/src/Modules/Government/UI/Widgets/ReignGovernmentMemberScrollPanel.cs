@@ -21,11 +21,24 @@ namespace ReignBeta.UI
         private int _currentRowIndex;
         private int _resetRevision;
         private bool _resetPending;
+        private int _openAtEndRevision;
+        private int _pendingEndFrames;
 
         public int ResetRevision
         {
             get => _resetRevision;
             set { if (_resetRevision != value) { _resetRevision = value; _resetPending = true; } }
+        }
+
+        public int OpenAtEndRevision
+        {
+            get => _openAtEndRevision;
+            set
+            {
+                if (value == _openAtEndRevision) return;
+                _openAtEndRevision = value;
+                _pendingEndFrames = 4;
+            }
         }
 
         public ReignGovernmentMemberScrollPanel(UIContext context) : base(context) { }
@@ -51,6 +64,7 @@ namespace ReignBeta.UI
             float delta = Context.EventManager.DeltaMouseScroll;
             if (VerticalScrollbar == null) return;
             if (Math.Abs(delta) < float.Epsilon) return;
+            if (ScrollableRowCount > 0 && VerticalScrollbar.MaxValue > 0f) _pendingEndFrames = 0;
 
             // Do not also start ScrollablePanel's inertial velocity. Combining
             // native momentum with a snapped row target causes the last members
@@ -66,6 +80,18 @@ namespace ReignBeta.UI
             {
                 _resetPending = false;
                 ApplyRowIndex(0);
+                return;
+            }
+            if (_pendingEndFrames > 0 && IsVisible && IsRecursivelyVisible()
+                && ScrollableRowCount > 0 && VerticalScrollbar.MaxValue > 0f)
+            {
+                if (VerticalScrollbar.IsPressed || VerticalScrollbar.Handle?.IsPressed == true)
+                {
+                    _pendingEndFrames = 0;
+                    return;
+                }
+                _pendingEndFrames--;
+                ApplyRowIndex(ScrollableRowCount);
                 return;
             }
 

@@ -117,7 +117,11 @@ public sealed class IndividualChatApproachTests
             public void ExecuteSubmitOutfit() { Outfit++; }
             public void RefreshInputAvailability() { }
             public Task<string> EnsureConversationSessionAsync() { Sessions++; return Task.FromResult("session"); }
-            public Task LoadHistoryAsync() { Check(Sessions == 1, "history loaded before session confirmation"); History++; return Task.CompletedTask; }
+            public Task LoadHistoryAsync(bool opening) {
+                Check(Sessions == 1, "history loaded before session confirmation");
+                Check(opening, "initial history did not request the opening scroll position");
+                History++; return Task.CompletedTask;
+            }
             public Task RequestLifeOpeningAsync() {
                 Openings++;
                 if (OpeningSucceeds) _firstMoveChosen = true;

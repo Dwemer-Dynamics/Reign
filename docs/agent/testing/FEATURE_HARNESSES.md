@@ -1,5 +1,19 @@
 # Feature harness procedures
 
+## Ordinary witness news and temporary guest roles
+
+Use the enrolled disposable Current and existing native event staging and passive World Test. The witnessed incident's `ordinary_witness_source` and `ordinary_witness_routes` receipts show field counts, source kind, route scope and first named recipients. Cover an even fight, an upset, a reinforcement that crosses the comparable boundary, and soldier-carried news across a host and two origin kingdoms. Compare a completed tournament and a purchased workshop against ordinary crowd and worker routes. Repeat public speech in a staffed feast and a private whisper. Confirm that reloading a pending report permits one arrival and one opinion credit, with neutral workshop news confined to town and owning clan.
+
+In the native Clan Parties role picker, assign a physically present temporary guest through the same role card as an ordinary party member. Verify the native holder before and after a review departure, genuine personal absence, capture and save/load. Verify a permanent recruitment preserves the role, and a different party's assignment is untouched. Roster or patch-registration evidence alone does not establish native role-picker acceptance.
+
+For the guest invitation composer, negotiate in normal dialogue first and send the first formal offer. Verify that the first length-of-stay step hides the day field. Select Fixed and enter an exact duration, then exercise Back from the still-partial draft. Verify selecting Open-ended clears any prior duration and skips the day field. Compare the signed offer, the raw accepted decision, and the native roster and review day. A contradictory open-ended draft with a positive duration must prompt the player to choose one term. A duplicate generic duration in the NPC response can be discarded only when the same fixed duration is already in the exact signed offer.
+
+## NPC-initiated conversation offers
+
+The ordinary action response can carry one complete NPC-authored proposal in the same model call. The prompt uses bounded native preview examples, eligible asset appraisals and types of pending offers. Examples are suggestions for the writer. The actual proposal still goes through native eligibility, quote validation and separate Alt+A player approval. Equivalent executable clauses from the same speaker, conversation and channel reuse their live pending offer without another notification or signature. Rejected and expired offers do not suppress a new one.
+
+Verify with the existing structured-action check and guarded disposable conversation flow. Compare a plain-text invitation to travel, an NPC who is still asking for details, a repeated open offer, and a genuinely changed offer. Read the native pending-offer snapshot and verify the player signature and effects stay empty until explicit review and acceptance. Exercise an eligible offer and a state change that makes an offer impossible before review. Capture actual provider behavior only under the existing provider test gate.
+
 ## Witnessed court incidents
 
 Use a guarded, converted disposable campaign for Spymaster intelligence. Open the

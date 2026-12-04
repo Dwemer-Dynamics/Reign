@@ -226,6 +226,8 @@ namespace ReignBeta.WorldSimulation.Actions
                     errors = ReignActionService.Preview(proposal);
                     errors.AddRange(ReignActionQuotes.ValidateNpcQuote(proposal));
                     if (errors.Count > 0) throw new InvalidOperationException(string.Join(" ", errors));
+                    if (decision.Kind == "propose" && _offers.Values.Any(pending =>
+                        ActionNegotiation.RepeatsPendingNpcOffer(pending, proposal, ReignActionService.Now))) return "";
                     ReignActionWording.Render(proposal);
                     proposal.NpcAcceptedHash = proposal.TermsHash();
                     if (TavernHouseVisitAction.Contains(offered)) _offers.Remove(offered.Id);

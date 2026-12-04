@@ -536,6 +536,27 @@ namespace ReignBeta.WorldSimulation.Campaign
 
         private void OnWorkshopOwnerChanged(Workshop workshop, Hero oldOwner) => Emit("workshop_owner_changed", "completed", Name(workshop?.Owner) + " acquired a workshop at " + Name(workshop?.Settlement) + ".", string.Empty, workshop?.Settlement,
             new JArray(Entity(workshop?.Owner, "new owner actor"), Entity(oldOwner, "former owner"), Entity(workshop?.Settlement, "workshop settlement")), true, "ordinary");
+
+        internal void RecordWorkshopPurchase(Workshop workshop, Hero seller)
+        {
+            var settlement = workshop?.Settlement;
+            var buyer = workshop?.Owner;
+            if (settlement?.Town == null || buyer == null || seller == null || buyer != Hero.MainHero || buyer == seller) return;
+            string workshopId = ReignBeta.WorldSimulation.World.ReignObjectResolver.WorkshopId(workshop);
+            if (string.IsNullOrWhiteSpace(workshopId)) return;
+            string source = "workshop_purchase|" + Guid.NewGuid().ToString("N") + "|" + buyer.StringId;
+            var rules = new JObject
+            {
+                ["schema"] = Reign.Core.Contracts.Relationships.ReignWitnessOutcomeRules.NativeNewsSchema,
+                ["kind"] = "workshop", ["event"] = source, ["workshop"] = workshopId,
+                ["settlement"] = settlement.StringId, ["realm"] = settlement.OwnerClan?.Kingdom?.StringId ?? string.Empty,
+                ["clan"] = settlement.OwnerClan?.StringId ?? string.Empty, ["seller"] = seller.StringId,
+                ["x"] = settlement.GetPosition2D.X, ["y"] = settlement.GetPosition2D.Y
+            };
+            RecordSocialOutcome(Reign.Core.Contracts.Relationships.ReignWitnessOutcomeRules.WorkshopPurchase, buyer,
+                "buyer", source, Name(buyer) + " bought a workshop in " + Name(settlement) + ".",
+                new JObject { ["nativeWitnessNews"] = rules }, witnessHeroes: Enumerable.Empty<Hero>());
+        }
         private void OnTroopRecruited(Hero recruiter, Settlement settlement, Hero source, CharacterObject troop, int amount) => Emit("troops_recruited", "completed", Name(recruiter) + " recruited " + amount + " " + (troop?.Name?.ToString() ?? "troops") + ".", string.Empty, settlement,
             new JArray(Entity(recruiter, "recruiter actor"), Entity(source, "recruitment source"), Entity(settlement, "recruitment location"), new JObject { ["entityId"] = troop?.StringId ?? string.Empty, ["entityType"] = "troop", ["name"] = troop?.Name?.ToString() ?? string.Empty, ["role"] = "recruited troop", ["quantity"] = amount }), true, "ordinary");
         private void OnItemSold(PartyBase receiver, PartyBase payer, ItemRosterElement item, int number, Settlement settlement) => Emit("item_sold", "completed", Name(payer) + " bought " + number + " " + (item.EquipmentElement.Item?.Name?.ToString() ?? "items") + " from " + Name(receiver) + ".", string.Empty, settlement,
