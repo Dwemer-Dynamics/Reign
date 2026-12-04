@@ -110,10 +110,30 @@ public sealed class PlayerApproachPolicyTests
         Assert.Equal(3, PlayerApproachPolicy.NeglectLevel(8));
     }
     [Theory]
-    [InlineData(19, 5)] [InlineData(20, 10)] [InlineData(49, 10)]
-    [InlineData(50, 15)] [InlineData(99, 15)] [InlineData(100, 20)]
-    [InlineData(199, 20)] [InlineData(200, 25)]
+    [InlineData(0, 20)] [InlineData(19, 20)] [InlineData(50, 20)]
+    [InlineData(99, 20)] [InlineData(100, 25)] [InlineData(200, 25)]
     public void HealthyPartySizeHasExactPatrolThresholds(int members, int chance) => Assert.Equal(chance, PlayerApproachPolicy.PatrolApproachChance(members));
+    [Theory]
+    [InlineData(false, 100, "routine_check")]
+    [InlineData(true, -1, "routine_check")]
+    [InlineData(true, 0, "routine_check")]
+    [InlineData(true, 1, "courtesy")]
+    public void PatrolCourtesyRequiresRecordedContactAndPositiveRelation(bool contact, int relation, string expected)
+        => Assert.Equal(expected, PlayerApproachPolicy.PatrolReason(contact, relation));
+
+    [Fact]
+    public void PatrolRangeAndPursuitBoundariesAreInclusiveAndFailClosed()
+    {
+        Assert.True(PlayerApproachPolicy.PatrolWithinDistance(15d, PlayerApproachPolicy.PatrolAreaRadius));
+        Assert.True(PlayerApproachPolicy.PatrolWithinDistance(1.5d, PlayerApproachPolicy.PatrolContactRadius));
+        Assert.False(PlayerApproachPolicy.PatrolWithinDistance(1.51d, PlayerApproachPolicy.PatrolContactRadius));
+        Assert.False(PlayerApproachPolicy.PatrolWithinDistance(double.NaN, PlayerApproachPolicy.PatrolAreaRadius));
+        Assert.False(PlayerApproachPolicy.PatrolWithinDistance(double.PositiveInfinity, PlayerApproachPolicy.PatrolAreaRadius));
+        Assert.True(PlayerApproachPolicy.PatrolWithinPursuitWindow(0.25d));
+        Assert.False(PlayerApproachPolicy.PatrolWithinPursuitWindow(0.25001d));
+        Assert.False(PlayerApproachPolicy.PatrolWithinPursuitWindow(-0.01d));
+    }
+
     [Fact] public void IndependentNobleChancesHaveCorrectCombinedProbability()
     {
         Assert.Equal(.36, PlayerApproachPolicy.AnyApproachProbability(new[] { 20, 20 }), 8);

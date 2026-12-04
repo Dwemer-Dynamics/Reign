@@ -27,6 +27,8 @@ namespace ReignBeta.Platform.Integration
                 profile["banterPartyRole"] = h == MobileParty.MainParty?.LeaderHero ? "party leader" : h.IsPlayerCompanion ? "companion" : "family member or guest";
                 profile["isPregnant"] = full["isPregnant"]?.DeepClone();
                 profile["pregnancyContexts"] = full["pregnancyContexts"]?.DeepClone();
+                JObject tavernRole = ReignServices.TavernHouse?.Metadata(h, includeBiography: false);
+                if (tavernRole != null) profile["tavernHouse"] = tavernRole;
                 return profile;
             }));
             var pairs = new JArray();

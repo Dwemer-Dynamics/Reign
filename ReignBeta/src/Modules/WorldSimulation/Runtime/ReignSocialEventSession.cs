@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using ReignBeta.Events;
+using ReignBeta.Shared.Characters;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
@@ -165,6 +166,36 @@ namespace ReignBeta.WorldSimulation.Runtime
                 _ignoredTurnCounts.Remove(heroId);
                 _wanderedHeroStringIds.Add(heroId);
             }
+        }
+
+        // Called on the game thread, together with admission to the conversation.
+        internal Hero ReserveTavernInvitation(bool arrival)
+        {
+            if (Record.Status != SocialEventStatus.Attended || Record.IsWedding
+                || Record.IsGeneratedWildernessEvent || PersonalStory != null || Hero.MainHero == null
+                || Hero.MainHero.IsChild || Hero.MainHero.Age < TavernHouseRules.MinimumInvitationAge
+                || !TavernHouseRules.CanRollSocialInvitation(arrival, Record.TavernInvitationArrivalRolled,
+                    Record.TavernInvitationBreakRolled, Record.TavernInvitationAdmitted, RemainingActiveSlots))
+                return null;
+
+            var house = ReignServices.TavernHouse;
+            var town = Record.GetSettlement();
+            if (house == null || town?.IsTown != true) return null;
+            List<Hero> candidates = Record.GetPresentAttendees()
+                .Where(hero => hero != Hero.MainHero && !_activeHeroStringIds.Contains(hero.StringId)
+                    && !_approachedHeroStringIds.Contains(hero.StringId) && !_wanderedHeroStringIds.Contains(hero.StringId)
+                    && house.CanInviteAtSocialEvent(hero, town))
+                .Distinct().ToList();
+            if (candidates.Count == 0) return null;
+
+            if (arrival) Record.TavernInvitationArrivalRolled = true;
+            else Record.TavernInvitationBreakRolled = true;
+            int chance = TavernHouseRules.SocialInvitationChance(Clan.PlayerClan?.Renown ?? 0f);
+            if (MBRandom.RandomInt(100) >= chance) return null;
+            Hero worker = candidates[MBRandom.RandomInt(candidates.Count)];
+            if (ActivateApproachHeroes(new[] { worker }).Count != 1) return null;
+            Record.TavernInvitationAdmitted = true;
+            return worker;
         }
 
         public List<Hero> GetApproachCandidates()

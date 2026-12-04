@@ -176,7 +176,8 @@ namespace ReignBeta.Platform.Integration
         {
             // The floor and approach scorer need these native facts. Inventory,
             // equipment and private character construction belong to the speaker.
-            return new JObject
+            var house = ReignServices.TavernHouse?.Metadata(hero, includeBiography: false);
+            var member = new JObject
             {
                 ["heroStringId"] = hero.StringId, ["name"] = hero.Name?.ToString() ?? hero.StringId,
                 ["isFemale"] = hero.IsFemale, ["age"] = hero.Age, ["occupation"] = hero.Occupation.ToString(),
@@ -184,8 +185,10 @@ namespace ReignBeta.Platform.Integration
                 ["clanId"] = hero.Clan?.StringId ?? "", ["kingdomId"] = hero.Clan?.Kingdom?.StringId ?? "",
                 ["relationToPlayer"] = Hero.MainHero == null ? 0 : hero.GetRelation(Hero.MainHero),
                 ["traits"] = BuildTraitProfile(hero), ["skills"] = BuildSkillProfile(hero),
-                ["nativeEncyclopediaText"] = GetNativeEncyclopediaText(hero)
+                ["nativeEncyclopediaText"] = house == null ? GetNativeEncyclopediaText(hero) : ""
             };
+            if (house != null) member["tavernHouse"] = house;
+            return member;
         }
 
         internal static JObject BuildPartyChatPayload(ReignPartyChatSession session, Hero speaker, List<Hero> activeHeroes, string playerText)

@@ -1,5 +1,11 @@
 # Feature harness procedures
 
+## Brothel worker descriptions and social-event invitations
+
+The provider-free Tavern House contracts check corrected public biographies and character prompts for active workers, madams and former workers, including an old generated encyclopedia reply and preservation of historical employment. The invitation contract checks matching adult worker identity, renown thresholds, one arrival and one break opportunity, a single admitted invitation and the open-slot requirement.
+
+Use the guarded disposable campaign for native acceptance. Read an existing worker's encyclopedia before dialogue, reopen it after dialogue, and confirm both paragraphs describe their current work. In a town social event, check the worker joins at an eligible arrival or completed exchange and uses one attributed opening. Verify that a full conversation, reopening after an invitation and an unavailable worker produce no new opening. A later visit goes through Visit the Madam with its own agreement and payment flow. Paid-provider fidelity requires the existing cost gate.
+
 ## Ordinary witness news and temporary guest roles
 
 Use the enrolled disposable Current and existing native event staging and passive World Test. The witnessed incident's `ordinary_witness_source` and `ordinary_witness_routes` receipts show field counts, source kind, route scope and first named recipients. Cover an even fight, an upset, a reinforcement that crosses the comparable boundary, and soldier-carried news across a host and two origin kingdoms. Compare a completed tournament and a purchased workshop against ordinary crowd and worker routes. Repeat public speech in a staffed feast and a private whisper. Confirm that reloading a pending report permits one arrival and one opinion credit, with neutral workshop news confined to town and owning clan.

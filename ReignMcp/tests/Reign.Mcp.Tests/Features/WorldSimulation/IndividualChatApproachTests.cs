@@ -25,7 +25,9 @@ public sealed class IndividualChatApproachTests
         Directory.CreateDirectory(evidence);
         File.WriteAllText(Path.Combine(evidence, "probe.cs"), Probe.Replace("/* PRODUCTION */", methods, StringComparison.Ordinal)
             .Replace("/* EVENT INITIALIZATION */", Slice(socialEvents, "private async Task InitializeSocialEventAsync()",
-                "public MBBindingList<ReignSocialEventAttendeeVM> Attendees"), StringComparison.Ordinal));
+                "public MBBindingList<ReignSocialEventAttendeeVM> Attendees"), StringComparison.Ordinal)
+            .Replace("/* EVENT INVITATION ADMISSION */", Slice(socialEvents, "private Hero ReserveTavernInvitation(",
+                "private Hero _tavernInvitationSpeaker;"), StringComparison.Ordinal));
         string script = Path.Combine(evidence, "probe.ps1");
         File.WriteAllText(script, """
             $ErrorActionPreference = 'Stop'
@@ -268,7 +270,13 @@ public sealed class IndividualChatApproachTests
             public List<Hero> Heroes = new List<Hero>();
             public TaskCompletionSource<bool> StartResult = new TaskCompletionSource<bool>();
             public TaskCompletionSource<ReignEventReply> Response = new TaskCompletionSource<ReignEventReply>();
-            public int Requests, Transcripts;
+            public Hero AvailableWorker;
+            public int Requests, Transcripts, InvitationChecks, Invitations;
+            public Hero ReserveTavernInvitation(bool arrival) {
+                if (Record.IsGeneratedWildernessEvent || !arrival || InvitationChecks > 0 || AvailableWorker == null) return null;
+                InvitationChecks++;
+                return AvailableWorker;
+            }
             public IEnumerable<Hero> ActiveHeroes() => Heroes;
             public void RecordTranscriptLine(string speaker, string text) { Transcripts++; }
         }
@@ -282,6 +290,10 @@ public sealed class IndividualChatApproachTests
                 return session.Response.Task;
             }
         }
+        public sealed class ReignBetaSettings {
+            public static ReignBetaSettings Instance { get; } = new ReignBetaSettings();
+            public bool UseLocalServer = true;
+        }
         public sealed class EventOpeningProbe {
             private sealed class SocialTurnOwner {
                 internal LoadFence Fence = new LoadFence();
@@ -289,13 +301,25 @@ public sealed class IndividualChatApproachTests
             }
             private readonly EventSession _session;
             private EventOpeningProbe(EventSession session) { _session = session; }
-            private bool IsBusy, Closed;
-            private string BusyText, PresentedLine;
+            private bool IsBusy, Closed, _calibrationMode;
+            private string BusyText, PresentedLine, InputText = "";
+            private Draft ActionDraft;
+            private Hero _tavernInvitationSpeaker;
+            private void RefreshAttendees() { }
             private SocialTurnOwner CaptureSocialOwner() => new SocialTurnOwner();
             private bool IsSocialTurnCurrent(SocialTurnOwner owner) => !Closed;
             private void AddSystemLine(string text) { }
             private async Task RequestRepliesAsync(List<Hero> speakers, string playerText, bool approachOpening, SocialTurnOwner owner,
-                Task<ReignEventReply> initialSceneOpening) {
+                Task<ReignEventReply> initialSceneOpening = null, bool tavernInvitation = false) {
+                if (tavernInvitation) {
+                    if (!IsBusy || !IsSocialTurnCurrent(owner) || !approachOpening || playerText != ""
+                        || speakers.Count != 1 || speakers[0] != _tavernInvitationSpeaker || initialSceneOpening != null)
+                        throw new InvalidOperationException("tavern invitation inherited the wrong input or speaker");
+                    _session.Invitations++;
+                    _tavernInvitationSpeaker = null;
+                    IsBusy = false;
+                    return;
+                }
                 if (!IsBusy || BusyText.Length == 0 || !approachOpening || playerText != "" || speakers.Count != 1
                     || speakers[0].StringId != _session.Record.GeneratedInitiatorHeroStringId)
                     throw new InvalidOperationException("automatic event opening included player input or used the wrong speaker");
@@ -303,6 +327,7 @@ public sealed class IndividualChatApproachTests
                 if (IsSocialTurnCurrent(owner)) { PresentedLine = reply.Text; IsBusy = false; }
             }
             /* EVENT INITIALIZATION */
+            /* EVENT INVITATION ADMISSION */
             public static string Run() {
                 var scene = new EventSession();
                 scene.Record.IsGeneratedWildernessEvent = true;
@@ -335,6 +360,32 @@ public sealed class IndividualChatApproachTests
                     idle.InitializeSocialEventAsync().GetAwaiter().GetResult();
                     if (manual.Requests != 0 || idle.IsBusy) throw new InvalidOperationException("an event without its initiator opened");
                 }
+                var townEvent = new EventSession { AvailableWorker = new Hero { StringId = "worker" } };
+                var arrival = new EventOpeningProbe(townEvent);
+                Task waitingForTownEvent = arrival.InitializeSocialEventAsync();
+                if (townEvent.InvitationChecks != 0 || townEvent.Invitations != 0)
+                    throw new InvalidOperationException("the worker tried to approach before the event started");
+                townEvent.StartResult.SetResult(true);
+                waitingForTownEvent.GetAwaiter().GetResult();
+                new EventOpeningProbe(townEvent).InitializeSocialEventAsync().GetAwaiter().GetResult();
+                if (townEvent.InvitationChecks != 1 || townEvent.Invitations != 1 || townEvent.Requests != 0 || arrival.IsBusy)
+                    throw new InvalidOperationException("the worker invitation did not use the guarded arrival route");
+
+                foreach (var unavailableView in new[] { "closed", "typing", "action draft", "busy", "calibration", "server disabled" }) {
+                    var guardedTown = new EventSession { AvailableWorker = townEvent.AvailableWorker };
+                    guardedTown.StartResult.SetResult(true);
+                    var guarded = new EventOpeningProbe(guardedTown) {
+                        Closed = unavailableView == "closed", InputText = unavailableView == "typing" ? "my draft" : "",
+                        ActionDraft = unavailableView == "action draft" ? new Draft() : null, IsBusy = unavailableView == "busy",
+                        _calibrationMode = unavailableView == "calibration"
+                    };
+                    ReignBetaSettings.Instance.UseLocalServer = unavailableView != "server disabled";
+                    guarded.InitializeSocialEventAsync().GetAwaiter().GetResult();
+                    if (guardedTown.InvitationChecks != 0 || guardedTown.Invitations != 0)
+                        throw new InvalidOperationException("an unavailable event view attempted an invitation: " + unavailableView);
+                }
+                ReignBetaSettings.Instance.UseLocalServer = true;
+
                 var closedScene = new EventSession();
                 closedScene.Record.IsGeneratedWildernessEvent = true;
                 closedScene.Record.GeneratedInitiatorHeroStringId = "initiator";

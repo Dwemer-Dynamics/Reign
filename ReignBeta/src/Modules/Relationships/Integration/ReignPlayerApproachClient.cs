@@ -89,18 +89,20 @@ namespace ReignBeta.Relationships.Integration
             return scopes;
         }
 
-        internal static JObject BuildApproachCandidate(Hero hero, bool coPresent = true)
+        internal static JObject BuildApproachCandidate(Hero hero, bool coPresent = true, bool includeProfile = true)
         {
-            return new JObject
+            var candidate = new JObject
             {
                 ["heroId"] = hero.StringId, ["name"] = hero.Name?.ToString() ?? hero.StringId,
                 ["alive"] = hero.IsAlive, ["adult"] = !hero.IsChild && hero.Age >= 18,
                 ["free"] = hero.IsActive && !hero.IsPrisoner, ["coPresent"] = coPresent,
                 ["known"] = hero.HasMet || hero.IsKnownToPlayer, ["isLord"] = hero.IsLord,
-                ["profile"] = BuildHeroProfile(hero), ["nativeRelation"] = hero.GetRelation(Hero.MainHero),
+                ["nativeRelation"] = hero.GetRelation(Hero.MainHero),
                 ["location"] = hero.CurrentSettlement?.Name?.ToString() ?? "traveling with the party",
                 ["partyId"] = hero.PartyBelongedTo?.StringId ?? ""
             };
+            if (includeProfile) candidate["profile"] = BuildHeroProfile(hero);
+            return candidate;
         }
 
         internal static Task<JObject> EvaluateApproachesAsync(string kind, JArray candidates, int healthyMembers = 0)
@@ -109,17 +111,22 @@ namespace ReignBeta.Relationships.Integration
             {
                 ["campaignId"] = GetCampaignId(), ["timelineId"] = ReignServices.WorldHistory?.TimelineId ?? "main",
                 ["playerId"] = Hero.MainHero?.StringId ?? "", ["worldDay"] = CampaignTime.Now.ToDays,
-                ["playerRenown"] = Clan.PlayerClan?.Renown ?? 0, ["healthyPartyMembers"] = healthyMembers,
+                ["playerRenown"] = kind == "keep" ? Clan.PlayerClan?.Renown ?? 0 : 0, ["healthyPartyMembers"] = healthyMembers,
                 ["kind"] = kind, ["candidates"] = candidates
             });
         }
 
-        internal static Task<JObject> DecideApproachAsync(string requestId, string choice) => PostJsonAsync("/approaches/decision", new JObject
+        internal static Task<JObject> DecideApproachAsync(string requestId, string choice, JObject patrolContact = null)
         {
-            ["campaignId"] = GetCampaignId(), ["timelineId"] = ReignServices.WorldHistory?.TimelineId ?? "main",
-            ["playerId"] = Hero.MainHero?.StringId ?? "", ["worldDay"] = CampaignTime.Now.ToDays,
-            ["requestId"] = requestId, ["choice"] = choice
-        });
+            var body = new JObject
+            {
+                ["campaignId"] = GetCampaignId(), ["timelineId"] = ReignServices.WorldHistory?.TimelineId ?? "main",
+                ["playerId"] = Hero.MainHero?.StringId ?? "", ["worldDay"] = CampaignTime.Now.ToDays,
+                ["requestId"] = requestId, ["choice"] = choice
+            };
+            if (patrolContact != null) body["patrolContact"] = patrolContact.DeepClone();
+            return PostJsonAsync("/approaches/decision", body);
+        }
 
         internal static Task<JObject> AcknowledgeApproachAsync(string requestId, JArray observations) => PostJsonAsync("/approaches/decision", new JObject
         {
