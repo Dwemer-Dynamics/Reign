@@ -195,7 +195,6 @@ namespace ReignBeta.Characters.Campaign
             var finished = _experienceIntent;
             if (_active) RestoreAgents();
             ReignDuelService.CompleteTrainingTogether(finished, reason);
-            ReignDuelLaunchPromptService.ScheduleTemporaryArenaSettlementContextCleanup(finished.ActionId);
             return true;
         }
 

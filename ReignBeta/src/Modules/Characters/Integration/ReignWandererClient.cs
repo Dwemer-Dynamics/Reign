@@ -28,6 +28,8 @@ namespace ReignBeta.Characters.Integration
             ReignWandererPopulationCampaignBehavior owner = null;
             string campaign = "", timeline = "";
             bool staleRequestOwner = false;
+            bool partyChat = route == "/party-chat/respond" && requestOwner != null;
+            bool waitForNpcs = partyChat && payload.Value<bool?>("partyChatWait") == true;
             RequestFence fence = null;
             await ReignMainThread.InvokeAsync(() => {
                 // Same game-thread callback as the structured-action capture and contact start.
@@ -36,9 +38,14 @@ namespace ReignBeta.Characters.Integration
                 owner = ReignServices.WandererPopulation;
                 campaign = GetCampaignId(); timeline = ReignServices.WorldHistory?.TimelineId ?? "main";
                 if (string.IsNullOrWhiteSpace(payload.Value<string>("sceneTurnId"))) payload["sceneTurnId"] = Guid.NewGuid().ToString("N");
+                if (waitForNpcs)
+                {
+                    payload["structuredActionProtocolVersion"] = Reign.Core.Contracts.Actions.ActionNegotiation.ProtocolVersion;
+                    return;
+                }
                 payload["nativePaymentReceipts"] = ReignServices.GoldTransferService?.Snapshot(hero) ?? new JArray();
                 payload["nativeActionReceipts"] = ReignServices.AI?.ConversationActionReceipts(hero) ?? new JArray();
-                ReignStructuredActionClient.ConfigureStructuredActions(payload, hero, actionDraft, Reign.Core.Contracts.Actions.AgreementChannel.InPerson);
+                ReignStructuredActionClient.ConfigureStructuredActions(payload, hero, actionDraft, Reign.Core.Contracts.Actions.AgreementChannel.InPerson, partyChat);
                 owner?.BeginContact(hero, playerText);
             }).ConfigureAwait(false);
             JObject response = null, accepted = null;
@@ -67,9 +74,10 @@ namespace ReignBeta.Characters.Integration
                         response = new JObject { ["ok"] = false, ["error"] = "The conversation closed while this reply was in progress.",
                             ["acceptedResponse"] = accepted }; return;
                     }
+                    if (waitForNpcs) return;
                     // The accepted NPC reply bytes stay exact. The structured receipt and
                     // native outcomes are kept as separate fields for system-line presentation.
-                    ReignStructuredActionClient.ProcessStructuredActionDecision(payload, response, hero, inlineReceipt: false);
+                    ReignStructuredActionClient.ProcessStructuredActionDecision(payload, response, hero, inlineReceipt: false, partyChat: partyChat);
                     // Parsed with this request's own fence, so a response cannot rebind to a newer load.
                     var actions = new[] { "queuedDialogueActions", "queuedEventActions", "queuedActions" }
                         .SelectMany(key => ParseQueuedActionRows(response?[key], fence)).GroupBy(a => a.ActionId).Select(g => g.First())
@@ -107,7 +115,7 @@ namespace ReignBeta.Characters.Integration
                     // An old-load callback is skipped before it touches the current
                     // behavior or any Hero object. Within the same load the begun
                     // contact is always balanced, including after the view closed.
-                    if (!fence.IsCurrent()) return;
+                    if (waitForNpcs || !fence.IsCurrent()) return;
                     if (owner != ReignServices.WandererPopulation || campaign != GetCampaignId()
                         || timeline != (ReignServices.WorldHistory?.TimelineId ?? "main")) return;
                     // A stale owner settles the contact as uncertain rather than

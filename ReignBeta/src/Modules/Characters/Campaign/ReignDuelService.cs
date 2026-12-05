@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using Newtonsoft.Json.Linq;
+using Reign.Core.Contracts.Actions;
+using ReignBeta.Dialogue.UI;
 using ReignBeta.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
@@ -24,6 +26,37 @@ namespace ReignBeta.Characters.Campaign
     {
         private static readonly Dictionary<string, ReignDuelIntent> Pending = new Dictionary<string, ReignDuelIntent>(StringComparer.OrdinalIgnoreCase);
         private static readonly HashSet<string> Active = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private static PartyChatDuelAgreement _partyChatDuelAgreement;
+
+        // This scope exists only while the live Party Chat turn prepares or commits its exact agreement.
+        // A queued action cannot recreate it from a source label or its own terms.
+        internal static IDisposable BindPartyChatDuelAgreement(ActionAgreement agreement, Hero opponent)
+        {
+            if (agreement?.Origin != ActionOrigin.Conversation || opponent == null || agreement.NpcId != opponent.StringId
+                || agreement.PlayerId != Hero.MainHero?.StringId || !ReignPartyChatScreenManager.IsOpen
+                || ReignPartyChatScreenManager.ActiveViewModel?.ActionParticipants.Contains(opponent) != true
+                || !agreement.Clauses.Any(c => c.ActionId == "duel_player" && c.ActorId == opponent.StringId && c.RecipientId == agreement.PlayerId))
+                return null;
+
+            return new PartyChatDuelAgreement(agreement);
+        }
+
+        private sealed class PartyChatDuelAgreement : IDisposable
+        {
+            private readonly PartyChatDuelAgreement _previous;
+            internal readonly string Id, TermsHash, OpponentId;
+
+            internal PartyChatDuelAgreement(ActionAgreement agreement)
+            {
+                Id = agreement.Id;
+                TermsHash = agreement.TermsHash();
+                OpponentId = agreement.NpcId;
+                _previous = _partyChatDuelAgreement;
+                _partyChatDuelAgreement = this;
+            }
+
+            public void Dispose() => _partyChatDuelAgreement = _previous;
+        }
         internal static bool StartStoryPractice(string encounter, Hero opponent, out string error)
         {
             error = "";
@@ -33,7 +66,7 @@ namespace ReignBeta.Characters.Campaign
                 Mode = "practice", Purpose = "npc_personal_story", PlayerHealth = 100, OpponentHealth = 100, TrainingStopHealth = 20,
                 PauseNearbyAgents = true, PauseRadius = 30, CreatedDay = (float)CampaignTime.Now.ToDays, Reason = "Agreed personal training" };
             Pending.Add(encounter, intent);
-            if (ReignDuelLaunchPromptService.TryLaunchNativeArenaDuel(intent, out error)) return true;
+            if (ReignDuelLaunchPromptService.TryLaunchDuel(intent, out error)) return true;
             Complete(encounter); return false;
         }
 
@@ -57,7 +90,15 @@ namespace ReignBeta.Characters.Campaign
                     .WithResultCode("duel_missing_conversation_opponent");
             }
 
-            if (conversationHero == null || conversationHero != opponent)
+            bool partyChatDuel = conversationHero == null && Mission.Current == null
+                && _partyChatDuelAgreement is PartyChatDuelAgreement partyAgreement
+                && action.Source == "structured_agreement" && action.AuthorizationMode == "explicit_agreement"
+                && action.NegotiatedCommand == "duel_player" && targetHero != null && targetHero == Hero.MainHero
+                && actorHero == opponent && action.AcceptedByHeroStringId == opponent.StringId
+                && ReignDuelModePolicy.MatchesPartyChatAgreement(partyAgreement.Id, partyAgreement.TermsHash, partyAgreement.OpponentId,
+                    action.NegotiationId, action.TermsHash, opponent.StringId)
+                && ReignServices.Agreement?.Authorizes(action) == true;
+            if (conversationHero != opponent && !partyChatDuel)
             {
                 if (testSource)
                 {
@@ -67,7 +108,7 @@ namespace ReignBeta.Characters.Campaign
                         .WithChangedEntity("action", action.ActionId, action.Type.ToString(), "pending_conversation_hook");
                 }
 
-                return ReignActionResult.ValidationFailed("DuelPlayer can only be initiated while speaking one-on-one with the target hero.")
+                return ReignActionResult.ValidationFailed("A duel needs the opponent's acceptance in Individual Chat or a targeted Party Chat agreement.")
                     .WithResultCode("duel_requires_active_one_to_one_conversation")
                     .WithDiagnostic("resolvedOpponent", opponent.StringId)
                     .WithDiagnostic("currentConversationHero", conversationHero?.StringId ?? string.Empty);
@@ -90,7 +131,7 @@ namespace ReignBeta.Characters.Campaign
 
             string modeText = ReignDuelModePolicy.DisplayName(intent.Mode);
             InformationManager.DisplayMessage(new InformationMessage("[Bannerlord Reign] " + opponent.Name + " is ready for a " + modeText + ".", Color.FromUint(0xFFFFD36A)));
-            ReignLog.Info("Conversation duel armed action=" + action.ActionId + " opponent=" + opponent.StringId + " mode=" + intent.Mode + " capturedAgent=" + (intent.CapturedOpponentAgent != null) + " state=" + DescribePendingState(Mission.Current));
+            ReignLog.Info("Conversation duel armed action=" + action.ActionId + " opponent=" + opponent.StringId + " mode=" + intent.Mode + " partyChat=" + partyChatDuel + " capturedAgent=" + (intent.CapturedOpponentAgent != null) + " state=" + DescribePendingState(Mission.Current));
 
             return ReignActionResult.Progress("Conversation duel armed with " + opponent.Name + ".")
                 .WithResultCode("conversation_duel_armed")
@@ -205,6 +246,12 @@ namespace ReignBeta.Characters.Campaign
             Active.Remove(actionId);
         }
 
+        internal static void CampaignEnded()
+        {
+            Pending.Clear();
+            Active.Clear();
+        }
+
         public static bool TryGetFirstPendingDuel(out ReignDuelIntent intent)
         {
             foreach (ReignDuelIntent candidate in Pending.Values)
@@ -242,14 +289,21 @@ namespace ReignBeta.Characters.Campaign
                 return;
             }
 
-            ReignActionResult result = ReignActionResult.NoOp("Duel with " + intent.OpponentName + " was cancelled.")
+            CancelDuel(intent, "cancelled_by_player");
+        }
+
+        private static void CancelDuel(ReignDuelIntent intent, string reason)
+        {
+            Complete(intent.ActionId);
+            RestoreArrestAfterUnresolvedDuel(intent);
+            ReignActionResult result = ReignActionResult.NoOp("Duel with " + intent.OpponentName + " ended without a decision.")
                 .WithResultCode("duel_cancelled")
                 .WithEffect("duel_cancelled", "hero", intent.OpponentHeroStringId, intent.OpponentName, "mode=" + intent.Mode)
-                .WithChangedEntity("action", intent.ActionId, "RegularDuelPlayer", "cancelled_by_player");
+                .WithChangedEntity("action", intent.ActionId, "RegularDuelPlayer", reason)
+                .WithDiagnostic("finishReason", reason);
 
-            Complete(intent.ActionId);
             ReignServices.AI?.CompleteActionFromMissionHook(intent.ActionId, result);
-            ReignLog.Info("Conversation duel cancelled action=" + intent.ActionId + " opponent=" + intent.OpponentHeroStringId);
+            ReignLog.Info("Conversation duel cancelled action=" + intent.ActionId + " opponent=" + intent.OpponentHeroStringId + " reason=" + reason);
         }
 
         public static void FailPendingDuel(ReignDuelIntent intent, string message, string resultCode)
@@ -259,15 +313,25 @@ namespace ReignBeta.Characters.Campaign
                 return;
             }
 
+            Complete(intent.ActionId);
+            RestoreArrestAfterUnresolvedDuel(intent);
+            if (intent.Purpose == "npc_personal_story")
+                ReignServices.NpcLives?.ResolveStoryEncounter(intent.ActionId, "withdrawn");
+
             ReignActionResult result = ReignActionResult.FailTerminal(message, resultCode ?? "duel_launch_failed", "mission_launch")
                 .WithEffect("duel_failed", "hero", intent.OpponentHeroStringId, intent.OpponentName, "mode=" + intent.Mode)
                 .WithChangedEntity("action", intent.ActionId, "RegularDuelPlayer", "duel_launch_failed")
                 .WithDiagnostic("duelMode", intent.Mode);
 
-            Complete(intent.ActionId);
             ReignServices.AI?.CompleteActionFromMissionHook(intent.ActionId, result);
             InformationManager.DisplayMessage(new InformationMessage("[Bannerlord Reign] " + message, Color.FromUint(0xFFFF6600)));
             ReignLog.Warn("Conversation duel failed action=" + intent.ActionId + " opponent=" + intent.OpponentHeroStringId + " reason=" + message);
+        }
+
+        private static void RestoreArrestAfterUnresolvedDuel(ReignDuelIntent intent)
+        {
+            if (string.Equals(intent.Purpose, "arrest_capture", StringComparison.OrdinalIgnoreCase))
+                ReignServices.Arrest?.CancelPendingDuel(intent.ArrestCaseId, intent.ActionId);
         }
 
         internal static void CompleteTrainingTogether(ReignDuelIntent intent, string reason)
@@ -293,22 +357,32 @@ namespace ReignBeta.Characters.Campaign
                 return;
             }
 
-            if (!IsActiveDuel(intent.ActionId)) return;
+            if (!Pending.TryGetValue(intent.ActionId, out ReignDuelIntent current)
+                || !ReferenceEquals(current, intent) || !Active.Contains(intent.ActionId))
+                return;
+
             if (winnerHero == null && ReignDuelModePolicy.IsTrainingTogether(intent.Mode))
             {
                 CompleteTrainingTogether(intent, finishReason);
                 return;
             }
             Hero opponent = intent.OpponentHero;
+            bool playerWon = winnerHero != null && winnerHero == Hero.MainHero;
+            bool opponentWon = winnerHero != null && winnerHero == opponent;
             if (intent.Purpose == "npc_personal_story")
             {
-                if (!Pending.ContainsKey(intent.ActionId)) return;
-                string outcome = winnerHero == Hero.MainHero ? "won" : winnerHero == opponent ? "lost" : "withdrawn";
+                string outcome = playerWon ? "won" : opponentWon ? "lost" : "withdrawn";
                 Complete(intent.ActionId);
                 ReignServices.NpcLives?.ResolveStoryEncounter(intent.ActionId, outcome);
                 return;
             }
-            bool playerWon = winnerHero == null || winnerHero == Hero.MainHero || (winnerHero.StringId == Hero.MainHero?.StringId);
+            if (!playerWon && !opponentWon)
+            {
+                CancelDuel(intent, finishReason);
+                return;
+            }
+
+            Complete(intent.ActionId);
             Hero loserHero = playerWon ? opponent : Hero.MainHero;
             Hero resolvedWinner = playerWon ? Hero.MainHero : opponent;
             bool killed = ApplyLethalOutcome(intent, resolvedWinner, loserHero);
@@ -339,7 +413,6 @@ namespace ReignBeta.Characters.Campaign
                 result.WithChangedEntity("hero", loserHero.StringId, loserHero.Name.ToString(), "killed_in_duel");
             }
 
-            Complete(intent.ActionId);
             ReignServices.AI?.CompleteActionFromMissionHook(intent.ActionId, result);
             InformationManager.DisplayMessage(new InformationMessage("[Bannerlord Reign] " + message, Color.FromUint(0xFFFFD36A)));
             ReignLog.Info("Conversation duel completed from map mission action=" + intent.ActionId + " result=" + result.ResultCode + " killed=" + killed + " callbackWinner=" + (winnerHero?.StringId ?? "null"));
