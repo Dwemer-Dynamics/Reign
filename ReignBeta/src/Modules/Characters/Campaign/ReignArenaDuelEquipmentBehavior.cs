@@ -47,10 +47,13 @@ namespace ReignBeta.Characters.Campaign
         internal ReignArenaDuelEquipmentBehavior(CharacterObject opponent, IEnumerable<Equipment> presets)
         {
             _opponent = opponent;
+            _practiceWeapon = FindPracticeWeapon(presets);
+        }
+
+        internal static EquipmentElement FindPracticeWeapon(IEnumerable<Equipment> presets)
+        {
             if (presets == null)
-            {
-                return;
-            }
+                return EquipmentElement.Invalid;
 
             foreach (Equipment preset in presets)
             {
@@ -58,12 +61,10 @@ namespace ReignBeta.Characters.Campaign
                 {
                     EquipmentElement element = preset[(EquipmentIndex)slot];
                     if (element.Item?.PrimaryWeapon?.IsMeleeWeapon == true)
-                    {
-                        _practiceWeapon = element;
-                        return;
-                    }
+                        return element;
                 }
             }
+            return EquipmentElement.Invalid;
         }
 
         public override void OnMissionTick(float dt)
@@ -118,19 +119,23 @@ namespace ReignBeta.Characters.Campaign
 
         private void SupplyMissingMeleeWeapon(Agent agent)
         {
-            Equipment source = agent.SpawnEquipment;
+            Equipment equipment = WithMeleeWeapon(agent.SpawnEquipment, _practiceWeapon);
+            if (equipment == null) return;
+
+            agent.UpdateSpawnEquipmentAndRefreshVisuals(equipment);
+            agent.WieldInitialWeapons();
+            ReignLog.Info("Native arena duel borrowed practice weapon hero=" + agent.Character.StringId + " item=" + _practiceWeapon.Item.StringId);
+        }
+
+        // A null result leaves the hero's existing spawn equipment untouched.
+        internal static Equipment WithMeleeWeapon(Equipment source, EquipmentElement practiceWeapon)
+        {
+            if (practiceWeapon.IsEmpty) return null;
+
             for (int slot = 0; slot < 4; slot++)
             {
                 if (source[(EquipmentIndex)slot].Item?.PrimaryWeapon?.IsMeleeWeapon == true)
-                {
-                    return;
-                }
-            }
-
-            if (_practiceWeapon.IsEmpty)
-            {
-                ReignLog.Warn("Native arena duel has no cultural melee practice weapon for " + agent.Character.StringId);
-                return;
+                    return null;
             }
 
             var equipment = new Equipment();
@@ -145,10 +150,8 @@ namespace ReignBeta.Characters.Campaign
                 }
             }
 
-            equipment[targetSlot] = _practiceWeapon;
-            agent.UpdateSpawnEquipmentAndRefreshVisuals(equipment);
-            agent.WieldInitialWeapons();
-            ReignLog.Info("Native arena duel borrowed practice weapon hero=" + agent.Character.StringId + " item=" + _practiceWeapon.Item.StringId);
+            equipment[targetSlot] = practiceWeapon;
+            return equipment;
         }
     }
 }

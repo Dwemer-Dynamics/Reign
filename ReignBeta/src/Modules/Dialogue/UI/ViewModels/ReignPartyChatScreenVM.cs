@@ -57,8 +57,11 @@ namespace ReignBeta.Dialogue.UI
         [DataSourceProperty] public float SendButtonWidth => ShowLifeControls ? 240f : 202f;
         [DataSourceProperty] public bool CanAnnounce => ShowLifeControls && InputEnabled && !IsBusy && !_isFinalized
             && ReignNpcLivesClient.NpcLivesOptions.Allows("announcement") && !string.IsNullOrWhiteSpace(InputText);
-        [DataSourceProperty] public string SendLabel =>
-            string.IsNullOrWhiteSpace(InputText) && ReignNpcLivesClient.NpcLivesOptions.Allows("approach") ? "Approach" : "Send";
+        private bool HasSceneContribution => ChatLines.Any(line => line.IsPlayerLine || line.IsNpcLine);
+        private bool CanApproach => !_targetedReviewMode && !_banterReadOnly && !HasSceneContribution
+            && ReignNpcLivesClient.NpcLivesOptions.Allows("approach") && string.IsNullOrWhiteSpace(_session.ApproachRequestId);
+        [DataSourceProperty] public string SendLabel => !string.IsNullOrWhiteSpace(InputText) ? "Send"
+            : ShowLifeControls && HasSceneContribution ? "Wait" : CanApproach ? "Approach" : "Send";
         private ReignActionComposerVM _composer;
         public ReignActionComposerVM Composer => _composer ?? (_composer = new ReignActionComposerVM(() => { OnPropertyChanged(nameof(InputText)); OnPropertyChanged(nameof(SendLabel)); OnPropertyChanged(nameof(CanAnnounce)); }));
         [DataSourceProperty] public string ActionComposerId => Composer.Id;
@@ -397,15 +400,14 @@ namespace ReignBeta.Dialogue.UI
         }
         public async void ExecuteSend()
         {
-            if (!CheckContinuedPartyPresence()) return;
+            if (!CheckContinuedPartyPresence() || _isFinalized || IsBusy || !InputEnabled
+                || _activeBatchTask?.IsCompleted == false) return;
             string text = InputText ?? string.Empty;
+            bool empty = string.IsNullOrWhiteSpace(text);
             // Captured where the click is accepted; awaited continuations resume off-thread.
             ReignServerClient.RequestFence sendFence = ReignServerClient.RequestFence.Capture();
             Hero sendPlayer = Hero.MainHero;
-            if (!_targetedReviewMode && !_banterReadOnly && !_isFinalized && !IsBusy && InputEnabled
-                && ReignNpcLivesClient.NpcLivesOptions.Allows("approach") && string.IsNullOrWhiteSpace(_session.ApproachRequestId)
-                // In ordinary Party Chat, typed input is the player's opening; only the empty Approach button requests an NPC opening.
-                && (string.IsNullOrWhiteSpace(text) || !ShowLifeControls && _lifeApproachedKey != LifeAudienceKey(GetSelectedHeroes())))
+            if (CanApproach && (empty || !ShowLifeControls && _lifeApproachedKey != LifeAudienceKey(GetSelectedHeroes())))
             {
                 var opening = RequestLifeOpening(GetSelectedHeroes()); _activeBatchTask = opening;
                 var opened = await opening;
@@ -413,7 +415,8 @@ namespace ReignBeta.Dialogue.UI
             }
             // The send itself is accepted on the game thread for the same screen, load and player.
             Task<ReignPartyChatBatchResult> batch = await ReignMainThread.InvokeAsync(() =>
-                !_isFinalized && sendFence.IsCurrent() && ReferenceEquals(sendPlayer, Hero.MainHero) ? BeginPlayerSend(text) : null);
+                !_isFinalized && sendFence.IsCurrent() && ReferenceEquals(sendPlayer, Hero.MainHero)
+                    ? (empty ? BeginNpcWait() : BeginPlayerSend(text)) : null);
             if (batch == null) return;
             await batch;
             await ReignMainThread.InvokeAsync(() =>
@@ -426,6 +429,22 @@ namespace ReignBeta.Dialogue.UI
                 RefreshLabels();
                 PersistCastleTranscript();
             });
+        }
+
+        // Game thread only. Waiting advances the NPC scene without adding a player contribution.
+        private Task<ReignPartyChatBatchResult> BeginNpcWait()
+        {
+            if (!ShowLifeControls || !HasSceneContribution || _isFinalized || IsBusy || !InputEnabled
+                || _activeBatchTask?.IsCompleted == false || ActionDraft != null) return null;
+            List<Hero> activeHeroes = GetSelectedHeroes();
+            if (activeHeroes.Count == 0) { AddSystemLine("Select one or more characters before waiting.", false); return null; }
+
+            _session.BeginWaitTurn();
+            RememberConversationHeroes(activeHeroes);
+            Task<ReignPartyChatBatchResult> batch = RequestLiveNpcTurns(activeHeroes, string.Empty,
+                suppressRelationshipAssessment: true, waitForNpcs: true);
+            _activeBatchTask = batch;
+            return batch;
         }
 
         // Game thread only. Returns null when the turn is not admitted.
@@ -686,7 +705,8 @@ namespace ReignBeta.Dialogue.UI
             int auditSceneIndex = -1, int auditTurnIndex = -1, bool requireStillSelected = true,
             string correlationBase = "", bool castleOpening = false, bool openingTurn = false,
             bool suppressRelationshipAssessment = false,
-            Reign.Core.Contracts.Actions.ActionAgreement actionDraft = null)
+            Reign.Core.Contracts.Actions.ActionAgreement actionDraft = null,
+            bool waitForNpcs = false)
         {
             if (_isFinalized) return new ReignPartyChatBatchResult { Error = "Conversation closed." };
             // The batch owner is captured on the game thread where the turn is accepted:
@@ -711,7 +731,7 @@ namespace ReignBeta.Dialogue.UI
                 if (_isFinalized) return new ReignPartyChatBatchResult { Error = "Conversation closed." };
                 result = await RequestLiveNpcTurnsCore(activeHeroes, playerText, turnCurrent, auditRunId, auditSceneIndex,
                     auditTurnIndex, requireStillSelected, correlationBase, castleOpening, openingTurn,
-                    suppressRelationshipAssessment, actionDraft).ConfigureAwait(false);
+                    suppressRelationshipAssessment, actionDraft, waitForNpcs).ConfigureAwait(false);
                 return result;
             }
             finally
@@ -781,7 +801,8 @@ namespace ReignBeta.Dialogue.UI
             bool castleOpening = false,
             bool openingTurn = false,
             bool suppressRelationshipAssessment = false,
-            Reign.Core.Contracts.Actions.ActionAgreement actionDraft = null)
+            Reign.Core.Contracts.Actions.ActionAgreement actionDraft = null,
+            bool waitForNpcs = false)
         {
             ReignPartyChatBatchResult batchResult = new ReignPartyChatBatchResult();
             // Every view/native access after an await runs in a game-thread callback that
@@ -861,7 +882,7 @@ namespace ReignBeta.Dialogue.UI
             bool anyStatusOnly = false;
             bool hadFailure = false;
             int expectedSpeakerCount = 0;
-            ReignXpInteraction xp = await ReignXpClient.BeginXpInteractionAsync().ConfigureAwait(false);
+            ReignXpInteraction xp = waitForNpcs ? null : await ReignXpClient.BeginXpInteractionAsync().ConfigureAwait(false);
             string xpReceipt = "conversation:party:" + (string.IsNullOrWhiteSpace(correlationBase)
                 ? _session.CurrentSceneTurnId : correlationBase);
 
@@ -890,11 +911,13 @@ namespace ReignBeta.Dialogue.UI
                 batchResult.ExchangeId = _session.CurrentSceneTurnId;
 
                 JObject speakingFloor = await ReignServerClient.RequestPartyChatTurnPlanAsync(_session, activeHeroes, playerText, castleOpening || openingTurn, actionDraft?.NpcId ?? "",
-                    turnCurrent).ConfigureAwait(false);
-                if (speakingFloor.Value<bool?>("ok") != true || !(speakingFloor["responseOrder"] is JArray plannedOrder))
+                    turnCurrent, waitForNpcs).ConfigureAwait(false);
+                if (speakingFloor.Value<bool?>("ok") != true || !(speakingFloor["responseOrder"] is JArray plannedOrder)
+                    || waitForNpcs && speakingFloor.Value<bool?>("partyChatWait") != true)
                 {
                     hadFailure = true;
-                    batchResult.Error = "Bannerlord Reign could not prepare the group turn: " + (speakingFloor.Value<string>("error") ?? "missing speaking plan");
+                    batchResult.Error = "Bannerlord Reign could not prepare the group turn: " + (speakingFloor.Value<string>("error")
+                        ?? (waitForNpcs ? "the server did not acknowledge the Wait turn" : "missing speaking plan"));
                     await ReignMainThread.InvokeAsync(() => { if (turnCurrent()) AddSystemLine(batchResult.Error, false); }).ConfigureAwait(false);
                     return batchResult;
                 }
@@ -1062,12 +1085,13 @@ namespace ReignBeta.Dialogue.UI
             bool stillCurrent = await ReignMainThread.InvokeAsync(() =>
             {
                 if (!turnCurrent()) return false;
-                if (!anyReply && !anyStatusOnly && !hadFailure) AddSystemLine("No one answers just yet.", false);
+                if (!anyReply && !anyStatusOnly && !hadFailure)
+                    AddSystemLine(waitForNpcs ? "The scene stays quiet." : "No one answers just yet.", false);
                 PersistCastleTranscript();
                 return true;
             }).ConfigureAwait(false);
             batchResult.Ok = !hadFailure && batchResult.Replies.Count == expectedSpeakerCount && batchResult.Replies.All(reply => reply.Ok);
-            if (stillCurrent && batchResult.Ok && anyReply && !castleOpening && !openingTurn
+            if (!waitForNpcs && stillCurrent && batchResult.Ok && anyReply && !castleOpening && !openingTurn
                 && !string.IsNullOrWhiteSpace(playerText) && string.IsNullOrWhiteSpace(auditRunId))
                 await ReignMainThread.InvokeAsync(() => { if (turnCurrent()) xp.Award(xpReceipt, ReignXpSkill.Charm, ReignXpRules.ConversationXp, ReignXpReason.Conversation); }).ConfigureAwait(false);
             if (!batchResult.Ok && string.IsNullOrWhiteSpace(batchResult.Error))
