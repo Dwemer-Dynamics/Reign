@@ -101,6 +101,7 @@ namespace ReignBeta
             ReignNpcLivesPatches.Apply();
             ReignRescueConversationBehavior.Install();
             ReignWorkshopDialoguePatches.Apply();
+            ReignCaravanFormationNewsPatch.Apply();
             ReignMainMenuVideoPatches.Apply();
             ReignPopupKeyboardPatches.Apply();
             ReignDeclaredTypographyPatch.Apply();
@@ -401,6 +402,7 @@ namespace ReignBeta
             ReignSaveSyncDeletionPatch.Unapply();
             ReignEconomyPatches.Unapply();
             ReignBeta.WorldSimulation.Rulers.ReignRulerNativePatches.Unapply();
+            ReignCaravanFormationNewsPatch.Unapply();
             ReignWorkshopDialoguePatches.Unapply();
             ReignMainMenuVideoPatches.Unapply();
             ReignPopupKeyboardPatches.Unapply();

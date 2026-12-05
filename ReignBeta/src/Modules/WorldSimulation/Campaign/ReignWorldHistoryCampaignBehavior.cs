@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
+using Reign.Core.Contracts.Relationships;
 using ArenaOverhaul.TeamTournament;
 using ReignBeta.World;
 using TaleWorlds.CampaignSystem;
@@ -542,20 +543,44 @@ namespace ReignBeta.WorldSimulation.Campaign
             var settlement = workshop?.Settlement;
             var buyer = workshop?.Owner;
             if (settlement?.Town == null || buyer == null || seller == null || buyer != Hero.MainHero || buyer == seller) return;
-            string workshopId = ReignBeta.WorldSimulation.World.ReignObjectResolver.WorkshopId(workshop);
-            if (string.IsNullOrWhiteSpace(workshopId)) return;
+            int workshopSlot = Array.IndexOf(settlement.Town.Workshops, workshop);
+            if (workshopSlot < 0) return;
+            string workshopId = ReignBeta.WorldSimulation.World.ReignObjectResolver.WorkshopId(workshop, workshopSlot);
             string source = "workshop_purchase|" + Guid.NewGuid().ToString("N") + "|" + buyer.StringId;
-            var rules = new JObject
-            {
-                ["schema"] = Reign.Core.Contracts.Relationships.ReignWitnessOutcomeRules.NativeNewsSchema,
-                ["kind"] = "workshop", ["event"] = source, ["workshop"] = workshopId,
-                ["settlement"] = settlement.StringId, ["realm"] = settlement.OwnerClan?.Kingdom?.StringId ?? string.Empty,
-                ["clan"] = settlement.OwnerClan?.StringId ?? string.Empty, ["seller"] = seller.StringId,
-                ["x"] = settlement.GetPosition2D.X, ["y"] = settlement.GetPosition2D.Y
-            };
-            RecordSocialOutcome(Reign.Core.Contracts.Relationships.ReignWitnessOutcomeRules.WorkshopPurchase, buyer,
-                "buyer", source, Name(buyer) + " bought a workshop in " + Name(settlement) + ".",
-                new JObject { ["nativeWitnessNews"] = rules }, witnessHeroes: Enumerable.Empty<Hero>());
+            RecordCommercialNews(ReignWitnessOutcomeRules.WorkshopPurchase, buyer, settlement, source, "workshop",
+                Name(buyer) + " bought a workshop in " + Name(settlement) + ".",
+                new JObject { ["workshop"] = workshopId, ["workshopSlot"] = workshopSlot, ["seller"] = seller.StringId });
+        }
+
+        internal void RecordCaravanFormation(MobileParty caravan, Hero buyer, Hero captain, Settlement town)
+        {
+            if (town?.Town == null || buyer == null || buyer != Hero.MainHero || captain == null
+                || captain == buyer || caravan?.LeaderHero != captain || string.IsNullOrWhiteSpace(caravan.StringId)) return;
+            // One outbox occurrence survives retries even if native later reuses the party ID.
+            string source = "caravan_formation|" + Guid.NewGuid().ToString("N") + "|" + caravan.StringId + "|" + buyer.StringId;
+            RecordCommercialNews(ReignWitnessOutcomeRules.CaravanFormation, buyer, town, source, "caravan",
+                Name(buyer) + " funded a caravan in " + Name(town) + ", led by " + Name(captain) + ".",
+                new JObject { ["caravan"] = caravan.StringId, ["captain"] = captain.StringId });
+        }
+
+        private void RecordCommercialNews(string archetype, Hero buyer, Settlement town, string source, string kind,
+            string summary, JObject details)
+        {
+            Clan clan = town.OwnerClan;
+            details["schema"] = ReignWitnessOutcomeRules.NativeNewsSchema;
+            details["commercialSchema"] = ReignWitnessOutcomeRules.CommercialNewsSchema;
+            details["kind"] = kind;
+            details["event"] = source;
+            details["settlement"] = town.StringId;
+            details["realm"] = clan?.Kingdom?.StringId ?? string.Empty;
+            details["clan"] = clan?.StringId ?? string.Empty;
+            details["governor"] = town.Town.Governor?.StringId ?? string.Empty;
+            details["clanLeader"] = clan?.Leader?.StringId ?? string.Empty;
+            details["x"] = town.GetPosition2D.X;
+            details["y"] = town.GetPosition2D.Y;
+            RecordSocialOutcome(archetype, buyer, "buyer", source, summary,
+                new JObject { ["nativeWitnessNews"] = details }, witnessHeroes: Enumerable.Empty<Hero>(),
+                recordedSettlement: town);
         }
         private void OnTroopRecruited(Hero recruiter, Settlement settlement, Hero source, CharacterObject troop, int amount) => Emit("troops_recruited", "completed", Name(recruiter) + " recruited " + amount + " " + (troop?.Name?.ToString() ?? "troops") + ".", string.Empty, settlement,
             new JArray(Entity(recruiter, "recruiter actor"), Entity(source, "recruitment source"), Entity(settlement, "recruitment location"), new JObject { ["entityId"] = troop?.StringId ?? string.Empty, ["entityType"] = "troop", ["name"] = troop?.Name?.ToString() ?? string.Empty, ["role"] = "recruited troop", ["quantity"] = amount }), true, "ordinary");
@@ -953,7 +978,7 @@ namespace ReignBeta.WorldSimulation.Campaign
         public void RecordSocialOutcome(string archetypeId, Hero subject, string role, string sourceKey,
             string summary, JObject evidence = null, JArray counterOnlyTagIds = null,
             bool forceExposure = false, bool forcePromotion = false, IEnumerable<Hero> witnessHeroes = null,
-            string witnessAccess = "firsthand")
+            string witnessAccess = "firsthand", Settlement recordedSettlement = null)
         {
             if (subject == null || subject.IsDead) return;
             float adultAge = TaleWorlds.CampaignSystem.Campaign.Current?.Models?.AgeModel?.HeroComesOfAge ?? 18f;
@@ -976,7 +1001,7 @@ namespace ReignBeta.WorldSimulation.Campaign
             payload["forcePromotion"] = forcePromotion;
             if (counterOnlyTagIds != null) payload["counterOnlyTagIds"] = counterOnlyTagIds;
             Emit("social_outcome", "completed", summary ?? "A social outcome was recorded.",
-                sourceKey ?? string.Empty, subject.CurrentSettlement,
+                sourceKey ?? string.Empty, recordedSettlement ?? subject.CurrentSettlement,
                 new JArray(Entity(subject, "social reputation subject")), true, "ordinary",
                 payload, "reign_social", "social", retainUntilTimelineReady: true);
         }
