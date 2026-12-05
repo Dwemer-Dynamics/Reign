@@ -11,6 +11,7 @@ using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
 using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
+using ReignBeta.Characters.Campaign;
 using ReignBeta.Characters.Integration;
 using ReignBeta.Dialogue.Integration;
 using ReignBeta.Dialogue.Runtime;
@@ -97,7 +98,7 @@ namespace ReignBeta.WorldSimulation.UI
             ChatLines = new MBBindingList<ReignChatLineVM>();
             SetBackgroundIdentifier();
             RefreshFromSession();
-            AddOpeningLines();
+            if (_session.PersonalStory == null) AddOpeningLines();
             if (_calibrationMode)
                 AddSystemLine("Provider-free UI calibration fixture.");
             else if (_session.PersonalStory != null)
@@ -1042,7 +1043,19 @@ namespace ReignBeta.WorldSimulation.UI
             OnPropertyChanged(nameof(NextPhaseLabel));
             PhaseTitle = _session.CurrentPhase.Title;
             PhaseDescription = _session.CurrentPhase.SettingSummary;
-            if (_session.Record.IsGeneratedWildernessEvent)
+            if (_session.PersonalStory != null)
+            {
+                string terrain = _session.Record.GeneratedTerrainKey;
+                PhaseTitle = ReignNpcLivesBehavior.CurrentStoryPhase(_session.PersonalStory)?.Title ?? EventTitle;
+                PhaseDescription = _session.Record.GeneratedPlayerHook;
+                PhaseStatus = string.Empty;
+                EventImageId = string.IsNullOrEmpty(terrain) ? string.Empty
+                    : ReignEventArtTextureFactory.BuildGeneratedWildernessImageId(terrain);
+                EventImageText = BuildWildernessImageCaption(terrain);
+                EventBackgroundImageId = string.IsNullOrEmpty(terrain) ? string.Empty
+                    : ReignEventArtTextureFactory.BuildWildernessBackgroundImageId();
+            }
+            else if (_session.Record.IsGeneratedWildernessEvent)
             {
                 string terrain = string.IsNullOrWhiteSpace(_session.Record.GeneratedTerrainKey)
                     ? "plain"
@@ -1126,7 +1139,13 @@ namespace ReignBeta.WorldSimulation.UI
                     }
                     var current = ReignServices.NpcLives?.State.Stories.FirstOrDefault(s => s.Id == _session.PersonalStory.Id);
                     if (current != null && current.Revision != _session.PersonalStory.Revision)
-                        AddSystemLine("This chapter is complete. Your shared experience has been recorded.");
+                    {
+                        string phaseId = ReignNpcLivesBehavior.CurrentStoryPhase(_session.PersonalStory)?.Id;
+                        string recap = current.ChapterRecaps?.LastOrDefault(r => r.PhaseId == phaseId)?.Text;
+                        if (!string.IsNullOrWhiteSpace(recap)) AddSystemLine(recap);
+                        AddSystemLine(current.Status == "completed" ? "The outcome is available in Quests."
+                            : "Open Quests to see your next step.");
+                    }
                 }).ConfigureAwait(false);
                 return reply;
             }

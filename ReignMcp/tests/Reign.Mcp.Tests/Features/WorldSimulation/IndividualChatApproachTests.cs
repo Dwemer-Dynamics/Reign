@@ -82,10 +82,23 @@ public sealed class IndividualChatApproachTests
         }
         public static class ReignNpcLivesClient { public static Options NpcLivesOptions = new Options(); }
         public sealed class Options { public bool Enabled = true; public bool Allows(string option) => option == "approach" && Enabled; }
+        public sealed class StoryInvitation { public string Id = "story-one"; public int Revision = 7; }
+        public sealed class NpcLives {
+            public Hero EligibleHero;
+            public bool TryGetStoryInvitation(Hero hero, out StoryInvitation invitation) {
+                invitation = hero == EligibleHero ? new StoryInvitation() : null;
+                return invitation != null;
+            }
+        }
+        public static class ReignServices { public static NpcLives NpcLives; }
         public sealed class Context : Dictionary<string, object> {
+            private object _scalar;
+            public static implicit operator Context(string value) => new Context { _scalar = value };
+            public static implicit operator Context(bool value) => new Context { _scalar = value };
+            public static implicit operator Context(int value) => new Context { _scalar = value };
             public new Context this[string key] {
                 get => TryGetValue(key, out object value) ? value as Context : null;
-                set => base[key] = value;
+                set => base[key] = value?._scalar ?? value;
             }
             public T Value<T>(string key) => TryGetValue(key, out object value) ? (T)value : default(T);
             public void Set(string key, object value) => base[key] = value;
@@ -113,6 +126,7 @@ public sealed class IndividualChatApproachTests
             public string _failedRecoveredInput;
             public ReignRecoveredDraftReview _recoveredDraftReview = new ReignRecoveredDraftReview();
             public Context _conversationContext = new Context();
+            public Hero _hero = new Hero();
             public List<string> _recoverableInputs = new List<string>();
             public FailedTurn _failedTurn = new FailedTurn();
             public int Sessions, History, Openings, Sends, Outfit, Recoveries;
@@ -250,6 +264,18 @@ public sealed class IndividualChatApproachTests
                 ReignNpcLivesClient.NpcLivesOptions.Enabled = false;
                 var disabled = Open(); disabled.Send();
                 Check(disabled.Sends == 0 && disabled.Openings == 0 && disabled.SendButtonText == "Send", "disabled Approach dispatched");
+                var story = Open();
+                var other = Open();
+                ReignServices.NpcLives = new NpcLives { EligibleHero = story._hero };
+                Check(story.SendButtonText == "Approach" && other.SendButtonText == "Send",
+                    "An outstanding invitation must be available only from the matching companion");
+                story.Send();
+                Check(story.Openings == 1 && story.Sends == 0
+                    && story._conversationContext.Value<string>("npcStoryId") == "story-one"
+                    && story._conversationContext.Value<string>("npcLifeRequestId") == "story-one"
+                    && story._conversationContext.Value<int>("npcLivesRevision") == 7
+                    && story._conversationContext.Value<bool>("npcLifeInvitationEntry"),
+                    "Revisiting must carry the exact current invitation identity");
                 return "Individual Chat opening routes passed.";
             }
         }

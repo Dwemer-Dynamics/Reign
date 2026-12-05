@@ -11,6 +11,30 @@ namespace Reign.Mcp.Tests;
 public sealed class PartyAgencyHarnessContractTests
 {
     [Fact]
+    public void TemporaryGuestRoleSummaryUsesTheAssignedHeroWithoutChangingTheRole()
+    {
+        string patches = File.ReadAllText(TestSourceLocator.Unique(
+            Path.Combine(TestOptions.FindWorkspace(), "ReignBeta"), "ReignTemporaryPartyGuestPatches.cs",
+            "/src/Modules/WorldSimulation/PartyAgency/"));
+        Assert.Contains("nameof(ClanRoleItemVM.Refresh)", patches, StringComparison.Ordinal);
+        Assert.Contains("harmony.Patch(refresh, postfix:", patches, StringComparison.Ordinal);
+        Assert.Contains("nameof(ShowGuestRoleOwner)", patches, StringComparison.Ordinal);
+
+        int start = patches.IndexOf("private static void ShowGuestRoleOwner", StringComparison.Ordinal);
+        Assert.True(start >= 0);
+        int end = patches.IndexOf("private static bool VerifyGuestRoleSelection", start, StringComparison.Ordinal);
+        Assert.True(end > start);
+        string summary = patches[start..end];
+        Assert.Contains("__instance.EffectiveOwner != null", summary, StringComparison.Ordinal);
+        Assert.Contains("____party != MobileParty.MainParty", summary, StringComparison.Ordinal);
+        Assert.Contains("____party.GetRoleHolder(__instance.Role)", summary, StringComparison.Ordinal);
+        Assert.Contains("IsTemporaryGuestRoleCandidate(guest)", summary, StringComparison.Ordinal);
+        Assert.Contains("__instance.EffectiveOwner = new ClanPartyMemberItemVM(guest, ____party)", summary, StringComparison.Ordinal);
+        Assert.Contains("__instance.RefreshValues()", summary, StringComparison.Ordinal);
+        Assert.DoesNotContain("SetParty", summary, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void PartyAgencyInstalledNativeVersionMatchesPinnedCatalogAndExactManifestBytes()
     {
         const string xml = "<Module><Id value='Native'/><Version value='v1.5.7'/></Module>";
