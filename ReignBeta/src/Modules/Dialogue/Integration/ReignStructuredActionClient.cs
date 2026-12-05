@@ -5,6 +5,7 @@ using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Actions;
 using ReignBeta.Actions;
 using ReignBeta.Campaign;
+using ReignBeta.Characters.Campaign;
 using TaleWorlds.CampaignSystem;
 using static ReignBeta.Platform.Integration.ReignServerClient;
 using ReignBeta.WorldSimulation.Actions;
@@ -42,7 +43,7 @@ namespace ReignBeta.Dialogue.Integration
         // Called on the campaign thread. Only the locally attached composer draft
         // supplies executable terms. Speech may rank discovery assets, never authorize them.
         internal static void ConfigureStructuredActions(JObject payload, Hero npc, ActionAgreement draft,
-            AgreementChannel channel)
+            AgreementChannel channel, bool partyChat = false)
         {
             if (!Enum.IsDefined(typeof(AgreementChannel), channel)) throw new InvalidOperationException("Unknown native conversation channel.");
             string playerId = Hero.MainHero?.StringId ?? "", npcId = npc?.StringId ?? "";
@@ -52,7 +53,10 @@ namespace ReignBeta.Dialogue.Integration
                 ReignServices.WorldHistory?.TimelineId ?? "main", npcId);
             if (draft != null && npc?.IsChild == true) throw new InvalidOperationException("Gameplay bargaining requires an adult participant.");
             var behavior = ReignServices.Agreement ?? throw new InvalidOperationException("The explicit action service is unavailable.");
-            var offer = behavior.PrepareOffer(draft, playerId, npcId, contextId, out var receipt, channel);
+            ActionAgreement offer;
+            ActionReceipt receipt;
+            using (partyChat ? ReignDuelService.BindPartyChatDuelAgreement(draft, npc) : null)
+                offer = behavior.PrepareOffer(draft, playerId, npcId, contextId, out receipt, channel);
             var context = new JObject { ["playerId"] = playerId, ["npcId"] = npcId, ["conversationId"] = contextId,
                 ["worldDay"] = ReignActionService.Now, ["adultParticipant"] = npc?.IsChild != true, ["channel"] = (int)channel };
             if (offer != null) { context["proposal"] = JObject.FromObject(offer); context["termsHash"] = offer.TermsHash(); }
@@ -161,7 +165,7 @@ namespace ReignBeta.Dialogue.Integration
         }
 
         internal static void ProcessStructuredActionDecision(JObject request, JObject response, Hero npc, string responseId = "", bool tavernActions = false,
-            bool inlineReceipt = true)
+            bool inlineReceipt = true, bool partyChat = false)
         {
             if (response == null || response.Value<bool?>("ok") != true || response.Value<bool?>("historicalReplay") == true) return;
             var context = request["structuredActionContext"] as JObject;
@@ -196,10 +200,14 @@ namespace ReignBeta.Dialogue.Integration
                 {
                     message = ReignServices.Agreement.CommitPreparedTavern(pendingTavern).Message;
                 }
-                else message = ReignServices.Agreement.ReceiveDecision(context["proposal"]?.ToObject<ActionAgreement>(), decision,
-                    context.Value<string>("playerId"), context.Value<string>("npcId"), context.Value<string>("conversationId"),
-                    string.IsNullOrEmpty(responseId) ? request.Value<string>("correlationId") ?? request.Value<string>("sceneTurnId") : responseId,
-                    (AgreementChannel)(context.Value<int?>("channel") ?? 0));
+                else
+                {
+                    using var duelAgreement = partyChat ? ReignDuelService.BindPartyChatDuelAgreement(pendingTavern, npc) : null;
+                    message = ReignServices.Agreement.ReceiveDecision(pendingTavern, decision,
+                        context.Value<string>("playerId"), context.Value<string>("npcId"), context.Value<string>("conversationId"),
+                        string.IsNullOrEmpty(responseId) ? request.Value<string>("correlationId") ?? request.Value<string>("sceneTurnId") : responseId,
+                        (AgreementChannel)(context.Value<int?>("channel") ?? 0));
+                }
             }
             catch (Exception ex) { message = "Action not applied: " + ex.Message; }
             if (string.IsNullOrWhiteSpace(message)) return;

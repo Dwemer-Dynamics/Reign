@@ -135,6 +135,7 @@ namespace ReignBeta.Dialogue.UI
         private void RefreshLabels()
         {
             RefreshContinueAvailability();
+            OnPropertyChanged(nameof(SendLabel));
             if (IsHomesMode)
             {
                 LocationText = _homeResident == null ? "People you have met here" : "At home with " + _homeResident.Name;
@@ -299,6 +300,7 @@ namespace ReignBeta.Dialogue.UI
             if (_isFinalized) return;
             ChatLines.Add(new ReignChatLineVM(speaker, text, role) { ExchangeId = exchangeId ?? _session?.CurrentSceneTurnId ?? "" });
             ChatScrollVersion++;
+            if (role == "player" || role == "npc") OnPropertyChanged(nameof(SendLabel));
         }
     }
 }

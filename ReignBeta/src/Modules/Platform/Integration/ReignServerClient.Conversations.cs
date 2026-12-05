@@ -314,7 +314,7 @@ namespace ReignBeta.Platform.Integration
 
         public static async Task<JObject> RequestPartyChatTurnPlanAsync(ReignPartyChatSession session,
             List<Hero> presentHeroes, string playerText, bool opening = false, string actionRecipientId = "",
-            Func<bool> requestOwner = null)
+            Func<bool> requestOwner = null, bool waitForNpcs = false)
         {
             if (session == null || presentHeroes == null || presentHeroes.Count == 0)
                 return new JObject { ["ok"] = false, ["error"] = "No group audience is available." };
@@ -323,7 +323,7 @@ namespace ReignBeta.Platform.Integration
                 JObject payload = await ReignMainThread.InvokeAsync(() =>
                 {
                     EnsureRequestOwner(requestOwner, "group speaking plan capture");
-                    return BuildPartyChatPayload(session, presentHeroes[0], presentHeroes, playerText);
+                    return BuildPartyChatPayload(session, presentHeroes[0], presentHeroes, playerText, waitForNpcs);
                 }).ConfigureAwait(false);
                 payload["mode"] = "party_chat";
                 payload["approachOpening"] = opening;
@@ -395,11 +395,15 @@ namespace ReignBeta.Platform.Integration
                     EnsureRequestOwner(requestOwner, "party chat request capture");
                     fence = RequestFence.Capture();
                     reply.SpeakerName = speaker.Name?.ToString() ?? string.Empty;
-                    ReignHeroKnowledge.MarkMet(activeHeroes);
-                    ReignHeroKnowledge.MarkMet(speaker);
+                    bool waitForNpcs = speakingFloor?.Value<bool?>("partyChatWait") == true;
+                    if (!waitForNpcs)
+                    {
+                        ReignHeroKnowledge.MarkMet(activeHeroes);
+                        ReignHeroKnowledge.MarkMet(speaker);
+                    }
                     visitorContext = ReignServices.Court?.BuildNobleVisitorConversationContext(speaker.StringId);
                     familyTimeline = ReignServices.WorldHistory?.TimelineId ?? "main";
-                    return BuildPartyChatPayload(session, speaker, activeHeroes ?? new List<Hero>(), playerText);
+                    return BuildPartyChatPayload(session, speaker, activeHeroes ?? new List<Hero>(), playerText, waitForNpcs);
                 }).ConfigureAwait(false);
                 if (speakingFloor != null)
                 {
