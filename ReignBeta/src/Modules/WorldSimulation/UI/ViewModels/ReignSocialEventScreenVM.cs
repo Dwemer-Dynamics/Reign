@@ -42,6 +42,7 @@ namespace ReignBeta.WorldSimulation.UI
         public override void OnFinalize()
         {
             _personalSceneClosed = true;
+            ReleaseTavernInvitation();
             ReignActionBuilder.CloseFor(this);
             _composer?.Dispose();
             base.OnFinalize();
@@ -119,14 +120,7 @@ namespace ReignBeta.WorldSimulation.UI
             SocialTurnOwner owner = CaptureSocialOwner();
             if (initiator == null)
             {
-                if (await ReignServerClient.StartSocialEventAsync(_session).ConfigureAwait(false))
-                {
-                    Hero worker = await ReignMainThread.InvokeAsync(() =>
-                        ReserveTavernInvitation(owner, arrival: true, ownsInput: false)).ConfigureAwait(false);
-                    if (worker != null)
-                        await RequestRepliesAsync(new List<Hero> { worker }, string.Empty, true, owner,
-                            tavernInvitation: true).ConfigureAwait(false);
-                }
+                await ReignServerClient.StartSocialEventAsync(_session).ConfigureAwait(false);
                 return;
             }
 
@@ -515,8 +509,7 @@ namespace ReignBeta.WorldSimulation.UI
 
         public void OnFrameTick(float dt)
         {
-            // No idle polling. The tavern worker invitation is checked at scene
-            // admission and after a completed player exchange.
+            // Worker invitation opportunities come from completed exchanges and phase transitions.
         }
 
         public async void ExecuteSend()
@@ -573,15 +566,7 @@ namespace ReignBeta.WorldSimulation.UI
             return requested.Count > 0 && _session.ActiveHeroes().Count() == requested.Count;
         }
 
-        public async Task<bool> AdvanceAutomationPhaseAsync()
-        {
-            if (_session.PersonalStory != null) return false;
-            if (IsBusy) return false;
-            await ReignServerClient.FinishSocialEventPhaseAsync(_session).ConfigureAwait(false);
-            bool advanced = await ReignMainThread.InvokeAsync(() => _session.AdvancePhase()).ConfigureAwait(false);
-            if (advanced) await ReignMainThread.InvokeAsync(RefreshFromSession).ConfigureAwait(false);
-            return advanced;
-        }
+        public Task<bool> AdvanceAutomationPhaseAsync() => AdvanceSocialPhaseAsync(endWhenComplete: false);
 
         public async Task<JObject> FinishAutomationAsync()
         {
@@ -624,6 +609,14 @@ namespace ReignBeta.WorldSimulation.UI
                 return;
             }
 
+            SocialTurnOwner owner = CaptureSocialOwner();
+            Hero worker = ReserveTavernInvitation(owner, ownsInput: false);
+            if (worker != null)
+            {
+                await RequestTavernInvitationAsync(worker, owner, keepInputBusy: false);
+                return;
+            }
+
             List<Hero> candidates = _session.GetApproachCandidates();
             if (candidates.Count == 0)
             {
@@ -631,7 +624,6 @@ namespace ReignBeta.WorldSimulation.UI
                 return;
             }
 
-            SocialTurnOwner owner = CaptureSocialOwner();
             IsBusy = true;
             BusyText = "Waiting to see who approaches...";
             JObject response = new JObject { ["ok"] = false, ["error"] = "The approach roll did not complete." };
@@ -709,20 +701,53 @@ namespace ReignBeta.WorldSimulation.UI
                     _closeScreen?.Invoke();
                 return;
             }
-            SocialTurnOwner owner = CaptureSocialOwner();
-            await ReignServerClient.FinishSocialEventPhaseAsync(_session);
-            await ReignMainThread.InvokeAsync(() =>
-            {
-                if (!IsSocialTurnCurrent(owner)) return;
-                if (!_session.AdvancePhase())
-                {
-                    ExecuteEndEvent();
-                    return;
-                }
+            await AdvanceSocialPhaseAsync(endWhenComplete: true);
+        }
 
-                AddSystemLine("The event moves to the next phase: " + _session.CurrentPhase.Title + ".");
-                RefreshFromSession();
-            });
+        private async Task<bool> AdvanceSocialPhaseAsync(bool endWhenComplete)
+        {
+            SocialTurnOwner owner = await ReignMainThread.InvokeAsync(() =>
+            {
+                if (IsBusy || _personalSceneClosed || _session.PersonalStory != null) return null;
+                IsBusy = true;
+                return CaptureSocialOwner();
+            }).ConfigureAwait(false);
+            if (owner == null) return false;
+
+            bool advanced = false;
+            bool end = false;
+            try
+            {
+                await ReignServerClient.FinishSocialEventPhaseAsync(_session).ConfigureAwait(false);
+                Hero worker = await ReignMainThread.InvokeAsync(() =>
+                {
+                    if (!IsSocialTurnCurrent(owner)) return null;
+                    if (!_session.AdvancePhase())
+                    {
+                        end = endWhenComplete;
+                        return null;
+                    }
+                    advanced = true;
+                    _session.RegisterTavernInvitationProgress();
+                    if (endWhenComplete)
+                        AddSystemLine("The event moves to the next phase: " + _session.CurrentPhase.Title + ".");
+                    RefreshFromSession();
+                    return ReserveTavernInvitation(owner, ownsInput: true);
+                }).ConfigureAwait(false);
+                if (worker != null)
+                    await RequestTavernInvitationAsync(worker, owner, keepInputBusy: true).ConfigureAwait(false);
+                return advanced;
+            }
+            finally
+            {
+                await ReignMainThread.InvokeAsync(() =>
+                {
+                    if (!IsSocialTurnCurrent(owner)) return;
+                    BusyText = string.Empty;
+                    IsBusy = false;
+                    if (end) ExecuteEndEvent();
+                }).ConfigureAwait(false);
+            }
         }
 
         public async void ExecuteEndEvent()
@@ -802,13 +827,13 @@ namespace ReignBeta.WorldSimulation.UI
             foreach (string line in ReignStructuredActionClient.NativeStatusLines(response)) AddChatLine("Event", line, "system");
         }
 
-        private Hero ReserveTavernInvitation(SocialTurnOwner owner, bool arrival, bool ownsInput)
+        private Hero ReserveTavernInvitation(SocialTurnOwner owner, bool ownsInput)
         {
             if (_calibrationMode || !IsSocialTurnCurrent(owner) || (IsBusy && !ownsInput)
                 || !string.IsNullOrWhiteSpace(InputText) || ActionDraft != null
                 || ReignBetaSettings.Instance?.UseLocalServer == false) return null;
 
-            Hero worker = _session.ReserveTavernInvitation(arrival);
+            Hero worker = _session.ReserveTavernInvitation();
             if (worker == null) return null;
             IsBusy = true;
             _tavernInvitationSpeaker = worker;
@@ -817,6 +842,17 @@ namespace ReignBeta.WorldSimulation.UI
         }
 
         private Hero _tavernInvitationSpeaker;
+
+        private void ReleaseTavernInvitation()
+        {
+            if (_tavernInvitationSpeaker == null) return;
+            _session.DeactivateHero(_tavernInvitationSpeaker);
+            _tavernInvitationSpeaker = null;
+        }
+
+        private Task RequestTavernInvitationAsync(Hero worker, SocialTurnOwner owner, bool keepInputBusy)
+            => RequestRepliesAsync(new List<Hero> { worker }, string.Empty, true, owner,
+                tavernInvitation: true, keepInputBusy: keepInputBusy);
 
         private async Task RequestRepliesAsync(List<Hero> activeHeroes, string playerText, bool approachOpening, SocialTurnOwner owner,
             Task<ReignEventReply> initialSceneOpening = null, bool tavernInvitation = false, bool keepInputBusy = false)
@@ -836,7 +872,6 @@ namespace ReignBeta.WorldSimulation.UI
                     return true;
                 }).ConfigureAwait(false)) return;
             Stopwatch timer = Stopwatch.StartNew();
-            bool invitationDelivered = false;
             try
             {
                 foreach (Hero speaker in activeHeroes)
@@ -851,14 +886,12 @@ namespace ReignBeta.WorldSimulation.UI
                         if (!current()) return false;
                         string speakerName = speaker.Name?.ToString() ?? "NPC";
                         bool hasStatus = reply.Ok && ReignStructuredActionClient.HasNativeStatus(reply.RawResponse);
-                        if (tavernInvitation)
-                        {
-                            if (!reply.Ok || string.IsNullOrWhiteSpace(reply.Text)
-                                || !_session.ActiveHeroStringIds.Contains(speaker.StringId)
-                                || ReignServices.TavernHouse?.CanInviteAtSocialEvent(speaker, _session.Record.GetSettlement()) != true)
-                                return false;
-                            invitationDelivered = true;
-                        }
+                        if (tavernInvitation && (!reply.Ok || string.IsNullOrWhiteSpace(reply.Text)
+                            || string.Equals(reply.Participation, "quiet", StringComparison.OrdinalIgnoreCase)
+                            || !ReferenceEquals(_tavernInvitationSpeaker, speaker)
+                            || !_session.ActiveHeroStringIds.Contains(speaker.StringId)
+                            || ReignServices.TavernHouse?.CanInviteAtSocialEvent(speaker, _session.Record.GetSettlement()) != true))
+                            return false;
                         if (reply.Ok && (!string.IsNullOrWhiteSpace(reply.Text) || hasStatus))
                         {
                             if (!string.IsNullOrWhiteSpace(reply.Text))
@@ -866,6 +899,12 @@ namespace ReignBeta.WorldSimulation.UI
                                 string spoken = reply.Text.Trim();
                                 AddChatLine(speakerName, spoken, "npc");
                                 if (initialSceneOpening == null) _session.RecordTranscriptLine(speakerName, spoken);
+                                if (tavernInvitation)
+                                {
+                                    _session.RecordTavernInvitationDelivery(speaker);
+                                    _tavernInvitationSpeaker = null;
+                                    ReignHeroKnowledge.MarkMet(speaker);
+                                }
                             }
                             AddNativeStatusLines(reply.RawResponse);
                             if (!string.IsNullOrWhiteSpace(reply.TimingSummary))
@@ -888,11 +927,7 @@ namespace ReignBeta.WorldSimulation.UI
                 await ReignMainThread.InvokeAsync(() =>
                 {
                     if (!current()) return;
-                    if (tavernInvitation)
-                    {
-                        if (!invitationDelivered) _session.DeactivateHero(_tavernInvitationSpeaker);
-                        _tavernInvitationSpeaker = null;
-                    }
+                    if (tavernInvitation) ReleaseTavernInvitation();
                     if (!keepInputBusy)
                     {
                         BusyText = string.Empty;
@@ -990,17 +1025,19 @@ namespace ReignBeta.WorldSimulation.UI
                 Hero worker = await ReignMainThread.InvokeAsync(() =>
                 {
                     if (!current()) return null;
-                    if (advanceAutomatically == true && _session.AdvancePhase())
+                    bool phaseAdvanced = advanceAutomatically == true && _session.AdvancePhase();
+                    if (phaseAdvanced)
                     {
                         AddSystemLine("The event naturally moves to the next phase: " + _session.CurrentPhase.Title + ".");
                     }
+                    bool progressed = phaseAdvanced || !string.IsNullOrWhiteSpace(playerText);
+                    if (progressed)
+                        _session.RegisterTavernInvitationProgress();
                     RefreshFromSession();
-                    return !string.IsNullOrWhiteSpace(playerText)
-                        ? ReserveTavernInvitation(owner, arrival: false, ownsInput: true) : null;
+                    return progressed ? ReserveTavernInvitation(owner, ownsInput: true) : null;
                 }).ConfigureAwait(false);
                 if (worker != null)
-                    await RequestRepliesAsync(new List<Hero> { worker }, string.Empty, true, owner,
-                        tavernInvitation: true, keepInputBusy: true).ConfigureAwait(false);
+                    await RequestTavernInvitationAsync(worker, owner, keepInputBusy: true).ConfigureAwait(false);
                 return turn;
             }
             finally

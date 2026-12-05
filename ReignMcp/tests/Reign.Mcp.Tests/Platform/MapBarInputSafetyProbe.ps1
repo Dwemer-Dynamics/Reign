@@ -328,10 +328,11 @@ public sealed class MapBarInputFixture : RealProxy {
         $annotation = $field.GetCustomAttributesData() | Where-Object { $_.AttributeType.FullName -eq 'TaleWorlds.SaveSystem.SaveableFieldAttribute' } | Select-Object -First 1
         if ($null -ne $annotation) { $saved.Add($field.Name, [int]$annotation.ConstructorArguments[0].Value) }
     }
-    Require ((($saved.Values | Sort-Object) -join ',') -eq ((1..32) -join ',')) 'Unexpected native social-event save field IDs.'
+    Require ((($saved.Values | Sort-Object) -join ',') -eq ((1..35) -join ',')) 'Unexpected native social-event save field IDs.'
     Require ($saved['GeneratedInitiatorHeroStringId'] -eq 28) 'The wilderness initiator save field changed.'
     Require ($saved['TournamentParticipantHeroStringIds'] -eq 29) 'Tournament entrants must use the additive save field 29.'
     Require ($saved['TavernInvitationArrivalRolled'] -eq 30 -and $saved['TavernInvitationBreakRolled'] -eq 31 -and $saved['TavernInvitationAdmitted'] -eq 32) 'Tavern invitation state must use the additive fields 30 through 32.'
+    Require ($saved['TavernInvitationProgress'] -eq 33 -and $saved['TavernInvitationRolledProgress'] -eq 34 -and $saved['TavernInvitationDeliveredHeroStringIds'] -eq 35) 'Progress and delivered workers must use the additive fields 33 through 35.'
     Require (!$record.TavernInvitationArrivalRolled -and !$record.TavernInvitationBreakRolled -and !$record.TavernInvitationAdmitted) 'An old or newly created record must start without an invitation.'
     foreach ($name in @('StatusValue', 'AnnouncementSent', 'IsGeneratedWildernessEvent', 'EventId', 'GeneratedOpeningText')) {
         Require ($saved.ContainsKey($name)) ('Pending state is missing a native save field: ' + $name)
@@ -345,6 +346,13 @@ public sealed class MapBarInputFixture : RealProxy {
     $restoredTournament = [Newtonsoft.Json.JsonConvert]::DeserializeObject([Newtonsoft.Json.JsonConvert]::SerializeObject($tournament), $recordType)
     Require ($restoredTournament.TournamentParticipantHeroStringIds.Count -eq 1 -and $restoredTournament.TournamentParticipantHeroStringIds[0] -eq 'probe_entrant') 'Round trip lost the confirmed tournament participant.'
     Require ($restoredTournament.TavernInvitationArrivalRolled -and $restoredTournament.TavernInvitationBreakRolled -and $restoredTournament.TavernInvitationAdmitted) 'Round trip lost the invitation state and could reroll on reopen.'
+    $tournament.TavernInvitationAdmitted = $false
+    $tournament.TavernInvitationProgress = 5
+    $tournament.TavernInvitationRolledProgress = 4
+    $tournament.TavernInvitationDeliveredHeroStringIds = [System.Collections.Generic.List[string]]@('probe_worker_a', 'probe_worker_b')
+    $restoredTournament = [Newtonsoft.Json.JsonConvert]::DeserializeObject([Newtonsoft.Json.JsonConvert]::SerializeObject($tournament), $recordType)
+    Require ($restoredTournament.TavernInvitationProgress -eq 5 -and $restoredTournament.TavernInvitationRolledProgress -eq 4) 'Round trip lost the pending invitation opportunity or its last recorded roll.'
+    Require (($restoredTournament.TavernInvitationDeliveredHeroStringIds -join ',') -eq 'probe_worker_a,probe_worker_b') 'Round trip lost the two workers who delivered invitations.'
     foreach ($state in @(1, 2, 3)) {
         $restored.StatusValue = $state
         Require (!$restored.IsDeferredWildernessEvent) 'An attended/resolved event would be reopened.'

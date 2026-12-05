@@ -221,11 +221,15 @@ namespace ReignBeta.Platform.Integration
                 // Native reads, the load fence and the owner share one game-thread capture.
                 RequestFence fence = null;
                 List<Hero> attendees = null;
+                string invitationTurn = null;
                 JObject payload = await ReignMainThread.InvokeAsync(() =>
                 {
                     EnsureRequestOwner(requestOwner, "social event response capture");
                     fence = RequestFence.Capture();
-                    if (!tavernInvitation) ReignHeroKnowledge.MarkMet(speaker);
+                    if (tavernInvitation)
+                        invitationTurn = session.Record.EventId + ":tavern-worker-invitation:"
+                            + session.Record.TavernInvitationRolledProgress.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    else ReignHeroKnowledge.MarkMet(speaker);
                     attendees = session.Record.GetAttendees().ToList();
                     return BuildSocialEventPayload(session, speaker, playerText);
                 }).ConfigureAwait(false);
@@ -237,7 +241,6 @@ namespace ReignBeta.Platform.Integration
                 if (tavernInvitation)
                 {
                     payload["socialOpeningKind"] = ReignBeta.Shared.Characters.TavernHouseRules.SocialInvitationOpening;
-                    string invitationTurn = session.Record.EventId + ":tavern-worker-invitation";
                     payload["sceneTurnId"] = invitationTurn;
                     payload["turnId"] = invitationTurn;
                 }
@@ -268,14 +271,11 @@ namespace ReignBeta.Platform.Integration
                 }
 
                 Func<bool> current = () => fence.IsCurrent() && RequestOwnerCurrent(requestOwner);
-                await ReignMainThread.InvokeAsync(() =>
-                {
-                    if (!current()) return;
-                    ApplyHeroEncyclopediaText(speaker, reply.EncyclopediaText);
-                    if (tavernInvitation && reply.Ok && !string.IsNullOrWhiteSpace(reply.Text)
-                        && ReignServices.TavernHouse?.CanInviteAtSocialEvent(speaker, session.Record.GetSettlement()) == true)
-                        ReignHeroKnowledge.MarkMet(speaker);
-                }).ConfigureAwait(false);
+                if (!tavernInvitation)
+                    await ReignMainThread.InvokeAsync(() =>
+                    {
+                        if (current()) ApplyHeroEncyclopediaText(speaker, reply.EncyclopediaText);
+                    }).ConfigureAwait(false);
                 if (reply.Ok && !tavernInvitation)
                 {
                     // The adjudication capture is owner-checked on the game thread.
