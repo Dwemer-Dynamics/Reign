@@ -329,11 +329,14 @@ Party Chat is a living group conversation. Open it through the MCM utility or `A
 The screen lets the player:
 
 - select one or more participants;
-- send one prompt to the active group;
+- use **Approach** before anyone has contributed, or type and use **Send**;
+- use **Wait** with an empty input after the scene starts to let the NPCs continue without adding a player action or line;
 - receive sequential, individually authored replies aware of earlier speakers;
 - inspect portraits, open encyclopedia pages, or request AI portraits;
 - retain the scene as a shared conversation and memory; and
 - continue castle-room sessions with a generated room background when applicable.
+
+Wait follows the narrated scene. If you stayed, you can listen quietly. If you narrated leaving but stayed close enough to hear, NPCs can speak to each other as if you left. What is audible follows the roleplay and the existing private-audience rules.
 
 Each NPC speaks only for themselves. Group transcripts are stored whole for characters who participated.
 

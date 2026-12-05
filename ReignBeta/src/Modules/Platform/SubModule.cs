@@ -255,6 +255,7 @@ namespace ReignBeta
         {
             // Cancel scoped work owned by this exact game before feature teardown.
             ReignMainThread.EndGameScope(game);
+            if (game.GameType is TaleWorlds.CampaignSystem.Campaign) ReignDuelLaunchPromptService.CampaignEnded();
             ReignServices.Banter?.CampaignEnded();
             ReignServices.PartyChatHistory?.EndCampaign();
             ReignServices.TavernHouse?.CampaignEnded();

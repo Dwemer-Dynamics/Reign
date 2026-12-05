@@ -6,7 +6,7 @@ namespace Reign.Mcp.Tests.Features.WorldSimulation;
 public sealed class PartyChatApproachTests
 {
     [WindowsFact]
-    public async Task ActualSendMethodRoutesPlayerTextWithoutAnApproach()
+    public async Task ActualSendMethodRoutesApproachWaitAndTypedInput()
     {
         string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(),
             "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignPartyChatScreenVM.cs"));
@@ -16,7 +16,11 @@ public sealed class PartyChatApproachTests
         Assert.True(start >= 0 && end > start, "Could not locate the production Send method.");
         // Execute the entire production method with isolated I/O/native dependencies.
         // Only the return type changes so the test can await this async-void UI command.
-        string method = source[start..end].Replace(signature, "public async Task ExecuteSend()");
+        int labelStart = source.IndexOf("private bool CanApproach =>", StringComparison.Ordinal);
+        int labelEnd = source.IndexOf("private ReignActionComposerVM _composer", labelStart, StringComparison.Ordinal);
+        Assert.True(labelStart >= 0 && labelEnd > labelStart, "Could not locate the production button policy.");
+        string method = source[labelStart..labelEnd].Replace("[DataSourceProperty] ", "") + source[start..end]
+            .Replace(signature, "public async Task ExecuteSend()");
         string evidence = Path.Combine(new DirectoryInfo(AppContext.BaseDirectory).Parent!.FullName,
             "party-chat-send-probe", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(evidence);
@@ -41,7 +45,7 @@ public sealed class PartyChatApproachTests
         catch (OperationCanceledException) { process.Kill(true); await process.WaitForExitAsync(); throw new TimeoutException("Party Send probe timed out: " + evidence); }
         Assert.True(process.ExitCode == 0, (await output) + (await error) + " Evidence: " + evidence);
         using var report = JsonDocument.Parse(File.ReadAllText(Path.Combine(evidence, "report.json")));
-        Assert.Equal(37, report.RootElement.GetArrayLength());
+        Assert.Equal(42, report.RootElement.GetArrayLength());
     }
 
     private sealed class WindowsFactAttribute : FactAttribute
@@ -83,20 +87,21 @@ public sealed class PartyChatApproachTests
             }
         }
         public static class ReignConversationInputJournal { public static bool Fail; public static string Text; public static void Save(string campaign, string timeline, string player, string id, string text, string session) { if (Fail) throw new Exception("journal failed"); Text = text; } }
-        public sealed class Session { public string ApproachRequestId = "", SessionId = "session"; public int PlayerInputCount; public string Transcript; public void RegisterPlayerInput() { PlayerInputCount++; } public void RecordTranscriptLine(string name, string text, string id, string role) { Transcript = text; } }
+        public sealed class Session { public string ApproachRequestId = "", SessionId = "session"; public int PlayerInputCount, WaitTurns; public string Transcript; public void BeginWaitTurn() { WaitTurns++; } public void RegisterPlayerInput() { PlayerInputCount++; } public void RecordTranscriptLine(string name, string text, string id, string role) { Transcript = text; } }
         public sealed class ReignPartyChatBatchResult { public bool Ok = true; }
         public sealed class PartySendProbe {
             public bool _targetedReviewMode, _banterReadOnly, _isFinalized, IsBusy;
             public bool InputEnabled = true, ShowLifeControls = true;
             public bool ContinuationPresent = true;
+            public bool HasSceneContribution;
             public bool CheckContinuedPartyPresence() => ContinuationPresent;
             public string InputText, _lifeApproachedKey = "";
             public Session _session = new Session();
             public Draft ActionDraft;
             public Task _activeBatchTask;
-            public int Openings, Sends;
+            public int Openings, Sends, Waits;
             public bool SentOnMainThread;
-            public TaskCompletionSource<ReignPartyChatBatchResult> PendingOpening;
+            public TaskCompletionSource<ReignPartyChatBatchResult> PendingOpening, PendingWait;
             public string SentText, VisibleText, Error;
             public Draft SentDraft;
             public bool SuppressAssessment;
@@ -107,7 +112,12 @@ public sealed class PartyChatApproachTests
             public void AddSystemLine(string text, bool persist) { Error = text; }
             public void AddChatLine(string name, string text, string role) { VisibleText = text; }
             public void RememberConversationHeroes(List<Hero> heroes) { }
-            public Task<ReignPartyChatBatchResult> RequestLiveNpcTurns(List<Hero> heroes, string text, bool suppressRelationshipAssessment = false, Draft actionDraft = null) { Sends++; SentOnMainThread = ReignMainThread.IsMainThread; SentText = text; SentDraft = actionDraft; SuppressAssessment = suppressRelationshipAssessment; return Task.FromResult(new ReignPartyChatBatchResult()); }
+            public Task<ReignPartyChatBatchResult> RequestLiveNpcTurns(List<Hero> heroes, string text, bool suppressRelationshipAssessment = false, Draft actionDraft = null, bool waitForNpcs = false) {
+                if (waitForNpcs) Waits++; else Sends++;
+                SentOnMainThread = ReignMainThread.IsMainThread; SentText = text; SentDraft = actionDraft;
+                SuppressAssessment = suppressRelationshipAssessment;
+                return waitForNpcs && PendingWait != null ? PendingWait.Task : Task.FromResult(new ReignPartyChatBatchResult());
+            }
             public void RefreshLabels() { }
             public void PersistCastleTranscript() { }
             /* PRODUCTION_SEND */
@@ -131,9 +141,42 @@ public sealed class PartyChatApproachTests
                 foreach (string text in new string[] { null, "", " \t\r\n", "\u2003" }) {
                     Reset(); var vm = new PartySendProbe { InputText = text };
                     vm.ExecuteSend().GetAwaiter().GetResult();
-                    Check(vm.Openings == 1 && vm.Sends == 0 && vm._session.PlayerInputCount == 0 && ReignConversationInputJournal.Text == null, "explicit empty Approach only");
+                    Check(vm.SendLabel == "Approach" && vm.Openings == 1 && vm.Sends == 0 && vm.Waits == 0
+                        && vm._session.PlayerInputCount == 0 && ReignConversationInputJournal.Text == null, "explicit empty Approach only");
                     passed.Add("approach:" + text);
                 }
+                foreach (bool approachEnabled in new[] { true, false }) {
+                    Reset(); ReignNpcLivesClient.NpcLivesOptions.Enabled = approachEnabled;
+                    var vm = new PartySendProbe { HasSceneContribution = true, InputText = "  " };
+                    vm._session.ApproachRequestId = "prior-invitation";
+                    Check(vm.SendLabel == "Wait", "existing contributions select Wait with any Approach preference");
+                    vm.ExecuteSend().GetAwaiter().GetResult();
+                    Check(vm.Waits == 1 && vm.Openings == 0 && vm.Sends == 0 && vm._session.WaitTurns == 1
+                        && vm.SentText == "" && vm.SentDraft == null && vm.SentOnMainThread && vm.SuppressAssessment
+                        && vm._session.PlayerInputCount == 0 && vm._session.Transcript == null && ReignConversationInputJournal.Text == null,
+                        "Wait adds only an NPC beat");
+                    passed.Add("wait:" + approachEnabled);
+                }
+                Reset(); var typedAfterOpening = new PartySendProbe { HasSceneContribution = true, InputText = "Continue." };
+                Check(typedAfterOpening.SendLabel == "Send", "typed input replaces Wait");
+                typedAfterOpening.ExecuteSend().GetAwaiter().GetResult();
+                Check(typedAfterOpening.Sends == 1 && typedAfterOpening.Waits == 0 && typedAfterOpening.Openings == 0, "typed input sends");
+                passed.Add("typed-after-opening");
+
+                Reset(); var waiting = new PartySendProbe { HasSceneContribution = true, PendingWait = new TaskCompletionSource<ReignPartyChatBatchResult>() };
+                Task firstWait = waiting.ExecuteSend();
+                waiting.ExecuteSend().GetAwaiter().GetResult();
+                Check(waiting.Waits == 1 && waiting._session.WaitTurns == 1, "another click cannot start a concurrent beat");
+                waiting.PendingWait.SetResult(new ReignPartyChatBatchResult()); firstWait.GetAwaiter().GetResult();
+                waiting.ExecuteSend().GetAwaiter().GetResult();
+                Check(waiting.Waits == 2 && waiting._session.WaitTurns == 2 && waiting._activeBatchTask == null, "a later click admits a fresh beat");
+                passed.Add("one-in-flight-wait");
+
+                Reset(); var review = new PartySendProbe { HasSceneContribution = true, _targetedReviewMode = true, ShowLifeControls = false };
+                review.ExecuteSend().GetAwaiter().GetResult();
+                Check(review.Openings == 0 && review.Waits == 0 && review.Sends == 0, "targeted review cannot request Wait");
+                passed.Add("targeted-review-no-wait");
+
                 foreach (string text in new[] { "Hello", "" })
                 foreach (string gate in new[] { "busy", "finalized", "input-disabled" }) {
                     Reset(); var vm = new PartySendProbe { InputText = text, IsBusy = gate == "busy", _isFinalized = gate == "finalized", InputEnabled = gate != "input-disabled" };

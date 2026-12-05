@@ -191,7 +191,7 @@ namespace ReignBeta.Platform.Integration
             return member;
         }
 
-        internal static JObject BuildPartyChatPayload(ReignPartyChatSession session, Hero speaker, List<Hero> activeHeroes, string playerText)
+        internal static JObject BuildPartyChatPayload(ReignPartyChatSession session, Hero speaker, List<Hero> activeHeroes, string playerText, bool waitForNpcs = false)
         {
             JArray attendees = new JArray();
             foreach (Hero hero in activeHeroes.Where(x => x != null).Distinct())
@@ -216,7 +216,7 @@ namespace ReignBeta.Platform.Integration
             }
             int speakerIndex = activeHeroes.FindIndex(hero => hero?.StringId == speaker?.StringId);
 
-            return new JObject
+            var payload = new JObject
             {
                 ["campaignId"] = GetCampaignId(),
                 ["eventId"] = "party_chat",
@@ -239,7 +239,7 @@ namespace ReignBeta.Platform.Integration
                 ["phaseId"] = "party_chat",
                 ["phaseTitle"] = "Party Chat",
                 ["phaseDescription"] = "A group conversation with selected party or local characters.",
-                ["sceneContext"] = session.BuildSceneContext(activeHeroes),
+                ["sceneContext"] = session.BuildSceneContext(activeHeroes, waitForNpcs),
                 ["nativePoliticalContext"] = BuildNativePoliticalContext(speaker),
                 ["clanAccords"] = ReignServices.ClanAccords?.ConversationContext(speaker) ?? new JObject(),
                 ["sceneTurnId"] = string.IsNullOrWhiteSpace(session.CurrentSceneTurnId)
@@ -250,7 +250,7 @@ namespace ReignBeta.Platform.Integration
                     : session.CurrentSceneTurnId,
                 ["playerAttentionPresence"] = ReignPlayerApproachClient.BuildPlayerAttentionPresence(speaker),
                 ["approachRequestId"] = session.ApproachRequestId,
-                ["approachOpening"] = !string.IsNullOrWhiteSpace(session.ApproachRequestId) && session.PlayerInputCount == 0,
+                ["approachOpening"] = !waitForNpcs && !string.IsNullOrWhiteSpace(session.ApproachRequestId) && session.PlayerInputCount == 0,
                 ["sceneParticipants"] = BuildSceneParticipants(activeHeroes),
                 ["localPresence"] = BuildLocalPresenceSnapshot(activeHeroes),
                 ["gossipPresence"] = new JObject(), // Materialized once after readiness, before sending.
@@ -271,6 +271,8 @@ namespace ReignBeta.Platform.Integration
                     activeHeroes,
                     RequiresFullActionResolutionIndex(playerText))
             };
+            if (waitForNpcs) payload["partyChatWait"] = true;
+            return payload;
         }
 
         internal static JObject BuildLocalPresenceSnapshot(IEnumerable<Hero> heroes)

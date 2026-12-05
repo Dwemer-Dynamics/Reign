@@ -54,6 +54,11 @@ namespace ReignBeta.Characters.Campaign
                 || (string.Equals(attacker, opponent, StringComparison.Ordinal) && string.Equals(target, player, StringComparison.Ordinal));
         }
 
+        internal static bool MatchesPartyChatAgreement(string expectedId, string expectedHash, string expectedOpponent,
+            string agreementId, string termsHash, string opponent)
+            => !string.IsNullOrEmpty(expectedId) && !string.IsNullOrEmpty(expectedHash) && !string.IsNullOrEmpty(expectedOpponent)
+                && expectedId == agreementId && expectedHash == termsHash && expectedOpponent == opponent;
+
         internal static string DisplayName(string mode)
         {
             if (IsLethal(mode)) return "duel to the death";

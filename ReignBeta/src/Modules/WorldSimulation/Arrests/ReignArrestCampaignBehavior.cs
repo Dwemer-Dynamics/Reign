@@ -306,6 +306,17 @@ namespace ReignBeta.WorldSimulation.Arrests
             AddHistory(item, "duel_pending", "A nonlethal duel was accepted to decide the arrest.");
         }
 
+        internal void CancelPendingDuel(string caseId, string actionId)
+        {
+            ReignArrestCase item = FindCase(caseId);
+            if (item?.Phase != ReignArrestPhase.DuelPending || item.DuelActionId != actionId) return;
+
+            item.DuelActionId = string.Empty;
+            item.Phase = ReignArrestPhase.Refused;
+            item.LastOutcome = "duel_ended_without_decision";
+            AddHistory(item, "duel_cancelled", "The duel ended without deciding the arrest.");
+        }
+
         public void CompleteArrestDuel(string caseId, Hero accused, bool playerWon)
         {
             ReignArrestCase item = FindCase(caseId);

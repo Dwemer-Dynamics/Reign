@@ -66,6 +66,8 @@ namespace ReignBeta.Dialogue.Runtime
             while (_recentTranscriptLines.Count > MaximumTranscriptLines) _recentTranscriptLines.RemoveAt(0);
         }
 
+        internal void BeginWaitTurn() => CurrentSceneTurnId = SessionId + "_wait_" + Guid.NewGuid().ToString("N");
+
         public void RegisterPlayerInput()
         {
             PlayerInputCount++;
@@ -111,7 +113,7 @@ namespace ReignBeta.Dialogue.Runtime
             return settlement != null ? "Location: " + settlement.Name : "Location: with your party";
         }
 
-        public string BuildSceneContext(IEnumerable<Hero> activeHeroes)
+        public string BuildSceneContext(IEnumerable<Hero> activeHeroes, bool waitForNpcs = false)
         {
             Settlement settlement = GetCurrentSettlementForPartyChat();
             string active = string.Join(", ", (activeHeroes ?? new List<Hero>())
@@ -124,7 +126,10 @@ namespace ReignBeta.Dialogue.Runtime
                 + BuildLocationText() + "\n"
                 + "Player: " + (Hero.MainHero?.Name?.ToString() ?? "Player") + "\n"
                 + "Selected speakers: " + (string.IsNullOrWhiteSpace(active) ? "none" : active) + "\n"
-                + "This is a living group conversation. Each NPC answers only as themselves. The listed speakers and player participate; use current native presence for any other audience. Do not invent extra listeners or party personnel.";
+                + "This is a living group conversation. Each NPC speaks and acts only for themselves. "
+                + (waitForNpcs ? "The listed speakers have the floor. Use the established scene for the player's whereabouts. "
+                    : "The listed speakers and player participate; use current native presence for any other audience. ")
+                + "Do not invent extra listeners or party personnel.";
         }
 
         public static List<Hero> GetAvailableConversationHeroes() => BuildAvailableConversationHeroes(true);
