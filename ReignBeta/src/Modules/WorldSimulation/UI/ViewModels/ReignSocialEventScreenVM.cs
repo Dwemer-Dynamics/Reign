@@ -1138,6 +1138,9 @@ namespace ReignBeta.WorldSimulation.UI
                     if (_personalSceneClosed) return;
                     foreach (var line in (history["lines"] as JArray ?? new JArray()).OfType<JObject>())
                         AddChatLine(line.Value<string>("speaker") ?? "", line.Value<string>("text") ?? "", line.Value<string>("role") ?? "npc");
+                    string resumeCue = history.Value<string>("resumeCue");
+                    if (!string.IsNullOrWhiteSpace(resumeCue))
+                        AddSystemLine("Pick up the story here. “" + resumeCue + "”");
                     ChatOpenVersion++;
                     OnPropertyChanged(nameof(ChatOpenVersion));
                 }).ConfigureAwait(false);
@@ -1174,14 +1177,16 @@ namespace ReignBeta.WorldSimulation.UI
                         }
                         AddNativeStatusLines(line.RawResponse);
                     }
-                    var current = ReignServices.NpcLives?.State.Stories.FirstOrDefault(s => s.Id == _session.PersonalStory.Id);
+                    var lives = ReignServices.NpcLives;
+                    var current = lives?.State.Stories.FirstOrDefault(s => s.Id == _session.PersonalStory.Id);
                     if (current != null && current.Revision != _session.PersonalStory.Revision)
                     {
                         string phaseId = ReignNpcLivesBehavior.CurrentStoryPhase(_session.PersonalStory)?.Id;
                         string recap = current.ChapterRecaps?.LastOrDefault(r => r.PhaseId == phaseId)?.Text;
                         if (!string.IsNullOrWhiteSpace(recap)) AddSystemLine(recap);
+                        string name = ReignObjectResolver.FindHero(current.HeroId)?.Name?.ToString() ?? "your companion";
                         AddSystemLine(current.Status == "completed" ? "The outcome is available in Quests."
-                            : "Open Quests to see your next step.");
+                            : lives.NextStoryJournalStep(current, name) + " Open Quests to continue.");
                     }
                 }).ConfigureAwait(false);
                 return reply;
