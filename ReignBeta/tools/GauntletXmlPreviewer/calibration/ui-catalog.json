@@ -78,7 +78,7 @@
   },
   "nativeAugmentations": {
     "targetCount": 7,
-    "patchApplicationCount": 9,
+    "patchApplicationCount": 10,
     "contract": "Every PrefabExtension application in ReignBeta client source is cataloged by native target and authoritative installed base-prefab path. These are Reign additions to native Bannerlord interfaces rather than standalone Reign movies; their source attributes, XPath targets, patch classes, and inserted XML remain source-discovered and are audited separately from the 18 standalone prefab files.",
     "targets": [
       {
@@ -137,11 +137,12 @@
       },
       {
         "id": "native-quests",
-        "label": "Quest Memory Book Button",
+        "label": "Quests and Personal Stories",
         "target": "QuestsScreen",
         "basePrefab": "SandBox/GUI/Prefabs/QuestsScreen/QuestsScreen.xml",
         "sources": [
-          "src/Modules/Portraits/AIPortraits/QuestMemoryBookInsertPatch.cs"
+          "src/Modules/Portraits/AIPortraits/QuestMemoryBookInsertPatch.cs",
+          "src/Modules/Characters/UI/ReignPersonalStoryQuestsMixin.cs"
         ]
       }
     ]

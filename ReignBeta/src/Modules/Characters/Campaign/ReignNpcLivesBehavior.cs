@@ -16,6 +16,7 @@ using TaleWorlds.MountAndBlade;
 using TaleWorlds.ScreenSystem;
 using NativeCampaign = TaleWorlds.CampaignSystem.Campaign;
 using ReignBeta.Characters.Integration;
+using ReignBeta.Characters.UI;
 using ReignBeta.Dialogue.Runtime;
 using ReignBeta.Dialogue.UI;
 using ReignBeta.Persistence.Campaign;
@@ -71,16 +72,18 @@ namespace ReignBeta.Characters.Campaign
             if (store.IsSaving) _chunks = ReignSavePayloadCodec.Encode(JsonConvert.SerializeObject(new {
                 version = 1, state = State, outbox = _outbox, nativeEffects = _nativeEffects, acceptedOperations = _acceptedOperations, failedOperations = _failedOperations,
                 shownUntil = _shownUntil, travel = _personalTravel, meetings = _meetingTravel, duties = _lifeDuties, weddingAttendance = _weddingAttendance, encounters = _storyEncounters, bindings = _storyBindings,
-                communicationHosts = _communicationHosts
+                communicationHosts = _communicationHosts, trackedPersonalStory = _trackedStoryId
             }));
             store.SyncData("ReignNpcLivesV1", ref _chunks);
             if (store.IsLoading)
             {
                 _meetingMovement.Clear();
+                _trackedStoryId = "";
                 _epoch++; _initialized = _busy = _checkpointMutationInFlight = false; Generation = ""; _nextPoll = _nextEvaluation = 0;
                 if (_chunks == null || _chunks.Count == 0) return;
                 var saved = JObject.Parse(ReignSavePayloadCodec.Decode(_chunks));
                 if (saved.Value<int>("version") != 1) throw new InvalidOperationException("Unsupported NPC Lives save format.");
+                _trackedStoryId = saved.Value<string>("trackedPersonalStory") ?? "";
                 State = saved["state"]?.ToObject<NpcLivesState>() ?? new NpcLivesState();
                 _outbox = saved["outbox"]?.ToObject<List<JObject>>() ?? new List<JObject>();
                 _nativeEffects = saved["nativeEffects"]?.ToObject<HashSet<string>>() ?? new HashSet<string>(StringComparer.Ordinal);
@@ -178,10 +181,7 @@ namespace ReignBeta.Characters.Campaign
                         var state = response["state"]?.ToObject<NpcLivesState>();
                         if (state == null || state.CampaignId != _campaign || state.TimelineId != _timeline || generation.Length == 0)
                             throw new InvalidOperationException("NPC Lives returned a different campaign.");
-                        bool hadStoryLocations = StoryLocationsAvailable();
-                        if (generation != Generation || state.Revision >= State.Revision) State = state;
-                        Generation = generation; _initialized = true;
-                        RefreshStoryLocationMenu(hadStoryLocations);
+                        ApplyLifeSnapshot(state, generation);
                         if (operation.Length > 0) { _acceptedOperations.Add(operation); _outbox.RemoveAll(r => r.Value<string>("operationId") == operation); }
                         if (route == "announcement")
                         {
@@ -203,6 +203,19 @@ namespace ReignBeta.Characters.Campaign
             _outbox.Add(new JObject { ["route"] = route, ["operationId"] = operation, ["payload"] = p.DeepClone() });
             _nextPoll = 0;
         }
+        private void ApplyLifeSnapshot(NpcLivesState state, string generation)
+        {
+            bool hadStoryLocations = StoryLocationsAvailable();
+            bool changed = !_initialized || generation != Generation || state.Revision > State.Revision;
+            if (generation != Generation || state.Revision >= State.Revision) State = state;
+            Generation = generation;
+            _initialized = true;
+            RefreshStoryLocationMenu(hadStoryLocations);
+            if (!changed) return;
+            ReconcileQuestStoryMarker();
+            ReignPersonalStoryQuestsMixin.StoryStateChanged(this);
+        }
+
         internal async Task RefreshLifeSnapshotAsync()
         {
             NativeCampaign owner = null; int epoch = 0;
@@ -214,10 +227,7 @@ namespace ReignBeta.Characters.Campaign
                 var state = response["state"]?.ToObject<NpcLivesState>(); string generation = response.Value<string>("generation") ?? "";
                 if (state == null || state.CampaignId != _campaign || state.TimelineId != _timeline || generation.Length == 0)
                     throw new InvalidOperationException("Personal lives returned a different campaign.");
-                bool hadStoryLocations = StoryLocationsAvailable();
-                if (generation != Generation || state.Revision >= State.Revision) State = state;
-                Generation = generation; _initialized = true;
-                RefreshStoryLocationMenu(hadStoryLocations);
+                ApplyLifeSnapshot(state, generation);
             }).ConfigureAwait(false);
         }
         internal JObject PassiveCheckpointSnapshot() => PassiveCheckpointTelemetry(ReadPassiveCheckpointWork());
