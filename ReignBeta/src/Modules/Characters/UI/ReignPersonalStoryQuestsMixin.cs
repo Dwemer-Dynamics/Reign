@@ -248,7 +248,7 @@ namespace ReignBeta.Characters.UI
         }
     }
 
-    [PrefabExtension("QuestsScreen", "descendant::ListPanel[@Id='ParentList']")]
+    [PrefabExtension("QuestsScreen", "descendant::ListPanel[@Id='ParentList']/Children")]
     internal sealed class ReignPersonalStoryQuestActions : PrefabExtensionInsertPatch
     {
         private readonly XmlDocument _document = new XmlDocument();
@@ -257,13 +257,16 @@ namespace ReignBeta.Characters.UI
 
         public ReignPersonalStoryQuestActions()
         {
+            const string buttonFrame =
+                "<Widget WidthSizePolicy='StretchToParent' HeightSizePolicy='StretchToParent' Sprite='BlankWhiteSquare' Color='#171717FF' DoNotAcceptEvents='true'/>" +
+                "<Widget WidthSizePolicy='StretchToParent' HeightSizePolicy='StretchToParent' Sprite='gold_frame_9' Color='#7E6A4DFF' DoNotAcceptEvents='true'/>";
             const string layout =
                 "<ListPanel WidthSizePolicy='StretchToParent' HeightSizePolicy='CoverChildren' MarginBottom='12' IsVisible='@ReignHasStoryActions' StackLayout.LayoutMethod='HorizontalLeftToRight'><Children>" +
-                "<ButtonWidget Id='ReignContinuePersonalStory' WidthSizePolicy='Fixed' HeightSizePolicy='Fixed' SuggestedWidth='200' SuggestedHeight='40' IsVisible='@ReignCanContinueStory' Brush='ConversationItem.SoundBrush' Command.Click='ExecuteReignContinueStory' DoNotPassEventsToChildren='true'>" +
-                "<Children>" +
+                "<ButtonWidget Id='ReignContinuePersonalStory' WidthSizePolicy='Fixed' HeightSizePolicy='Fixed' SuggestedWidth='200' SuggestedHeight='40' IsVisible='@ReignCanContinueStory' Brush='ConversationItem.SoundBrush' Command.Click='ExecuteReignContinueStory' DoNotPassEventsToChildren='true' HoveredCursorState='RightClickLink'>" +
+                "<Children>" + buttonFrame +
                 "<TextWidget WidthSizePolicy='StretchToParent' HeightSizePolicy='StretchToParent' Brush='Info.Text' Brush.Font='ReignSerifDynamic' Brush.FontSize='15' Brush.FontColor='#C5BDAFFF' Brush.TextHorizontalAlignment='Center' Brush.TextVerticalAlignment='Center' Text='Continue story' DoNotAcceptEvents='true'/></Children></ButtonWidget>" +
-                "<ButtonWidget Id='ReignTrackPersonalStory' WidthSizePolicy='Fixed' HeightSizePolicy='Fixed' SuggestedWidth='220' SuggestedHeight='40' MarginLeft='8' IsVisible='@ReignCanTrackStory' Brush='ConversationItem.SoundBrush' Command.Click='ExecuteReignToggleStoryTracker' DoNotPassEventsToChildren='true'>" +
-                "<Children>" +
+                "<ButtonWidget Id='ReignTrackPersonalStory' WidthSizePolicy='Fixed' HeightSizePolicy='Fixed' SuggestedWidth='220' SuggestedHeight='40' MarginLeft='8' IsVisible='@ReignCanTrackStory' Brush='ConversationItem.SoundBrush' Command.Click='ExecuteReignToggleStoryTracker' DoNotPassEventsToChildren='true' HoveredCursorState='RightClickLink'>" +
+                "<Children>" + buttonFrame +
                 "<TextWidget WidthSizePolicy='StretchToParent' HeightSizePolicy='StretchToParent' Brush='Info.Text' Brush.Font='ReignSerifDynamic' Brush.FontSize='15' Brush.FontColor='#C5BDAFFF' Brush.TextHorizontalAlignment='Center' Brush.TextVerticalAlignment='Center' Text='@ReignTrackStoryText' DoNotAcceptEvents='true'/></Children></ButtonWidget>" +
                 "</Children></ListPanel>";
             _document.LoadXml(layout);

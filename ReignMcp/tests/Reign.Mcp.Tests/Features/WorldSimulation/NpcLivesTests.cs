@@ -1,11 +1,39 @@
 using ReignBeta.Shared.Characters;
 using Reign.Core.Contracts.Actions;
 using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Xml;
 
 namespace Reign.Mcp.Tests.Features.WorldSimulation;
 
 public sealed class NpcLivesTests
 {
+    [LicensedQuestPrefabFact]
+    public void PersonalStoryControlsJoinTheNativeLogLayout()
+    {
+        string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(),
+            "ReignBeta/src/Modules/Characters/UI/ReignPersonalStoryQuestsMixin.cs"));
+        var target = Regex.Match(source,
+            "\\[PrefabExtension\\(\"QuestsScreen\", \"(?<xpath>[^\"]+)\"\\)\\]\\s*internal sealed class ReignPersonalStoryQuestActions");
+        Assert.True(target.Success);
+
+        var prefab = new XmlDocument();
+        prefab.Load(Path.Combine(Environment.GetEnvironmentVariable("REIGN_BANNERLORD_PATH")!,
+            "Modules/SandBox/GUI/Prefabs/QuestsScreen/QuestsScreen.xml"));
+        var host = Assert.Single(prefab.SelectNodes(target.Groups["xpath"].Value)!.Cast<XmlNode>());
+        Assert.Equal("Children", host.Name);
+        Assert.NotNull(host.SelectSingleNode("ListPanel[@Id='CurrentQuestStagesList']"));
+    }
+
+    private sealed class LicensedQuestPrefabFactAttribute : FactAttribute
+    {
+        public LicensedQuestPrefabFactAttribute()
+        {
+            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("REIGN_BANNERLORD_PATH")))
+                Skip = "Requires the licensed Bannerlord Quests prefab.";
+        }
+    }
+
     [Fact]
     public void SoloLeaveUsesTheGuestsOwnSafetyWithoutChangingOtherTravelBindings()
     {
