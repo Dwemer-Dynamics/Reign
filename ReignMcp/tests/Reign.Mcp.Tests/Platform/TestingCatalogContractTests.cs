@@ -531,7 +531,7 @@ public sealed class TestingCatalogContractTests
         Assert.Equal(118, counts.GetProperty("checkedToolContracts").GetInt32());
         Assert.Equal(27, counts.GetProperty("checkedNativeCalibrationTargets").GetInt32());
         Assert.Equal(7, counts.GetProperty("checkedNativeAugmentationTargets").GetInt32());
-        Assert.Equal(9, counts.GetProperty("checkedNativePatchApplications").GetInt32());
+        Assert.Equal(10, counts.GetProperty("checkedNativePatchApplications").GetInt32());
         Assert.Equal(26, counts.GetProperty("discoveredRuntimeMovies").GetInt32());
         Assert.Equal(0, counts.GetProperty("errors").GetInt32());
         Assert.Equal(0, counts.GetProperty("warnings").GetInt32());

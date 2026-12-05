@@ -776,7 +776,7 @@ namespace ReignBeta.WorldSimulation.Campaign
             };
         }
 
-        private static bool TryGetGeneratedWildernessTerrain(out string terrainKey, out string locationText)
+        internal static bool TryGetGeneratedWildernessTerrain(out string terrainKey, out string locationText)
         {
             terrainKey = "plain";
             locationText = "on the open road";

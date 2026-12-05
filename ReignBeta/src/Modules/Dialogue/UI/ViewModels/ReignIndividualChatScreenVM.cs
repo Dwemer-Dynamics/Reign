@@ -367,6 +367,14 @@ namespace ReignBeta.Dialogue.UI
             }
             if (string.IsNullOrWhiteSpace(text) && _recoverableInputs.Count == 0 && CanOfferApproach)
             {
+                var lives = ReignServices.NpcLives;
+                if (lives != null && lives.TryGetStoryInvitation(_hero, out var story))
+                {
+                    _conversationContext["npcStoryId"] = story.Id;
+                    _conversationContext["npcLifeRequestId"] = story.Id;
+                    _conversationContext["npcLivesRevision"] = story.Revision;
+                    _conversationContext["npcLifeInvitationEntry"] = true;
+                }
                 await RequestLifeOpeningAsync();
                 return;
             }
@@ -1297,7 +1305,8 @@ namespace ReignBeta.Dialogue.UI
         }
 
         private bool CanOfferApproach => InputEnabled && CanStartLifeOpening
-            && ReignNpcLivesClient.NpcLivesOptions.Allows("approach");
+            && (ReignNpcLivesClient.NpcLivesOptions.Allows("approach")
+                || ReignServices.NpcLives?.TryGetStoryInvitation(_hero, out _) == true);
 
         private async Task PrepareLifeOpeningAsync(string session, Func<bool> requestOwner)
         {

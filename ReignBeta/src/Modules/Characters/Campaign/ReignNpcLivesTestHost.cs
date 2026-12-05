@@ -17,6 +17,7 @@ using TaleWorlds.MountAndBlade;
 using static ReignBeta.Characters.Campaign.ReignNpcLivesBehavior;
 using ReignBeta.Characters.Campaign;
 using ReignBeta.Characters.Integration;
+using ReignBeta.Characters.UI;
 using ReignBeta.Persistence.Campaign;
 using ReignBeta.Persistence.Integration;
 using ReignBeta.Platform.Integration;
@@ -635,6 +636,7 @@ namespace ReignBeta.WorldSimulation.Campaign
         }
         private static JObject NativeLifeEvidence(ReignNpcLivesBehavior lives, string storyId) => new JObject {
             ["story"] = JObject.FromObject(lives.State.Stories.Single(s => s.Id == storyId)),
+            ["questJournal"] = ReignPersonalStoryQuestsMixin.Observe(lives, storyId),
             ["characterEvidence"] = NativeLifeCharacterEvidence(lives, lives.State.Stories.Single(s => s.Id == storyId).HeroId),
             ["encounters"] = new JArray(lives._storyEncounters.Where(p => p.Value.Value<string>("storyId") == storyId)
                 .Select(p => new JObject { ["id"] = p.Key, ["record"] = p.Value.DeepClone() })),
