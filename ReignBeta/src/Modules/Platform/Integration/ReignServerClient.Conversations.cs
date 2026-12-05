@@ -736,6 +736,7 @@ namespace ReignBeta.Platform.Integration
                 return null;
             }
             bool official = IsOfficialAmbassadorContext(conversationContext);
+            bool personalStory = IsPersonalStoryScene(conversationContext, conversationContext?.Value<string>("sessionId"));
             string representedRulerId = conversationContext?.Value<string>("representedRulerId") ?? string.Empty;
             JObject payload = new JObject
             {
@@ -745,7 +746,7 @@ namespace ReignBeta.Platform.Integration
                 ["playerId"] = Hero.MainHero?.StringId ?? string.Empty,
                 ["channel"] = official ? "ambassador_official" : "in_person",
                 ["worldDay"] = TaleWorlds.CampaignSystem.Campaign.Current == null ? 0d : CampaignTime.Now.ToDays,
-                ["locationId"] = ResolveDialogueLocationId(hero),
+                ["locationId"] = personalStory ? ReignNpcLivesBehavior.PlayerStoryLocationId : ResolveDialogueLocationId(hero),
                 ["participants"] = new JArray(new[] { hero.StringId, Hero.MainHero?.StringId ?? string.Empty, official ? representedRulerId : string.Empty }.Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.OrdinalIgnoreCase))
             };
             if (official) payload["ambassadorContext"] = conversationContext.DeepClone();
@@ -1139,6 +1140,7 @@ namespace ReignBeta.Platform.Integration
             bool nobleDocket = string.Equals(requestedMode, "noble_docket",
                 StringComparison.OrdinalIgnoreCase);
             bool courtLife = string.Equals(requestedMode, "court_life", StringComparison.OrdinalIgnoreCase);
+            bool personalStory = IsPersonalStoryScene(conversationContext, conversationSessionId);
             string sceneContext = BuildSceneContext(hero);
             string sceneContextDirective = conversationContext
                 ?.Value<string>("sceneContextDirective") ?? string.Empty;
@@ -1176,10 +1178,10 @@ namespace ReignBeta.Platform.Integration
                     : nobleDocket ? "noble_docket" : courtLife ? "court_life" : "in_person",
                 ["conversationMode"] = official ? "ambassador_official"
                     : rulerPetition ? "ruler_petition"
-                    : nobleDocket ? "noble_docket" : courtLife ? "court_life" : "in_person",
+                    : nobleDocket ? "noble_docket" : courtLife ? "court_life" : personalStory ? "npc_story" : "in_person",
                 ["officialMemoryFirewall"] = official,
                 ["worldDay"] = TaleWorlds.CampaignSystem.Campaign.Current == null ? 0d : CampaignTime.Now.ToDays,
-                ["locationId"] = ResolveDialogueLocationId(hero),
+                ["locationId"] = personalStory ? ReignNpcLivesBehavior.PlayerStoryLocationId : ResolveDialogueLocationId(hero),
                 ["sceneContext"] = sceneContext,
                 ["nativePoliticalContext"] = BuildNativePoliticalContext(hero),
                 ["clanAccords"] = ReignServices.ClanAccords?.ConversationContext(hero) ?? new JObject(),
@@ -1233,10 +1235,21 @@ namespace ReignBeta.Platform.Integration
                     if (value != null) payload[property] = value.DeepClone();
                 }
             }
+            if (personalStory && conversationContext["npcLifeAudienceIds"] is JArray storyAudience)
+                payload["npcLifeAudienceIds"] = storyAudience.DeepClone();
             if (conversationContext != null)
                 foreach (string key in new[] { "approachRequestId", "approachOpening", "rescueOpening", "rescueContext", "npcStoryId", "npcLifeRequestId", "npcLivesRevision" })
                     if (conversationContext[key] != null) payload[key] = conversationContext[key].DeepClone();
             return payload;
+        }
+
+        private static bool IsPersonalStoryScene(JObject context, string sessionId)
+        {
+            if (context?.Value<string>("conversationMode") != "npc_story") return false;
+            string storyId = context.Value<string>("npcStoryId");
+            int? revision = context.Value<int?>("npcLivesRevision");
+            return !string.IsNullOrEmpty(storyId) && revision > 0
+                && sessionId == "npc_story_scene_" + storyId + "_" + revision.Value;
         }
 
         private static bool IsOfficialAmbassadorContext(JObject conversationContext)

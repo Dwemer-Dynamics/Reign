@@ -1221,7 +1221,7 @@ const PREFAB_SAMPLE_OVERRIDES = {
     ]
   },
   "ReignPartyChatScreen.xml": {
-    ShowLifeControls: true, ShowStandardComposer: false, ComposerWidth: 890, SendButtonLeft: 1084, SendButtonWidth: 240,
+    ShowLifeControls: true, ShowPartyRecords: true, ShowStandardComposer: false, ComposerWidth: 890, SendButtonLeft: 1084, SendButtonWidth: 240,
     CanAnnounce: true, InputText: "We leave at dawn. Gather by the eastern gate.", SendLabel: "Send",
     IsHomesMode: false, IsHomeDirectory: false, HasChatSession: true, AllowGroupSelection: true,
     RosterTitle: "Available Characters", ClearSelectionText: "Clear", HomeDirectoryText: "", InputEnabled: true,
@@ -1475,6 +1475,18 @@ export function getNativeAugmentationSampleData(target) {
     ZoomPortraitAdditionalArgs: "",
     ZoomPortraitId: "mengus_portrait",
     ZoomPortraitAsset: ASSETS.mengus,
+    ...(target === "QuestsScreen" ? {
+      QuestTitleText: "Quests", ActiveQuestsText: "Active quests", OldQuestsText: "Completed quests",
+      IsThereAnyQuest: true, CurrentQuestTitle: "Zotyra — Remembering imperfectly",
+      ActiveQuestsList: [{ Name: "Zotyra — Remembering imperfectly", IsSelected: true, IsRemainingDaysHidden: true }],
+      OldQuestsList: [], SelectedQuest: { IsRemainingDaysHidden: true },
+      CurrentQuestStages: [
+        { DateText: "Today", DescriptionText: "Zotyra told you about learning to ride. Some details of the lesson are hazy." },
+        { DateText: "Today", DescriptionText: "Speak with Zotyra privately." }
+      ],
+      ReignHasStoryActions: true, ReignCanContinueStory: true, ReignCanTrackStory: false,
+      ReignTrackStoryText: "Track destination"
+    } : {}),
     $nativeAugmentationTarget: target
   };
 }
@@ -1695,7 +1707,7 @@ export function getSampleDataForPrefab(fileName, preset = "") {
     ];
     Object.assign(result, {
       IsHomesMode: true, IsHomeDirectory: !atHome, HasChatSession: atHome, AllowGroupSelection: false,
-      ShowLifeControls: false, ShowStandardComposer: true, ComposerWidth: 1192, SendButtonLeft: 1388, SendButtonWidth: 202, CanAnnounce: false,
+      ShowLifeControls: false, ShowPartyRecords: false, ShowStandardComposer: true, ComposerWidth: 1192, SendButtonLeft: 1388, SendButtonWidth: 202, CanAnnounce: false,
       Title: "Homes — Zeonica", LocationText: atHome ? "At home with Livia Bellori" : "People you have met here",
       RosterTitle: "Known residents", ClearSelectionText: "Homes", InputEnabled: atHome,
       SelectedSummary: atHome ? "Private visit · only you and Livia Bellori can hear" : `${empty ? 0 : people.length} known residents at home`,

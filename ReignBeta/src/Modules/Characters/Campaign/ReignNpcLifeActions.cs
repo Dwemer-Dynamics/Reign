@@ -191,10 +191,10 @@ namespace ReignBeta.Characters.Campaign
             await ReignMainThread.InvokeAsync(() => {
                 if (!Current(owner, epoch) || response.Value<bool?>("ok") != true) return;
                 var snapshot = response["state"]?.ToObject<NpcLivesState>();
-                if (snapshot == null || snapshot.TimelineId != _timeline) return;
                 string generation = response.Value<string>("generation") ?? "";
-                if (generation != Generation || snapshot.Revision >= State.Revision) State = snapshot;
-                Generation = generation; _initialized = true;
+                if (snapshot == null || snapshot.CampaignId != _campaign || snapshot.TimelineId != _timeline || generation.Length == 0)
+                    return;
+                ApplyLifeSnapshot(snapshot, generation);
                 bool invitation = context.Value<bool?>("npcLifeInvitationEntry") == true;
                 string requestedId = context.Value<string>("npcLifeRequestId");
                 string requestedStory = context.Value<string>("npcStoryId");

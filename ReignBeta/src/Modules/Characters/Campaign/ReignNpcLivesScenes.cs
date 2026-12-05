@@ -14,6 +14,7 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using ReignBeta.Dialogue.UI;
+using ReignBeta.WorldSimulation.Campaign;
 using ReignBeta.WorldSimulation.Runtime;
 using ReignBeta.WorldSimulation.UI;
 
@@ -27,7 +28,13 @@ namespace ReignBeta.Characters.Campaign
                 starter.AddGameMenuOption(menu, "reign_story_locations_" + menu, "Story Locations",
                     args => { args.optionLeaveType = GameMenuOption.LeaveType.Submenu;
                         return StoryLocationsAvailable(); },
-                    args => { args.MapState?.ExitMenuMode(); OpenLifeJournal(true); }, false, 6);
+                    args =>
+                    {
+                        string storyId = StoriesAtCurrentPlace().LastOrDefault()?.Id;
+                        if (storyId == null) return;
+                        args.MapState?.ExitMenuMode();
+                        OpenPersonalStoryQuests(storyId);
+                    }, false, 6);
         }
         private bool StoryLocationsAvailable() => _initialized && StoriesAtCurrentPlace().Any();
         private void RefreshStoryLocationMenu(bool wasAvailable)
@@ -44,48 +51,49 @@ namespace ReignBeta.Characters.Campaign
         internal bool WithPlayer(string id)
         {
             Hero hero = ReignActionService.HeroById(id);
-            return Free(hero) && hero.PartyBelongedTo == MobileParty.MainParty
-                && MobileParty.MainParty.MemberRoster.Contains(hero.CharacterObject);
+            MobileParty party = MobileParty.MainParty;
+            return party != null && Free(hero) && hero.PartyBelongedTo == party
+                && party.MemberRoster.Contains(hero.CharacterObject);
         }
         private IEnumerable<NpcStoryInstance> StoriesAtCurrentPlace() => State.Stories.Where(s =>
             s.Status == "active" && s.PhaseIndex < s.Definition.Phases.Count && WithPlayer(s.HeroId)
-            && (s.LocationId.Length == 0 || s.LocationId == (Settlement.CurrentSettlement?.StringId ?? "")));
-        internal void OpenLifeJournal(bool locationsOnly = false)
+            && (s.LocationId.Length == 0 || s.LocationId == PlayerStoryLocationId));
+        internal bool HasPartyRecords => _initialized && (_failedOperations.Count > 0
+            || State.Leaves.Any(l => l.Status != "cancelled")
+            || State.Announcements.Any(a => a.PlayerId == Hero.MainHero?.StringId)
+            || _meetingTravel.Values.Any(j => j.ControlAgreementId.Length == 0));
+
+        internal void OpenPartyRecords()
         {
-            if (!_initialized) { InformationManager.DisplayMessage(new InformationMessage("Personal lives are still loading.")); return; }
+            if (!HasPartyRecords) return;
             var entries = new List<InquiryElement>();
-            foreach (var story in (locationsOnly ? StoriesAtCurrentPlace() : State.Stories.AsEnumerable()).Reverse())
+            foreach (var failure in _failedOperations)
+                entries.Add(LifeJournalEntry("failure:" + failure.Key, "Needs review — " + failure.Value));
+            foreach (var leave in State.Leaves.Where(l => l.Status != "cancelled").Reverse())
+                entries.Add(LifeJournalEntry("leave:" + leave.Id,
+                    (ReignActionService.HeroById(leave.HeroId)?.Name?.ToString() ?? "Companion") + " — personal business (" + leave.Status + ")"
+                    + (leave.ReturnDay.HasValue ? "\nExpected return: day " + leave.ReturnDay.Value.ToString("0.##", CultureInfo.InvariantCulture) : "")));
+            foreach (var a in State.Announcements.Where(a => a.PlayerId == Hero.MainHero.StringId).Reverse())
+                entries.Add(LifeJournalEntry("announcement:" + a.Id, "Party announcement — day " + a.WorldDay.ToString("0.##", CultureInfo.InvariantCulture)
+                    + "\n" + a.Text));
+            foreach (var journey in _meetingTravel.Values.Where(j => j.ControlAgreementId.Length == 0).Reverse())
             {
-                string hero = ReignActionService.HeroById(story.HeroId)?.Name?.ToString() ?? "Companion";
-                string phase = story.PhaseIndex < story.Definition.Phases.Count ? story.Definition.Phases[story.PhaseIndex].Title : story.Definition.Title;
-                string place = Settlement.Find(story.LocationId)?.Name?.ToString() ?? "your current surroundings";
-                entries.Add(LifeJournalEntry("story:" + story.Id, hero + " — " + phase + " (" + story.Status.Replace('_', ' ') + ")\n" + place));
+                var m = journey.Meeting;
+                entries.Add(LifeJournalEntry("meeting:" + m.Id, "Meeting — " + m.Purpose + " (" + m.Status + ")\n"
+                    + MeetingPlaceName(m.DestinationId)));
             }
-            if (!locationsOnly)
-            {
-                foreach (var failure in _failedOperations)
-                    entries.Add(LifeJournalEntry("failure:" + failure.Key, "Needs review — " + failure.Value));
-                foreach (var leave in State.Leaves.Where(l => l.Status != "cancelled").Reverse())
-                    entries.Add(LifeJournalEntry("leave:" + leave.Id,
-                        (ReignActionService.HeroById(leave.HeroId)?.Name?.ToString() ?? "Companion") + " — personal business (" + leave.Status + ")"
-                        + (leave.ReturnDay.HasValue ? "\nExpected return: day " + leave.ReturnDay.Value.ToString("0.##", CultureInfo.InvariantCulture) : "")));
-                foreach (var a in State.Announcements.Where(a => a.PlayerId == Hero.MainHero.StringId).Reverse())
-                    entries.Add(LifeJournalEntry("announcement:" + a.Id, "Party announcement — day " + a.WorldDay.ToString("0.##", CultureInfo.InvariantCulture)
-                        + "\n" + a.Text));
-                foreach (var journey in _meetingTravel.Values.Where(j => j.ControlAgreementId.Length == 0).Reverse())
-                {
-                    var m = journey.Meeting;
-                    entries.Add(LifeJournalEntry("meeting:" + m.Id, "Meeting — " + m.Purpose + " (" + m.Status + ")\n"
-                        + MeetingPlaceName(m.DestinationId)));
-                }
-            }
-            if (entries.Count == 0) { InformationManager.DisplayMessage(new InformationMessage("There are no personal matters to review yet.")); return; }
+            if (entries.Count == 0) { InformationManager.DisplayMessage(new InformationMessage("There are no party records to review yet.")); return; }
             MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData(
-                locationsOnly ? "Story Locations" : "Personal lives", "Choose an experience or commitment to review.",
+                "Party records", "Choose a party record to review.",
                 entries, true, 1, 1, "Open", "Close", selected => {
                     string key = selected?.FirstOrDefault()?.Identifier as string;
                     if (key == null) return;
-                    if (key.StartsWith("failure:", StringComparison.Ordinal)) { ShowLifeNote("Personal matter needs review", _failedOperations[key.Substring(8)]); return; }
+                    if (key.StartsWith("failure:", StringComparison.Ordinal))
+                    {
+                        if (_failedOperations.TryGetValue(key.Substring(8), out string detail))
+                            ShowLifeNote("Personal matter needs review", detail);
+                        return;
+                    }
                     if (key.StartsWith("announcement:", StringComparison.Ordinal))
                     {
                         var announcement = State.Announcements.FirstOrDefault(a => "announcement:" + a.Id == key);
@@ -93,8 +101,7 @@ namespace ReignBeta.Characters.Campaign
                             + string.Join(", ", announcement.RecipientIds.Select(id => ReignActionService.HeroById(id)?.Name?.ToString() ?? id)));
                         return;
                     }
-                    if (key.StartsWith("story:", StringComparison.Ordinal)) OpenStory(State.Stories.FirstOrDefault(s => "story:" + s.Id == key));
-                    else if (key.StartsWith("leave:", StringComparison.Ordinal))
+                    if (key.StartsWith("leave:", StringComparison.Ordinal))
                     {
                         var leave = State.Leaves.FirstOrDefault(l => "leave:" + l.Id == key);
                         Hero hero = ReignActionService.HeroById(leave?.HeroId);
@@ -136,33 +143,38 @@ namespace ReignBeta.Characters.Campaign
             InformationManager.ShowInquiry(new InquiryData(title, text, true, false, "Close", "", null, null), true);
         private void OpenStory(NpcStoryInstance story)
         {
-            if (story == null) return;
+            if (story == null || !CanContinueQuestStory(story.Id, story.Revision)) return;
             Hero hero = ReignActionService.HeroById(story.HeroId);
-            if (!WithPlayer(story.HeroId)) { ShowLifeNote(story.Definition.Title, "Your companion must be present to continue."); return; }
-            if (story.Status == "invited")
-            { ReignIndividualChatScreenManager.OpenForHero(hero, new JObject { ["npcStoryId"] = story.Id, ["npcLifeRequestId"] = story.Id,
-                ["npcLivesRevision"] = story.Revision, ["npcLifeInvitationEntry"] = true }, null); return; }
-            if (story.Status != "active" || story.PhaseIndex >= story.Definition.Phases.Count)
-            { ShowLifeNote(story.Definition.Title, "Status: " + story.Status.Replace('_', ' ') + ". Completed chapters: " + story.CompletedPhaseIds.Count + "."); return; }
-            if (!StoriesAtCurrentPlace().Contains(story))
-            { ShowLifeNote(story.Definition.Title, "Continue at " + (Settlement.Find(story.LocationId)?.Name?.ToString() ?? "the agreed place") + " with " + hero.Name + "."); return; }
-            var phase = story.Definition.Phases[story.PhaseIndex];
-            var native = phase.Objectives.FirstOrDefault(o => (o.Kind == "duel" || o.Kind == "hideout") && !story.Evidence.Any(e => e.ObjectiveId == o.Id));
+            var phase = CurrentStoryPhase(story);
+            var native = PendingStoryEncounter(story, phase);
             if (native != null)
             {
                 InformationManager.ShowInquiry(new InquiryData("Story Encounter — " + phase.Title,
                     native.Kind == "duel" ? "Begin your agreed practice duel with " + hero.Name + "?" : "Enter the agreed bandit hideout with " + hero.Name + "?",
-                    true, true, "Begin", "Later", () => StartStoryEncounter(story.Id, native.Id), null), true);
+                    true, true, "Begin", "Later", () =>
+                    {
+                        if (CanContinueQuestStory(story.Id, story.Revision)) StartStoryEncounter(story.Id, native.Id);
+                    }, null), true);
                 return;
             }
+            Settlement place = PlayerStorySettlement;
+            string terrain = "";
+            string location = place?.Name?.ToString() ?? "Your current surroundings";
+            if (place == null && ReignSocialEventsCampaignBehavior.TryGetGeneratedWildernessTerrain(out string key, out string mapLocation))
+            {
+                terrain = key;
+                location = mapLocation;
+            }
+            int minute = (int)(CampaignTime.Now.CurrentHourInDay * 60) % (24 * 60);
+            string time = (minute / 60).ToString("00", CultureInfo.InvariantCulture) + ":" +
+                (minute % 60).ToString("00", CultureInfo.InvariantCulture);
             var record = new SocialEventRecord {
                 EventId = "npc_story_scene_" + story.Id + "_" + story.Revision, TemplateId = "generated_wilderness",
                 DisplayName = "Story Encounter — " + phase.Title, IsGeneratedWildernessEvent = true,
                 HostHeroStringId = hero.StringId, AttendeeHeroStringIds = new List<string> { hero.StringId },
-                SettlementStringId = story.LocationId, GeneratedTerrainKey = "plain",
-                GeneratedLocationText = Settlement.Find(story.LocationId)?.Name?.ToString() ?? "your camp",
-                GeneratedOpeningText = phase.OpeningText.Replace("{npc}", hero.Name.ToString()),
-                GeneratedPlayerHook = "", GeneratedTimeOfDayText = CampaignTime.Now.CurrentHourInDay.ToString("0") + ":00"
+                SettlementStringId = place?.StringId ?? "", GeneratedTerrainKey = terrain,
+                GeneratedLocationText = location, GeneratedTimeOfDayText = time,
+                GeneratedPlayerHook = NextStoryJournalStep(story, hero.Name.ToString())
             };
             var session = new ReignSocialEventSession(record) { PersonalStory = story };
             ReignSocialEventScreenManager.Open(session, null);

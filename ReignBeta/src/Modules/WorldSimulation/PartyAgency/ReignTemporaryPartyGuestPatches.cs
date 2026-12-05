@@ -100,6 +100,19 @@ namespace ReignBeta.WorldSimulation.PartyAgency
                 harmony.UnpatchAll(harmony.Id);
                 _roleSuitability = _roleProperties = null;
                 ReignLog.Exception("Temporary guest party role binding", error);
+                return;
+            }
+
+            try
+            {
+                var refresh = AccessTools.Method(typeof(ClanRoleItemVM), nameof(ClanRoleItemVM.Refresh), Type.EmptyTypes);
+                if (refresh == null || AccessTools.Field(typeof(ClanRoleItemVM), "_party")?.FieldType != typeof(MobileParty))
+                    throw new MissingMethodException("Native clan party role summary");
+                harmony.Patch(refresh, postfix: new HarmonyMethod(typeof(ReignTemporaryPartyGuestPatches), nameof(ShowGuestRoleOwner)));
+            }
+            catch (Exception error)
+            {
+                ReignLog.Exception("Temporary guest party role summary", error);
             }
         }
 
@@ -129,6 +142,20 @@ namespace ReignBeta.WorldSimulation.PartyAgency
                     !allowed, (TextObject)check[3], null, party.GetRoleHolder(____currentSelectedRole) == hero));
             }
             __result = candidates;
+        }
+
+        private static void ShowGuestRoleOwner(ClanRoleItemVM __instance, MobileParty ____party)
+        {
+            if (__instance.EffectiveOwner != null || ____party == null || ____party != MobileParty.MainParty
+                || !ReignTemporaryPartyGuestCampaignBehavior.GuestPartyRoles.Contains(__instance.Role)) return;
+
+            // Native role rows find their owner in a clan-only roster. Project an eligible
+            // assigned guest for this row without adding them to other clan actions.
+            var guest = ____party.GetRoleHolder(__instance.Role);
+            if (ReignServices.TemporaryPartyGuest?.IsTemporaryGuestRoleCandidate(guest) != true) return;
+
+            __instance.EffectiveOwner = new ClanPartyMemberItemVM(guest, ____party);
+            __instance.RefreshValues();
         }
 
         private static bool VerifyGuestRoleSelection(ClanPartiesVM __instance, Hero __0, PartyRole __1)

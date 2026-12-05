@@ -51,6 +51,7 @@ namespace ReignBeta.Dialogue.UI
         public IReadOnlyList<Hero> ActionParticipants => GetSelectedHeroes();
         public bool ActionBusy => IsBusy || !InputEnabled;
         [DataSourceProperty] public bool ShowLifeControls => !IsHomesMode && !_castleMode && !_targetedReviewMode && !_banterReadOnly;
+        [DataSourceProperty] public bool ShowPartyRecords => ShowLifeControls && ReignServices.NpcLives?.HasPartyRecords == true;
         [DataSourceProperty] public bool ShowStandardComposer => !ShowLifeControls;
         [DataSourceProperty] public float ComposerWidth => ShowLifeControls ? 890f : 1192f;
         [DataSourceProperty] public float SendButtonLeft => ShowLifeControls ? 1084f : 1388f;
@@ -393,10 +394,11 @@ namespace ReignBeta.Dialogue.UI
             catch (Exception ex) { AddSystemLine(ex.Message, false); }
             finally { IsBusy = false; }
         }
-        public void ExecutePersonalLives()
+        public void ExecutePartyRecords()
         {
-            if (IsBusy || !ShowLifeControls) return;
-            ExecuteClose(); ReignServices.NpcLives?.OpenLifeJournal();
+            if (IsBusy || !ShowPartyRecords) return;
+            ExecuteClose();
+            ReignServices.NpcLives?.OpenPartyRecords();
         }
         public async void ExecuteSend()
         {
