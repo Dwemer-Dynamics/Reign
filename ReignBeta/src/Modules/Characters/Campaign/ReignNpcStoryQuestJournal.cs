@@ -62,7 +62,7 @@ namespace ReignBeta.Characters.Campaign
             var native = PendingStoryEncounter(story, phase);
             if (native?.Kind == "duel") return "Begin the agreed practice duel with " + name + ".";
             if (native?.Kind == "hideout") return "Enter the agreed hideout with " + name + ".";
-            return "Speak with " + name + " privately.";
+            return NpcStoryCatalog.DiscussionGuidance(story.Definition, phase, name);
         }
 
         private static string StoryDestinationName(NpcStoryInstance story)
