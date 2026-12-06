@@ -98,6 +98,7 @@ namespace ReignBeta.Events
         [SaveableField(29)]
         public List<string> TournamentParticipantHeroStringIds;
 
+        // Legacy invitation state is retained for saves from the arrival-roll implementation.
         [SaveableField(30)]
         public bool TavernInvitationArrivalRolled;
 
@@ -106,6 +107,15 @@ namespace ReignBeta.Events
 
         [SaveableField(32)]
         public bool TavernInvitationAdmitted;
+
+        [SaveableField(33)]
+        public int TavernInvitationProgress;
+
+        [SaveableField(34)]
+        public int TavernInvitationRolledProgress;
+
+        [SaveableField(35)]
+        public List<string> TavernInvitationDeliveredHeroStringIds;
 
         // These are transient ceremony metadata, rebuilt from the wedding ledger.
         // Native save loading bypasses constructors and leaves them absent on
@@ -129,6 +139,10 @@ namespace ReignBeta.Events
             AttendeeHeroStringIds = AttendeeHeroStringIds ?? new List<string>();
             MovedHeroStringIds = MovedHeroStringIds ?? new List<string>();
             TournamentParticipantHeroStringIds = TournamentParticipantHeroStringIds ?? new List<string>();
+            TavernInvitationRolledProgress = Math.Max(0, TavernInvitationRolledProgress);
+            TavernInvitationProgress = Math.Max(TavernInvitationRolledProgress, TavernInvitationProgress);
+            TavernInvitationDeliveredHeroStringIds = (TavernInvitationDeliveredHeroStringIds ?? new List<string>())
+                .Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         }
 
         public SocialEventStatus Status

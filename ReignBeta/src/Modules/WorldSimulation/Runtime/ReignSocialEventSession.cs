@@ -168,14 +168,24 @@ namespace ReignBeta.WorldSimulation.Runtime
             }
         }
 
-        // Called on the game thread, together with admission to the conversation.
-        internal Hero ReserveTavernInvitation(bool arrival)
+        private bool SupportsTavernInvitations => Record.Status == SocialEventStatus.Attended && !Record.IsWedding
+            && !Record.IsGeneratedWildernessEvent && PersonalStory == null;
+
+        internal void RegisterTavernInvitationProgress()
         {
-            if (Record.Status != SocialEventStatus.Attended || Record.IsWedding
-                || Record.IsGeneratedWildernessEvent || PersonalStory != null || Hero.MainHero == null
+            if (SupportsTavernInvitations && Record.TavernInvitationProgress < int.MaxValue)
+                Record.TavernInvitationProgress++;
+        }
+
+        // All invitation state and conversation admission are handled on the game thread.
+        internal Hero ReserveTavernInvitation()
+        {
+            // An old saved admission has no worker identity. Retire the remaining
+            // special invitations for that event so its previous worker cannot repeat.
+            if (!SupportsTavernInvitations || Record.TavernInvitationAdmitted || Hero.MainHero == null
                 || Hero.MainHero.IsChild || Hero.MainHero.Age < TavernHouseRules.MinimumInvitationAge
-                || !TavernHouseRules.CanRollSocialInvitation(arrival, Record.TavernInvitationArrivalRolled,
-                    Record.TavernInvitationBreakRolled, Record.TavernInvitationAdmitted, RemainingActiveSlots))
+                || !TavernHouseRules.CanRollSocialInvitation(
+                    Record.TavernInvitationProgress, Record.TavernInvitationRolledProgress, RemainingActiveSlots))
                 return null;
 
             var house = ReignServices.TavernHouse;
@@ -183,19 +193,24 @@ namespace ReignBeta.WorldSimulation.Runtime
             if (house == null || town?.IsTown != true) return null;
             List<Hero> candidates = Record.GetPresentAttendees()
                 .Where(hero => hero != Hero.MainHero && !_activeHeroStringIds.Contains(hero.StringId)
-                    && !_approachedHeroStringIds.Contains(hero.StringId) && !_wanderedHeroStringIds.Contains(hero.StringId)
+                    && !_wanderedHeroStringIds.Contains(hero.StringId)
+                    && !Record.TavernInvitationDeliveredHeroStringIds.Contains(hero.StringId, System.StringComparer.OrdinalIgnoreCase)
                     && house.CanInviteAtSocialEvent(hero, town))
                 .Distinct().ToList();
             if (candidates.Count == 0) return null;
 
-            if (arrival) Record.TavernInvitationArrivalRolled = true;
-            else Record.TavernInvitationBreakRolled = true;
+            Record.TavernInvitationRolledProgress = Record.TavernInvitationProgress;
             int chance = TavernHouseRules.SocialInvitationChance(Clan.PlayerClan?.Renown ?? 0f);
             if (MBRandom.RandomInt(100) >= chance) return null;
             Hero worker = candidates[MBRandom.RandomInt(candidates.Count)];
-            if (ActivateApproachHeroes(new[] { worker }).Count != 1) return null;
-            Record.TavernInvitationAdmitted = true;
-            return worker;
+            return ActivateHero(worker) ? worker : null;
+        }
+
+        internal void RecordTavernInvitationDelivery(Hero worker)
+        {
+            Record.TavernInvitationDeliveredHeroStringIds.Add(worker.StringId);
+            if (!_approachedHeroStringIds.Contains(worker.StringId))
+                _approachedHeroStringIds.Add(worker.StringId);
         }
 
         public List<Hero> GetApproachCandidates()
