@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using Reign.Core.Contracts.Economy;
 
 namespace ReignBeta.WorldSimulation.Economy
 {
@@ -49,6 +50,10 @@ namespace ReignBeta.WorldSimulation.Economy
         public NpcFoodSabotageState NpcFoodSabotage = new NpcFoodSabotageState();
         public EconomyHouseholdStipendState HouseholdStipends = new EconomyHouseholdStipendState();
         public EconomyCaravanState CaravanInvestments = new EconomyCaravanState();
+        public EconomySiegeUpkeepState SiegeUpkeep = new EconomySiegeUpkeepState();
+        public EconomyArmyUpkeepState ArmyUpkeep = new EconomyArmyUpkeepState();
+        public EconomySiegePreflightState SiegeReadiness = new EconomySiegePreflightState();
+        public ReignFrontierRaidState FrontierRaids = new ReignFrontierRaidState();
         public Dictionary<string, string> PartyGenerations = new Dictionary<string, string>(StringComparer.Ordinal);
         public Dictionary<string, EconomySourceTotals> Sources = new Dictionary<string, EconomySourceTotals>(StringComparer.Ordinal);
         public List<EconomyReceipt> Pending = new List<EconomyReceipt>();
@@ -91,6 +96,92 @@ namespace ReignBeta.WorldSimulation.Economy
         public Dictionary<string, double> VillageHearthChange = new Dictionary<string, double>(StringComparer.Ordinal);
         public Dictionary<string, EconomyFinanceTotals> Finance = new Dictionary<string, EconomyFinanceTotals>(StringComparer.Ordinal);
     }
+    internal sealed class EconomyArmyAccount
+    {
+        public string Kingdom = "";
+        public int Soldiers;
+        public double LastDay, NextBillDay, GoldDue;
+        internal double Billable => Math.Max(0, Math.Floor(GoldDue + 1e-7d));
+    }
+
+    internal sealed class EconomyArmyUpkeepState
+    {
+        public Dictionary<string, EconomyArmyAccount> Armies = new Dictionary<string, EconomyArmyAccount>(StringComparer.Ordinal);
+        public long GoldPaid, UncertainFoodTicks;
+        public double SoldierDays, ExtraFoodDemand, UnpaidAtEnd;
+    }
+
+    internal sealed class EconomySiegePreparation
+    {
+        public string Party = "", Kingdom = "", Target = "", Defender = "";
+        public double ArmyGold, CampGold, RequiredFood, TravelDays, CampDays;
+        public bool Gathering;
+    }
+
+    internal sealed class EconomySiegePreflightState
+    {
+        public Dictionary<string, EconomySiegePreparation> Active = new Dictionary<string, EconomySiegePreparation>(StringComparer.Ordinal);
+        public long Accepted, DeniedGold, DeniedFood, DeniedRoute;
+    }
+
+    internal sealed class EconomySiegeUpkeepState
+    {
+        public Dictionary<string, EconomySiegeCampAccount> Camps = new Dictionary<string, EconomySiegeCampAccount>(StringComparer.Ordinal);
+        public Dictionary<string, EconomySiegeFoodExposure> Food = new Dictionary<string, EconomySiegeFoodExposure>(StringComparer.Ordinal);
+        public List<EconomySiegeCampAccount> Recent = new List<EconomySiegeCampAccount>();
+        public long GoldPaid, PrivateSubsidy, UnpaidAtEnd, ShortfallWithdrawals, UncertainFoodTicks;
+        public double ExtraFoodDemand;
+
+        internal void Accrue(EconomySiegeCampAccount camp, double day, WarEconomyOptions options)
+        {
+            if (double.IsNaN(day) || double.IsInfinity(day) || day <= camp.LastDay) return;
+            double early = Math.Max(0, Math.Min(day, camp.StartDay + WarEconomyOptions.LongSiegeDays) - camp.LastDay);
+            double late = day - camp.LastDay - early;
+            camp.LastDay = day;
+            if (camp.Soldiers > 0)
+                camp.GoldDue += (100d + camp.Soldiers) * options.SiegeGoldMultiplier
+                    * (early + WarEconomyOptions.LongSiegeGoldFactor * late);
+
+            double foodMultiplier = options.SiegeFoodMultiplier;
+            if (foodMultiplier == 0) return;
+            double additionalFood = foodMultiplier * (WarEconomyOptions.SiegeCampFoodSurcharge * early
+                + WarEconomyOptions.LongSiegeFoodSurcharge * late);
+            double carryLimit = foodMultiplier * WarEconomyOptions.LongSiegeFoodSurcharge;
+            foreach (var id in camp.Parties)
+            {
+                if (!Food.TryGetValue(id, out var exposure))
+                    Food.Add(id, exposure = new EconomySiegeFoodExposure());
+                // Native feeds daily. A lower setting bounds new carry without erasing an accrued ration.
+                exposure.Weight += Math.Min(additionalFood, Math.Max(0, carryLimit - exposure.Weight));
+                exposure.LastDay = day;
+            }
+        }
+    }
+
+    internal sealed class EconomySiegeCampAccount
+    {
+        public string Settlement = "", Attacker = "", Defender = "", Payer = "", Status = "active";
+        public bool KingdomPayer;
+        [Newtonsoft.Json.JsonIgnore] public bool OfferedPrivateFunding;
+        public string[] Parties = Array.Empty<string>();
+        public int Soldiers, MissedBills;
+        public double StartDay, LastDay, NextBillDay, GoldDue;
+        public long GoldPaid;
+
+        internal int Billable => (int)Math.Min(int.MaxValue, Math.Max(0, Math.Floor(GoldDue + 0.0000001d)));
+
+        internal void Credit(int paid)
+        {
+            GoldPaid += paid;
+            GoldDue = Math.Max(0, GoldDue - paid);
+        }
+    }
+
+    internal sealed class EconomySiegeFoodExposure
+    {
+        public double Weight, LastDay;
+    }
+
     internal sealed class EconomyCaravanState
     {
         public int Version = 1;
@@ -106,6 +197,7 @@ namespace ReignBeta.WorldSimulation.Economy
         public Dictionary<string, int> ConsideredDay = new Dictionary<string, int>(StringComparer.Ordinal);
         public Dictionary<string, int> AvailableDay = new Dictionary<string, int>(StringComparer.Ordinal);
         public Dictionary<string, EconomyCaravanReceipt> Active = new Dictionary<string, EconomyCaravanReceipt>(StringComparer.Ordinal);
+        public Dictionary<string, EconomyCaravanReceipt> Quarantined = new Dictionary<string, EconomyCaravanReceipt>(StringComparer.Ordinal);
         public List<EconomyCaravanReceipt> Recent = new List<EconomyCaravanReceipt>();
 
         internal void Record(EconomyCaravanReceipt receipt)
@@ -118,6 +210,7 @@ namespace ReignBeta.WorldSimulation.Economy
     internal sealed class EconomyCaravanReceipt
     {
         public string Clan = "", Payer = "", Captain = "", Town = "", Party = "", NativeId = "", Status = "pending";
+        public string Failure = "";
         public int Day { get; set; }
         public int Fee { get; set; }
         public int Capital { get; set; }

@@ -44,13 +44,29 @@ namespace ReignBeta.WorldSimulation.Economy
         {
             if (!TryRead(envelope, out var options, out string revision)) return false;
             EnsureLoaded();
-            string policyText = JObject.FromObject(options.Values()).ToString(Formatting.None);
+            var values = JObject.FromObject(options.Values());
+            string policyText = values.ToString(Formatting.None);
+            JObject TakeOptions(Func<string, bool> belongs)
+            {
+                var section = new JObject();
+                foreach (var property in values.Properties().Where(p => belongs(p.Name)).ToArray())
+                {
+                    section[property.Name] = property.Value;
+                    property.Remove();
+                }
+                return section;
+            }
+            var siegeUpkeep = TakeOptions(WarEconomyOptions.IsSiegeMultiplier);
+            var campaignLogistics = TakeOptions(WarEconomyOptions.IsCampaignLogisticsOption);
             string text = new JObject { ["version"] = WarEconomyOptions.Version, ["revision"] = revision,
-                ["values"] = JObject.Parse(policyText) }.ToString(Formatting.None);
+                ["values"] = values, [WarEconomyOptions.SiegeUpkeepEnvelopeKey] = siegeUpkeep,
+                [WarEconomyOptions.CampaignLogisticsEnvelopeKey] = campaignLogistics }.ToString(Formatting.None);
             // Caller is the native main thread; no mutable dictionaries escape this snapshot.
             if (policyText != _policyText)
             {
                 ReignRaidFoodDisruption.BeforeSettingsChange();
+                ReignSiegeUpkeep.BeforeSettingsChange(options);
+                ReignArmyUpkeep.BeforeSettingsChange(options);
                 ReignWarEconomyPolicy.ApplyOptions(options); _policyText = policyText;
             }
             Source = persist ? "server" : "cache";
@@ -88,12 +104,30 @@ namespace ReignBeta.WorldSimulation.Economy
             else revision = stamp?.Type == JTokenType.String ? stamp.Value<string>() : "";
             var fields = values.Properties().ToDictionary(p => p.Name,
                 p => p.Value is JValue value ? value.Value : (object)p.Value, StringComparer.Ordinal);
-            foreach (string key in WarEconomyOptions.DefaultValues().Keys)
+            // Separate additive controls so older clients can still read their full settings.
+            bool TryAddOptions(string section, Func<string, bool> belongs)
+            {
+                if (!envelope.TryGetValue(section, out var rawSection)) return true;
+                if (!(rawSection is JObject entries)) return false;
+                foreach (var property in entries.Properties())
+                {
+                    if (!belongs(property.Name) || fields.ContainsKey(property.Name)
+                        || !(property.Value is JValue value)) return false;
+                    fields[property.Name] = value.Value;
+                }
+                return true;
+            }
+            if (!TryAddOptions(WarEconomyOptions.SiegeUpkeepEnvelopeKey, WarEconomyOptions.IsSiegeMultiplier)
+                || !TryAddOptions(WarEconomyOptions.CampaignLogisticsEnvelopeKey, WarEconomyOptions.IsCampaignLogisticsOption)) return false;
+            var previous = ReignWarEconomyPolicy.Options.Values();
+            foreach (string key in previous.Keys)
             {
                 if (fields.ContainsKey(key)) continue;
                 if (!key.StartsWith("economyRaid", StringComparison.Ordinal)
-                    && !key.StartsWith(WarEconomyOptions.NpcTradePrefix, StringComparison.Ordinal)) return false;
-                fields[key] = ReignWarEconomyPolicy.Options.Values()[key];
+                    && !key.StartsWith(WarEconomyOptions.NpcTradePrefix, StringComparison.Ordinal)
+                    && !WarEconomyOptions.IsSiegeMultiplier(key)
+                    && !WarEconomyOptions.IsCampaignLogisticsOption(key)) return false;
+                fields[key] = previous[key];
             }
             // Additive options: old persisted envelopes retain their explicit prices and receive
             // only missing new keys. Never replace a user's schedule with factory defaults.
