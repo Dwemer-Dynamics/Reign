@@ -138,6 +138,31 @@ try {
         throw 'Native siege food quote and explanation paths overlap or no longer drive consumption.'
     }
     $siegeUpkeepBinding=$true
+    $readiness=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignSiegeReadiness',$true)
+    $readinessOwner='com.bannerlordreign.siegereadiness'
+    $nativeAiActions=$campaign.GetType('TaleWorlds.CampaignSystem.Actions.SetPartyAiAction',$true)
+    $siegeOrder=$nativeAiActions.GetMethod('GetActionForBesiegingSettlement',$static)
+    $orderBody=$nativeAiActions.GetMethod('ApplyInternal',$static)
+    $movement=$siegeMobileParty.GetMethod('SetMoveBesiegeSettlement',$instance)
+    try {
+        $readiness.GetMethod('Install',$static).Invoke($null,@()) | Out-Null
+        if(-not $readiness.GetField('_bound',$static).GetValue($null)){
+            throw ('Siege expedition hooks did not bind: '+$readiness.GetField('_bindingError',$static).GetValue($null))
+        }
+        $outer=[HarmonyLib.Harmony]::GetPatchInfo($orderBody)
+        $inner=[HarmonyLib.Harmony]::GetPatchInfo($movement)
+        if(@($outer.Prefixes | Where-Object { $_.owner -eq $readinessOwner -and $_.PatchMethod.Name -eq 'BeforeNativeSiegeOrder' }).Count -ne 1 -or
+            @($outer.Finalizers | Where-Object { $_.owner -eq $readinessOwner -and $_.PatchMethod.Name -eq 'RestoreNativeSiegeOrder' }).Count -ne 1 -or
+            @($inner.Prefixes | Where-Object { $_.owner -eq $readinessOwner -and $_.PatchMethod.Name -eq 'BeforeSiegeMovement' }).Count -ne 1){
+            throw 'Native siege decisions lack the outer side-effect guard or the direct movement guard.'
+        }
+        if(-not @([HarmonyLib.PatchProcessor]::GetOriginalInstructions($siegeOrder) | Where-Object operand -eq $orderBody).Count -or
+            -not @([HarmonyLib.PatchProcessor]::GetOriginalInstructions($orderBody) | Where-Object operand -eq $movement).Count){
+            throw 'Native siege dispatch no longer calls the guarded action implementation and movement setter.'
+        }
+        [ordered]@{schema='reign-native-siege-order-binding-v1';outerAction=$true;directMovement=$true;nativeCampaignObserved=$false} |
+            ConvertTo-Json | Set-Content -LiteralPath (Join-Path $EvidenceDirectory 'native-siege-order-hooks.json') -Encoding UTF8
+    } finally {[HarmonyLib.Harmony]::new($readinessOwner).UnpatchAll($readinessOwner)}
     $reignWageTarget=$client.GetType('ReignBeta.Diplomacy.ClanAccords.ReignClanAccordsWageModel',$true).GetMethod('GetTotalWage',$instance)
     if($registered['KingdomWagePostfix'] -ne $reignWageTarget){throw 'Kingdom wage adjustment missed the direct Reign wage model.'}
     $views=[Reflection.Assembly]::LoadFrom((Join-Path $gameBin 'TaleWorlds.CampaignSystem.ViewModelCollection.dll'))

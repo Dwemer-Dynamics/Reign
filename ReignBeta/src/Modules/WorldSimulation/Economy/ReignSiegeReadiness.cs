@@ -7,6 +7,7 @@ using Reign.Core.Contracts.Economy;
 using ReignBeta.Platform.Integration;
 using ReignBeta.Platform.Runtime;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.Siege;
@@ -23,6 +24,8 @@ namespace ReignBeta.WorldSimulation.Economy
         private static readonly Dictionary<string, (string Target, string Reason, double RetryDay)> RecentDenials
             = new Dictionary<string, (string, string, double)>(StringComparer.Ordinal);
         private static readonly Dictionary<string, MobileParty> PreparingParties = new Dictionary<string, MobileParty>(StringComparer.Ordinal);
+        [ThreadStatic] private static (MobileParty Party, Settlement Target) _approvedNativeOrder;
+        private static object _nativeBesiegeDetail;
         private static EconomySiegePreflightState _denialScope;
         private static Harmony _harmony;
         private static bool _bound;
@@ -38,6 +41,13 @@ namespace ReignBeta.WorldSimulation.Economy
             {
                 Patch(typeof(Kingdom), nameof(Kingdom.CreateArmy), nameof(BeforeArmyCreation),
                     new[] { typeof(Hero), typeof(Settlement), typeof(Army.ArmyTypes), typeof(MBReadOnlyList<MobileParty>) });
+                // Bind the implementation rather than the small public wrapper, which native callers can inline.
+                var actionDetail = AccessTools.Inner(typeof(SetPartyAiAction), "SetPartyAiActionDetail");
+                _nativeBesiegeDetail = Enum.Parse(actionDetail, nameof(AiBehavior.BesiegeSettlement));
+                Patch(typeof(SetPartyAiAction), "ApplyInternal", nameof(BeforeNativeSiegeOrder),
+                    new[] { typeof(MobileParty), typeof(Settlement), typeof(MobileParty), typeof(CampaignVec2),
+                        actionDetail, typeof(MobileParty.NavigationType), typeof(bool), typeof(bool) },
+                    nameof(RestoreNativeSiegeOrder));
                 Patch(typeof(MobileParty), nameof(MobileParty.SetMoveBesiegeSettlement), nameof(BeforeSiegeMovement),
                     new[] { typeof(Settlement), typeof(MobileParty.NavigationType) });
                 Patch(typeof(EncounterManager), nameof(EncounterManager.StartSettlementEncounter), nameof(BeforeNativeSiegeArrival),
@@ -54,11 +64,12 @@ namespace ReignBeta.WorldSimulation.Economy
             }
         }
 
-        private static void Patch(Type owner, string method, string prefix, Type[] parameters = null)
+        private static void Patch(Type owner, string method, string prefix, Type[] parameters = null, string finalizer = null)
         {
             var original = owner == null ? null : AccessTools.Method(owner, method, parameters);
             if (original == null) throw new MissingMethodException(owner?.FullName ?? "Campaign AI", method);
-            _harmony.Patch(original, prefix: new HarmonyMethod(typeof(ReignSiegeReadiness), prefix));
+            _harmony.Patch(original, prefix: new HarmonyMethod(typeof(ReignSiegeReadiness), prefix),
+                finalizer: finalizer == null ? null : new HarmonyMethod(typeof(ReignSiegeReadiness), finalizer));
         }
 
         private static bool BeforeArmyCreation(Hero armyLeader, Settlement targetSettlement,
@@ -68,8 +79,26 @@ namespace ReignBeta.WorldSimulation.Economy
             return TryPrepare(armyLeader?.PartyBelongedTo, targetSettlement, true, partiesToCallToArmy, false, out _);
         }
 
+        private static bool BeforeNativeSiegeOrder(MobileParty owner, Settlement settlement, object detail,
+            MobileParty.NavigationType navigationType, bool isFromPort, out (MobileParty Party, Settlement Target) __state)
+        {
+            __state = _approvedNativeOrder;
+            if (!_nativeBesiegeDetail.Equals(detail)
+                || (owner.DefaultBehavior == AiBehavior.BesiegeSettlement && owner.TargetSettlement == settlement
+                    && owner.DesiredAiNavigationType == navigationType && owner.StartTransitionNextFrameToExitFromPort == isFromPort))
+                return true;
+
+            if (!TryPrepare(owner, settlement, false, null, false, out _)) return false;
+            _approvedNativeOrder = (owner, settlement);
+            return true;
+        }
+
+        private static void RestoreNativeSiegeOrder((MobileParty Party, Settlement Target) __state)
+            => _approvedNativeOrder = __state;
+
         private static bool BeforeSiegeMovement(MobileParty __instance, Settlement settlement)
-            => TryPrepare(__instance, settlement, false, null, false, out _);
+            => (_approvedNativeOrder.Party == __instance && _approvedNativeOrder.Target == settlement)
+                || TryPrepare(__instance, settlement, false, null, false, out _);
 
         private static bool BeforeNativeSiegeArrival(MobileParty attackerParty, Settlement settlement)
         {
