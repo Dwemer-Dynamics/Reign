@@ -9,6 +9,7 @@ using Reign.Shared;
 using Reign.Core.Contracts.Economy;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
+using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Party.PartyComponents;
@@ -32,7 +33,7 @@ namespace ReignBeta.WorldSimulation.Economy
             internal Settlement Town;
             internal EconomyCaravanReceipt Receipt;
             internal MobileParty Party;
-            internal bool Funded, DuplicateSeed, AmbiguousCreation;
+            internal bool AmbiguousCreation, SkippedInitialTrade;
             internal bool Matches(MobileParty party) => party?.CaravanPartyComponent?.Owner == Owner
                 && party.CaravanPartyComponent.Settlement == Town && party.LeaderHero == null;
         }
@@ -43,11 +44,11 @@ namespace ReignBeta.WorldSimulation.Economy
             var harmony = new Harmony(HookOwner);
             try
             {
-                var seed = AccessTools.Method(typeof(MobileParty), nameof(MobileParty.InitializePartyTrade), new[] { typeof(int) })
-                    ?? throw new InvalidOperationException("Native caravan trade initialization is unavailable.");
                 var destroy = AccessTools.Method(typeof(DestroyPartyAction), "ApplyInternal", new[] { typeof(PartyBase), typeof(MobileParty) })
                     ?? throw new InvalidOperationException("Native caravan destruction is unavailable.");
-                harmony.Patch(seed, prefix: new HarmonyMethod(typeof(ReignNpcCaravanInvestments), nameof(InitializeTradePrefix)));
+                BindInitialTradeVisit(harmony, typeof(CaravansCampaignBehavior));
+                BindInitialTradeVisit(harmony, AccessTools.TypeByName("NavalDLC.CampaignBehaviors.ShipUpgradeCampaignBehavior"));
+                BindInitialTradeVisit(harmony, ReignEconomyPatches.NavalRecruitmentType);
                 harmony.Patch(destroy, transpiler: new HarmonyMethod(typeof(ReignNpcCaravanInvestments), nameof(InsuranceTranspiler)));
                 _bound = true;
                 _bindingError = "";
@@ -59,18 +60,22 @@ namespace ReignBeta.WorldSimulation.Economy
             }
         }
 
-        private static bool InitializeTradePrefix(MobileParty __instance, ref int initialGold)
+        private static void BindInitialTradeVisit(Harmony harmony, Type behavior)
+        {
+            if (behavior == null) return; // War Sails may be disabled.
+            var visit = AccessTools.Method(behavior, "OnSettlementEntered", new[] { typeof(MobileParty), typeof(Settlement), typeof(Hero) })
+                ?? throw new InvalidOperationException(behavior.Name + " settlement trading callback is unavailable.");
+            harmony.Patch(visit, prefix: new HarmonyMethod(typeof(ReignNpcCaravanInvestments), nameof(InitialTradeVisitPrefix)));
+        }
+
+        private static bool InitialTradeVisitPrefix(MobileParty __0, Settlement __1)
         {
             var scope = _launch;
-            if (scope == null || scope.Party != __instance || !scope.Matches(__instance)) return true;
-            if (scope.Funded)
-            {
-                scope.DuplicateSeed = true;
-                return false;
-            }
-            initialGold = scope.Receipt.Capital;
-            scope.Funded = true;
-            return true;
+            if (scope == null || scope.Party != __0 || scope.Town != __1 || !scope.Matches(__0)) return true;
+            // Initial placement is part of formation. Native trade, port ship upgrades and arrival
+            // benefits run on later visits, once the sponsoring clan and town have settled the fee.
+            scope.SkippedInitialTrade = true;
+            return false;
         }
 
         internal static void OnCreated(MobileParty party)
@@ -83,6 +88,8 @@ namespace ReignBeta.WorldSimulation.Economy
                 throw new InvalidOperationException("Ambiguous native caravan creation.");
             }
             scope.Party = party;
+            scope.Receipt.Party = party.StringId;
+            scope.Receipt.NativeId = party.Id.ToString();
         }
 
         private static IEnumerable<CodeInstruction> InsuranceTranspiler(IEnumerable<CodeInstruction> source)
@@ -145,18 +152,19 @@ namespace ReignBeta.WorldSimulation.Economy
                 .ThenBy(town => town.StringId, StringComparer.Ordinal).FirstOrDefault();
         }
 
-        private static bool CanUseSlot(EconomyCaravanState state, Clan clan, WarEconomyOptions options, bool convoy, int day)
+        private static bool CanUseSlot(EconomyCaravanState state, Clan clan, WarEconomyOptions options, bool convoy, int day,
+            IEnumerable<EconomyCaravanReceipt> sponsoredByClan)
         {
             if (!options.NpcTradeEnabled(convoy) || state.Pending != null
-                || state.Active.Count >= ReignWarEconomyPolicy.CaravanWorldCap
-                || state.Active.Values.Any(row => row.Clan == clan.StringId && row.Day == day)
+                || state.Quarantined.ContainsKey(clan.StringId)
+                || sponsoredByClan.Any(row => row.Day == day)
                 || (state.AvailableDay.TryGetValue(clan.StringId, out int available) && day < available))
                 return false;
 
             return clan.Heroes.SelectMany(h => h.OwnedCaravans)
                 .Where(c => c.MobileParty?.IsActive == true && c.CanHaveNavalNavigationCapability == convoy)
                 .Select(c => c.MobileParty.StringId)
-                .Concat(state.Active.Values.Where(row => row.Clan == clan.StringId && row.IsConvoy == convoy).Select(row => row.Party))
+                .Concat(sponsoredByClan.Where(row => row.IsConvoy == convoy).Select(row => row.Party))
                 .Distinct(StringComparer.Ordinal).Count() < options.NpcTradeLimit(convoy);
         }
 
@@ -169,9 +177,13 @@ namespace ReignBeta.WorldSimulation.Economy
         {
             var state = State;
             if (state == null) return;
+            // Old saves can contain a pending receipt from a failed synchronous launch. Its
+            // wallets may have moved since then, so retain it without replaying the old debit.
+            if (_launch == null && state.Pending != null)
+                Quarantine(state, state.Pending, state.LastError);
             ReconcileOwners(state, day);
             var options = ReignWarEconomyPolicy.Options;
-            if (!_bound || state.Pending != null || state.Active.Count >= ReignWarEconomyPolicy.CaravanWorldCap
+            if (!_bound || state.Pending != null
                 || options.NpcTradeDailyBasisPoints <= 0 || (!options.NpcTradeEnabled(false) && !options.NpcTradeEnabled(true)))
                 return;
             string campaign = NativeCampaign.Current?.UniqueGameId;
@@ -179,17 +191,19 @@ namespace ReignBeta.WorldSimulation.Economy
 
             var townsByRealm = Town.AllTowns.Select(t => t.Settlement)
                 .Where(town => town.OwnerClan?.Kingdom != null).ToLookup(town => town.OwnerClan.Kingdom);
+            var sponsoredByClan = state.Active.Values.ToLookup(row => row.Clan, StringComparer.Ordinal);
             foreach (var clan in Clan.NonBanditFactions.Where(CanSponsor)
                 .OrderBy(c => ReignKingdomEventRollerCore.StableHash(campaign, day, "npc-trade-order|" + c.StringId))
                 .ThenBy(c => c.StringId, StringComparer.Ordinal))
             {
-                if (state.Active.Count >= ReignWarEconomyPolicy.CaravanWorldCap || state.Pending != null) break;
+                if (state.Pending != null) break;
                 if (state.ConsideredDay.TryGetValue(clan.StringId, out int considered) && considered >= day) continue;
                 var towns = townsByRealm[clan.Kingdom];
+                var clanSponsorships = sponsoredByClan[clan.StringId];
                 Settlement land = null, sea = null;
-                if (CanUseSlot(state, clan, options, false, day) && CanFund(clan, Fee(clan.Leader, false, options), options.NpcTradeCashPercent))
+                if (CanUseSlot(state, clan, options, false, day, clanSponsorships) && CanFund(clan, Fee(clan.Leader, false, options), options.NpcTradeCashPercent))
                     land = FindTown(clan, false, towns);
-                if (ReignWarEconomyNaval.CanFundTradeConvoys && CanUseSlot(state, clan, options, true, day)
+                if (ReignWarEconomyNaval.CanFundTradeConvoys && CanUseSlot(state, clan, options, true, day, clanSponsorships)
                     && CanFund(clan, Fee(clan.Leader, true, options), options.NpcTradeCashPercent))
                     sea = FindTown(clan, true, towns);
                 if (land == null && sea == null) continue;
@@ -208,7 +222,8 @@ namespace ReignBeta.WorldSimulation.Economy
         {
             var state = State;
             if (!_bound || state == null || _launch != null || !CanLaunchAt(clan, town)
-                || !CanUseSlot(state, clan, options, town.HasPort, day))
+                || !CanUseSlot(state, clan, options, town.HasPort, day,
+                    state.Active.Values.Where(row => row.Clan == clan.StringId)))
                 return null;
             bool convoy = town.HasPort;
             Hero owner = clan.Leader;
@@ -225,26 +240,38 @@ namespace ReignBeta.WorldSimulation.Economy
             var existing = new HashSet<MobileParty>(owner.OwnedCaravans.Select(x => x.MobileParty));
             state.Pending = receipt;
             _launch = scope;
-            bool paidFee = false;
+            bool debitedSponsor = false, creditedMarket = false;
             try
             {
-                // Match player checkout: one formation payment, plus native trade liquidity.
-                owner.Gold -= fee;
                 var party = CaravanPartyComponent.CreateCaravanParty(owner, town, template, caravanLeader: null);
-                if (party == null || scope.Party != party || !scope.Matches(party) || !scope.Funded || scope.DuplicateSeed || scope.AmbiguousCreation
-                    || party.ActualClan != clan || !party.IsActive || party.PartyTradeGold != capital
-                    || party.CaravanPartyComponent.CanHaveNavalNavigationCapability != convoy
-                    || party.MemberRoster.GetTroopCount(owner.Culture.CaravanMaster) < 1
-                    || town.Town.Gold != receipt.MarketBefore || owner.Gold != receipt.WalletBefore - fee)
-                    throw new InvalidOperationException("Native merchant-style formation did not match the transaction.");
+                if (party == null || scope.Party != party || !scope.Matches(party) || scope.AmbiguousCreation)
+                    throw new InvalidOperationException("Native caravan creation did not produce one owned merchant party.");
+                if (!scope.SkippedInitialTrade)
+                    throw new InvalidOperationException("Native caravan creation did not enter its founding town through the expected trade hook.");
+                if (party.ActualClan != clan || !party.IsActive || receipt.NativeId == "0")
+                    throw new InvalidOperationException("Native caravan creation did not retain the expected clan and active party identity.");
+                if (party.CaravanPartyComponent.CanHaveNavalNavigationCapability != convoy)
+                    throw new InvalidOperationException("Native caravan creation did not retain the expected navigation capability.");
+                if (party.MemberRoster.GetTroopCount(owner.Culture.CaravanMaster) < 1)
+                    throw new InvalidOperationException("Native caravan creation did not retain the expected merchant crew.");
+                if (town.Town.Gold != receipt.MarketBefore || owner.Gold != receipt.WalletBefore)
+                    throw new InvalidOperationException("A native launch callback changed a wallet before the formation payment.");
 
+                // The factory initializes a trade-active merchant and may inline the default purse write.
+                // Set the exact opening balance before any trading, independently of the formation fee.
+                if (!party.IsPartyTradeActive)
+                    throw new InvalidOperationException("Native caravan trade was not initialized.");
+                party.PartyTradeGold = capital;
+                if (party.PartyTradeGold != capital)
+                    throw new InvalidOperationException("Native caravan could not retain the opening trading purse.");
+
+                owner.Gold -= fee;
+                debitedSponsor = owner.Gold == receipt.WalletBefore - fee;
+                if (!debitedSponsor) throw new InvalidOperationException("Native sponsor could not pay the exact formation fee.");
                 town.Town.ChangeGold(fee);
-                paidFee = town.Town.Gold == receipt.MarketBefore + fee;
-                if (!paidFee) throw new InvalidOperationException("Native market could not receive the exact formation fee.");
+                creditedMarket = town.Town.Gold == receipt.MarketBefore + fee;
+                if (!creditedMarket) throw new InvalidOperationException("Native market could not receive the exact formation fee.");
                 if (exerciseRollback) throw new InvalidOperationException("Controlled interruption after the formation fee.");
-                receipt.Party = party.StringId;
-                receipt.NativeId = party.Id.ToString();
-                if (receipt.NativeId == "0") throw new InvalidOperationException("Native caravan has no stable identity.");
                 receipt.WalletAfter = owner.Gold;
                 receipt.MarketAfter = town.Town.Gold;
                 receipt.TradeAfter = party.PartyTradeGold;
@@ -265,27 +292,42 @@ namespace ReignBeta.WorldSimulation.Economy
                     var created = scope.Party;
                     if (created != null && scope.Matches(created) && created.IsActive)
                         DestroyPartyAction.Apply(null, created);
-                    if ((created != null && MobileParty.All.Contains(created))
-                        || owner.OwnedCaravans.Any(x => !existing.Contains(x.MobileParty))
-                        || town.Town.Gold != receipt.MarketBefore + (paidFee ? fee : 0)
-                        || owner.Gold != receipt.WalletBefore - fee)
-                        throw new InvalidOperationException("Caravan rollback could not prove removal and reconcile the wallets.");
-                    if (paidFee) town.Town.ChangeGold(-fee);
-                    owner.Gold = receipt.WalletBefore;
+                    if (scope.AmbiguousCreation || (created != null && MobileParty.All.Contains(created))
+                        || owner.OwnedCaravans.Any(x => !existing.Contains(x.MobileParty)))
+                        throw new InvalidOperationException("Caravan rollback could not prove removal of the new merchant party.");
+                    if (town.Town.Gold != receipt.MarketBefore + (creditedMarket ? fee : 0)
+                        || owner.Gold != receipt.WalletBefore - (debitedSponsor ? fee : 0))
+                        throw new InvalidOperationException("Caravan rollback could not reconcile the launch wallets.");
+                    if (creditedMarket) town.Town.ChangeGold(-fee);
+                    if (debitedSponsor) owner.Gold += fee;
                     if (owner.Gold != receipt.WalletBefore || town.Town.Gold != receipt.MarketBefore)
                         throw new InvalidOperationException("Caravan rollback did not restore the exact wallets.");
                     receipt.Status = "rolled_back";
+                    receipt.Failure = ex.Message;
+                    receipt.WalletAfter = owner.Gold;
+                    receipt.MarketAfter = town.Town.Gold;
                     state.Record(receipt);
                     state.Pending = null;
                 }
                 catch (Exception cleanup)
                 {
-                    state.LastError += " Rollback quarantined: " + cleanup.Message;
-                    receipt.Status = "quarantined";
+                    receipt.WalletAfter = owner.Gold;
+                    receipt.MarketAfter = town.Town.Gold;
+                    Quarantine(state, receipt, ex.Message + " Rollback quarantined: " + cleanup.Message);
                 }
                 return null;
             }
             finally { _launch = null; }
+        }
+
+        private static void Quarantine(EconomyCaravanState state, EconomyCaravanReceipt receipt, string error)
+        {
+            receipt.Status = "quarantined";
+            receipt.Failure = error;
+            state.LastError = error;
+            if (!string.IsNullOrEmpty(receipt.Clan)) state.Quarantined[receipt.Clan] = receipt;
+            state.Record(receipt);
+            state.Pending = null;
         }
 
         private static EconomyCaravanReceipt Find(MobileParty party)
@@ -378,6 +420,10 @@ namespace ReignBeta.WorldSimulation.Economy
                 ["feesPaid"] = state?.FeesPaid ?? 0, ["capitalInvested"] = state?.CapitalInvested ?? 0,
                 ["capitalSeeded"] = state?.CapitalSeeded ?? 0, ["remitted"] = state?.Remitted ?? 0,
                 ["activeCount"] = state?.Active.Count ?? 0, ["pending"] = state?.Pending != null, ["lastError"] = state?.LastError ?? "",
+                ["quarantinedCount"] = state?.Quarantined.Count ?? 0,
+                ["quarantined"] = detailed && state != null
+                    ? JArray.FromObject(state.Quarantined.OrderBy(pair => pair.Key, StringComparer.Ordinal).Take(128).Select(pair => pair.Value))
+                    : new JArray(),
                 ["fixtureCandidates"] = detailed ? JArray.FromObject(FixtureCandidates().ToList()) : new JArray(),
                 ["active"] = detailed && state != null ? JArray.FromObject(state.Active.Values) : new JArray(),
                 ["recent"] = detailed && state != null ? JArray.FromObject(state.Recent) : new JArray() };

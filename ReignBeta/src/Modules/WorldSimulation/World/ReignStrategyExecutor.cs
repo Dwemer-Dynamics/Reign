@@ -5,6 +5,7 @@ using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Library;
 using ReignBeta.Government.Integration;
+using ReignBeta.WorldSimulation.Economy;
 using ReignBeta.World;
 
 namespace ReignBeta.WorldSimulation.World
@@ -110,6 +111,9 @@ namespace ReignBeta.WorldSimulation.World
                     .WithDiagnostic("nativeCanLordCreateArmy", "False");
             }
 
+            if (!ReignSiegeReadiness.TryPrepare(party, target, true, possibleMembers, false, out string reason))
+                return WaitForSiegeReadiness(party, target, reason);
+
             kingdom.CreateArmy(party.LeaderHero, target, Army.ArmyTypes.Besieger, possibleMembers);
             if (party.Army == null || party.Army.LeaderParty != party)
             {
@@ -144,6 +148,8 @@ namespace ReignBeta.WorldSimulation.World
 
             if (target.IsFortification)
             {
+                if (!ReignSiegeReadiness.TryPrepare(party, target, false, null, false, out string reason))
+                    return WaitForSiegeReadiness(party, target, reason);
                 party.SetMoveBesiegeSettlement(target, party.NavigationCapability);
                 return ReignActionResult.Progress(party.LeaderHero.Name + " is moving to besiege " + target.Name + ".")
                     .WithEffect("movement_order", "settlement", target.StringId, target.Name.ToString(), "order=besiege")
@@ -222,6 +228,8 @@ namespace ReignBeta.WorldSimulation.World
 
                     if (party.DefaultBehavior != AiBehavior.BesiegeSettlement || party.TargetSettlement != target)
                     {
+                        if (!ReignSiegeReadiness.TryPrepare(party, target, false, null, false, out string reason))
+                            return WaitForSiegeReadiness(party, target, reason);
                         party.SetMoveBesiegeSettlement(target, party.NavigationCapability);
                     }
 
@@ -232,6 +240,17 @@ namespace ReignBeta.WorldSimulation.World
                 default:
                     return ReignActionResult.FailTerminal("Capture plan is in an invalid stage.", "invalid_plan_stage", "invalid_state");
             }
+        }
+
+        private static ReignActionResult WaitForSiegeReadiness(MobileParty party, Settlement target, string reason)
+        {
+            if (reason == "insufficient_carried_food" && party.MapEvent == null && party.BesiegedSettlement == null)
+            {
+                var supply = FindFriendlyRecoverySettlement(party, target);
+                if (supply != null && party.CurrentSettlement != supply)
+                    party.SetMoveGoToSettlement(supply, party.NavigationCapability, false);
+            }
+            return ReignActionResult.Retry(ReignSiegeReadiness.DescribeFailure(reason), reason, 0.5f);
         }
 
         private static bool HasEnoughTroops(ReignWorldActionRecord action, MobileParty party)

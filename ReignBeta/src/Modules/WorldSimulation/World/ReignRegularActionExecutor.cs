@@ -225,6 +225,8 @@ namespace ReignBeta.WorldSimulation.World
 
         private static ReignActionResult BesiegeSettlement(Hero actor, MobileParty actorParty, Settlement settlement)
         {
+            if (!WorldSimulation.Economy.ReignSiegeReadiness.TryPrepare(actorParty, settlement, false, null, false, out string reason))
+                return ReignActionResult.Retry(WorldSimulation.Economy.ReignSiegeReadiness.DescribeFailure(reason), reason, 0.5f);
             SetPartyAiAction.GetActionForBesiegingSettlement(actorParty, settlement, actorParty.NavigationCapability, actorParty.IsCurrentlyAtSea);
             return VerifyMovement(actorParty, AiBehavior.BesiegeSettlement, settlement, null,
                 () => ReignActionResult.Done(actor.Name + " received the order to besiege " + settlement.Name + ".")

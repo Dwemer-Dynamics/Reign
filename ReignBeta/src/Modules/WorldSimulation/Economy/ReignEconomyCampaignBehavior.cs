@@ -87,6 +87,9 @@ namespace ReignBeta.WorldSimulation.Economy
         {
             ReignMedicalDischarge.Install();
             ReignNpcCaravanInvestments.Install();
+            ReignArmyUpkeep.Install();
+            ReignSiegeReadiness.Install();
+            ReignFrontierRaids.Install();
             CampaignEvents.MapEventStarted.AddNonSerializedListener(this, ReignMedicalDischarge.Started);
             CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, ReignMedicalDischarge.Prune);
             CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, OnDailyTick);
@@ -99,6 +102,7 @@ namespace ReignBeta.WorldSimulation.Economy
                 ReignRaidFoodDisruption.Install();
                 ReignRaidFoodDisruption.Initialize();
                 ReignWarEconomyTransactions.SeedExistingGenerations();
+                ReignSiegeReadiness.Tick();
                 ReignWarEconomyTransactions.ReconcilePending();
             });
             CampaignEvents.MobilePartyCreated.AddNonSerializedListener(this, ReignWarEconomyTransactions.OnPartyRegistered);
@@ -108,10 +112,20 @@ namespace ReignBeta.WorldSimulation.Economy
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, OnHourlyTick);
             CampaignEvents.DailyTickSettlementEvent.AddNonSerializedListener(this, OnDailyTickSettlement);
             CampaignEvents.VillageStateChanged.AddNonSerializedListener(this, OnVillageStateChanged);
+            CampaignEvents.VillageStateChanged.AddNonSerializedListener(this, ReignFrontierRaids.OnVillageStateChanged);
+            CampaignEvents.RaidCompletedEvent.AddNonSerializedListener(this, ReignFrontierRaids.OnRaidCompleted);
+            CampaignEvents.MapEventEnded.AddNonSerializedListener(this, ReignFrontierRaids.OnMapEventEnded);
             CampaignEvents.OnSettlementOwnerChangedEvent.AddNonSerializedListener(this, OnEconomyOwnershipChanged);
             CampaignEvents.OnClanChangedKingdomEvent.AddNonSerializedListener(this, OnSabotageClanChangedRealm);
             CampaignEvents.OnTroopRecruitedEvent.AddNonSerializedListener(this, OnTroopRecruited);
             CampaignEvents.OnSiegeAftermathAppliedEvent.AddNonSerializedListener(this, OnSiegeAftermathApplied);
+            CampaignEvents.OnSiegeEventStartedEvent.AddNonSerializedListener(this, ReignSiegeUpkeep.Started);
+            CampaignEvents.OnSiegeEventEndedEvent.AddNonSerializedListener(this, ReignSiegeUpkeep.Ended);
+            CampaignEvents.OnSiegeEventEndedEvent.AddNonSerializedListener(this, ReignSiegeReadiness.ReleaseForSiege);
+            CampaignEvents.MakePeace.AddNonSerializedListener(this, ReignSiegeReadiness.ReleaseForPeace);
+            CampaignEvents.ArmyCreated.AddNonSerializedListener(this, ReignArmyUpkeep.Started);
+            CampaignEvents.ArmyDispersed.AddNonSerializedListener(this, ReignArmyUpkeep.Dispersed);
+            CampaignEvents.MakePeace.AddNonSerializedListener(this, ReignSiegeUpkeep.Peace);
         }
 
         public override void SyncData(IDataStore dataStore)
@@ -176,6 +190,14 @@ namespace ReignBeta.WorldSimulation.Economy
                     : new ReignEconomyState();
                 if (EconomyState == null || EconomyState.Version != ReignWarEconomyPolicy.Version)
                     throw new InvalidOperationException("Unsupported Reign economy save payload; refusing to discard its receipts.");
+                EconomyState.ArmyUpkeep ??= new EconomyArmyUpkeepState();
+                EconomyState.SiegeReadiness ??= new EconomySiegePreflightState();
+                EconomyState.FrontierRaids ??= new ReignFrontierRaidState();
+                if (EconomyState.ArmyUpkeep.Armies == null || EconomyState.SiegeReadiness.Active == null)
+                    throw new InvalidOperationException("Unsupported army upkeep or siege readiness journal; refusing to discard its receipts.");
+                if (EconomyState.SiegeUpkeep?.Camps == null || EconomyState.SiegeUpkeep.Food == null
+                    || EconomyState.SiegeUpkeep.Recent == null)
+                    throw new InvalidOperationException("Unsupported Reign siege upkeep journal; refusing to discard its receipts.");
                 if (EconomyState.DrawdownCarry == null || EconomyState.DrawdownCarry.Count > ReignWarEconomyPolicy.DrawdownPartyLimit)
                     throw new InvalidOperationException("Unsupported Reign drawdown carry payload.");
                 if (EconomyState.RaidFood == null || EconomyState.RaidFood.Version != ReignRaidFoodPolicy.Version)
@@ -360,6 +382,7 @@ namespace ReignBeta.WorldSimulation.Economy
             }
 
             _lastReliefDay = day;
+            ReignFrontierRaids.Prune(day);
             ReignRaidFoodDisruption.PruneBoats();
             ReignMilitaryReadiness.UpdateNpcStandings();
             ReignMilitaryReadiness.DrawdownDaily();
@@ -386,6 +409,9 @@ namespace ReignBeta.WorldSimulation.Economy
         private void OnHourlyTick()
         {
             ReignWarEconomyNaval.AssertCampaignScope();
+            ReignArmyUpkeep.Tick();
+            ReignSiegeUpkeep.Tick();
+            ReignSiegeReadiness.Tick();
 #if !REIGN_EXCLUDE_COURT
             ReignServices.CourtWorld?.ProcessEconomyShipmentArrivals();
 #endif

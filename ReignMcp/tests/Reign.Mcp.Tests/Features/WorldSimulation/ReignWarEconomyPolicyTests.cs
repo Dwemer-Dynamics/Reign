@@ -1,9 +1,105 @@
+using Reign.Core.Contracts.Economy;
 using ReignBeta.WorldSimulation.Economy;
 
 namespace Reign.Mcp.Tests;
 
 public sealed class ReignWarEconomyPolicyTests
 {
+    [Fact]
+    public void SiegeUpkeepBilledOncePerElapsedIntervalSurvivesReloadAndMatchesTheFourteenDayQuote()
+    {
+        var state = new EconomySiegeUpkeepState();
+        var account = new EconomySiegeCampAccount
+        {
+            Settlement = "test_castle", StartDay = 100, LastDay = 100,
+            Soldiers = 1000, Parties = new[] { "first_party", "second_party" }
+        };
+        state.Camps.Add(account.Settlement, account);
+        double extraFoodDemand = 0;
+        for (int day = 101; day <= 114; day++)
+        {
+            state.Accrue(account, day, WarEconomyOptions.Defaults);
+            state.Accrue(account, day, WarEconomyOptions.Defaults);
+            Assert.Equal(day <= 107 ? 5500 : 6875, account.Billable);
+            extraFoodDemand += 50 * state.Food["first_party"].Weight + 50 * state.Food["second_party"].Weight;
+            state.Food.Clear();
+            account.Credit(account.Billable);
+            if (day == 107)
+            {
+                state = Newtonsoft.Json.JsonConvert.DeserializeObject<EconomySiegeUpkeepState>(
+                    Newtonsoft.Json.JsonConvert.SerializeObject(state))!;
+                account = state.Camps[account.Settlement];
+            }
+        }
+        Assert.Equal(86625L, account.GoldPaid);
+        Assert.Equal(420d, extraFoodDemand, 6);
+    }
+
+    [Fact]
+    public void ShortSiegesAndReinforcementsAccrueOnlyTheirActualTime()
+    {
+        var state = new EconomySiegeUpkeepState();
+        var camp = new EconomySiegeCampAccount
+        {
+            StartDay = 100, LastDay = 100, Soldiers = 300, Parties = new[] { "original" }
+        };
+        state.Accrue(camp, 100.25, WarEconomyOptions.Defaults);
+        camp.Soldiers = 1000;
+        camp.Parties = new[] { "original", "reinforcement" };
+        state.Accrue(camp, 100.5, WarEconomyOptions.Defaults);
+        Assert.Equal(1875, camp.Billable);
+        Assert.Equal(.10, state.Food["original"].Weight, 8);
+        Assert.Equal(.05, state.Food["reinforcement"].Weight, 8);
+    }
+
+    [Fact]
+    public void SiegeAccountSplitsAPartialDayAtTheLongSiegeBoundaryAndCarriesUnpaidAmounts()
+    {
+        var state = new EconomySiegeUpkeepState();
+        var camp = new EconomySiegeCampAccount
+        {
+            StartDay = 100, LastDay = 106.5, Soldiers = 1000, Parties = new[] { "camp" }
+        };
+        state.Accrue(camp, 107.5, WarEconomyOptions.Defaults);
+        Assert.Equal(6187, camp.Billable);
+        Assert.Equal(.30, state.Food["camp"].Weight, 8);
+        camp.Credit(1000);
+        state.Accrue(camp, 108, WarEconomyOptions.Defaults);
+        Assert.Equal(8625, camp.Billable);
+    }
+
+    [Fact]
+    public void SiegePriceChangesPreserveOldAccrualAndKeepGoldAndFoodIndependent()
+    {
+        var state = new EconomySiegeUpkeepState();
+        var camp = new EconomySiegeCampAccount
+        {
+            StartDay = 100, LastDay = 100, Soldiers = 1000, Parties = new[] { "camp" }
+        };
+        state.Accrue(camp, 100.5, WarEconomyOptions.Defaults);
+        Assert.Equal(2750, camp.Billable);
+        Assert.Equal(.10, state.Food["camp"].Weight, 8);
+
+        var patch = WarEconomyOptions.DefaultValues();
+        patch[WarEconomyOptions.SiegeGoldMultiplierKey] = 0;
+        patch[WarEconomyOptions.SiegeFoodMultiplierKey] = 2;
+        Assert.True(WarEconomyOptions.TryCreate(patch, true, out var foodOnly, out var error), error);
+        state.Accrue(camp, 101, foodOnly);
+        Assert.Equal(2750, camp.Billable);
+        Assert.Equal(.30, state.Food["camp"].Weight, 8);
+
+        patch[WarEconomyOptions.SiegeGoldMultiplierKey] = 1.5;
+        patch[WarEconomyOptions.SiegeFoodMultiplierKey] = 0;
+        Assert.True(WarEconomyOptions.TryCreate(patch, true, out var goldOnly, out error), error);
+        state.Accrue(camp, 102, goldOnly);
+        Assert.Equal(4400, camp.Billable);
+        Assert.Equal(.30, state.Food["camp"].Weight, 8);
+        state.Food.Clear();
+        state.Accrue(camp, 103, goldOnly);
+        Assert.Equal(6050, camp.Billable);
+        Assert.Empty(state.Food);
+    }
+
     [Theory]
     [InlineData(59999, 30000, 50, 0, 0, false)]
     [InlineData(60000, 30000, 50, 0, 0, false)]

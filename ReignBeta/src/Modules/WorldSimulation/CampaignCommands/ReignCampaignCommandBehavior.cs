@@ -25,6 +25,7 @@ using ReignBeta.Platform.Integration;
 using ReignBeta.Platform.Settings;
 using ReignBeta.World;
 using ReignBeta.WorldSimulation.Integration;
+using ReignBeta.WorldSimulation.Economy;
 using ReignBeta.WorldSimulation.PartyAgency;
 using ReignBeta.WorldSimulation.World;
 using ReignBeta.Platform.Runtime;
@@ -702,6 +703,8 @@ namespace ReignBeta.WorldSimulation.CampaignCommands
                                 : "Native army eligibility currently fails because of influence, party readiness, food, war, location, or eligible-member constraints.";
                             return false;
                         }
+                        if (!ReignSiegeReadiness.TryPrepare(party, target, true, members, false, out string readiness))
+                        { failure = ReignSiegeReadiness.DescribeFailure(readiness); return false; }
                         kingdom.CreateArmy(party.LeaderHero, target, Army.ArmyTypes.Besieger, members);
                     }
                     if (party.Army == null || party.Army.LeaderParty != party)
@@ -748,6 +751,8 @@ namespace ReignBeta.WorldSimulation.CampaignCommands
                 case "besiege_capture":
                     if (target == null || !target.IsFortification) { failure = "obsolete:The siege target is not a fortification."; return false; }
                     if (!IsHostile(party, target.MapFaction)) { failure = "obsolete:The settlement is no longer hostile."; return false; }
+                    if (!ReignSiegeReadiness.TryPrepare(party, target, false, null, false, out string siegeReadiness))
+                    { failure = ReignSiegeReadiness.DescribeFailure(siegeReadiness); return false; }
                     SetPartyAiAction.GetActionForBesiegingSettlement(party, target,
                         party.NavigationCapability, party.IsCurrentlyAtSea);
                     return true;
