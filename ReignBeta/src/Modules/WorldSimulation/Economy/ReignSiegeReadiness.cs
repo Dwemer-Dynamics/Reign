@@ -15,19 +15,6 @@ using NativeCampaign = TaleWorlds.CampaignSystem.Campaign;
 
 namespace ReignBeta.WorldSimulation.Economy
 {
-    internal sealed class EconomySiegePreparation
-    {
-        public string Party = "", Kingdom = "", Target = "", Defender = "";
-        public double ArmyGold, CampGold, RequiredFood, TravelDays, CampDays;
-        public bool Gathering;
-    }
-
-    internal sealed class EconomySiegePreflightState
-    {
-        public Dictionary<string, EconomySiegePreparation> Active = new Dictionary<string, EconomySiegePreparation>(StringComparer.Ordinal);
-        public long Accepted, DeniedGold, DeniedFood, DeniedRoute;
-    }
-
     internal static class ReignSiegeReadiness
     {
         private const string EnabledKey = "economySiegeReadinessEnabled";

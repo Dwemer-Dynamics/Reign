@@ -96,6 +96,34 @@ namespace ReignBeta.WorldSimulation.Economy
         public Dictionary<string, double> VillageHearthChange = new Dictionary<string, double>(StringComparer.Ordinal);
         public Dictionary<string, EconomyFinanceTotals> Finance = new Dictionary<string, EconomyFinanceTotals>(StringComparer.Ordinal);
     }
+    internal sealed class EconomyArmyAccount
+    {
+        public string Kingdom = "";
+        public int Soldiers;
+        public double LastDay, NextBillDay, GoldDue;
+        internal double Billable => Math.Max(0, Math.Floor(GoldDue + 1e-7d));
+    }
+
+    internal sealed class EconomyArmyUpkeepState
+    {
+        public Dictionary<string, EconomyArmyAccount> Armies = new Dictionary<string, EconomyArmyAccount>(StringComparer.Ordinal);
+        public long GoldPaid, UncertainFoodTicks;
+        public double SoldierDays, ExtraFoodDemand, UnpaidAtEnd;
+    }
+
+    internal sealed class EconomySiegePreparation
+    {
+        public string Party = "", Kingdom = "", Target = "", Defender = "";
+        public double ArmyGold, CampGold, RequiredFood, TravelDays, CampDays;
+        public bool Gathering;
+    }
+
+    internal sealed class EconomySiegePreflightState
+    {
+        public Dictionary<string, EconomySiegePreparation> Active = new Dictionary<string, EconomySiegePreparation>(StringComparer.Ordinal);
+        public long Accepted, DeniedGold, DeniedFood, DeniedRoute;
+    }
+
     internal sealed class EconomySiegeUpkeepState
     {
         public Dictionary<string, EconomySiegeCampAccount> Camps = new Dictionary<string, EconomySiegeCampAccount>(StringComparer.Ordinal);

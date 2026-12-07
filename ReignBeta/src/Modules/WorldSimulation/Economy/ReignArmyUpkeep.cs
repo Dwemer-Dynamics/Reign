@@ -12,21 +12,6 @@ using NativeCampaign = TaleWorlds.CampaignSystem.Campaign;
 
 namespace ReignBeta.WorldSimulation.Economy
 {
-    internal sealed class EconomyArmyAccount
-    {
-        public string Kingdom = "";
-        public int Soldiers;
-        public double LastDay, NextBillDay, GoldDue;
-        internal double Billable => Math.Max(0, Math.Floor(GoldDue + 1e-7d));
-    }
-
-    internal sealed class EconomyArmyUpkeepState
-    {
-        public Dictionary<string, EconomyArmyAccount> Armies = new Dictionary<string, EconomyArmyAccount>(StringComparer.Ordinal);
-        public long GoldPaid, UncertainFoodTicks;
-        public double SoldierDays, ExtraFoodDemand, UnpaidAtEnd;
-    }
-
     internal static class ReignArmyUpkeep
     {
         private const string GoldKey = "economyArmyGoldPerSoldierDay";
