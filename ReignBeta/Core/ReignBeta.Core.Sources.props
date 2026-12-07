@@ -42,6 +42,7 @@
     <ReignCoreSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\CampaignCommands\ReignTimedHoldPolicy.cs" />
     <ReignCoreSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Domain\ReignPassiveWorldAdvanceBoundary.cs" />
     <ReignCoreSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Domain\RulerReleaseActionPolicy.cs" />
+    <ReignCoreSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Economy\ReignFrontierRaidState.cs" />
     <ReignCoreSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Economy\ReignMedicalDischargePolicy.cs" />
     <ReignCoreSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Economy\ReignNpcFoodSabotagePolicy.cs" />
     <ReignCoreSource Include="$(MSBuildThisFileDirectory)..\src\Modules\WorldSimulation\Economy\ReignRaidFoodPolicy.cs" />

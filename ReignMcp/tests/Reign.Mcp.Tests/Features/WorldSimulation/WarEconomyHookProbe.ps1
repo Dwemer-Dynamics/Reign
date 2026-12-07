@@ -39,6 +39,7 @@ function Test-WarProceedsBoundary($instruction,$snapshot) {
     return $true
 }
 $medicalBinding=$false;$medicalRosterConservation=$false
+$caravanSettlementBinding=$false;$caravanQuarantineScope=$false;$siegeUpkeepBinding=$false
 $nativeRewriteNegativeControls=$false
 $navalFundingBinding=$false;$navalFundingHooks=0;$navalAcquisitionIdentity=$false
 $governmentHearthFlat=$false;$governmentHearthFlatCases=0;$cohortBinding=$false;$militaryServiceBinding=$false
@@ -120,7 +121,48 @@ try {
     [ordered]@{schema='reign-market-opinion-binding-v1';nativeCallEdges=3;marketEquipmentOverload=$true;volunteerSentinel=-101;fixtureLoaded=$true;nativeCampaignObserved=$false} |
         ConvertTo-Json | Set-Content -LiteralPath (Join-Path $EvidenceDirectory 'market-opinion-hooks.json') -Encoding UTF8
     $registered=$patches.GetField('HookTargets',$static).GetValue($null)
-    if($registered.Count -ne 56){throw 'Expected fifty-six exact economy hooks; setup failed.'}
+    if($registered.Count -ne 60){throw 'Expected sixty exact economy hooks; setup failed.'}
+    $siegeFoodBehavior=$campaign.GetType('TaleWorlds.CampaignSystem.CampaignBehaviors.FoodConsumptionBehavior',$true)
+    $siegeMobileParty=$campaign.GetType('TaleWorlds.CampaignSystem.Party.MobileParty',$true)
+    $feedingMethod=$siegeFoodBehavior.GetMethod('PartyConsumeFood',$instance)
+    $foodChangeMethod=$siegeMobileParty.GetProperty('FoodChange').GetGetMethod()
+    $foodExplainMethod=$siegeMobileParty.GetProperty('FoodChangeExplained').GetGetMethod()
+    if($registered['SiegeFoodChangePostfix'] -ne $foodChangeMethod -or
+        $registered['SiegeFoodExplanationPostfix'] -ne $foodExplainMethod -or
+        $registered['SiegeFoodConsumptionPrefix'] -ne $feedingMethod -or
+        $registered['SiegeFoodConsumptionFinalizer'] -ne $feedingMethod){
+        throw 'Siege upkeep does not bind the common native food quote and actual consumption path.'
+    }
+    if(-not @([HarmonyLib.PatchProcessor]::GetOriginalInstructions($feedingMethod) | Where-Object operand -eq $foodChangeMethod).Count -or
+        @([HarmonyLib.PatchProcessor]::GetOriginalInstructions($foodExplainMethod) | Where-Object operand -eq $foodChangeMethod).Count){
+        throw 'Native siege food quote and explanation paths overlap or no longer drive consumption.'
+    }
+    $siegeUpkeepBinding=$true
+    $readiness=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignSiegeReadiness',$true)
+    $readinessOwner='com.bannerlordreign.siegereadiness'
+    $nativeAiActions=$campaign.GetType('TaleWorlds.CampaignSystem.Actions.SetPartyAiAction',$true)
+    $siegeOrder=$nativeAiActions.GetMethod('GetActionForBesiegingSettlement',$static)
+    $orderBody=$nativeAiActions.GetMethod('ApplyInternal',$static)
+    $movement=$siegeMobileParty.GetMethod('SetMoveBesiegeSettlement',$instance)
+    try {
+        $readiness.GetMethod('Install',$static).Invoke($null,@()) | Out-Null
+        if(-not $readiness.GetField('_bound',$static).GetValue($null)){
+            throw ('Siege expedition hooks did not bind: '+$readiness.GetField('_bindingError',$static).GetValue($null))
+        }
+        $outer=[HarmonyLib.Harmony]::GetPatchInfo($orderBody)
+        $inner=[HarmonyLib.Harmony]::GetPatchInfo($movement)
+        if(@($outer.Prefixes | Where-Object { $_.owner -eq $readinessOwner -and $_.PatchMethod.Name -eq 'BeforeNativeSiegeOrder' }).Count -ne 1 -or
+            @($outer.Finalizers | Where-Object { $_.owner -eq $readinessOwner -and $_.PatchMethod.Name -eq 'RestoreNativeSiegeOrder' }).Count -ne 1 -or
+            @($inner.Prefixes | Where-Object { $_.owner -eq $readinessOwner -and $_.PatchMethod.Name -eq 'BeforeSiegeMovement' }).Count -ne 1){
+            throw 'Native siege decisions lack the outer side-effect guard or the direct movement guard.'
+        }
+        if(-not @([HarmonyLib.PatchProcessor]::GetOriginalInstructions($siegeOrder) | Where-Object operand -eq $orderBody).Count -or
+            -not @([HarmonyLib.PatchProcessor]::GetOriginalInstructions($orderBody) | Where-Object operand -eq $movement).Count){
+            throw 'Native siege dispatch no longer calls the guarded action implementation and movement setter.'
+        }
+        [ordered]@{schema='reign-native-siege-order-binding-v1';outerAction=$true;directMovement=$true;nativeCampaignObserved=$false} |
+            ConvertTo-Json | Set-Content -LiteralPath (Join-Path $EvidenceDirectory 'native-siege-order-hooks.json') -Encoding UTF8
+    } finally {[HarmonyLib.Harmony]::new($readinessOwner).UnpatchAll($readinessOwner)}
     $reignWageTarget=$client.GetType('ReignBeta.Diplomacy.ClanAccords.ReignClanAccordsWageModel',$true).GetMethod('GetTotalWage',$instance)
     if($registered['KingdomWagePostfix'] -ne $reignWageTarget){throw 'Kingdom wage adjustment missed the direct Reign wage model.'}
     $views=[Reflection.Assembly]::LoadFrom((Join-Path $gameBin 'TaleWorlds.CampaignSystem.ViewModelCollection.dll'))
@@ -903,7 +945,7 @@ try {
         [ordered]@{schema='reign-naval-funding-binding-v1';binding=$navalFundingBinding;hooks=$navalFundingHooks;nativeShipReferenceContainer=$navalAcquisitionIdentity;campaignMutations=0;nativeGameplayAcceptance=$false;medicalDischargeBinding=$medicalBinding;medicalRosterConservation=$medicalRosterConservation} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $EvidenceDirectory 'naval-funding.json') -Encoding UTF8
         $patches.GetMethod('ApplyNavalRecruitment',$static).Invoke($null,@()) | Out-Null
         $navalTarget=$naval.GetType('NavalDLC.CampaignBehaviors.ShipTradeCampaignBehavior',$true).GetMethod('OnSettlementEntered',$instance)
-        if($registered.Count -ne 61 -or $registered['NavalGarrisonTranspiler'] -ne $navalTarget){throw 'Late naval economy bindings are incomplete.'}
+        if($registered.Count -ne 65 -or $registered['NavalGarrisonTranspiler'] -ne $navalTarget){throw 'Late naval economy bindings are incomplete.'}
         $navalWageMethod=$naval.GetType('NavalDLC.GameComponents.NavalDLCClanFinanceModel',$true).GetMethod('AddPartyExpense',$instance)
         if($registered['NavalLeaderlessWageStoreTranspiler'] -ne $navalWageMethod){throw 'Late naval leaderless wage source is uncovered.'}
         Test-LeaderlessStoreRewrite $navalWageMethod
@@ -957,7 +999,7 @@ try {
         if(@($info.Transpilers | Where-Object {$_.owner -eq $owner -and $_.PatchMethod.Name -eq 'NavalGarrisonTranspiler'}).Count -ne 1){throw 'Naval hook duplicated or missing.'}
         $targets+=,$navalTarget;$bound++
         $navalDiagnostics=$patches.GetMethod('BuildDiagnostics',$static).Invoke($null,@())
-        if(-not [bool]$navalDiagnostics['allHooksHealthy'].Value -or [int]$navalDiagnostics['expectedHookCount'].Value -ne 61 -or
+        if(-not [bool]$navalDiagnostics['allHooksHealthy'].Value -or [int]$navalDiagnostics['expectedHookCount'].Value -ne 65 -or
            -not [bool]$navalDiagnostics['kingdomWageModifierHook'].Value){throw 'Late naval hook diagnostics are stale.'}
         $navalWageTarget=$naval.GetType('NavalDLC.GameComponents.NavalDLCPartyWageModel',$true).GetMethod('GetTotalWage',$instance)
         $wageInfo=[HarmonyLib.Harmony]::GetPatchInfo($navalWageTarget)
@@ -1368,11 +1410,55 @@ try {
         $medicalRosterConservation=$true
         $medicalBinding=$true
     } finally {[HarmonyLib.Harmony]::new('com.bannerlordreign.medical-discharge.v1').UnpatchAll('com.bannerlordreign.medical-discharge.v1')}
+    # Preserve the baseline-only hook count before observing the optional naval entry routes.
+    $caravans=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignNpcCaravanInvestments',$true)
+    $caravanPatchOwner='com.bannerlordreign.reignbeta.npccaravaninvestment'
+    $tradeBehaviors=@($campaign.GetType('TaleWorlds.CampaignSystem.CampaignBehaviors.CaravansCampaignBehavior',$true))
+    $caravanNavalDll=Join-Path $BannerlordPath 'Modules\NavalDLC\bin\Win64_Shipping_Client\NavalDLC.dll'
+    if([IO.File]::Exists($caravanNavalDll)){
+        $caravanNavalAssembly=[Reflection.Assembly]::LoadFrom($caravanNavalDll)
+        $tradeBehaviors+=@($caravanNavalAssembly.GetType('NavalDLC.CampaignBehaviors.ShipUpgradeCampaignBehavior',$true),
+            $caravanNavalAssembly.GetType('NavalDLC.CampaignBehaviors.ShipTradeCampaignBehavior',$true))
+    }
+    try {
+        $caravans.GetMethod('Install',$static).Invoke($null,@()) | Out-Null
+        if(-not $caravans.GetField('_bound',$static).GetValue($null)){
+            throw ('NPC caravan hooks did not bind: '+$caravans.GetField('_bindingError',$static).GetValue($null))
+        }
+        $prefix=$caravans.GetMethod('InitialTradeVisitPrefix',$static)
+        foreach($behavior in $tradeBehaviors){
+            $tradeVisit=$behavior.GetMethod('OnSettlementEntered',$instance)
+            $tradeHooks=@([HarmonyLib.Harmony]::GetPatchInfo($tradeVisit).Prefixes | Where-Object {$_.owner -eq $caravanPatchOwner})
+            if($tradeHooks.Count -ne 1 -or $tradeHooks[0].PatchMethod -ne $prefix){
+                throw "NPC caravan launch did not bind one initial visit hook for $($behavior.Name)."
+            }
+        }
+        if(-not $prefix.Invoke($null,[object[]]@($null,$null))){
+            throw 'The initial visit hook altered an ordinary native callback.'
+        }
+        $caravanSettlementBinding=$true
+    } finally {[HarmonyLib.Harmony]::new($caravanPatchOwner).UnpatchAll($caravanPatchOwner)}
+    $quarantine=$caravans.GetMethod('Quarantine',$static)
+    $caravanStateType=$quarantine.GetParameters()[0].ParameterType
+    $caravanReceiptType=$quarantine.GetParameters()[1].ParameterType
+    $caravanState=[Activator]::CreateInstance($caravanStateType,$true)
+    $caravanReceipt=[Activator]::CreateInstance($caravanReceiptType,$true)
+    $caravanReceipt.Clan='clan_probe'
+    $caravanReceipt.WalletBefore=42000
+    $caravanState.Pending=$caravanReceipt
+    $quarantine.Invoke($null,[object[]]@($caravanState,$caravanReceipt,'ledger probe')) | Out-Null
+    $held=$caravanState.Quarantined
+    if($null -ne $caravanState.Pending -or $held.Count -ne 1 -or !$held.ContainsKey('clan_probe') -or
+        $held.ContainsKey('other_clan') -or $held['clan_probe'].WalletBefore -ne 42000 -or
+        $held['clan_probe'].Status -ne 'quarantined' -or $held['clan_probe'].Failure -ne 'ledger probe'){
+        throw 'An unresolved caravan launch did not release the global slot while retaining its original clan receipt.'
+    }
+    $caravanQuarantineScope=$true
     $unpatched=$true;$ok=$true
 } catch {$failure=$_.Exception.ToString();if($_.Exception.InnerException){$failure+=' '+$_.Exception.InnerException.ToString()}}
 finally {
     if($null -ne $patches){try{$patches.GetMethod('Unapply',$static).Invoke($null,@()) | Out-Null}catch{}}
     [AppDomain]::CurrentDomain.remove_AssemblyResolve($resolver)
-    [ordered]@{schema='reign-war-economy-hook-probe-v2';ok=$ok;error=$failure;boundHooks=$bound;fundingBoundHooks=if($ok){64}else{0};fundingWalletCapacityBoundary=$fundingWalletCapacityBoundary;fundingWalletLimit=$fundingWalletLimit;fundingHistoryLimit=$fundingHistoryLimit;populationObserverBinding=$populationObserverBinding;fundingOriginBinding=$fundingOriginBinding;civilianFishingBinding=$civilianFishingBinding;leaderlessWageStoreBinding=$leaderlessWageStoreBinding;transpilerPreservedNativeInstructions=$preserved;navalRoute=$navalRoute;prisonerTransferBinding=$prisonerBinding;nativeFinanceObservationSites=$financeSites;aiSpawnLocalityBinding=$aiSpawnLocality;savedAssistanceFields=$persistenceFields;persistedAidObserved=$persistedAidObserved;wagePayerBinding=$wagePayerBinding;upgradePayerBinding=$upgradePayerBinding;componentHashesObserved=$componentHashesObserved;tariffCollectionBinding=$tariffBinding;purchaseLoopNegativeControls=$purchaseLoopNegativeControls;purchaseStockGate=$purchaseStockGate;nativeFoodCensusBounded=$nativeFoodCensusBounded;nativeSubsistenceForecast=$nativeSubsistenceForecast;reliefPolicyProbe=$reliefPolicyProbe;garrisonStackRounding=$garrisonStackRounding;pressureParsingBounded=$pressureParsingBounded;nativeRewriteNegativeControls=$nativeRewriteNegativeControls;unpatched=$unpatched;providerCalls=0;campaignMutations=0;governmentHearthFlat=$governmentHearthFlat;governmentHearthFlatCases=$governmentHearthFlatCases;cohortControlBinding=$cohortBinding;nativeGameplayAcceptance=$false;medicalDischargeBinding=$medicalBinding;medicalRosterConservation=$medicalRosterConservation} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $EvidenceDirectory 'report.json') -Encoding UTF8
+    [ordered]@{schema='reign-war-economy-hook-probe-v2';ok=$ok;error=$failure;boundHooks=$bound;fundingBoundHooks=if($ok){64}else{0};fundingWalletCapacityBoundary=$fundingWalletCapacityBoundary;fundingWalletLimit=$fundingWalletLimit;fundingHistoryLimit=$fundingHistoryLimit;populationObserverBinding=$populationObserverBinding;fundingOriginBinding=$fundingOriginBinding;civilianFishingBinding=$civilianFishingBinding;leaderlessWageStoreBinding=$leaderlessWageStoreBinding;transpilerPreservedNativeInstructions=$preserved;navalRoute=$navalRoute;prisonerTransferBinding=$prisonerBinding;nativeFinanceObservationSites=$financeSites;aiSpawnLocalityBinding=$aiSpawnLocality;savedAssistanceFields=$persistenceFields;persistedAidObserved=$persistedAidObserved;wagePayerBinding=$wagePayerBinding;upgradePayerBinding=$upgradePayerBinding;componentHashesObserved=$componentHashesObserved;tariffCollectionBinding=$tariffBinding;purchaseLoopNegativeControls=$purchaseLoopNegativeControls;purchaseStockGate=$purchaseStockGate;nativeFoodCensusBounded=$nativeFoodCensusBounded;nativeSubsistenceForecast=$nativeSubsistenceForecast;reliefPolicyProbe=$reliefPolicyProbe;garrisonStackRounding=$garrisonStackRounding;pressureParsingBounded=$pressureParsingBounded;nativeRewriteNegativeControls=$nativeRewriteNegativeControls;unpatched=$unpatched;providerCalls=0;campaignMutations=0;governmentHearthFlat=$governmentHearthFlat;governmentHearthFlatCases=$governmentHearthFlatCases;cohortControlBinding=$cohortBinding;caravanSettlementBinding=$caravanSettlementBinding;caravanQuarantineScope=$caravanQuarantineScope;siegeUpkeepBinding=$siegeUpkeepBinding;nativeGameplayAcceptance=$false;medicalDischargeBinding=$medicalBinding;medicalRosterConservation=$medicalRosterConservation} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $EvidenceDirectory 'report.json') -Encoding UTF8
 }
 if(-not $ok){throw $failure}

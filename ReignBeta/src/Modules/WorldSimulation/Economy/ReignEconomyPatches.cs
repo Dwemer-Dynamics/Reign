@@ -100,6 +100,10 @@ namespace ReignBeta.WorldSimulation.Economy
                 HookTargets[nameof(NativeAiSpawnLocalityTranspiler)] = lordSpawn;
                 Patch(typeof(HeroSpawnCampaignBehavior), "GetHeroPartyCommandScore", nameof(NpcCommanderEligibilityPrefix), prefix: true);
                 Patch(typeof(DefaultClanFinanceModel), "CalculatePartyWage", nameof(NativeWagePaymentPostfix), prefix: false);
+                Patch(typeof(MobileParty), "get_FoodChange", nameof(SiegeFoodChangePostfix), prefix: false);
+                Patch(typeof(MobileParty), "get_FoodChangeExplained", nameof(SiegeFoodExplanationPostfix), prefix: false);
+                Patch(typeof(FoodConsumptionBehavior), "PartyConsumeFood", nameof(SiegeFoodConsumptionPrefix), prefix: true);
+                PatchFinalizer(typeof(FoodConsumptionBehavior), "PartyConsumeFood", nameof(SiegeFoodConsumptionFinalizer));
                 var quartering = AccessTools.Method(typeof(DefaultPartyWageModel), "GetTotalWage");
                 _harmony.Patch(quartering, transpiler: new HarmonyMethod(typeof(ReignEconomyPatches), nameof(GarrisonQuarteringTranspiler)));
                 PatchedHooks.Add(nameof(GarrisonQuarteringTranspiler));
@@ -191,7 +195,7 @@ namespace ReignBeta.WorldSimulation.Economy
         internal static Type NativeFishingType => AccessTools.TypeByName("NavalDLC.CampaignBehaviors.FishingPartyCampaignBehavior");
         internal static Type NativeNavalFinanceType => AccessTools.TypeByName("NavalDLC.GameComponents.NavalDLCClanFinanceModel");
         private static Type NativeNavalWageType => AccessTools.TypeByName("NavalDLC.GameComponents.NavalDLCPartyWageModel");
-        private static int ExpectedEconomyHooks => 56 + (NavalRecruitmentType == null ? 0 : 1)
+        private static int ExpectedEconomyHooks => 60 + (NavalRecruitmentType == null ? 0 : 1)
             + (NativeFishingType == null ? 0 : 2) + (NativeNavalFinanceType == null ? 0 : 1)
             + (NativeNavalWageType == null ? 0 : 1);
 
@@ -366,6 +370,12 @@ namespace ReignBeta.WorldSimulation.Economy
             HookTargets[patchName] = target;
         }
 
+        internal static bool SiegeUpkeepReady => _harmony != null
+            && PatchedHooks.Contains(nameof(SiegeFoodChangePostfix))
+            && PatchedHooks.Contains(nameof(SiegeFoodExplanationPostfix))
+            && PatchedHooks.Contains(nameof(SiegeFoodConsumptionPrefix))
+            && PatchedHooks.Contains(nameof(SiegeFoodConsumptionFinalizer));
+
         internal static JObject BuildDiagnostics()
         {
             var models = TaleWorlds.CampaignSystem.Campaign.Current?.Models;
@@ -383,6 +393,9 @@ namespace ReignBeta.WorldSimulation.Economy
             return new JObject
             {
                 ["raidFood"] = ReignRaidFoodDisruption.Diagnostics(),
+                ["armyUpkeep"] = ReignArmyUpkeep.Diagnostics(),
+                ["siegeReadiness"] = ReignSiegeReadiness.Diagnostics(false),
+                ["frontierRaids"] = ReignFrontierRaids.Diagnostics(),
                 ["active"] = _harmony != null,
                 ["schemaVersion"] = 2,
                 ["allHooksHealthy"] = _harmony != null && HookTargets.Count == ExpectedEconomyHooks

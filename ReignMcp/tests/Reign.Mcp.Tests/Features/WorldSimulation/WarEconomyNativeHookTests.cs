@@ -46,6 +46,9 @@ public sealed class WarEconomyNativeHookTests
         Assert.True(raidFood.RootElement.GetProperty("unboundNativeBacklinkPreserved").GetBoolean());
         Assert.False(raidFood.RootElement.GetProperty("nativeGameplayAcceptance").GetBoolean());
         Assert.True(report.RootElement.GetProperty("cohortControlBinding").GetBoolean());
+        Assert.True(report.RootElement.GetProperty("caravanSettlementBinding").GetBoolean());
+        Assert.True(report.RootElement.GetProperty("caravanQuarantineScope").GetBoolean());
+        Assert.True(report.RootElement.GetProperty("siegeUpkeepBinding").GetBoolean());
         Assert.True(report.RootElement.GetProperty("medicalDischargeBinding").GetBoolean());
         Assert.True(report.RootElement.GetProperty("medicalRosterConservation").GetBoolean());
         if (File.Exists(Path.Combine(game, "Modules", "NavalDLC", "bin", "Win64_Shipping_Client", "NavalDLC.dll")))
@@ -55,7 +58,7 @@ public sealed class WarEconomyNativeHookTests
             Assert.Equal(15, naval.RootElement.GetProperty("hooks").GetInt32());
             Assert.True(naval.RootElement.GetProperty("nativeShipReferenceContainer").GetBoolean());
         }
-        Assert.Equal(File.Exists(Path.Combine(game, "Modules", "NavalDLC", "bin", "Win64_Shipping_Client", "NavalDLC.dll")) ? 61 : 56,
+        Assert.Equal(File.Exists(Path.Combine(game, "Modules", "NavalDLC", "bin", "Win64_Shipping_Client", "NavalDLC.dll")) ? 65 : 60,
             report.RootElement.GetProperty("boundHooks").GetInt32());
         Assert.Equal(64, report.RootElement.GetProperty("fundingBoundHooks").GetInt32());
         Assert.True(report.RootElement.GetProperty("fundingWalletCapacityBoundary").GetBoolean());

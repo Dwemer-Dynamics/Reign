@@ -40,6 +40,7 @@ namespace ReignBeta.WorldSimulation.Economy
 
             int originalOwner = owner.Gold;
             int originalMarket = town.Town.Gold;
+            int originalTradeTax = town.Town.TradeTaxAccumulated;
             var hearths = Village.All.ToDictionary(x => x, x => x.Hearth);
             var warParties = clan.WarPartyComponents.Count;
             var heroDuties = clan.Heroes.ToDictionary(hero => hero, hero => hero.PartyBelongedTo);
@@ -54,8 +55,11 @@ namespace ReignBeta.WorldSimulation.Economy
                 owner.Gold = (int)fundedAmount;
                 bool abortRestored = ReignNpcCaravanInvestments.TryLaunch(clan, town, day, exerciseRollback: true) == null
                     && owner.Gold == fundedAmount && town.Town.Gold == originalMarket && state.Pending == null
-                    && state.Recent.LastOrDefault()?.Status == "rolled_back" && state.Active.Count == 0;
-                if (!abortRestored) throw new InvalidOperationException("Native partial-formation rollback did not reconcile.");
+                    && state.Recent.LastOrDefault()?.Status == "rolled_back" && state.Active.Count == 0
+                    && state.LastError == "Controlled interruption after the formation fee."
+                    && !state.Quarantined.ContainsKey(clan.StringId) && town.Town.TradeTaxAccumulated == originalTradeTax;
+                if (!abortRestored)
+                    throw new InvalidOperationException("Native partial-formation rollback did not reconcile: " + state.LastError);
 
                 created = ReignNpcCaravanInvestments.TryLaunch(clan, town, day);
                 if (created == null || !state.Active.TryGetValue(created.StringId, out var receipt))
@@ -63,6 +67,7 @@ namespace ReignBeta.WorldSimulation.Economy
                 bool accounted = receipt.WalletBefore - owner.Gold == fee && !receipt.CapitalFundedBySponsor
                     && town.Town.Gold - originalMarket == fee && created.PartyTradeGold == capital
                     && created.CaravanPartyComponent.Owner == owner && created.CaravanPartyComponent.CanHaveNavalNavigationCapability == convoy;
+                bool noOpeningTradeTax = town.Town.TradeTaxAccumulated == originalTradeTax;
                 bool merchantCrew = created.LeaderHero == null && created.MemberRoster.GetTroopCount(owner.Culture.CaravanMaster) > 0
                     && heroDuties.All(x => x.Key.PartyBelongedTo == x.Value);
                 bool duplicateBlocked = ReignNpcCaravanInvestments.TryLaunch(clan, town, day) == null;
@@ -75,12 +80,13 @@ namespace ReignBeta.WorldSimulation.Economy
                     && available == day + ReignWarEconomyPolicy.CaravanDefeatCooldownDays;
                 bool nonMilitary = clan.WarPartyComponents.Count == warParties && hearths.All(x => x.Key.Hearth == x.Value);
                 return new JObject { ["ok"] = cashShareBlocked && abortRestored && accounted && merchantCrew
-                        && duplicateBlocked && noRefund && nonMilitary,
+                        && noOpeningTradeTax && duplicateBlocked && noRefund && nonMilitary,
                     ["formationPricingVersion"] = 2, ["settlementId"] = town.StringId, ["clanId"] = clan.StringId, ["convoy"] = convoy,
                     ["landless"] = clan.Fiefs.Count == 0, ["nativePartyId"] = id, ["banditPartyId"] = bandit.StringId,
                     ["cashSharePercent"] = options.NpcTradeCashPercent, ["rejectedCash"] = rejectedCash,
                     ["cashShareRejected"] = cashShareBlocked, ["partialCreationRolledBack"] = abortRestored,
                     ["singleChargeAndNativeSeed"] = accounted, ["genericCaravanMaster"] = merchantCrew,
+                    ["noOpeningTradeTax"] = noOpeningTradeTax,
                     ["duplicateBlocked"] = duplicateBlocked,
                     ["nativeDestructionNoRefund"] = noRefund, ["zeroWarPartyAndHearthEffects"] = nonMilitary,
                     ["receipt"] = JObject.FromObject(receipt), ["fullCurrentRestoreRequired"] = true,

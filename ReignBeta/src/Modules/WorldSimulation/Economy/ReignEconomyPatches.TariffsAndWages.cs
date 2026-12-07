@@ -250,6 +250,42 @@ namespace ReignBeta.WorldSimulation.Economy
                 new TaleWorlds.Localization.TextObject(atWar ? "{=!}Wartime hazard pay" : "{=!}Peacetime wage reduction"));
         }
 
+        [ThreadStatic] private static ReignSiegeUpkeep.FoodUse _siegeFeeding;
+
+        private static void SiegeFoodConsumptionPrefix(MobileParty mobileParty, bool starvingCheck, out ReignSiegeUpkeep.FoodUse __state)
+        {
+            __state = ReignSiegeUpkeep.BeginFeeding(mobileParty, starvingCheck, _siegeFeeding);
+            _siegeFeeding = __state;
+        }
+
+        private static Exception SiegeFoodConsumptionFinalizer(Exception __exception, ReignSiegeUpkeep.FoodUse __state)
+        {
+            if (__state != null)
+            {
+                _siegeFeeding = __state.Previous;
+                ReignSiegeUpkeep.EndFeeding(__state, __exception == null);
+            }
+            return __exception;
+        }
+
+        private static void SiegeFoodChangePostfix(MobileParty __instance, ref float __result)
+        {
+            float baseChange = __result;
+            __result += ReignSiegeUpkeep.FoodDelta(__instance, baseChange, _siegeFeeding);
+            __result += ReignSiegeUpkeep.ArmyFoodDelta(__instance, baseChange, _siegeFeeding);
+        }
+
+        private static void SiegeFoodExplanationPostfix(MobileParty __instance, ref ExplainedNumber __result)
+        {
+            float baseChange = __result.ResultNumber;
+            float siege = ReignSiegeUpkeep.FoodDelta(__instance, baseChange, null);
+            if (siege < 0)
+                __result.Add(siege, new TaleWorlds.Localization.TextObject("{=!}Siege camp provisions"));
+            float army = ReignSiegeUpkeep.ArmyFoodDelta(__instance, baseChange, null);
+            if (army < 0)
+                __result.Add(army, new TaleWorlds.Localization.TextObject("{=!}Army provisions"));
+        }
+
         private static void ApplyFieldWageUi()
         {
             // A changed presentation hook must be visible as incomplete coverage,
