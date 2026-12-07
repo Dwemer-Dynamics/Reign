@@ -111,7 +111,7 @@ namespace ReignBeta.WorldSimulation.Economy
             }
             return after;
         }
-        internal const int CaravanWorldCap = 8, CaravanDefeatCooldownDays = 60, CaravanDisbandCooldownDays = 30;
+        internal const int CaravanDefeatCooldownDays = 60, CaravanDisbandCooldownDays = 30;
 
         internal static bool CaravanPriceBelowShare(int cash, int price, int cashPercent)
             => cash > 0 && price > 0 && cashPercent >= 1 && cashPercent <= 100
