@@ -5,6 +5,7 @@ using HarmonyLib;
 using Helpers;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Economy;
+using ReignBeta.Platform.Integration;
 using ReignBeta.Platform.Runtime;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors.AiBehaviors;
