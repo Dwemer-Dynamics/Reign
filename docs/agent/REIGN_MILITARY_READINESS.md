@@ -12,7 +12,8 @@ Lower garrison food requirements represent reduced spoilage, handling and transp
 
 ## Standing policy
 
-- Automatic peace field recruitment target: 45% of native capacity, with the funded 10–15 household retinue counted inside the target. Existing population, food, native space/budget and seven-day funding restrictions still apply.
+- In an AI kingdom at peace, a landed clan can maintain one lord party at up to 50% of native capacity. Surplus parties stand down through native disbanding when free of battle, siege, army, quest, sea travel and protected campaign orders. The cap applies even when the leader has Talent Magnet. When war starts, normal clan limits and mercenary eligibility apply.
+- For player-led kingdoms, the automatic peace field recruitment target starts at 45% of native capacity. The funded household retinue counts toward capacity. Population, food, native space and budget, and the recruitment wage reserve apply to both policies.
 - Directed hostile Political Pressure increases the target linearly from pressure 10 to 100: up to 75% near that specific foreign kingdom's frontier; up to 60% in the interior. Frontier proximity is 90 map units between the current friendly fortification (otherwise nearest clan fief) and that foreign kingdom's fiefs. Never add unrelated pairs or absolute pressure magnitudes.
 - Political Pressure stores hostility as **positive**, although the political UI calls hostility negative pressure. Stored negative values represent peaceful pressure. Government people-side pressure/domestic unrest remains separate.
 - Current native war against another kingdom automatically permits 100% field targets only for NPC-ruled kingdoms. A sovereign's explicit War Standing order also permits 100% before a declaration. It creates no soldiers and pays no costs itself.
@@ -28,6 +29,10 @@ Persist party-generation/day receipts before mutation and retain actual troop re
 ## Pressure evidence and persistence
 
 The existing political notice response carries a bounded current-state snapshot (1024 directed rows maximum), including zero after pressure is consumed by diplomacy. The client imports it on the campaign thread only for the same campaign/timeline, rejecting malformed, duplicate, incomplete, future or delayed evidence. A snapshot expires after one native day; missing/stale data gives the 45% peace baseline and explicit incomplete diagnostics. Cached evidence and kingdom orders are additive in the existing economy save payload. No provider is invoked for readiness, no new diplomatic roll is added, and local war/order/production rules operate without server availability. Existing notice fetching/acknowledgement semantics are unchanged.
+
+## Wartime draft
+
+On native war declaration, AI clans on both sides invoke Bannerlord’s lord-party mobilization immediately. The native factory evaluates all available slots using the existing commander and clan-budget checks. For 15 campaign days from the native start of an active kingdom war, both sides replenish empty volunteer slots in functioning towns and villages once per campaign hour. The native volunteer model selects the basic troop for each eligible notable and existing volunteers keep their slots. Recruitment still uses normal availability, local population, clan funding and party capacity. Another active war can extend the draft to 15 days from its own start. Peace with the last eligible opponent ends it early. Native war dates and volunteer rosters survive save and reload, so the draft does not need a separate timer in the save.
 
 ## Garrison costs
 

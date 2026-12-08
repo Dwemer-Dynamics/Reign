@@ -417,6 +417,8 @@ namespace ReignBeta.WorldSimulation.Economy
                 ["caravansEnabled"] = options.NpcTradeEnabled(false), ["convoysEnabled"] = options.NpcTradeEnabled(true),
                 ["convoysAvailable"] = ReignWarEconomyNaval.CanFundTradeConvoys,
                 ["launches"] = state?.Launches ?? 0, ["losses"] = state?.Losses ?? 0, ["disbands"] = state?.Disbands ?? 0,
+                ["startingCaravansInitialized"] = state?.StartingCaravansInitialized ?? false,
+                ["startingCaravans"] = state?.StartingCaravans ?? 0,
                 ["feesPaid"] = state?.FeesPaid ?? 0, ["capitalInvested"] = state?.CapitalInvested ?? 0,
                 ["capitalSeeded"] = state?.CapitalSeeded ?? 0, ["remitted"] = state?.Remitted ?? 0,
                 ["activeCount"] = state?.Active.Count ?? 0, ["pending"] = state?.Pending != null, ["lastError"] = state?.LastError ?? "",

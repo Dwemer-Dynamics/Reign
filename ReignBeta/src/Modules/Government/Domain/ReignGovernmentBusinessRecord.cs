@@ -37,6 +37,7 @@ namespace ReignBeta.Government.Domain
         public string DecisionRulerHeroStringId = string.Empty;
         public int AuthorityLevelAtDecision;
         public string WinningOptionId = string.Empty;
+        public double GarrisonMusterDueDay;
         public string ExecutedOptionId = string.Empty;
         public string RequestedOptionId = string.Empty;
         public string StatusQuoOptionId = string.Empty;

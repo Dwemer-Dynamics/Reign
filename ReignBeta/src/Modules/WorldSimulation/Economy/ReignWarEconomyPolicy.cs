@@ -21,7 +21,22 @@ namespace ReignBeta.WorldSimulation.Economy
         internal const double HearthFloor = 10;
         internal const double HearthPerRecruit = .5;
         internal const double RecruitingRecovery = .3;
-        internal static double GarrisonWageFactor => Options.GarrisonWageFactor;
+        internal const int GarrisonCallUpDays = 5;
+        internal const double PeaceGarrisonWageShare = .25d;
+        internal const double PeaceNpcFieldStrength = .50d;
+        internal const int WarDraftDays = 15;
+        internal static int PeacetimeLordPartyLimit(bool landed) => landed ? 1 : 0;
+        internal static int PeacetimeFieldCapacity(int nativeLimit)
+            => nativeLimit <= 0 ? 0 : Math.Max(1, (int)Math.Floor(nativeLimit * PeaceNpcFieldStrength));
+        internal static int LimitFieldIntake(int requested, int headcount, int capacity)
+            => Math.Max(0, Math.Min(requested, Math.Max(0, capacity) - Math.Max(0, headcount)));
+        internal static bool WarDraftActive(double startedDay, double now)
+            => startedDay <= now && now < startedDay + WarDraftDays;
+        internal static int StandingGarrisonCount(int total) => (int)((Math.Max(0L, total) + 3) / 4);
+        internal static int GarrisonArrivalCount(int outside, int elapsedDays)
+            => (int)((long)Math.Max(0, outside) * Math.Max(0, Math.Min(GarrisonCallUpDays, elapsedDays)) / GarrisonCallUpDays);
+        internal static double PeaceGarrisonWage(double fullyMannedWage)
+            => Math.Max(0d, fullyMannedWage) * PeaceGarrisonWageShare;
         internal static double KingdomWageDelta(double total, double exempt, bool atWar)
             => Math.Max(0d, total - Math.Max(0d, exempt)) * (atWar ? .05d : -.05d);
         internal static int GarrisonMenPerFood => Options.GarrisonMenPerFood;
@@ -29,13 +44,24 @@ namespace ReignBeta.WorldSimulation.Economy
         internal static bool StandingOrderApplies(string recordedRuler, string currentRuler)
             => !string.IsNullOrEmpty(currentRuler) && string.Equals(recordedRuler, currentRuler, StringComparison.Ordinal);
         internal static double FieldReadiness(bool atWar, bool orderedWar, int hostilePressure, bool frontier, bool fresh,
-            bool playerSovereign = false, int? peacePercent = null)
-            => orderedWar || (atWar && !playerSovereign) ? 1 : peacePercent.HasValue ? Clamp(peacePercent.Value, 40, 90) / 100d
-                : .45 + (frontier ? .30 : .15) * (fresh ? Clamp((hostilePressure - 10d) / 90d, 0, 1) : 0);
+            bool playerSovereign = false, int? peacePercent = null, WarEconomyOptions options = null)
+        {
+            if (orderedWar || (atWar && !playerSovereign)) return 1;
+            if (peacePercent.HasValue) return Clamp(peacePercent.Value, 40, 90) / 100d;
+            double baseTarget = (options ?? Options).PeaceFieldTargetPercent / 100d;
+            double pressureBoost = fresh ? (frontier ? .30 : .15) * Clamp((hostilePressure - 10d) / 90d, 0, 1) : 0;
+            return Math.Min(1, baseTarget + pressureBoost);
+        }
         internal static bool PressureFresh(double observed, double now)
             => !double.IsNaN(observed) && !double.IsNaN(now) && observed <= now && now - observed <= 1;
-        internal static int DrawdownBatch(int members, int target, int nativeCapacity, bool safe)
-            => !safe || nativeCapacity <= 0 ? 0 : Math.Min(Math.Max(0, members - target), Math.Min(10, Math.Max(1, (int)Math.Ceiling(nativeCapacity * .05))));
+        internal const int DrawdownDurationDays = 5;
+
+        internal static int DrawdownBatch(int members, int target, long elapsedDays)
+        {
+            int surplus = Math.Max(0, members - target);
+            int daysLeft = (int)Math.Max(1, DrawdownDurationDays - Math.Max(0, elapsedDays));
+            return surplus == 0 ? 0 : 1 + (surplus - 1) / daysLeft;
+        }
         internal const int DrawdownAllocationVersion = 2;
         internal const int DrawdownPartyLimit = 8192;
         internal sealed class DischargeCandidate

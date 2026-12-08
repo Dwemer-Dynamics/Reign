@@ -243,12 +243,24 @@ namespace ReignBeta.WorldSimulation.PartyAgency
 
         private static bool DestroyPartyPrefix(MobileParty destroyedParty)
         {
-            return !IsProtected(destroyedParty);
+            return CanDestroyParty(destroyedParty);
         }
 
         private static bool DestroyDisbandingPartyPrefix(MobileParty disbandedParty)
         {
-            return !IsProtected(disbandedParty);
+            return CanDestroyParty(disbandedParty);
+        }
+
+        private static bool CanDestroyParty(MobileParty party)
+        {
+            // Releasing the last hero can destroy the party inside the native daily disband routine.
+            // Its outer removal then sees an inactive party whose clan link has already been cleared.
+            if (party?.IsLordParty == true && party.IsDisbanding && !party.IsActive && party.ActualClan == null)
+            {
+                ReignLog.Info("Ignored duplicate removal of disbanded lord party " + party.StringId + ".");
+                return false;
+            }
+            return !IsProtected(party);
         }
 
         private static bool StartPartyEncounterPrefix(PartyBase attackerParty, PartyBase defenderParty)

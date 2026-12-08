@@ -444,7 +444,8 @@ namespace ReignBeta.WorldSimulation.Economy
         private static JObject ProbeReadiness(JObject command)
         {
             var party = MobileParty.All.FirstOrDefault(x => x.StringId == command.Value<string>("partyId"));
-            if (!ReignMilitaryReadiness.SafeForDrawdown(party) || party.ActualClan == Clan.PlayerClan)
+            if (!ReignMilitaryReadiness.SafeForDrawdown(party)
+                || ReignMilitaryServiceEligibility.PeacetimePartyLimit(party.ActualClan) != 1)
                 throw new InvalidOperationException("Readiness probe requires one existing safe NPC peace field party without an army or protected player force order.");
             var state = ReignWarEconomyTransactions.State;
             var pressureChecks = new JArray();
@@ -456,7 +457,7 @@ namespace ReignBeta.WorldSimulation.Economy
             try
             {
                 var realm = party.ActualClan.Kingdom;
-                // Quote only the pressure policy, independent of an explicit saved percentage.
+                // Confirm AI peace manning stays fixed under changing pressure.
                 // Restore the exact order object; do not publish an order or news during a quote.
                 state.MilitaryStandings[realmId] = new EconomyStandingOrder { Mode = "peace", Automatic = true, Ruler = realm.Leader.StringId };
                 var other = Kingdom.All.FirstOrDefault(x => x != realm && !x.IsEliminated && x.Fiefs.Count > 0);
@@ -469,11 +470,12 @@ namespace ReignBeta.WorldSimulation.Economy
                     state.MilitaryPressure = new List<EconomyPressurePair> { new EconomyPressurePair { Actor = other.StringId, Target = realm.StringId, Value = value } };
                     double fraction = ReignMilitaryReadiness.TargetFraction(party);
                     pressureChecks.Add(new JObject { ["storedPressure"] = value, ["targetFraction"] = fraction,
-                        ["passed"] = value <= 0 ? Math.Abs(fraction - .45) < .000001 : fraction >= .60 && fraction <= .75 });
+                        ["passed"] = fraction == ReignWarEconomyPolicy.PeaceNpcFieldStrength });
                 }
                 state.MilitaryPressureDay -= 1.01;
                 double stale = ReignMilitaryReadiness.TargetFraction(party);
-                pressureChecks.Add(new JObject { ["stale"] = true, ["targetFraction"] = stale, ["passed"] = Math.Abs(stale - .45) < .000001 });
+                pressureChecks.Add(new JObject { ["stale"] = true, ["targetFraction"] = stale,
+                    ["passed"] = stale == ReignWarEconomyPolicy.PeaceNpcFieldStrength });
             }
             finally
             {
@@ -1069,6 +1071,8 @@ namespace ReignBeta.WorldSimulation.Economy
                 ["villageId"] = village.StringId, ["settlementId"] = village.Settlement.StringId,
                 ["boundSettlementId"] = village.Bound?.StringId, ["ownerClanId"] = village.Settlement.OwnerClan?.StringId,
                 ["kingdomId"] = village.Settlement.OwnerClan?.Kingdom?.StringId, ["state"] = village.VillageState.ToString(),
+                ["recruitmentFunctioning"] = ReignWarDraft.CanRefill(village.Settlement),
+                ["vacantVolunteerSlots"] = ReignWarDraft.Vacancies(village.Settlement),
                 ["hearth"] = village.Hearth, ["recovery"] = recovery, ["strain"] = behavior?.GetMobilizationStrain(village) ?? 0,
                 ["naturalGrowth"] = natural, ["modelHearthChange"] = delta, ["otherModelGrowth"] = delta - natural,
                 ["governmentGrowth"] = ReignServices.Government?.GetHearthDelta(village) ?? 0,
@@ -1179,6 +1183,9 @@ namespace ReignBeta.WorldSimulation.Economy
                 ["militaryReadinessVersion"] = 1,
                 ["drawdownAllocationVersion"] = ReignWarEconomyPolicy.DrawdownAllocationVersion,
                 ["militaryReadiness"] = new JArray(Kingdom.All.Where(x => !x.IsEliminated).Select(ReignMilitaryReadiness.Observation)),
+                ["warDrafts"] = new JArray(ReignWarDraft.Deadlines(CampaignTime.Now.ToDays)
+                    .OrderBy(x => x.Key.StringId, StringComparer.Ordinal).Select(x => new JObject {
+                        ["kingdomId"] = x.Key.StringId, ["endsDay"] = x.Value })),
                 ["readinessRecruitmentBlocks"] = state?.ReadinessRecruitmentBlocks ?? 0,
                 ["medicalDischarge"] = new JObject { ["version"] = ReignMedicalDischargePolicy.Version,
                     ["bindingError"] = ReignMedicalDischarge.BindingError,
@@ -1192,6 +1199,10 @@ namespace ReignBeta.WorldSimulation.Economy
                     ["excludedParties"] = state?.MedicalExcluded ?? 0, ["activeEvents"] = state?.MedicalActive.Count ?? 0,
                     ["recent"] = detailed && state != null ? JArray.FromObject(state.MedicalRecent) : new JArray() },
                 ["demobilizedRegulars"] = state?.DemobilizedRegulars ?? 0,
+                ["garrisonDemobilizedRegulars"] = state?.GarrisonDemobilizedRegulars ?? 0,
+                ["garrisonReserveCallsCompleted"] = state?.GarrisonReserves.CalledUp ?? 0,
+                ["garrisonOutsideDispersed"] = state?.GarrisonReserves.Dispersed ?? 0,
+                ["garrisonOutsideBlockedBySiege"] = state?.GarrisonReserves.Blocked ?? 0,
                 ["demobilizationHearthReturned"] = state?.DemobilizationHearthReturned ?? 0,
                 ["drawdownPending"] = state?.DrawdownPending.Count ?? 0,
                 ["settlementEconomyModel"] = TaleWorlds.CampaignSystem.Campaign.Current.Models.SettlementEconomyModel.GetType().AssemblyQualifiedName,
@@ -1241,10 +1252,13 @@ namespace ReignBeta.WorldSimulation.Economy
                         ["partyId"] = p.StringId, ["nativePartyId"] = p.Id.ToString(), ["clanId"] = p.ActualClan.StringId,
                         ["kingdomId"] = p.ActualClan.Kingdom.StringId, ["members"] = p.MemberRoster.TotalManCount,
                         ["healthyRegulars"] = p.MemberRoster.GetTroopRoster().Where(e => !e.Character.IsHero).Sum(e => e.Number - e.WoundedNumber) }));
-                result["readinessProbeCandidates"] = new JArray(MobileParty.AllLordParties.Where(x => x.ActualClan != Clan.PlayerClan
+                result["readinessProbeCandidates"] = new JArray(MobileParty.AllLordParties.Where(x =>
+                    ReignMilitaryServiceEligibility.PeacetimePartyLimit(x.ActualClan) == 1
                     && ReignMilitaryReadiness.SafeForDrawdown(x)).OrderBy(x => x.StringId, StringComparer.Ordinal).Take(32).Select(x => new JObject {
                         ["partyId"] = x.StringId, ["members"] = x.MemberRoster.TotalManCount,
-                        ["targetFraction"] = ReignMilitaryReadiness.TargetFraction(x), ["nativeCapacity"] = x.Party.PartySizeLimit }));
+                        ["targetFraction"] = ReignMilitaryReadiness.TargetFraction(x),
+                        ["nativeCapacity"] = ReignMilitaryReadiness.NativeFieldCapacity(x),
+                        ["effectiveCapacity"] = x.Party.PartySizeLimit }));
                 result["fundingCandidates"] = new JArray(MobileParty.All.Where(p => p.IsLordParty && p.IsActive && p.MapEvent == null && !p.IsMainParty
                     && p.LeaderHero?.IsAlive == true && !p.LeaderHero.IsPrisoner && p.LeaderHero.PartyBelongedTo == p
                     && p.LeaderHero?.Clan != null && p.LeaderHero.Clan != Clan.PlayerClan && p.LeaderHero.Clan.Leader != null
@@ -1265,8 +1279,11 @@ namespace ReignBeta.WorldSimulation.Economy
                         ["nativeTownTaxRatio"] = TaleWorlds.CampaignSystem.Campaign.Current.Models.SettlementTaxModel.GetTownTaxRatio(x.Town),
                         ["tradeTaxAccumulated"] = x.Town.TradeTaxAccumulated,
                         ["garrisonMembers"] = x.Town.GarrisonParty?.MemberRoster.TotalManCount ?? 0,
+                        ["garrisonRecruitmentTarget"] = ReignMilitaryReadiness.GarrisonTarget(x.Town),
                         ["garrisonWageQuote"] = x.Town.GarrisonParty?.TotalWage ?? 0,
-                        ["garrisonWageWithoutQuarteringQuote"] = x.Town.GarrisonParty == null ? 0 : ReignEconomyPatches.ObserveWithoutQuartering(() => x.Town.GarrisonParty.TotalWage),
+                        ["garrisonReserves"] = ReignGarrisonReserves.Snapshot(x.Town),
+                        ["recruitmentFunctioning"] = ReignWarDraft.CanRefill(x),
+                        ["vacantVolunteerSlots"] = x.IsTown ? ReignWarDraft.Vacancies(x) : 0,
                         ["foodChangeWithoutQuarteringQuote"] = ReignEconomyPatches.ObserveWithoutQuartering(() =>
                             TaleWorlds.CampaignSystem.Campaign.Current.Models.SettlementFoodModel.CalculateTownFoodStocksChange(x.Town).ResultNumber),
                         ["militiaMembers"] = x.MilitiaPartyComponent?.MobileParty?.MemberRoster.TotalManCount ?? 0,
@@ -1383,6 +1400,9 @@ namespace ReignBeta.WorldSimulation.Economy
             var income = finance.CalculateClanIncome(clan, true, false, true);
             var result = new JObject { ["clanId"] = clan.StringId, ["kingdomId"] = clan.Kingdom?.StringId,
                 ["payerHeroId"] = clan.Leader.StringId,
+                ["landed"] = clan.Fiefs.Count > 0, ["nativePartyLimit"] = clan.WarPartyLimit,
+                ["peacePartyLimit"] = ReignMilitaryServiceEligibility.PeacetimePartyLimit(clan),
+                ["clanLeaderTalentMagnet"] = clan.Leader.GetPerkValue(TaleWorlds.CampaignSystem.CharacterDevelopment.DefaultPerks.Leadership.TalentMagnet),
                 ["cash"] = clan.Gold, ["recruitmentLiabilities"] = clan.AutoRecruitmentExpenses,
                 ["fieldParties"] = ReignWarEconomyTransactions.ClanMilitaryParties(clan).Count(p => p.IsLordParty),
                 ["fieldMembers"] = ReignWarEconomyTransactions.ClanMilitaryParties(clan).Where(p => p.IsLordParty).Sum(p => p.MemberRoster.TotalManCount),

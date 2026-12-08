@@ -93,8 +93,9 @@ namespace ReignBeta.WorldSimulation.Economy
             CampaignEvents.MapEventStarted.AddNonSerializedListener(this, ReignMedicalDischarge.Started);
             CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, ReignMedicalDischarge.Prune);
             CampaignEvents.DailyTickEvent.AddNonSerializedListener(this, OnDailyTick);
-            CampaignEvents.OnSessionLaunchedEvent.AddNonSerializedListener(this, _ =>
+            CampaignEvents.OnSessionLaunchedEvent.AddNonSerializedListener(this, starter =>
             {
+                ReignGarrisonReserves.InstallMenus(starter);
                 _reliefLastPasses.Clear(); _reliefEvidenceBudget = new ReliefEvidenceBudget();
                 _reliefEvidenceDay = -1; _reliefEvidenceErrors = 0; _reliefEvidenceDroppedTotal = 0;
                 ReliefFixtureActive = false; ReliefFixtureSuppressedPasses = 0;
@@ -120,6 +121,9 @@ namespace ReignBeta.WorldSimulation.Economy
             CampaignEvents.OnTroopRecruitedEvent.AddNonSerializedListener(this, OnTroopRecruited);
             CampaignEvents.OnSiegeAftermathAppliedEvent.AddNonSerializedListener(this, OnSiegeAftermathApplied);
             CampaignEvents.OnSiegeEventStartedEvent.AddNonSerializedListener(this, ReignSiegeUpkeep.Started);
+            CampaignEvents.OnSiegeEventStartedEvent.AddNonSerializedListener(this, ReignGarrisonReserves.SiegeStarted);
+            CampaignEvents.WarDeclared.AddNonSerializedListener(this, ReignGarrisonReserves.WarDeclared);
+            CampaignEvents.WarDeclared.AddNonSerializedListener(this, ReignMilitaryServiceEligibility.WarDeclared);
             CampaignEvents.OnSiegeEventEndedEvent.AddNonSerializedListener(this, ReignSiegeUpkeep.Ended);
             CampaignEvents.OnSiegeEventEndedEvent.AddNonSerializedListener(this, ReignSiegeReadiness.ReleaseForSiege);
             CampaignEvents.MakePeace.AddNonSerializedListener(this, ReignSiegeReadiness.ReleaseForPeace);
@@ -385,6 +389,7 @@ namespace ReignBeta.WorldSimulation.Economy
             ReignFrontierRaids.Prune(day);
             ReignRaidFoodDisruption.PruneBoats();
             ReignMilitaryReadiness.UpdateNpcStandings();
+            ReignMilitaryServiceEligibility.StandDownPeacetimeParties();
             ReignMilitaryReadiness.DrawdownDaily();
             ReignHouseholdStipends.Tick(EconomyState.HouseholdStipends, CampaignTime.Now.ToDays);
             ReignNpcCaravanInvestments.Tick(day);
@@ -399,6 +404,7 @@ namespace ReignBeta.WorldSimulation.Economy
             Hero oldOwner, Hero capturer, ChangeOwnerOfSettlementAction.ChangeOwnerOfSettlementDetail detail)
         {
             ReignNpcFoodSabotage.OwnershipChanged(settlement);
+            ReignGarrisonReserves.OwnershipChanged(settlement, detail);
             ReignHouseholdStipends.OwnershipChanged(EconomyState.HouseholdStipends, settlement, CampaignTime.Now.ToDays);
         }
 
@@ -409,6 +415,8 @@ namespace ReignBeta.WorldSimulation.Economy
         private void OnHourlyTick()
         {
             ReignWarEconomyNaval.AssertCampaignScope();
+            ReignGarrisonReserves.Tick();
+            ReignWarDraft.Refill();
             ReignArmyUpkeep.Tick();
             ReignSiegeUpkeep.Tick();
             ReignSiegeReadiness.Tick();

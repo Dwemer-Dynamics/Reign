@@ -58,9 +58,11 @@ namespace ReignBeta.WorldSimulation.Economy
             }
             var siegeUpkeep = TakeOptions(WarEconomyOptions.IsSiegeMultiplier);
             var campaignLogistics = TakeOptions(WarEconomyOptions.IsCampaignLogisticsOption);
+            var militaryManning = TakeOptions(WarEconomyOptions.IsMilitaryManningOption);
             string text = new JObject { ["version"] = WarEconomyOptions.Version, ["revision"] = revision,
                 ["values"] = values, [WarEconomyOptions.SiegeUpkeepEnvelopeKey] = siegeUpkeep,
-                [WarEconomyOptions.CampaignLogisticsEnvelopeKey] = campaignLogistics }.ToString(Formatting.None);
+                [WarEconomyOptions.CampaignLogisticsEnvelopeKey] = campaignLogistics,
+                [WarEconomyOptions.MilitaryManningEnvelopeKey] = militaryManning }.ToString(Formatting.None);
             // Caller is the native main thread; no mutable dictionaries escape this snapshot.
             if (policyText != _policyText)
             {
@@ -111,6 +113,7 @@ namespace ReignBeta.WorldSimulation.Economy
                 if (!(rawSection is JObject entries)) return false;
                 foreach (var property in entries.Properties())
                 {
+                    if (section == WarEconomyOptions.MilitaryManningEnvelopeKey && WarEconomyOptions.IsRetiredGarrisonOption(property.Name)) continue;
                     if (!belongs(property.Name) || fields.ContainsKey(property.Name)
                         || !(property.Value is JValue value)) return false;
                     fields[property.Name] = value.Value;
@@ -118,7 +121,8 @@ namespace ReignBeta.WorldSimulation.Economy
                 return true;
             }
             if (!TryAddOptions(WarEconomyOptions.SiegeUpkeepEnvelopeKey, WarEconomyOptions.IsSiegeMultiplier)
-                || !TryAddOptions(WarEconomyOptions.CampaignLogisticsEnvelopeKey, WarEconomyOptions.IsCampaignLogisticsOption)) return false;
+                || !TryAddOptions(WarEconomyOptions.CampaignLogisticsEnvelopeKey, WarEconomyOptions.IsCampaignLogisticsOption)
+                || !TryAddOptions(WarEconomyOptions.MilitaryManningEnvelopeKey, WarEconomyOptions.IsMilitaryManningOption)) return false;
             var previous = ReignWarEconomyPolicy.Options.Values();
             foreach (string key in previous.Keys)
             {
@@ -126,7 +130,8 @@ namespace ReignBeta.WorldSimulation.Economy
                 if (!key.StartsWith("economyRaid", StringComparison.Ordinal)
                     && !key.StartsWith(WarEconomyOptions.NpcTradePrefix, StringComparison.Ordinal)
                     && !WarEconomyOptions.IsSiegeMultiplier(key)
-                    && !WarEconomyOptions.IsCampaignLogisticsOption(key)) return false;
+                    && !WarEconomyOptions.IsCampaignLogisticsOption(key)
+                    && !WarEconomyOptions.IsMilitaryManningOption(key)) return false;
                 fields[key] = previous[key];
             }
             // Additive options: old persisted envelopes retain their explicit prices and receive

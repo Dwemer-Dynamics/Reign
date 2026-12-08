@@ -35,6 +35,18 @@ public sealed class PartyAgencyHarnessContractTests
     }
 
     [Fact]
+    public void BothNativeDestructionRoutesIgnoreAnAlreadyRemovedLordPartyDuringDisbanding()
+    {
+        string patches = File.ReadAllText(TestSourceLocator.Unique(
+            Path.Combine(TestOptions.FindWorkspace(), "ReignBeta"), "ReignTemporaryPartyGuestPatches.cs",
+            "/src/Modules/WorldSimulation/PartyAgency/"));
+        Assert.Contains("return CanDestroyParty(destroyedParty);", patches, StringComparison.Ordinal);
+        Assert.Contains("return CanDestroyParty(disbandedParty);", patches, StringComparison.Ordinal);
+        Assert.Contains("party?.IsLordParty == true && party.IsDisbanding && !party.IsActive && party.ActualClan == null", patches, StringComparison.Ordinal);
+        Assert.Contains("return !IsProtected(party);", patches[patches.IndexOf("private static bool CanDestroyParty", StringComparison.Ordinal)..], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void PartyAgencyInstalledNativeVersionMatchesPinnedCatalogAndExactManifestBytes()
     {
         const string xml = "<Module><Id value='Native'/><Version value='v1.5.7'/></Module>";

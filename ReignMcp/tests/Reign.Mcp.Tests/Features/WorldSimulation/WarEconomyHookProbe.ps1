@@ -17,7 +17,7 @@ $resolver=[ResolveEventHandler]{param($sender,$eventArgs)
 [AppDomain]::CurrentDomain.add_AssemblyResolve($resolver)
 $garrisonStackRounding=$false;$pressureParsingBounded=$false;$upgradePayerBinding=$false;$purchaseLoopNegativeControls=$false;$purchaseStockGate=$false;$nativeFoodCensusBounded=$false;$reliefPolicyProbe=$false;$nativeSubsistenceForecast=$false
 $fundingWalletCapacityBoundary=$false;$fundingWalletLimit=0;$fundingHistoryLimit=0;$populationObserverBinding=$false;$fundingOriginBinding=$false;$civilianFishingBinding=$false;$leaderlessWageStoreBinding=$false
-$ok=$false;$failure='';$patches=$null;$bound=0;$preserved=$false;$unpatched=$false;$persistenceFields=0;$persistedAidObserved=$false;$navalRoute='unavailable';$prisonerBinding=$false;$financeSites=0;$aiSpawnLocality=$false;$wagePayerBinding=$false;$componentHashesObserved=$false;$tariffBinding=$false
+$ok=$false;$failure='';$patches=$null;$bound=0;$preserved=$false;$unpatched=$false;$persistenceFields=0;$persistedAidObserved=$false;$navalRoute='unavailable';$prisonerBinding=$false;$peaceFieldHardCapBinding=$false;$financeSites=0;$aiSpawnLocality=$false;$wagePayerBinding=$false;$componentHashesObserved=$false;$tariffBinding=$false
 $static=[Reflection.BindingFlags]'Static,Public,NonPublic'
 $instance=[Reflection.BindingFlags]'Instance,Public,NonPublic'
 $owner='com.bannerlordreign.reignbeta.economy'
@@ -121,7 +121,7 @@ try {
     [ordered]@{schema='reign-market-opinion-binding-v1';nativeCallEdges=3;marketEquipmentOverload=$true;volunteerSentinel=-101;fixtureLoaded=$true;nativeCampaignObserved=$false} |
         ConvertTo-Json | Set-Content -LiteralPath (Join-Path $EvidenceDirectory 'market-opinion-hooks.json') -Encoding UTF8
     $registered=$patches.GetField('HookTargets',$static).GetValue($null)
-    if($registered.Count -ne 60){throw 'Expected sixty exact economy hooks; setup failed.'}
+    if($registered.Count -ne 63){throw 'Expected 63 exact economy hooks; setup failed.'}
     $siegeFoodBehavior=$campaign.GetType('TaleWorlds.CampaignSystem.CampaignBehaviors.FoodConsumptionBehavior',$true)
     $siegeMobileParty=$campaign.GetType('TaleWorlds.CampaignSystem.Party.MobileParty',$true)
     $feedingMethod=$siegeFoodBehavior.GetMethod('PartyConsumeFood',$instance)
@@ -945,7 +945,7 @@ try {
         [ordered]@{schema='reign-naval-funding-binding-v1';binding=$navalFundingBinding;hooks=$navalFundingHooks;nativeShipReferenceContainer=$navalAcquisitionIdentity;campaignMutations=0;nativeGameplayAcceptance=$false;medicalDischargeBinding=$medicalBinding;medicalRosterConservation=$medicalRosterConservation} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $EvidenceDirectory 'naval-funding.json') -Encoding UTF8
         $patches.GetMethod('ApplyNavalRecruitment',$static).Invoke($null,@()) | Out-Null
         $navalTarget=$naval.GetType('NavalDLC.CampaignBehaviors.ShipTradeCampaignBehavior',$true).GetMethod('OnSettlementEntered',$instance)
-        if($registered.Count -ne 65 -or $registered['NavalGarrisonTranspiler'] -ne $navalTarget){throw 'Late naval economy bindings are incomplete.'}
+        if($registered.Count -ne 68 -or $registered['NavalGarrisonTranspiler'] -ne $navalTarget){throw 'Late naval economy bindings are incomplete.'}
         $navalWageMethod=$naval.GetType('NavalDLC.GameComponents.NavalDLCClanFinanceModel',$true).GetMethod('AddPartyExpense',$instance)
         if($registered['NavalLeaderlessWageStoreTranspiler'] -ne $navalWageMethod){throw 'Late naval leaderless wage source is uncovered.'}
         Test-LeaderlessStoreRewrite $navalWageMethod
@@ -999,7 +999,7 @@ try {
         if(@($info.Transpilers | Where-Object {$_.owner -eq $owner -and $_.PatchMethod.Name -eq 'NavalGarrisonTranspiler'}).Count -ne 1){throw 'Naval hook duplicated or missing.'}
         $targets+=,$navalTarget;$bound++
         $navalDiagnostics=$patches.GetMethod('BuildDiagnostics',$static).Invoke($null,@())
-        if(-not [bool]$navalDiagnostics['allHooksHealthy'].Value -or [int]$navalDiagnostics['expectedHookCount'].Value -ne 65 -or
+        if(-not [bool]$navalDiagnostics['allHooksHealthy'].Value -or [int]$navalDiagnostics['expectedHookCount'].Value -ne 68 -or
            -not [bool]$navalDiagnostics['kingdomWageModifierHook'].Value){throw 'Late naval hook diagnostics are stale.'}
         $navalWageTarget=$naval.GetType('NavalDLC.GameComponents.NavalDLCPartyWageModel',$true).GetMethod('GetTotalWage',$instance)
         $wageInfo=[HarmonyLib.Harmony]::GetPatchInfo($navalWageTarget)
@@ -1121,10 +1121,10 @@ try {
     $raidAction=$campaign.GetType('TaleWorlds.CampaignSystem.Actions.ChangeVillageStateAction',$true).GetMethod('ApplyBySettingToLooted',$static)
     if($null -eq $raidAction -or $raidAction.GetParameters().Count -ne 2){throw 'Native raid-state callback route unavailable.'}
     [Runtime.CompilerServices.RuntimeHelpers]::PrepareMethod($testHost.GetMethod('SetupRaid',$static).MethodHandle)
-    $quarteringBound=$registered['GarrisonQuarteringTranspiler']
+    $quarteringBound=$registered['RegularTroopWageTranspiler']
     if($quarteringBound -ne $campaign.GetType('TaleWorlds.CampaignSystem.GameComponents.DefaultPartyWageModel',$true).GetMethod('GetTotalWage',$instance)){throw 'Garrison wage hook bound to a wrapper instead of native baseline.'}
     $quarterOriginal=[HarmonyLib.PatchProcessor]::GetOriginalInstructions($quarteringBound)
-    $quarterRewritten=@($patches.GetMethod('GarrisonQuarteringTranspiler',$static).Invoke($null,[object[]]@(,$quarterOriginal)))
+    $quarterRewritten=@($patches.GetMethod('RegularTroopWageTranspiler',$static).Invoke($null,[object[]]@(,$quarterOriginal)))
     $quarterGetter=$campaign.GetType('TaleWorlds.CampaignSystem.CharacterObject',$true).GetProperty('TroopWage',$instance).GetGetMethod()
     if(@($quarterRewritten | Where-Object {$_.operand -eq $quarterGetter}).Count -ne 2){throw 'Field wage hook changed a hero salary quote.'}
     $fieldUnit=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignWarEconomyOptions',$true).GetMethod('UnitWage',$static)
@@ -1152,23 +1152,62 @@ try {
         if($preferences.GetMethod('Apply',$static).Invoke($null,[object[]]@($invalid,$false))){throw 'Malformed preferences were accepted.'}
         if($snapshotPreferences.Invoke($null,@()).ToString() -ne $preferencesBefore){throw 'Malformed preferences changed live options or metadata.'}
     }
-    $quarterSites=@(for($qi=0;$qi -lt $quarterRewritten.Count;$qi++){if($quarterRewritten[$qi].operand -is [Reflection.MethodInfo] -and $quarterRewritten[$qi].operand.Name -eq 'WageInQuarters'){$qi}})
-    if($quarterSites.Count -ne 1 -or $quarterRewritten[$quarterSites[0]-1].opcode -ne [Reflection.Emit.OpCodes]::Ldarg_1 -or $quarterRewritten[$quarterSites[0]-2].opcode -ne [Reflection.Emit.OpCodes]::Mul){throw 'Quartering did not wrap exactly one native regular stack multiplication.'}
-    $stackQuote=$patches.GetMethod('GarrisonStackWage',$static)
-    if($stackQuote.Invoke($null,[object[]]@(200)) -ne 150 -or $stackQuote.Invoke($null,[object[]]@(300)) -ne 225 -or $stackQuote.Invoke($null,[object[]]@(0)) -ne 0){throw 'Garrison stack discount lost cheap-troop savings or legitimate zero wages.'}
+    if($registered.ContainsKey('GarrisonQuarteringTranspiler')){throw 'The old garrison stack discount is still registered.'}
+    $capacityTarget=$campaign.GetType('TaleWorlds.CampaignSystem.Party.PartyBase',$true).GetProperty('PartySizeLimit',$instance).GetGetMethod()
+    $capacityHooks=@([HarmonyLib.Harmony]::GetPatchInfo($capacityTarget).Postfixes | Where-Object {
+        $_.owner -eq $owner -and $_.PatchMethod.Name -eq 'GarrisonReserveCapacityPostfix'
+    })
+    if($registered['GarrisonReserveCapacityPostfix'] -ne $capacityTarget -or $capacityHooks.Count -ne 1 -or
+       $capacityHooks[0].priority -ne [HarmonyLib.Priority]::Last){
+        throw 'Garrison and peacetime field capacity must use the final native roster limit.'
+    }
+    $garrisonTransfer=$campaign.GetType('TaleWorlds.CampaignSystem.CampaignBehaviors.GarrisonTroopsCampaignBehavior',$true).GetMethod('TakeTroopsFromGarrison',$instance)
+    $rescue=$campaign.GetType('TaleWorlds.CampaignSystem.MapEvents.MapEvent',$true).GetMethod('LootDefeatedPartyPrisoners',$instance)
+    if($registered['PeacetimeGarrisonIntakePrefix'] -ne $garrisonTransfer -or
+       $registered['PeacetimeBattleRescueTranspiler'] -ne $rescue -or
+       -not [bool]$diagnostics['peaceFieldHardCap'].Value){
+        throw 'Peacetime intake is missing a native transfer hook.'
+    }
+    if(-not $patches.GetMethod('AiPrisonerTransferPrefix',$static).GetParameters()[2].ParameterType.IsByRef -or
+       -not $patches.GetMethod('PeacetimeGarrisonIntakePrefix',$static).GetParameters()[1].ParameterType.IsByRef){
+        throw 'Peacetime transfer hooks cannot constrain the amount before source mutations.'
+    }
+    $rescueCode=$read.Invoke($null,[object[]]@($rescue,$null))
+    $rescueOperands=@($rescueCode | ForEach-Object {,$_.operand})
+    $rescueOpcodes=@($rescueCode | ForEach-Object {$_.opcode})
+    $rescueRewrite=@($patches.GetMethod('PeacetimeBattleRescueTranspiler',$static).Invoke($null,[object[]](,$rescueCode)))
+    $rescueAdds=@(0..($rescueOperands.Count-1) | Where-Object {$rescueOperands[$_] -is [Reflection.MethodInfo] -and $rescueOperands[$_].Name -eq 'AddToCounts'})
+    if($rescueAdds.Count -ne 3 -or $rescueRewrite.Count -ne ($rescueCode.Count + 1)){
+        throw 'Native battle rescue mutation count changed.'
+    }
+    $offset=0
+    for($i=0;$i -lt $rescueCode.Count;$i++){
+        if($i -eq $rescueAdds[2]){
+            if($rescueRewrite[$i].opcode -ne [Reflection.Emit.OpCodes]::Ldloc_S -or
+               $rescueRewrite[$i+1].operand.Name -ne 'AddRescuedRegular' -or
+               $rescueRewrite[$i+1].opcode -ne [Reflection.Emit.OpCodes]::Call){
+                throw 'Native regular rescue remains able to bypass the field limit.'
+            }
+            $offset=1
+        } elseif($rescueRewrite[$i+$offset].opcode -ne $rescueOpcodes[$i] -or
+                 -not [object]::Equals($rescueRewrite[$i+$offset].operand,$rescueOperands[$i])){
+            throw 'The peacetime cap rewrote instructions outside the regular rescue mutation.'
+        }
+    }
+    $peaceFieldHardCapBinding=$true
+    $peaceQuote=$core.GetType('ReignBeta.WorldSimulation.Economy.ReignWarEconomyPolicy',$true).GetMethod('PeaceGarrisonWage',$static)
+    if($peaceQuote.Invoke($null,[object[]]@(2501.0)) -ne 625.25 -or $peaceQuote.Invoke($null,[object[]]@(0.0)) -ne 0){throw 'Peace garrison wage is not exactly a quarter before payroll rounding.'}
     $wageAdapter=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignWarEconomyOptions',$true)
     $wageMobileType=$campaign.GetType('TaleWorlds.CampaignSystem.Party.MobileParty',$true)
     $wageGarrison=[Runtime.Serialization.FormatterServices]::GetUninitializedObject($wageMobileType)
     $wageMobileType.GetProperty('IsGarrison',$instance).SetValue($wageGarrison,$true,$null)
     if(-not $wageAdapter.GetMethod('UsesTroopWages',$static).Invoke($null,[object[]]@($wageGarrison))){throw 'Garrison was excluded from the higher troop base wage schedule.'}
-    # Native Tier requires a live Campaign.Models.CharacterStatsModel. Keep this
-    # isolated oracle explicit: verify actual garrison routing, then each shared
-    # golden base composed with the compiled quartering adapter. Native full-party
-    # perk/payday acceptance remains separate after deployment.
+    # Native Tier requires a live Campaign.Models.CharacterStatsModel. Verify the
+    # compiled schedule and settlement-wide wage calculation here.
     $garrisonDefaults=[Reign.Core.Contracts.Economy.WarEconomyOptions]::Defaults
     foreach($garrisonTier in 0..7){
         $garrisonBase=$garrisonDefaults.TroopWage($garrisonTier,$false,0)
-        if($stackQuote.Invoke($null,[object[]]@([int]($garrisonBase*100))) -ne ($garrisonBase*75)){throw 'Garrison higher base and unchanged quartering factor do not compose.'}
+        if($peaceQuote.Invoke($null,[object[]]@([double]($garrisonBase*100))) -ne ($garrisonBase*25)){throw 'Garrison base wages and the peace wage share do not compose.'}
     }
     $garrisonStackRounding=$true
     $nativeWageGetter=$wageMobileType.GetProperty('TotalWage',$instance).GetGetMethod()
@@ -1459,6 +1498,6 @@ try {
 finally {
     if($null -ne $patches){try{$patches.GetMethod('Unapply',$static).Invoke($null,@()) | Out-Null}catch{}}
     [AppDomain]::CurrentDomain.remove_AssemblyResolve($resolver)
-    [ordered]@{schema='reign-war-economy-hook-probe-v2';ok=$ok;error=$failure;boundHooks=$bound;fundingBoundHooks=if($ok){64}else{0};fundingWalletCapacityBoundary=$fundingWalletCapacityBoundary;fundingWalletLimit=$fundingWalletLimit;fundingHistoryLimit=$fundingHistoryLimit;populationObserverBinding=$populationObserverBinding;fundingOriginBinding=$fundingOriginBinding;civilianFishingBinding=$civilianFishingBinding;leaderlessWageStoreBinding=$leaderlessWageStoreBinding;transpilerPreservedNativeInstructions=$preserved;navalRoute=$navalRoute;prisonerTransferBinding=$prisonerBinding;nativeFinanceObservationSites=$financeSites;aiSpawnLocalityBinding=$aiSpawnLocality;savedAssistanceFields=$persistenceFields;persistedAidObserved=$persistedAidObserved;wagePayerBinding=$wagePayerBinding;upgradePayerBinding=$upgradePayerBinding;componentHashesObserved=$componentHashesObserved;tariffCollectionBinding=$tariffBinding;purchaseLoopNegativeControls=$purchaseLoopNegativeControls;purchaseStockGate=$purchaseStockGate;nativeFoodCensusBounded=$nativeFoodCensusBounded;nativeSubsistenceForecast=$nativeSubsistenceForecast;reliefPolicyProbe=$reliefPolicyProbe;garrisonStackRounding=$garrisonStackRounding;pressureParsingBounded=$pressureParsingBounded;nativeRewriteNegativeControls=$nativeRewriteNegativeControls;unpatched=$unpatched;providerCalls=0;campaignMutations=0;governmentHearthFlat=$governmentHearthFlat;governmentHearthFlatCases=$governmentHearthFlatCases;cohortControlBinding=$cohortBinding;caravanSettlementBinding=$caravanSettlementBinding;caravanQuarantineScope=$caravanQuarantineScope;siegeUpkeepBinding=$siegeUpkeepBinding;nativeGameplayAcceptance=$false;medicalDischargeBinding=$medicalBinding;medicalRosterConservation=$medicalRosterConservation} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $EvidenceDirectory 'report.json') -Encoding UTF8
+    [ordered]@{schema='reign-war-economy-hook-probe-v2';ok=$ok;error=$failure;boundHooks=$bound;fundingBoundHooks=if($ok){64}else{0};fundingWalletCapacityBoundary=$fundingWalletCapacityBoundary;fundingWalletLimit=$fundingWalletLimit;fundingHistoryLimit=$fundingHistoryLimit;populationObserverBinding=$populationObserverBinding;fundingOriginBinding=$fundingOriginBinding;civilianFishingBinding=$civilianFishingBinding;leaderlessWageStoreBinding=$leaderlessWageStoreBinding;transpilerPreservedNativeInstructions=$preserved;navalRoute=$navalRoute;prisonerTransferBinding=$prisonerBinding;peaceFieldHardCapBinding=$peaceFieldHardCapBinding;nativeFinanceObservationSites=$financeSites;aiSpawnLocalityBinding=$aiSpawnLocality;savedAssistanceFields=$persistenceFields;persistedAidObserved=$persistedAidObserved;wagePayerBinding=$wagePayerBinding;upgradePayerBinding=$upgradePayerBinding;componentHashesObserved=$componentHashesObserved;tariffCollectionBinding=$tariffBinding;purchaseLoopNegativeControls=$purchaseLoopNegativeControls;purchaseStockGate=$purchaseStockGate;nativeFoodCensusBounded=$nativeFoodCensusBounded;nativeSubsistenceForecast=$nativeSubsistenceForecast;reliefPolicyProbe=$reliefPolicyProbe;garrisonStackRounding=$garrisonStackRounding;pressureParsingBounded=$pressureParsingBounded;nativeRewriteNegativeControls=$nativeRewriteNegativeControls;unpatched=$unpatched;providerCalls=0;campaignMutations=0;governmentHearthFlat=$governmentHearthFlat;governmentHearthFlatCases=$governmentHearthFlatCases;cohortControlBinding=$cohortBinding;caravanSettlementBinding=$caravanSettlementBinding;caravanQuarantineScope=$caravanQuarantineScope;siegeUpkeepBinding=$siegeUpkeepBinding;nativeGameplayAcceptance=$false;medicalDischargeBinding=$medicalBinding;medicalRosterConservation=$medicalRosterConservation} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $EvidenceDirectory 'report.json') -Encoding UTF8
 }
 if(-not $ok){throw $failure}
