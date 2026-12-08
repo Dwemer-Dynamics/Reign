@@ -215,12 +215,37 @@ public sealed class ReignWarEconomyPolicyTests
             new ReignWarEconomyPolicy.DischargeCandidate { Id = "trained", Tier = 1, Experience = 90, Healthy = 4 },
             new ReignWarEconomyPolicy.DischargeCandidate { Id = "raw", Tier = 1, Experience = 0, Healthy = 3 },
             new ReignWarEconomyPolicy.DischargeCandidate { Id = "wounded", Tier = 0, Healthy = 0 }
-        }, ReignWarEconomyPolicy.DrawdownBatch(200, 90, 200, true), null, 0, out _);
+        }, ReignWarEconomyPolicy.DrawdownBatch(140, 90, 0), null, 0, out _);
         Assert.Equal(new[] { "raw", "elite" }, plan.Select(x => x.Id));
         Assert.Equal(new[] { 3, 7 }, plan.Select(x => x.Healthy));
-        Assert.Equal(0, ReignWarEconomyPolicy.DrawdownBatch(200, 90, 200, false));
-        Assert.Equal(0, ReignWarEconomyPolicy.DrawdownBatch(90, 90, 200, true));
-        Assert.Equal(2, ReignWarEconomyPolicy.DrawdownBatch(92, 90, 200, true));
+        Assert.Equal(0, ReignWarEconomyPolicy.DrawdownBatch(90, 90, 0));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(17)]
+    [InlineData(250)]
+    [InlineData(1300)]
+    public void PeaceDrawdownClearsTheWholeSurplusWithinFiveDays(int surplus)
+    {
+        const int target = 80;
+        int members = target + surplus;
+        for (int elapsed = 0; elapsed < 5; elapsed++)
+        {
+            int release = ReignWarEconomyPolicy.DrawdownBatch(members, target, elapsed);
+            Assert.InRange(release, 0, members - target);
+            members -= release;
+        }
+        Assert.Equal(target, members);
+        Assert.Equal(surplus, ReignWarEconomyPolicy.DrawdownBatch(target + surplus, target, 6));
+    }
+
+    [Fact]
+    public void FallingTargetAndSkippedDaysUseTheOriginalDeadline()
+    {
+        Assert.Equal(10, ReignWarEconomyPolicy.DrawdownBatch(100, 50, 0));
+        Assert.Equal(25, ReignWarEconomyPolicy.DrawdownBatch(90, 40, 3));
+        Assert.Equal(25, ReignWarEconomyPolicy.DrawdownBatch(65, 40, 4));
     }
 
     [Theory]
@@ -306,6 +331,69 @@ public sealed class ReignWarEconomyPolicyTests
     [InlineData(10, 9.99, false)]
     public void PressureSnapshotCannotCrossExpiryOrRewind(double observed, double now, bool fresh)
         => Assert.Equal(fresh, ReignWarEconomyPolicy.PressureFresh(observed, now));
+
+    [Fact]
+    public void ConfiguredPeaceFieldTargetKeepsOverridesIntact()
+    {
+        Assert.Equal(0, ReignWarEconomyPolicy.DrawdownBatch(84, 84, 0));
+        Assert.Equal(3, ReignWarEconomyPolicy.DrawdownBatch(97, 84, 0));
+        Assert.Equal(13, ReignWarEconomyPolicy.DrawdownBatch(97, 84, 4));
+
+        var values = Reign.Core.Contracts.Economy.WarEconomyOptions.DefaultValues();
+        values[Reign.Core.Contracts.Economy.WarEconomyOptions.PeaceFieldTargetKey] = 85;
+        Assert.True(Reign.Core.Contracts.Economy.WarEconomyOptions.TryCreate(values, true, out var options, out _));
+        Assert.Equal(.85, ReignWarEconomyPolicy.FieldReadiness(false, false, 100, true, false, options: options));
+        Assert.Equal(1, ReignWarEconomyPolicy.FieldReadiness(false, false, 100, true, true, options: options));
+        Assert.Equal(.55, ReignWarEconomyPolicy.FieldReadiness(true, false, 100, true, true, true, 55, options));
+    }
+
+    [Fact]
+    public void PeaceGarrisonPaysAQuarterOfTheFullBillAndRecallsInFiveInstallments()
+    {
+        Assert.Equal(25, ReignWarEconomyPolicy.StandingGarrisonCount(100));
+        Assert.Equal(26, ReignWarEconomyPolicy.StandingGarrisonCount(101));
+        Assert.Equal(0, ReignWarEconomyPolicy.StandingGarrisonCount(0));
+        Assert.Equal(625d, ReignWarEconomyPolicy.PeaceGarrisonWage(2500d));
+        Assert.Equal(625.25d, ReignWarEconomyPolicy.PeaceGarrisonWage(2501d));
+        Assert.Equal(new[] { 0, 15, 30, 45, 60, 75, 75 },
+            Enumerable.Range(0, 7).Select(day => ReignWarEconomyPolicy.GarrisonArrivalCount(75, day)));
+        Assert.Equal(new[] { 0, 1, 2, 4, 5, 7 },
+            Enumerable.Range(0, 6).Select(day => ReignWarEconomyPolicy.GarrisonArrivalCount(7, day)));
+    }
+
+    [Fact]
+    public void OnlyLandedClansHaveAPeacetimePartySlot()
+    {
+        Assert.Equal(0, ReignWarEconomyPolicy.PeacetimeLordPartyLimit(false));
+        Assert.Equal(1, ReignWarEconomyPolicy.PeacetimeLordPartyLimit(true));
+        Assert.Equal(.50d, ReignWarEconomyPolicy.PeaceNpcFieldStrength);
+    }
+
+    [Theory]
+    [InlineData(373, 186)]
+    [InlineData(300, 150)]
+    [InlineData(1, 1)]
+    [InlineData(0, 0)]
+    public void PeacetimeCapacityRoundsDownAndLeavesRoomForTheCommander(int nativeLimit, int expected)
+        => Assert.Equal(expected, ReignWarEconomyPolicy.PeacetimeFieldCapacity(nativeLimit));
+
+    [Theory]
+    [InlineData(5, 147, 150, 3)]
+    [InlineData(1, 150, 150, 0)]
+    [InlineData(5, 153, 150, 0)]
+    [InlineData(2, 140, 150, 2)]
+    [InlineData(4, 1, 0, 0)]
+    public void PeacetimeIntakeCannotGrowAPartyPastItsEffectiveLimit(
+        int requested, int membersIncludingWoundedAndCommander, int capacity, int expected)
+        => Assert.Equal(expected, ReignWarEconomyPolicy.LimitFieldIntake(requested, membersIncludingWoundedAndCommander, capacity));
+
+    [Theory]
+    [InlineData(103.5, 103.49, false)]
+    [InlineData(103.5, 103.5, true)]
+    [InlineData(103.5, 118.49, true)]
+    [InlineData(103.5, 118.5, false)]
+    public void ANewWarDraftRunsForExactlyFifteenCampaignDays(double start, double now, bool expected)
+        => Assert.Equal(expected, ReignWarEconomyPolicy.WarDraftActive(start, now));
 
     [Fact]
     public void PlayerSovereignCanKeepChosenLowPeaceForcesDuringActualWar()

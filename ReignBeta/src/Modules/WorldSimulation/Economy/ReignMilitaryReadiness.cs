@@ -17,11 +17,33 @@ using ReignBeta.Platform.Runtime;
 
 namespace ReignBeta.WorldSimulation.Economy
 {
-    // Standing is strategic intent, not a new party-size limit or a grant of soldiers.
     internal static class ReignMilitaryReadiness
     {
-        internal static bool AtWar(Kingdom realm) => realm != null && Kingdom.All.Any(other => other != realm
-            && !other.IsEliminated && realm.IsAtWarWith(other));
+        internal static bool AtWar(Kingdom realm)
+        {
+            if (realm == null) return false;
+            foreach (var other in Kingdom.All)
+                if (other != realm && !other.IsEliminated && realm.IsAtWarWith(other)) return true;
+            return false;
+        }
+
+        internal static int? PeacetimeFieldPartyLimit(MobileParty party)
+            => party?.IsLordParty == true && !party.IsMainParty && !party.IsCurrentlyUsedByAQuest
+                && TaleWorlds.CampaignSystem.Campaign.Current?.GameStarted == true
+                ? ReignMilitaryServiceEligibility.PeacetimePartyLimit(party.ActualClan) : null;
+
+        internal static int LimitPeacetimeFieldIntake(MobileParty party, int requested)
+        {
+            int? partyLimit = PeacetimeFieldPartyLimit(party);
+            if (!partyLimit.HasValue) return requested;
+            return partyLimit.Value == 0 ? 0
+                : ReignWarEconomyPolicy.LimitFieldIntake(requested, party.MemberRoster.TotalManCount, party.Party.PartySizeLimit);
+        }
+
+        // Diagnostic comparison with the native model, before the party-size getter's peacetime policy.
+        internal static int NativeFieldCapacity(MobileParty party)
+            => (int)TaleWorlds.CampaignSystem.Campaign.Current.Models.PartySizeLimitModel
+                .GetPartyMemberSizeLimit(party.Party, party.IsCurrentlyAtSea, false).ResultNumber;
         private static bool CurrentOrder(Kingdom realm, out EconomyStandingOrder order)
         {
             order = null;
@@ -104,6 +126,8 @@ namespace ReignBeta.WorldSimulation.Economy
         {
             var realm = party?.ActualClan?.Kingdom;
             if (realm == null || party.IsGarrison || !party.IsLordParty || party.IsMainParty) return 1;
+            int? peaceLimit = ReignMilitaryServiceEligibility.PeacetimePartyLimit(party.ActualClan);
+            if (peaceLimit.HasValue) return peaceLimit.Value == 0 ? 0 : ReignWarEconomyPolicy.PeaceNpcFieldStrength;
             bool player = realm.Leader == Hero.MainHero, orderedWar = EffectiveMode(realm) == "war";
             int? percent = PeacePercent(realm);
             double fraction = ReignWarEconomyPolicy.FieldReadiness(AtWar(realm), orderedWar, 0, false, false, player, percent);
@@ -118,15 +142,33 @@ namespace ReignBeta.WorldSimulation.Economy
             return fraction;
         }
 
+        internal static int GarrisonTarget(Town town)
+            => town == null ? 0
+                : Math.Max(0, (int)TaleWorlds.CampaignSystem.Campaign.Current.Models.PartySizeLimitModel
+                    .CalculateGarrisonPartySizeLimit(town.Settlement).ResultNumber);
+
         internal static int RecruitmentRoom(MobileParty party)
         {
-            if (party?.IsLordParty != true || party.IsGarrison || party.IsMainParty || party.ActualClan?.Kingdom == null)
+            if (party?.IsGarrison == true && party.GarrisonPartyComponent?.Settlement?.Town is Town town)
+                return Math.Max(0, GarrisonTarget(town) - ReignGarrisonReserves.TotalCount(town));
+            if (party?.IsLordParty != true || party.IsMainParty || party.ActualClan?.Kingdom == null)
                 return int.MaxValue;
-            // Explicit player force requests keep their exact target and the ordinary resource-waiting contract.
+            int? peaceLimit = PeacetimeFieldPartyLimit(party);
+            if (peaceLimit.HasValue)
+                return peaceLimit.Value == 0 ? 0
+                    : ReignWarEconomyPolicy.LimitFieldIntake(int.MaxValue, party.MemberRoster.TotalManCount, party.Party.PartySizeLimit);
+            // Player-controlled forces retain their existing order and resource-waiting contract.
             if (HasPlayerForceOrder(party)) return int.MaxValue;
-            int cap = Math.Max(0, party.Party.PartySizeLimit);
-            int target = Math.Min(cap, Math.Max(15, (int)Math.Floor(cap * TargetFraction(party))));
-            return Math.Max(0, target - party.MemberRoster.TotalManCount);
+            return Math.Max(0, FieldTroopTarget(party, TargetFraction(party)) - party.MemberRoster.TotalManCount);
+        }
+
+        private static int FieldTroopTarget(MobileParty party, double fraction)
+        {
+            int capacity = Math.Max(0, party.Party.PartySizeLimit);
+            int? peaceLimit = PeacetimeFieldPartyLimit(party);
+            if (peaceLimit.HasValue) return peaceLimit.Value == 0 ? 0 : capacity;
+            int minimum = ReignMilitaryServiceEligibility.PeacetimePartyLimit(party.ActualClan).HasValue ? 0 : 15;
+            return Math.Min(capacity, Math.Max(minimum, (int)Math.Floor(capacity * fraction)));
         }
 
         private static bool HasPlayerForceOrder(MobileParty party)
@@ -135,12 +177,18 @@ namespace ReignBeta.WorldSimulation.Economy
             return order?.Objective == "recruit_resupply" && !order.IsTerminal && order.IssuerHeroStringId == Hero.MainHero?.StringId;
         }
 
-        internal static bool SafeForDrawdown(MobileParty party) => party?.IsActive == true && party.IsLordParty
-            && !party.IsMainParty && !party.IsGarrison && party.ActualClan?.Kingdom != null
-            && party.LeaderHero?.IsAlive == true && !party.LeaderHero.IsPrisoner && party.MapEvent == null
-            && party.Army == null && !party.IsCurrentlyAtSea
-            && party.CurrentSettlement?.IsUnderSiege != true && party.CurrentSettlement?.IsUnderRaid != true
-            && !HasPlayerForceOrder(party) && TargetFraction(party) < 1;
+        private static double FieldDrawdownFraction(MobileParty party)
+            => party?.IsLordParty == true && !party.IsMainParty && !party.IsGarrison && party.ActualClan?.Kingdom != null
+                && (PeacetimeFieldPartyLimit(party).HasValue || !HasPlayerForceOrder(party)) ? TargetFraction(party) : 1;
+
+        private static bool FieldDrawdownIsSafe(MobileParty party)
+            => party.IsActive && !party.IsDisbanding && !party.IsCurrentlyUsedByAQuest
+                && party.LeaderHero?.IsAlive == true && !party.LeaderHero.IsPrisoner && party.MapEvent == null
+                && party.Army == null && !party.IsCurrentlyAtSea
+                && party.CurrentSettlement?.IsUnderSiege != true && party.CurrentSettlement?.IsUnderRaid != true;
+
+        internal static bool SafeForDrawdown(MobileParty party)
+            => FieldDrawdownFraction(party) < 1 && FieldDrawdownIsSafe(party);
 
         internal static Dictionary<int, int> HealthyByTier(MobileParty party) => party.MemberRoster.GetTroopRoster()
             .Where(x => x.Character != null && !x.Character.IsHero && x.Number > x.WoundedNumber)
@@ -151,9 +199,16 @@ namespace ReignBeta.WorldSimulation.Economy
         {
             var state = ReignWarEconomyTransactions.State;
             var result = new JObject { ["removed"] = 0, ["reason"] = "not eligible for safe peace drawdown" };
-            if (state == null || !SafeForDrawdown(party)) return result;
-            int day = (int)Math.Floor(CampaignTime.Now.ToDays);
+            if (state == null || party == null || party.IsGarrison) return result;
+            var realm = party.ActualClan?.Kingdom;
+            double fieldFraction = FieldDrawdownFraction(party);
             string generation = ReignWarEconomyTransactions.Generation(party), key = party.StringId + ":" + generation;
+            if (realm == null || fieldFraction >= 1)
+            {
+                state.DrawdownCarry.Remove(key);
+                return result;
+            }
+            int day = (int)Math.Floor(CampaignTime.Now.ToDays);
             if (state.DrawdownPending.Any(x => x.Party == party.StringId && x.Generation == generation))
             { result["reason"] = "an interrupted drawdown requires inspection; no replay"; return result; }
             if (state.DrawdownDays.TryGetValue(key, out int previous) && previous == day)
@@ -162,29 +217,40 @@ namespace ReignBeta.WorldSimulation.Economy
                 || state.DrawdownPending.Count >= 128)
             { result["reason"] = "drawdown receipt capacity unavailable"; return result; }
             int capacity = Math.Max(0, party.Party.PartySizeLimit);
-            int target = Math.Min(capacity, Math.Max(15, (int)Math.Floor(capacity * TargetFraction(party))));
-            int batch = ReignWarEconomyPolicy.DrawdownBatch(party.MemberRoster.TotalManCount, target, capacity, true);
-            if (batch == 0)
+            int target = FieldTroopTarget(party, fieldFraction);
+            int members = party.MemberRoster.TotalManCount;
+            if (capacity == 0 || members <= target)
             {
-                if (party.MemberRoster.TotalManCount <= target) state.DrawdownCarry.Remove(key);
-                result["reason"] = "at target or no healthy surplus regulars"; return result;
+                state.DrawdownCarry.Remove(key);
+                result["reason"] = "at target or no active recruitment capacity";
+                return result;
             }
-            var realm = party.ActualClan.Kingdom;
+
             state.DrawdownCarry.TryGetValue(key, out var carry);
+            if (carry?.Kingdom != realm.StringId)
+                carry = new EconomyDrawdownCarry { Kingdom = realm.StringId };
+            if (!carry.StartDay.HasValue || carry.StartDay.Value > day)
+                carry.StartDay = day;
+            state.DrawdownCarry[key] = carry;
+            // Keep the same deadline through combat, save/reload and target changes during this drawdown.
+            state.DrawdownDays[key] = day;
+            if (!FieldDrawdownIsSafe(party))
+                return result;
+
+            int batch = ReignWarEconomyPolicy.DrawdownBatch(members, target, (long)day - carry.StartDay.Value);
             var plan = ReignWarEconomyPolicy.SelectDischarges(party.MemberRoster.GetTroopRoster()
                 .Where(x => x.Character != null && !x.Character.IsHero).Select(x => new ReignWarEconomyPolicy.DischargeCandidate {
                     Id = x.Character.StringId, Tier = x.Character.Tier, Healthy = Math.Max(0, x.Number - x.WoundedNumber),
                     Experience = (double)x.Xp / Math.Max(1, x.Number) }), batch,
-                carry?.Kingdom == realm.StringId ? carry.Tiers : null,
+                carry.Tiers,
                 ReignKingdomEventRollerCore.StableHash(key, day, "peace-drawdown-tier-tie"), out var nextCarry);
             if (plan.Count == 0) { result["reason"] = "at target or no healthy surplus regulars"; return result; }
             var receipt = new EconomyDrawdownReceipt { Id = ++state.DrawdownSequence, Party = party.StringId,
                 Generation = generation, Kingdom = realm.StringId, Day = day,
-                Before = party.MemberRoster.TotalManCount, Planned = plan.Sum(x => x.Healthy), Status = "pending",
+                StartDay = carry.StartDay, Before = members, Planned = plan.Sum(x => x.Healthy), Status = "pending",
                 AllocationVersion = ReignWarEconomyPolicy.DrawdownAllocationVersion, HealthyByTierBefore = HealthyByTier(party),
                 Troops = plan.ToDictionary(x => x.Id, x => x.Healthy, StringComparer.Ordinal) };
             state.DrawdownPending.Add(receipt);
-            state.DrawdownDays[key] = day; // Reserve before native mutation; duplicate/reloaded callbacks cannot repeat it.
             try
             {
                 foreach (var selected in plan)
@@ -202,13 +268,13 @@ namespace ReignBeta.WorldSimulation.Economy
                 receipt.HealthyByTierAfter = HealthyByTier(party);
                 if (receipt.Removed != receipt.Planned || receipt.Observed.Any(x => x.Value != receipt.Troops[x.Key]))
                     throw new InvalidOperationException("Peace drawdown roster conservation failed.");
-                receipt.HearthReturned = ReturnDischarged(party.ActualClan.Kingdom, receipt.Removed, receipt.HearthCredits);
+                receipt.HearthReturned = ReturnDischarged(realm, receipt.Removed, receipt.HearthCredits);
                 receipt.HearthUnallocated = receipt.Removed * ReignWarEconomyPolicy.HearthReturnPerDischarge - receipt.HearthReturned;
                 if (receipt.HearthReturned < 0 || receipt.HearthUnallocated < -.000001)
                     throw new InvalidOperationException("Demobilization hearth return exceeded its actual soldier budget.");
                 receipt.Status = "completed";
-                if (receipt.After <= target || nextCarry.Values.All(x => x == 0m)) state.DrawdownCarry.Remove(key);
-                else state.DrawdownCarry[key] = new EconomyDrawdownCarry { Kingdom = realm.StringId, Tiers = nextCarry };
+                if (receipt.After <= target) state.DrawdownCarry.Remove(key);
+                else carry.Tiers = nextCarry;
                 state.DemobilizedRegulars += receipt.Removed;
                 state.DemobilizationHearthReturned += receipt.HearthReturned;
                 state.DrawdownPending.Remove(receipt);
@@ -256,9 +322,10 @@ namespace ReignBeta.WorldSimulation.Economy
         {
             var state = ReignWarEconomyTransactions.State;
             if (state == null) return;
+            var candidates = MobileParty.AllLordParties.OrderBy(party => party.StringId, StringComparer.Ordinal).ToList();
             if (state.DrawdownDays.Count >= ReignWarEconomyPolicy.DrawdownPartyLimit)
             {
-                var live = new System.Collections.Generic.HashSet<string>(MobileParty.AllLordParties.Select(ReignWarEconomyTransactions.GenerationKey), StringComparer.Ordinal);
+                var live = new HashSet<string>(candidates.Select(ReignWarEconomyTransactions.GenerationKey), StringComparer.Ordinal);
                 foreach (string key in state.DrawdownDays.Keys.Where(x => !live.Contains(x))
                     .Take(Math.Max(1, state.DrawdownDays.Count - ReignWarEconomyPolicy.DrawdownPartyLimit + 1)).ToList())
                 {
@@ -266,7 +333,7 @@ namespace ReignBeta.WorldSimulation.Economy
                     state.DrawdownCarry.Remove(key);
                 }
             }
-            foreach (var party in MobileParty.AllLordParties.OrderBy(x => x.StringId, StringComparer.Ordinal).ToList())
+            foreach (var party in candidates)
                 try { DrawdownParty(party); }
                 catch { /* The pending receipt retains uncertainty; other parties can still process. */ }
         }
@@ -297,7 +364,7 @@ namespace ReignBeta.WorldSimulation.Economy
                 ReignServices.News?.MilitaryStanding(realm, mode,
                     state.MilitaryStandings[realm.StringId].Revision);
             result = mode == "war" ? "War standing ordered. Mobilization still requires recruits, food and funding."
-                : "Peace standing ordered. Your chosen field target remains in force during war; garrison targets stay full.";
+                : "Peace standing ordered. Your chosen field target remains in force during war. Use the garrison reserves menu at your towns and castles to manage their call-ups.";
             return true;
         }
 
@@ -317,11 +384,14 @@ namespace ReignBeta.WorldSimulation.Economy
             ["orderedMode"] = OrderedMode(realm),
             ["effectiveMode"] = EffectiveMode(realm), ["peacePercent"] = PeacePercent(realm),
             ["pressureFresh"] = Fresh, ["pressureObservedDay"] = ReignWarEconomyTransactions.State?.MilitaryPressureDay ?? -1,
-            ["garrisonTargetFactor"] = 1, ["garrisonWageFactor"] = ReignWarEconomyPolicy.GarrisonWageFactor,
+            ["peaceGarrisonWageShare"] = ReignWarEconomyPolicy.PeaceGarrisonWageShare,
             ["garrisonMenPerFood"] = ReignWarEconomyPolicy.GarrisonMenPerFood,
             ["parties"] = new JArray(MobileParty.AllLordParties.Where(x => x?.ActualClan?.Kingdom == realm && !x.IsMainParty)
                 .OrderBy(x => x.StringId, StringComparer.Ordinal).Select(x => new JObject { ["partyId"] = x.StringId,
                     ["targetFraction"] = TargetFraction(x), ["members"] = x.MemberRoster.TotalManCount,
-                    ["nativeCapacity"] = x.Party.PartySizeLimit, ["recruitmentRoom"] = RecruitmentRoom(x) })) };
+                    ["peacePartyLimit"] = ReignMilitaryServiceEligibility.PeacetimePartyLimit(x.ActualClan),
+                    ["disbanding"] = x.IsDisbanding,
+                    ["nativeCapacity"] = NativeFieldCapacity(x), ["effectiveCapacity"] = x.Party.PartySizeLimit,
+                    ["recruitmentRoom"] = RecruitmentRoom(x) })) };
     }
 }

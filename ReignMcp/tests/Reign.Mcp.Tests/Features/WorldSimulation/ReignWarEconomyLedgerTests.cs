@@ -6,6 +6,31 @@ namespace Reign.Mcp.Tests;
 public sealed class ReignWarEconomyLedgerTests
 {
     [Fact]
+    public void GarrisonReserveMobilizationKeepsRemainingTroopsAndDueDaysAcrossSave()
+    {
+        var state = Newtonsoft.Json.JsonConvert.DeserializeObject<ReignEconomyState>("{\"Version\":2}")!;
+        Assert.Empty(state.GarrisonReserves.Forts);
+        state.GarrisonReserves.Sequence = 4;
+        state.GarrisonReserves.CalledUp = 30;
+        state.GarrisonReserves.Forts["town"] = new EconomyGarrisonReserve
+        {
+            Owner = "clan",
+            OrderedDay = 100.25,
+            BlockedBySiege = true,
+            Outside = new() { new() { Character = "troop", Number = 15, Wounded = 3, Xp = 200, Batch = 3 } },
+        };
+        state.GarrisonReserves.WarPreparations["clan1|clan2"] = 100.25;
+
+        var copy = Newtonsoft.Json.JsonConvert.DeserializeObject<ReignEconomyState>(
+            Newtonsoft.Json.JsonConvert.SerializeObject(state))!.GarrisonReserves;
+        var fort = copy.Forts["town"];
+        var troop = Assert.Single(fort.Outside);
+        Assert.Equal((4L, 30L, 100.25), (copy.Sequence, copy.CalledUp, copy.WarPreparations["clan1|clan2"]));
+        Assert.Equal(("clan", 100.25, true), (fort.Owner, fort.OrderedDay, fort.BlockedBySiege));
+        Assert.Equal(("troop", 15, 3, 200, 3), (troop.Character, troop.Number, troop.Wounded, troop.Xp, troop.Batch));
+    }
+
+    [Fact]
     public void NavalReceiptsPersistUnresolvedPaymentWithoutReplayingOrChangingLegacyBalances()
     {
         var options = new JsonSerializerOptions { IncludeFields = true };
@@ -29,11 +54,14 @@ public sealed class ReignWarEconomyLedgerTests
         state.MilitaryStandings["realm"] = new EconomyStandingOrder { Mode = "peace", Ruler = "ruler", Revision = 3, PeacePercent = 40, Automatic = false };
         state.MilitaryPressure.Add(new EconomyPressurePair { Actor = "foreign", Target = "realm", Value = 60 });
         state.DrawdownDays["party:generation1"] = 42;
-        state.DrawdownCarry["party:generation1"] = new EconomyDrawdownCarry { Kingdom = "realm", Tiers = new() { [1] = .4m, [6] = -.4m } };
+        state.DrawdownCarry["party:generation1"] = new EconomyDrawdownCarry { Kingdom = "realm", StartDay = 40, Tiers = new() { [1] = .4m, [6] = -.4m } };
         state.DrawdownRecent.Add(new EconomyDrawdownReceipt { Party = "party", Generation = "generation1", Day = 42,
             Removed = 8, HearthReturned = 2, Status = "completed", HearthCredits = new() { ["village"] = 2 },
             AllocationVersion = 2, HealthyByTierBefore = new() { [1] = 15, [6] = 5 }, HealthyByTierAfter = new() { [1] = 9, [6] = 3 } });
         state.DemobilizedRegulars = 8; state.DemobilizationHearthReturned = 2;
+        state.DrawdownRecent.Add(new EconomyDrawdownReceipt { Party = "garrison", Generation = "generation1",
+            GarrisonSettlement = "town", StartDay = 40, Day = 42, Removed = 3, Status = "completed" });
+        state.GarrisonDemobilizedRegulars = 3;
         var options = new JsonSerializerOptions { IncludeFields = true };
         var copy = JsonSerializer.Deserialize<ReignEconomyState>(JsonSerializer.Serialize(state, options), options)!;
         Assert.Equal(3, copy.MilitaryStandings["realm"].Revision);
@@ -50,10 +78,16 @@ public sealed class ReignWarEconomyLedgerTests
         Assert.Equal(3, copy.DrawdownRecent[0].HealthyByTierAfter[6]);
         Assert.Equal(2, copy.DrawdownRecent[0].HearthCredits["village"]);
         Assert.Equal(8, copy.DemobilizedRegulars);
+        Assert.Equal(3, copy.GarrisonDemobilizedRegulars);
+        Assert.Null(copy.DrawdownRecent[0].GarrisonSettlement);
+        Assert.Equal("town", copy.DrawdownRecent[1].GarrisonSettlement);
+        Assert.Equal(40, copy.DrawdownRecent[1].StartDay);
+        Assert.Equal(40, copy.DrawdownCarry["party:generation1"].StartDay);
         Assert.Empty(copy.DrawdownPending);
         var legacy = JsonSerializer.Deserialize<ReignEconomyState>("{\"Version\":2}", options)!;
         Assert.Empty(legacy.DrawdownDays); Assert.Empty(legacy.DrawdownCarry);
         Assert.Empty(legacy.MilitaryStandings); Assert.Equal(0, legacy.DemobilizedRegulars);
+        Assert.Equal(0, legacy.GarrisonDemobilizedRegulars);
     }
     [Fact]
     public void TariffHistoryIsBoundedWhileTotalsAndOwnerAttributionSurviveReload()

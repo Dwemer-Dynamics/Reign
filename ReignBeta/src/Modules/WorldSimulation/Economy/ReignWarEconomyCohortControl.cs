@@ -162,6 +162,15 @@ namespace ReignBeta.WorldSimulation.Economy
                 && DateTime.UtcNow < _expiresUtc && CampaignTime.Now.ToDays >= _start && CampaignTime.Now.ToDays < _end;
         private static void Count(string key)
         { var counts = _probing ? ProbeBlocks : Blocked; counts.TryGetValue(key, out long value); counts[key] = value + 1; }
+
+        internal static bool TryBlockKingdomDiplomacy(Kingdom actor, Kingdom target, bool startsWar)
+        {
+            if (!Owns() || actor == null || target == null || actor.IsEliminated || target.IsEliminated) return false;
+            bool blocked = startsWar ? _scope.BlocksWar(actor.StringId, target.StringId)
+                                     : _scope.BlocksPeace(actor.StringId, target.StringId);
+            if (blocked) Count(startsWar ? "reign_war_action" : "reign_peace_action");
+            return blocked;
+        }
         private static void CountHook(MethodBase method)
         {
             string key = Targets.FirstOrDefault(t => t.Value.Equals(method)).Key;

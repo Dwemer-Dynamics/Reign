@@ -9,6 +9,7 @@ using TaleWorlds.CampaignSystem.CharacterDevelopment;
 using TaleWorlds.CampaignSystem.Election;
 using ReignBeta.Government.Domain;
 using ReignBeta.Persistence.Save;
+using ReignBeta.WorldSimulation.Economy;
 
 namespace ReignBeta.Government.Campaign
 {
@@ -198,7 +199,27 @@ namespace ReignBeta.Government.Campaign
             if (string.IsNullOrEmpty(winner)) { result = "Every voting share abstained; the matter remains pending."; return false; }
             record.VotesJson = ballots.ToString(Formatting.None); record.WinningOptionId = winner;
             record.AuthorityLevelAtDecision = record.FrozenAuthorityLevel; record.DecisionRulerHeroStringId = kingdom.Leader.StringId;
-            bool executed = ExecuteBusiness(record, winner, false, out result);
+            if (winner == "accept" && NativeBusinessDecision(record) is DeclareWarDecision war
+                && war.FactionToDeclareWarOn is Kingdom target)
+            {
+                double remaining = ReignGarrisonReserves.PreparationRemaining(kingdom, target);
+                if (remaining > 0)
+                {
+                    record.GarrisonMusterDueDay = CampaignTime.Now.ToDays + remaining;
+                    record.Outcome = result = "The vote approved war. The garrisons are mustering before the declaration.";
+                    ChangedBusiness(record);
+                    RecordGovernmentVoteNews(record);
+                    return true;
+                }
+            }
+            bool executed = ExecuteRecordedGovernmentVote(record, out result);
+            RecordGovernmentVoteNews(record);
+            return executed;
+        }
+
+        private bool ExecuteRecordedGovernmentVote(ReignGovernmentBusinessRecord record, out string result)
+        {
+            bool executed = ExecuteBusiness(record, record.WinningOptionId, false, out result);
             if (!executed && (record.Status == "hearing" || record.Status == "presented"))
             {
                 record.Status = "execution_failed";
@@ -210,7 +231,6 @@ namespace ReignBeta.Government.Campaign
             // Adapters can enter quarantine themselves. Release hearing attendance and
             // private commitments in either path without retrying uncertain effects.
             if (!executed && record.Status == "execution_failed") NotifyGovernmentBusinessClosed(record);
-            RecordGovernmentVoteNews(record);
             return executed;
         }
 
@@ -258,6 +278,30 @@ namespace ReignBeta.Government.Campaign
                 if (record.Status == "presented" && ReignGovernmentNativeSafety.IsDecisionDue(record, CampaignTime.Now.ToDays))
                 { record.Status = "hearing"; ChangedBusiness(record); }
                 if (record.Status != "hearing" || kingdom.Leader == null) continue;
+                if (record.GarrisonMusterDueDay > 0)
+                {
+                    if (CampaignTime.Now.ToDays + 1e-7 < record.GarrisonMusterDueDay) continue;
+                    if (!Same(kingdom.Leader.StringId, record.DecisionRulerHeroStringId))
+                    {
+                        record.GarrisonMusterDueDay = 0;
+                        QuarantineNativeBusiness(record, "The ruler changed before the approved declaration of war.");
+                        continue;
+                    }
+                    if (!ValidateNativeBusiness(record, out _)) continue;
+                    if (NativeBusinessDecision(record) is DeclareWarDecision war && war.FactionToDeclareWarOn is Kingdom target)
+                    {
+                        double remaining = ReignGarrisonReserves.PreparationRemaining(kingdom, target);
+                        if (remaining > 0)
+                        {
+                            record.GarrisonMusterDueDay = CampaignTime.Now.ToDays + remaining;
+                            ChangedBusiness(record);
+                            continue;
+                        }
+                    }
+                    record.GarrisonMusterDueDay = 0;
+                    ExecuteRecordedGovernmentVote(record, out _);
+                    continue;
+                }
                 bool present = IsGovernmentRulerPresent(record.BusinessId);
                 if (present && kingdom.Leader == Hero.MainHero) continue;
                 if (present)
