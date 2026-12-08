@@ -26,8 +26,9 @@ namespace ReignBeta.WorldSimulation.Economy
         internal const double PeaceNpcFieldStrength = .50d;
         internal const int WarDraftDays = 15;
         internal static int PeacetimeLordPartyLimit(bool landed) => landed ? 1 : 0;
-        internal static int PeacetimeFieldCapacity(int nativeLimit)
-            => nativeLimit <= 0 ? 0 : Math.Max(1, (int)Math.Floor(nativeLimit * PeaceNpcFieldStrength));
+        internal static int PeacetimeFieldCapacity(int nativeLimit) => StandingFieldCapacity(nativeLimit, PeaceNpcFieldStrength);
+        internal static int StandingFieldCapacity(int nativeLimit, double fraction)
+            => nativeLimit <= 0 ? 0 : Math.Max(1, (int)(nativeLimit * (decimal)Clamp(fraction, 0, 1)));
         internal static int LimitFieldIntake(int requested, int headcount, int capacity)
             => Math.Max(0, Math.Min(requested, Math.Max(0, capacity) - Math.Max(0, headcount)));
         internal static bool WarDraftActive(double startedDay, double now)
