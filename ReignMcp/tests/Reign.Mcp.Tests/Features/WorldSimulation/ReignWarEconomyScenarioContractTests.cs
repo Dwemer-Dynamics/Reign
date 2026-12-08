@@ -1,10 +1,31 @@
 using System.Text.Json;
 using Reign.Mcp.Server;
+using ReignBeta.WorldSimulation.Economy;
 
 namespace Reign.Mcp.Tests;
 
 public sealed class ReignWarEconomyScenarioContractTests
 {
+    [Fact]
+    public void AControlledStanceIsRejectedBeforeAuthorizationOrMuster()
+    {
+        string modules = Path.Combine(TestOptions.FindWorkspace(), "ReignBeta", "src", "Modules");
+        string executor = File.ReadAllText(Path.Combine(modules, "Diplomacy", "World", "ReignDiplomacyExecutor.cs"));
+        int guard = executor.IndexOf("ReignWarEconomyCohortControl.TryBlockKingdomDiplomacy", StringComparison.Ordinal);
+        int authorization = executor.IndexOf("ReignGovernmentActionGate.TryAuthorize", StringComparison.Ordinal);
+        Assert.True(guard >= 0 && authorization > guard);
+        Assert.Contains("return ReignActionResult.Rejected", executor[guard..authorization], StringComparison.Ordinal);
+        Assert.Contains("economy_test_stance_held", executor[guard..authorization], StringComparison.Ordinal);
+
+        string control = File.ReadAllText(Path.Combine(modules, "WorldSimulation", "Economy", "ReignWarEconomyCohortControl.cs"));
+        int method = control.IndexOf("internal static bool TryBlockKingdomDiplomacy", StringComparison.Ordinal);
+        Assert.True(method >= 0);
+        string body = control[method..control.IndexOf("private static void CountHook", method, StringComparison.Ordinal)];
+        Assert.Contains("if (!Owns()", body, StringComparison.Ordinal);
+        Assert.Contains("_scope.BlocksWar", body, StringComparison.Ordinal);
+        Assert.Contains("_scope.BlocksPeace", body, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task NativeFixtureCannotDispatchWithoutVerificationControl()
     {
@@ -143,14 +164,16 @@ public sealed class ReignWarEconomyScenarioContractTests
         Assert.Equal(1, economy.GetProperty("financeSnapshot").GetProperty("version").GetInt32());
         Assert.Equal(1, economy.GetProperty("raidSetup").GetProperty("maximumVillages").GetInt32());
         Assert.False(economy.GetProperty("raidSetup").GetProperty("simulatesCombat").GetBoolean());
-        Assert.Equal(.75, economy.GetProperty("militaryReadiness").GetProperty("garrisonWageFactor").GetDouble());
+        Assert.Equal(.25, economy.GetProperty("militaryReadiness").GetProperty("peaceGarrisonWageShare").GetDouble());
         Assert.Equal(25, economy.GetProperty("militaryReadiness").GetProperty("garrisonMenPerFood").GetInt32());
         foreach (var description in new[] { economy, manifest.RootElement })
         {
             var drawdown = description.GetProperty("militaryReadiness").GetProperty("drawdown");
             Assert.Equal(2, drawdown.GetProperty("allocationVersion").GetInt32());
             Assert.Equal("proportional_healthy_regulars_with_fractional_carry", drawdown.GetProperty("tierAllocation").GetString());
-            Assert.Equal(10, drawdown.GetProperty("dailyMaximum").GetInt32());
+            Assert.Equal(ReignWarEconomyPolicy.DrawdownDurationDays, drawdown.GetProperty("completionDays").GetInt32());
+            Assert.Equal(.25, description.GetProperty("militaryReadiness").GetProperty("peaceGarrisonStandingShare").GetDouble());
+            Assert.Equal(5, description.GetProperty("militaryReadiness").GetProperty("garrisonCallUpDays").GetInt32());
             Assert.True(drawdown.GetProperty("noReplayOfUncertainOperations").GetBoolean());
         }
         Assert.Contains("native_naval_garrison", economy.GetProperty("sources").EnumerateArray().Select(x => x.GetString()));

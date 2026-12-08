@@ -27,17 +27,15 @@ public sealed class ReignWarEconomyOptionsTests
         Assert.Equal(0, off.TroopWage(7, true, 0));
         Assert.Equal(17, off.TroopWage(6, false, 17));
         Assert.Equal(40, off.Number("economyTroopWageTier5"));
-        Assert.Equal(.75, off.GarrisonWageFactor);
     }
     [Fact]
     public void GroupsSwitchIndependentlyAndRetainEnteredValues()
     {
         var off = Options(("economyRecruitPricesEnabled", false), ("economyVillageCurveEnabled", false),
-            ("economyGarrisonWagesEnabled", false), ("economyGarrisonFoodEnabled", false), ("economyReservesEnabled", false));
+            ("economyGarrisonFoodEnabled", false), ("economyReservesEnabled", false));
         Assert.Equal(1, off.RecruitMultiplier(5));
         Assert.Equal(8.25, off.Number("economyRecruitTier5"));
         Assert.Equal(12, off.HealthyFood(300, 12));
-        Assert.Equal(1, off.GarrisonWageFactor);
         Assert.Equal(20, off.GarrisonMenPerFood);
         Assert.Equal(0, off.ReserveDays(false));
         Assert.Equal(0, off.ReserveDays(true));
@@ -60,6 +58,9 @@ public sealed class ReignWarEconomyOptionsTests
     }
     [Theory]
     [InlineData("economyTroopWagesEnabled", "false")]
+    [InlineData(WarEconomyOptions.PeaceFieldTargetKey, 9)]
+    [InlineData(WarEconomyOptions.PeaceFieldTargetKey, 101)]
+    [InlineData(WarEconomyOptions.PeaceFieldTargetKey, 70.5)]
     [InlineData("economyTroopWageTier5", "40")]
     [InlineData("economyTroopWageTier5", 40.5)]
     [InlineData("economyTroopWageTier5", -1)]
@@ -85,6 +86,14 @@ public sealed class ReignWarEconomyOptionsTests
         Assert.True(WarEconomyOptions.TryCreate(new Dictionary<string, object>(), false, out var legacy, out _));
         var copy = legacy.Values(); copy["economyTroopWageTier5"] = 500d;
         Assert.Equal(40, legacy.TroopWage(5, false, 0));
+        Assert.Equal(45, legacy.PeaceFieldTargetPercent);
+        Assert.True(WarEconomyOptions.TryCreate(new Dictionary<string, object>
+        {
+            ["economyPeaceGarrisonTargetPercent"] = 50,
+            ["economyGarrisonWagesEnabled"] = true,
+            ["economyGarrisonWageFactor"] = .75,
+        }, false, out var oldGarrisonSettings, out _));
+        Assert.DoesNotContain(oldGarrisonSettings.Values().Keys, WarEconomyOptions.IsRetiredGarrisonOption);
     }
     [Fact]
     public void AcceptedFloatingPointNoiseCanonicalizesBeforeIntegerWageCasts()

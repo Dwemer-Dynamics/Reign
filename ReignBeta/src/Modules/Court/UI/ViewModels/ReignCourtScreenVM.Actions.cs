@@ -37,7 +37,7 @@ namespace ReignBeta.Court.UI
                 foreach (string mode in new[] { "peace", "war" })
                     Actions.Add(new ReignCourtActionVM("ORDER " + mode.ToUpperInvariant() + " STANDING",
                         mode == "war" ? "Permit full field recruitment before war. Every soldier still needs local manpower, food and funding."
-                            : "Restore the saved peace field target, including during war. Garrisons keep full targets.",
+                            : "Restore the saved peace field target, including during war. Garrisons follow the kingdom’s actual war or peace status.",
                         sovereign, sovereign ? string.Empty : "Only the current sovereign may issue this order.", () => {
                             if (Hero.MainHero?.Clan?.Kingdom != standingRealm || standingRealm.Leader != Hero.MainHero)
                             { StatusText = "The kingdom or its sovereign changed; reopen military standing."; return; }

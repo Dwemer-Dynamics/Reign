@@ -11,6 +11,7 @@ using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.ComponentInterfaces;
 using TaleWorlds.CampaignSystem.GameComponents;
+using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Party.PartyComponents;
 using TaleWorlds.CampaignSystem.Roster;
@@ -49,7 +50,15 @@ namespace ReignBeta.WorldSimulation.Economy
             {
                 bool known = detail == RecruitmentCampaignBehavior.RecruitingDetail.MercenaryFromTavern
                     || (detail == RecruitmentCampaignBehavior.RecruitingDetail.VolunteerFromMap && side1Party.MapFaction?.IsMinorFaction == true);
-                if (known) ReignWarEconomyTransactions.Totals("native_" + detail).Exempt += Math.Max(0, number);
+                if (known)
+                {
+                    if (detail == RecruitmentCampaignBehavior.RecruitingDetail.MercenaryFromTavern)
+                    {
+                        number = ReignMilitaryReadiness.LimitPeacetimeFieldIntake(side1Party, number);
+                        if (number == 0) return false;
+                    }
+                    ReignWarEconomyTransactions.Totals("native_" + detail).Exempt += Math.Max(0, number);
+                }
                 else if (ReignWarEconomyTransactions.State != null)
                 { ReignWarEconomyTransactions.State.UnsupportedEvents++; ReignWarEconomyTransactions.State.LastError = "Unsupported recruitment detail " + detail; }
                 return known;
@@ -86,9 +95,15 @@ namespace ReignBeta.WorldSimulation.Economy
             return __exception;
         }
 
-        private static void AiPrisonerTransferPrefix(MobileParty mobileParty, CharacterObject troop, int num,
+        private static bool AiPrisonerTransferPrefix(MobileParty mobileParty, CharacterObject troop, ref int num,
             out AiPrisonerTransfer __state)
         {
+            __state = null;
+            if (troop != null && !troop.IsHero)
+            {
+                num = ReignMilitaryReadiness.LimitPeacetimeFieldIntake(mobileParty, num);
+                if (num == 0) return false;
+            }
             __state = new AiPrisonerTransfer {
                 Previous = _aiPrisonerTransfer,
                 Party = mobileParty, Troop = troop, Requested = num,
@@ -96,6 +111,53 @@ namespace ReignBeta.WorldSimulation.Economy
                 MembersBefore = troop == null ? 0 : mobileParty?.MemberRoster.GetTroopCount(troop) ?? 0
             };
             _aiPrisonerTransfer = __state;
+            return true;
+        }
+
+        private static bool PeacetimeGarrisonIntakePrefix(MobileParty __0, ref int __2)
+        {
+            __2 = ReignMilitaryReadiness.LimitPeacetimeFieldIntake(__0, __2);
+            return __2 > 0;
+        }
+
+        private static IEnumerable<CodeInstruction> PeacetimeBattleRescueTranspiler(IEnumerable<CodeInstruction> instructions)
+        {
+            var code = instructions.ToList();
+            var add = AccessTools.Method(typeof(TroopRoster), nameof(TroopRoster.AddToCounts),
+                new[] { typeof(CharacterObject), typeof(int), typeof(bool), typeof(int), typeof(int), typeof(bool), typeof(int) });
+            int[] additions = Enumerable.Range(0, code.Count).Where(i => code[i].Calls(add)).ToArray();
+            if (additions.Length != 3) throw new InvalidOperationException("Native prisoner rescue roster paths changed.");
+
+            // The last add is the regular rescue branch. The first two handle hero membership and captivity.
+            int site = additions[2];
+            if (site < 8 || site + 1 >= code.Count
+                || code[site - 8].opcode != OpCodes.Ldloc_S || code[site - 7].opcode != OpCodes.Ldloc_S
+                || code[site - 6].opcode != OpCodes.Ldc_I4_1 || code[site - 5].opcode != OpCodes.Ldc_I4_0
+                || code[site - 4].opcode != OpCodes.Ldc_I4_0 || code[site - 3].opcode != OpCodes.Ldc_I4_0
+                || code[site - 2].opcode != OpCodes.Ldc_I4_1 || code[site - 1].opcode != OpCodes.Ldc_I4_M1
+                || code[site + 1].opcode != OpCodes.Pop || code[site].labels.Count != 0 || code[site].blocks.Count != 0)
+                throw new InvalidOperationException("Native regular prisoner rescue mutation changed.");
+
+            var lootRoster = AccessTools.PropertyGetter(typeof(MapEventParty), "RosterToReceiveLootMembers");
+            int loadRoster = code.FindIndex(x => x.Calls(lootRoster));
+            if (loadRoster < 1 || loadRoster >= site || code[loadRoster - 1].opcode != OpCodes.Ldloc_S)
+                throw new InvalidOperationException("Native prisoner rescue recipient changed.");
+            code[site].opcode = OpCodes.Call;
+            code[site].operand = AccessTools.Method(typeof(ReignEconomyPatches), nameof(AddRescuedRegular));
+            code.Insert(site, new CodeInstruction(OpCodes.Ldloc_S, code[loadRoster - 1].operand));
+            return code;
+        }
+
+        private static int AddRescuedRegular(TroopRoster roster, CharacterObject troop, int count,
+            bool insertAtFront, int wounded, int xp, bool removeDepleted, int index, MapEventParty recipient)
+        {
+            if (recipient.Party.MobileParty is MobileParty party && ReferenceEquals(party.MemberRoster, roster))
+            {
+                count = ReignMilitaryReadiness.LimitPeacetimeFieldIntake(party, count);
+                // Native has already freed these regulars. If this recipient is full, they stay free.
+                if (count == 0) return -1;
+            }
+            return roster.AddToCounts(troop, count, insertAtFront, wounded, xp, removeDepleted, index);
         }
 
         private static void AiPrisonerTransferFinalizer(AiPrisonerTransfer __state)

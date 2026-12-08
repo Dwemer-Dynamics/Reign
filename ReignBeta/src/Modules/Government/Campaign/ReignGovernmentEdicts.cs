@@ -342,7 +342,7 @@ namespace ReignBeta.Government.Campaign
             bool recruited = false;
             foreach (var village in town.Settlement.BoundVillages.OrderBy(x => x.Settlement.StringId, StringComparer.Ordinal))
             {
-                int room = (int)TaleWorlds.CampaignSystem.Campaign.Current.Models.PartySizeLimitModel.CalculateGarrisonPartySizeLimit(town.Settlement).ResultNumber - garrison.MemberRoster.TotalManCount;
+                int room = WorldSimulation.Economy.ReignMilitaryReadiness.RecruitmentRoom(garrison);
                 if (!GovernmentEdictRules.CanRecruit(state, now, village.VillageState == Village.VillageStates.Normal, exempt,
                     town.FoodStocks > 0 && town.FoodChange > 0, garrison.GetAvailableWageBudget() > 0, room)) continue;
                 // Native castle villages recruit the base of their noble line; town

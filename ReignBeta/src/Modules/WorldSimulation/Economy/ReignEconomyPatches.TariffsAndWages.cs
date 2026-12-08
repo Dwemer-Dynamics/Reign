@@ -179,23 +179,42 @@ namespace ReignBeta.WorldSimulation.Economy
                 throw new InvalidOperationException("Native purchase price or stock consumer shape changed.");
         }
 
-        private static int WageInQuarters(int nativeStackWage, MobileParty party)
+        [HarmonyPriority(Priority.Last)]
+        private static void GarrisonReserveCapacityPostfix(PartyBase __instance, ref int __result)
         {
-            return !QuarteringCounterfactual && party?.IsGarrison == true && party.CurrentSettlement?.IsFortification == true
-                && party.GarrisonPartyComponent?.Settlement == party.CurrentSettlement
-                ? GarrisonStackWage(nativeStackWage) : nativeStackWage;
+            var party = __instance.MobileParty;
+            if (ReignMilitaryReadiness.PeacetimeFieldPartyLimit(party) == 1)
+                __result = ReignWarEconomyPolicy.PeacetimeFieldCapacity(__result);
+            else if (party?.IsGarrison == true)
+                __result = Math.Max(0, __result - ReignGarrisonReserves.OutsideCount(ReignGarrisonReserves.Holding(party)));
         }
-
-        private static int GarrisonStackWage(int nativeStackWage)
-            => MathF.Round((float)(nativeStackWage * ReignWarEconomyPolicy.GarrisonWageFactor));
 
         private static void KingdomWagePostfix(PartyWageModel __instance, MobileParty mobileParty, TroopRoster troopRoster,
             ref ExplainedNumber __result)
-            => ApplyKingdomWage(__instance, mobileParty, troopRoster, ref __result);
+            => ApplyMilitaryWage(__instance, mobileParty, troopRoster, ref __result);
 
         private static void NavalKingdomWagePostfix(PartyWageModel __instance, MobileParty mobileParty, TroopRoster troopRoster,
             ref ExplainedNumber __result)
-            => ApplyKingdomWage(__instance, mobileParty, troopRoster, ref __result);
+            => ApplyMilitaryWage(__instance, mobileParty, troopRoster, ref __result);
+
+        private static void ApplyMilitaryWage(PartyWageModel model, MobileParty party, TroopRoster roster, ref ExplainedNumber result)
+        {
+            // War Sails can delegate to the Reign model. Adjust only the active outer quote.
+            if (_exemptWageQuote || roster == null
+                || !ReferenceEquals(model, TaleWorlds.CampaignSystem.Campaign.Current?.Models.PartyWageModel)) return;
+            if (!QuarteringCounterfactual && party != null && ReferenceEquals(roster, party.MemberRoster)
+                && ReignGarrisonReserves.PeaceWageRoster(party, roster) is TroopRoster fullRoster)
+            {
+                // A dummy roster passes through the ordinary model, including native perks,
+                // Clan Accords and kingdom wages, without reentering the peace adjustment.
+                float fullWage = model.GetTotalWage(party, fullRoster).ResultNumber;
+                float peaceWage = (float)ReignWarEconomyPolicy.PeaceGarrisonWage(fullWage);
+                Diplomacy.ClanAccords.ReignClanAccordModelMath.AddFinalDelta(ref result, peaceWage - result.ResultNumber,
+                    new TaleWorlds.Localization.TextObject("{=reign_garrison_peace_wages}Standing garrison wages"));
+                return;
+            }
+            ApplyKingdomWage(model, party, roster, ref result);
+        }
 
         private static Kingdom WageKingdom(MobileParty party)
         {
@@ -209,9 +228,7 @@ namespace ReignBeta.WorldSimulation.Economy
 
         private static void ApplyKingdomWage(PartyWageModel model, MobileParty party, TroopRoster roster, ref ExplainedNumber result)
         {
-            // War Sails delegates to the Reign model. Only the active outer quote is adjusted.
-            if (_exemptWageQuote || result.ResultNumber <= 0f || roster == null
-                || !ReferenceEquals(model, TaleWorlds.CampaignSystem.Campaign.Current?.Models.PartyWageModel)) return;
+            if (result.ResultNumber <= 0f) return;
             Kingdom kingdom = WageKingdom(party);
             if (kingdom == null) return;
 
@@ -357,21 +374,20 @@ namespace ReignBeta.WorldSimulation.Economy
             return code;
         }
 
-        private static IEnumerable<CodeInstruction> GarrisonQuarteringTranspiler(IEnumerable<CodeInstruction> instructions)
+        private static IEnumerable<CodeInstruction> RegularTroopWageTranspiler(IEnumerable<CodeInstruction> instructions)
         {
             var getter = AccessTools.PropertyGetter(typeof(CharacterObject), "TroopWage");
             var count = AccessTools.PropertyGetter(typeof(TroopRosterElement), "Number");
-            var wrapper = AccessTools.Method(typeof(ReignEconomyPatches), nameof(WageInQuarters));
             var code = instructions.ToList();
             var wageSites = code.Select((instruction, index) => new { instruction, index }).Where(x => x.instruction.Calls(getter)).ToList();
             if (wageSites.Count != 3)
-                throw new InvalidOperationException("Native garrison wage shape changed; expected two hero quotes and one regular stack quote.");
+                throw new InvalidOperationException("Native wage shape changed; expected two hero quotes and one regular stack quote.");
             int regular = wageSites[2].index;
             if (regular + 4 >= code.Count || (code[regular + 1].opcode != OpCodes.Ldloca_S && code[regular + 1].opcode != OpCodes.Ldloca)
                 || !code[regular + 2].Calls(count) || code[regular + 3].opcode != OpCodes.Mul
                 || !code[regular + 4].opcode.Name.StartsWith("stloc", StringComparison.Ordinal)
                 || code[regular + 4].labels.Count != 0)
-                throw new InvalidOperationException("Native regular stack wage multiplication changed; quartering is unsupported.");
+                throw new InvalidOperationException("Native regular stack wage multiplication changed.");
             for (int index = 0; index < code.Count; index++)
             {
                 if (index == regular)
@@ -385,13 +401,6 @@ namespace ReignBeta.WorldSimulation.Economy
                     continue;
                 }
                 yield return code[index];
-                if (index == regular + 3)
-                {
-                    // Keep both hero salary branches and all native unit quotes intact.
-                    // Round once after multiplying the regular stack, before native category modifiers.
-                    yield return new CodeInstruction(OpCodes.Ldarg_1);
-                    yield return new CodeInstruction(OpCodes.Call, wrapper);
-                }
             }
         }
 

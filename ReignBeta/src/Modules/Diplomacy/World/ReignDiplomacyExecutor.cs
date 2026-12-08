@@ -24,6 +24,7 @@ using ReignBeta.Relationships.Campaign;
 using ReignBeta.World;
 using ReignBeta.Shared.Dialogue;
 using ReignBeta.WorldSimulation.Actions;
+using ReignBeta.WorldSimulation.Economy;
 using ReignBeta.WorldSimulation.Rulers;
 using ReignBeta.WorldSimulation.World;
 using ReignBeta.Platform.Runtime;
@@ -48,15 +49,27 @@ namespace ReignBeta.Diplomacy.World
             {
                 return ReignActionResult.DiplomacyValidationFailed(action, validationFailure);
             }
-            if (!ReignGovernmentActionGate.TryAuthorize(action, out ReignActionResult governmentResult))
-                return governmentResult;
-
             Kingdom actor = ReignObjectResolver.FindKingdom(action.ActorKingdomStringId);
             Kingdom target = ReignObjectResolver.FindKingdom(action.TargetKingdomStringId);
+            bool declaresWar = action.Type == ReignWorldActionType.DiplomacyDeclareWar;
+            bool makesPeace = action.Type == ReignWorldActionType.DiplomacyMakePeace
+                || action.Type == ReignWorldActionType.DiplomacyOfferTributePeace
+                || action.Type == ReignWorldActionType.DiplomacyDemandReparationsPeace
+                || action.Type == ReignWorldActionType.DiplomacyDemandSettlementPeace
+                || action.Type == ReignWorldActionType.DiplomacyDemandSurrenderPeace;
+            if ((declaresWar || makesPeace) && ReignWarEconomyCohortControl.TryBlockKingdomDiplomacy(actor, target, declaresWar))
+                return ReignActionResult.Rejected("The active economy comparison keeps these kingdoms in their assigned stances.",
+                    "economy_test_stance_held", "test_cohort_control");
+            if (!ReignGovernmentActionGate.TryAuthorize(action, out ReignActionResult governmentResult))
+                return governmentResult;
 
             switch (action.Type)
             {
                 case ReignWorldActionType.DiplomacyDeclareWar:
+                    double muster = ReignGarrisonReserves.PreparationRemaining(actor, target);
+                    if (muster > 0)
+                        return ReignActionResult.Progress("The garrison muster is in progress.")
+                            .WithResultCode("garrison_muster_pending").WithNextAttemptDelay((float)Math.Max(.05, muster));
                     if (ReignServices.AI != null)
                         ReignServices.AI.DeclareWarWithOrigin(actor, target, "direct",
                             action.Reason, action.ActionId, string.Empty, false);

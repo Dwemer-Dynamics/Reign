@@ -618,7 +618,7 @@ namespace ReignBeta.Court.UI
                 DailyAgenda.Add(new ReignCourtCardVM("military_standing", "military", "Kingdom Military Standing",
                     "Peace standing keeps smaller field forces and releases a proportional share from each troop tier. "
                         + "Hostile political pressure raises readiness on the relevant frontier. The sovereign's selected peace target remains in force during war.\n"
-                        + "Garrison targets remain full. Quartered regulars cost less in wages and supplies. A fixed share of discharged manpower returns to functioning villages.",
+                        + "Use Garrison reserves in your towns and castles to manage their standing troops. Field discharges return a share of manpower to functioning villages.",
                     ReignBeta.WorldSimulation.Economy.ReignMilitaryReadiness.EffectiveMode(standingKingdom).ToUpperInvariant() + " STANDING",
                     "Review the kingdom's military readiness", SelectCard, standingKingdom, iconSprite: "reign_court_docket_military"));
             }
@@ -862,7 +862,7 @@ namespace ReignBeta.Court.UI
                         TabRows.Add(new ReignCourtCardVM("military_standing", tabId, "KINGDOM MILITARY STANDING",
                             "Peace standing keeps smaller field retinues and raises frontier readiness as hostile political pressure grows. "
                                 + "War standing permits full field forces. The player sovereign may retain Peace Standing during war.\n"
-                                + "Garrison targets stay full in both standings. Quartered regulars receive lower wages and use fewer supplies through reduced spoilage and handling losses.",
+                                + "Use Garrison reserves in your towns and castles to stand troops down or call them up over five campaign days.",
                             ReignBeta.WorldSimulation.Economy.ReignMilitaryReadiness.EffectiveMode(realm).ToUpperInvariant() + " STANDING",
                             "Mobilization requires actual recruits, provisions and clan funding.", SelectCard, realm));
                     foreach (MobileParty party in MobileParty.AllLordParties.Where(x => x?.ActualClan?.Kingdom == realm).OrderByDescending(x => x.Party.EstimatedStrength))
