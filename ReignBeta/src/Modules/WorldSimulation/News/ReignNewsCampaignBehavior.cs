@@ -216,8 +216,8 @@ namespace ReignBeta.WorldSimulation.News
                 Headline = kingdom.Name + (mode == "war" ? " Moves to War Standing" : " Returns to Peace Standing"),
                 Body = kingdom.Leader.Name + (mode == "war"
                     ? " has ordered the kingdom's field parties to mobilise. Recruitment still depends on available people, provisions and clan funds."
-                    : " has ordered smaller standing field forces. Surplus troops will be released gradually, beginning with the least experienced healthy soldiers."),
-                Consequences = "Permanent garrison targets remain at full strength.", WorldDay = CampaignTime.Now.ToDays, Positive = mode == "peace"
+                    : " has ordered smaller standing field forces. Surplus healthy regulars will be released gradually across troop tiers."),
+                Consequences = "Garrison recruitment follows the kingdom’s actual war or peace status.", WorldDay = CampaignTime.Now.ToDays, Positive = mode == "peace"
             }, kingdom.Leader, null, "Issued the standing order", ""));
         }
 

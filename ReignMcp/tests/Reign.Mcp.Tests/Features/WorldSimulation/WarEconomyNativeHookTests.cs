@@ -58,7 +58,7 @@ public sealed class WarEconomyNativeHookTests
             Assert.Equal(15, naval.RootElement.GetProperty("hooks").GetInt32());
             Assert.True(naval.RootElement.GetProperty("nativeShipReferenceContainer").GetBoolean());
         }
-        Assert.Equal(File.Exists(Path.Combine(game, "Modules", "NavalDLC", "bin", "Win64_Shipping_Client", "NavalDLC.dll")) ? 65 : 60,
+        Assert.Equal(File.Exists(Path.Combine(game, "Modules", "NavalDLC", "bin", "Win64_Shipping_Client", "NavalDLC.dll")) ? 68 : 63,
             report.RootElement.GetProperty("boundHooks").GetInt32());
         Assert.Equal(64, report.RootElement.GetProperty("fundingBoundHooks").GetInt32());
         Assert.True(report.RootElement.GetProperty("fundingWalletCapacityBoundary").GetBoolean());
@@ -75,6 +75,7 @@ public sealed class WarEconomyNativeHookTests
         Assert.Equal(File.Exists(Path.Combine(game, "Modules", "NavalDLC", "bin", "Win64_Shipping_Client", "NavalDLC.dll")), report.RootElement.GetProperty("civilianFishingBinding").GetBoolean());
         Assert.True(report.RootElement.GetProperty("aiSpawnLocalityBinding").GetBoolean());
         Assert.True(report.RootElement.GetProperty("prisonerTransferBinding").GetBoolean());
+        Assert.True(report.RootElement.GetProperty("peaceFieldHardCapBinding").GetBoolean());
         Assert.Equal(2, report.RootElement.GetProperty("nativeFinanceObservationSites").GetInt32());
         Assert.True(report.RootElement.GetProperty("transpilerPreservedNativeInstructions").GetBoolean());
         Assert.Equal(File.Exists(Path.Combine(game, "Modules", "NavalDLC", "bin", "Win64_Shipping_Client", "NavalDLC.dll"))

@@ -11,6 +11,7 @@ using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.ComponentInterfaces;
 using TaleWorlds.CampaignSystem.GameComponents;
+using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Party.PartyComponents;
 using TaleWorlds.CampaignSystem.Roster;
@@ -86,6 +87,8 @@ namespace ReignBeta.WorldSimulation.Economy
                 PatchFinalizer(typeof(RecruitmentCampaignBehavior), "ApplyInternal", nameof(AiRecruitmentFinalizer));
                 Patch(typeof(RecruitPrisonersCampaignBehavior), "RecruitPrisonersAi", nameof(AiPrisonerTransferPrefix), prefix: true);
                 PatchFinalizer(typeof(RecruitPrisonersCampaignBehavior), "RecruitPrisonersAi", nameof(AiPrisonerTransferFinalizer));
+                Patch(typeof(GarrisonTroopsCampaignBehavior), "TakeTroopsFromGarrison", nameof(PeacetimeGarrisonIntakePrefix), prefix: true);
+                PatchFinanceTranspiler(typeof(MapEvent), "LootDefeatedPartyPrisoners", nameof(PeacetimeBattleRescueTranspiler));
                 PatchFinalizer(typeof(RecruitmentVM), "OnDone", nameof(PlayerRecruitmentFinalizer));
                 Patch(typeof(RecruitmentVM), "OnRecruit", nameof(PlayerRecruitmentSelectionPrefix), prefix: true);
                 Patch(typeof(RecruitmentVM), "OnDone", nameof(PlayerRecruitmentCommitPrefix), prefix: true);
@@ -104,10 +107,11 @@ namespace ReignBeta.WorldSimulation.Economy
                 Patch(typeof(MobileParty), "get_FoodChangeExplained", nameof(SiegeFoodExplanationPostfix), prefix: false);
                 Patch(typeof(FoodConsumptionBehavior), "PartyConsumeFood", nameof(SiegeFoodConsumptionPrefix), prefix: true);
                 PatchFinalizer(typeof(FoodConsumptionBehavior), "PartyConsumeFood", nameof(SiegeFoodConsumptionFinalizer));
-                var quartering = AccessTools.Method(typeof(DefaultPartyWageModel), "GetTotalWage");
-                _harmony.Patch(quartering, transpiler: new HarmonyMethod(typeof(ReignEconomyPatches), nameof(GarrisonQuarteringTranspiler)));
-                PatchedHooks.Add(nameof(GarrisonQuarteringTranspiler));
-                HookTargets[nameof(GarrisonQuarteringTranspiler)] = quartering;
+                var troopWages = AccessTools.Method(typeof(DefaultPartyWageModel), "GetTotalWage");
+                _harmony.Patch(troopWages, transpiler: new HarmonyMethod(typeof(ReignEconomyPatches), nameof(RegularTroopWageTranspiler)));
+                PatchedHooks.Add(nameof(RegularTroopWageTranspiler));
+                HookTargets[nameof(RegularTroopWageTranspiler)] = troopWages;
+                Patch(typeof(PartyBase), "get_PartySizeLimit", nameof(GarrisonReserveCapacityPostfix), prefix: false);
                 PatchKingdomWage(typeof(Diplomacy.ClanAccords.ReignClanAccordsWageModel), nameof(KingdomWagePostfix));
                 ApplyFieldWageUi();
                 var clanDailyFinance = AccessTools.Method(typeof(ClanVariablesCampaignBehavior), "DailyTickClan")
@@ -195,7 +199,7 @@ namespace ReignBeta.WorldSimulation.Economy
         internal static Type NativeFishingType => AccessTools.TypeByName("NavalDLC.CampaignBehaviors.FishingPartyCampaignBehavior");
         internal static Type NativeNavalFinanceType => AccessTools.TypeByName("NavalDLC.GameComponents.NavalDLCClanFinanceModel");
         private static Type NativeNavalWageType => AccessTools.TypeByName("NavalDLC.GameComponents.NavalDLCPartyWageModel");
-        private static int ExpectedEconomyHooks => 60 + (NavalRecruitmentType == null ? 0 : 1)
+        private static int ExpectedEconomyHooks => 63 + (NavalRecruitmentType == null ? 0 : 1)
             + (NativeFishingType == null ? 0 : 2) + (NativeNavalFinanceType == null ? 0 : 1)
             + (NativeNavalWageType == null ? 0 : 1);
 
@@ -409,6 +413,9 @@ namespace ReignBeta.WorldSimulation.Economy
                     && IsInstalled(nameof(FoodProvisionPrefix)) && IsInstalled(nameof(ProvisionFinalizer))
                     && IsInstalled(nameof(HorseProvisionPrefix)) && IsInstalled(nameof(HorseProvisionFinalizer)),
                 ["nativeMarketSalesVersion"] = 1,
+                ["peaceFieldHardCap"] = IsInstalled(nameof(GarrisonReserveCapacityPostfix))
+                    && IsInstalled(nameof(AiRecruitmentPrefix)) && IsInstalled(nameof(AiPrisonerTransferPrefix))
+                    && IsInstalled(nameof(PeacetimeGarrisonIntakePrefix)) && IsInstalled(nameof(PeacetimeBattleRescueTranspiler)),
                 ["npcCommanderEligibilityVersion"] = 1,
                 ["npcCommanderEligibilityHook"] = IsInstalled(nameof(NpcCommanderEligibilityPrefix)),
                 ["kingdomSupportEligibilityVersion"] = 1,

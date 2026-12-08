@@ -1060,9 +1060,11 @@ Foreign sightings update on the War Council's scheduled intelligence sweep. Reop
 
 The sovereign's **Peace Standing** and **War Standing** controls sit either side of the crowned R in the revised War Council. **Automatic** adjusts peace readiness to external pressure; a manual peace strength keeps your selected target. The Royal Docket's **Kingdom Military Standing** provides the corresponding orders.
 
-Peace standing limits automatic field recruitment. Peace drawdown selects eligible surplus healthy soldiers proportionally across troop tiers. This preserves more of the force's mix while the party shrinks. A safe subordinate lord party can release troops gradually. The main party, garrisons, heroes, and wounded troops are outside this drawdown. Current battles, army service, and a player-issued recruit and resupply order can prevent the drawdown. Released soldiers can help functioning village households recover.
+Peace standing limits automatic field recruitment. Peace drawdown selects eligible surplus healthy soldiers proportionally across troop tiers. This preserves more of the force's mix while the party shrinks. A safe subordinate lord party can release troops gradually. Field drawdown excludes the main party, heroes, and wounded troops. Current battles, army service, and a player-issued recruit and resupply order can prevent the drawdown. Released soldiers can help functioning village households recover.
 
-War standing still needs actual funds, recruits, and provisions. Garrisons keep defensive targets in either standing. Stationary garrison regulars cost less to supply and maintain than field troops; transferring them out returns them to field costs. Visiting parties do not gain that garrison discount.
+War standing still needs actual funds, recruits, and provisions. In Web UI → Options → War economy → Military manning, the default automatic field target is 45%. Eligible field parties release healthy surplus troops within five campaign days, subject to combat and other unsafe conditions.
+
+In your clan's towns and castles, open **Garrison reserves** to stand down a garrison or call up its troops. Reserve mode randomly leaves a quarter of the roster on duty, rounded up to a whole soldier, for a quarter of the full wage bill. Troops off duty receive no separate pay. They report in installments over five campaign days. Troops still outside when a siege starts wait until it lifts. If the fort falls, those outside disperse.
 
 ### Inviting a noble to travel with you
 
@@ -1456,7 +1458,7 @@ Make editor changes with the intended campaign and save point active. If a nativ
 
 ### War economy and clan trade settings
 
-In the Control Center open **Options**, then **War economy**. You can adjust troop wages, recruitment and upgrades, village food output, garrison wage and food savings, automatic spending reserves, and raid food disruption. A disabled group keeps the values you entered. For wages and upgrades, change the cost rules. For garrisons, change the stationary wage and food savings. Spending reserves protect money needed for upcoming obligations. The **Fund Local Household Stipends** switch is in Reign's in-game MCM.
+In the Control Center open **Options**, then **War economy**. You can adjust troop wages, recruitment and upgrades, village food output, garrison food savings, automatic spending reserves, and raid food disruption. A disabled group keeps the values you entered. Spending reserves protect money needed for upcoming obligations. The **Fund Local Household Stipends** switch is in Reign's in-game MCM.
 
 1. Open **Control Center → Options → War economy → NPC Clan Trade**.
 2. Turn on **Enable NPC clan caravans** or **Enable NPC clan convoys**. Sea convoys require **War Sails**.

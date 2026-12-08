@@ -52,6 +52,7 @@ namespace ReignBeta.WorldSimulation.Economy
         public EconomyCaravanState CaravanInvestments = new EconomyCaravanState();
         public EconomySiegeUpkeepState SiegeUpkeep = new EconomySiegeUpkeepState();
         public EconomyArmyUpkeepState ArmyUpkeep = new EconomyArmyUpkeepState();
+        public EconomyGarrisonReserveState GarrisonReserves = new EconomyGarrisonReserveState();
         public EconomySiegePreflightState SiegeReadiness = new EconomySiegePreflightState();
         public ReignFrontierRaidState FrontierRaids = new ReignFrontierRaidState();
         public Dictionary<string, string> PartyGenerations = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -74,6 +75,7 @@ namespace ReignBeta.WorldSimulation.Economy
         public Dictionary<string, int> DrawdownDays = new Dictionary<string, int>(StringComparer.Ordinal);
         public Dictionary<string, EconomyDrawdownCarry> DrawdownCarry = new Dictionary<string, EconomyDrawdownCarry>(StringComparer.Ordinal);
         public long DemobilizedRegulars { get; set; }
+        public long GarrisonDemobilizedRegulars { get; set; }
         public double DemobilizationHearthReturned { get; set; }
         public Dictionary<string, double> DemobilizationHearthByVillage = new Dictionary<string, double>(StringComparer.Ordinal);
         public long DrawdownSequence { get; set; }
@@ -102,6 +104,28 @@ namespace ReignBeta.WorldSimulation.Economy
         public int Soldiers;
         public double LastDay, NextBillDay, GoldDue;
         internal double Billable => Math.Max(0, Math.Floor(GoldDue + 1e-7d));
+    }
+
+    internal sealed class EconomyGarrisonReserveState
+    {
+        public Dictionary<string, EconomyGarrisonReserve> Forts = new Dictionary<string, EconomyGarrisonReserve>(StringComparer.Ordinal);
+        public Dictionary<string, double> WarPreparations = new Dictionary<string, double>(StringComparer.Ordinal);
+        public long Sequence, CalledUp, Dispersed, Blocked;
+    }
+
+    internal sealed class EconomyGarrisonReserve
+    {
+        public string Owner;
+        public double OrderedDay = -1;
+        public bool BlockedBySiege;
+        public List<EconomyReserveTroop> Outside = new List<EconomyReserveTroop>();
+        public Dictionary<string, int> LastStanding = new Dictionary<string, int>(StringComparer.Ordinal);
+    }
+
+    internal sealed class EconomyReserveTroop
+    {
+        public string Character;
+        public int Number, Wounded, Xp, Batch;
     }
 
     internal sealed class EconomyArmyUpkeepState
@@ -186,6 +210,9 @@ namespace ReignBeta.WorldSimulation.Economy
     {
         public int Version = 1;
         public long Launches { get; set; }
+        // Historical grants from the discontinued starting-caravan trial.
+        public bool StartingCaravansInitialized { get; set; }
+        public int StartingCaravans { get; set; }
         public long FeesPaid { get; set; }
         public long CapitalInvested { get; set; }
         public long CapitalSeeded { get; set; }
@@ -216,6 +243,7 @@ namespace ReignBeta.WorldSimulation.Economy
         public int Capital { get; set; }
         public bool CapitalFundedBySponsor { get; set; } = true;
         public bool IsConvoy { get; set; }
+        public bool StartingCaravan { get; set; }
         public int WalletBefore { get; set; }
         public int WalletAfter { get; set; }
         public int MarketBefore { get; set; }
@@ -280,6 +308,8 @@ namespace ReignBeta.WorldSimulation.Economy
     {
         public string Kingdom { get; set; }
         public Dictionary<int, decimal> Tiers { get; set; }
+        [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public int? StartDay { get; set; }
     }
     internal sealed class EconomyDrawdownReceipt
     {
@@ -287,6 +317,10 @@ namespace ReignBeta.WorldSimulation.Economy
         public string Party { get; set; }
         public string Generation { get; set; }
         public string Kingdom { get; set; }
+        [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public string GarrisonSettlement { get; set; }
+        [Newtonsoft.Json.JsonProperty(NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        public int? StartDay { get; set; }
         public string Status { get; set; }
         public int Day { get; set; }
         public int Before { get; set; }
