@@ -52,9 +52,9 @@ namespace ReignBeta.WorldSimulation.Economy
                     || (detail == RecruitmentCampaignBehavior.RecruitingDetail.VolunteerFromMap && side1Party.MapFaction?.IsMinorFaction == true);
                 if (known)
                 {
-                    if (detail == RecruitmentCampaignBehavior.RecruitingDetail.MercenaryFromTavern)
+                    if (troop != null && !troop.IsHero)
                     {
-                        number = ReignMilitaryReadiness.LimitPeacetimeFieldIntake(side1Party, number);
+                        number = ReignMilitaryReadiness.LimitStandingFieldIntake(side1Party, number);
                         if (number == 0) return false;
                     }
                     ReignWarEconomyTransactions.Totals("native_" + detail).Exempt += Math.Max(0, number);
@@ -101,7 +101,7 @@ namespace ReignBeta.WorldSimulation.Economy
             __state = null;
             if (troop != null && !troop.IsHero)
             {
-                num = ReignMilitaryReadiness.LimitPeacetimeFieldIntake(mobileParty, num);
+                num = ReignMilitaryReadiness.LimitStandingFieldIntake(mobileParty, num);
                 if (num == 0) return false;
             }
             __state = new AiPrisonerTransfer {
@@ -116,7 +116,7 @@ namespace ReignBeta.WorldSimulation.Economy
 
         private static bool PeacetimeGarrisonIntakePrefix(MobileParty __0, ref int __2)
         {
-            __2 = ReignMilitaryReadiness.LimitPeacetimeFieldIntake(__0, __2);
+            __2 = ReignMilitaryReadiness.LimitStandingFieldIntake(__0, __2);
             return __2 > 0;
         }
 
@@ -153,7 +153,7 @@ namespace ReignBeta.WorldSimulation.Economy
         {
             if (recipient.Party.MobileParty is MobileParty party && ReferenceEquals(party.MemberRoster, roster))
             {
-                count = ReignMilitaryReadiness.LimitPeacetimeFieldIntake(party, count);
+                count = ReignMilitaryReadiness.LimitStandingFieldIntake(party, count);
                 // Native has already freed these regulars. If this recipient is full, they stay free.
                 if (count == 0) return -1;
             }

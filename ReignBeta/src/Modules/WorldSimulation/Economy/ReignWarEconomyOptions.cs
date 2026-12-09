@@ -59,10 +59,12 @@ namespace ReignBeta.WorldSimulation.Economy
             var siegeUpkeep = TakeOptions(WarEconomyOptions.IsSiegeMultiplier);
             var campaignLogistics = TakeOptions(WarEconomyOptions.IsCampaignLogisticsOption);
             var militaryManning = TakeOptions(WarEconomyOptions.IsMilitaryManningOption);
+            var quietTrade = TakeOptions(WarEconomyOptions.IsQuietTradeOption);
             string text = new JObject { ["version"] = WarEconomyOptions.Version, ["revision"] = revision,
                 ["values"] = values, [WarEconomyOptions.SiegeUpkeepEnvelopeKey] = siegeUpkeep,
                 [WarEconomyOptions.CampaignLogisticsEnvelopeKey] = campaignLogistics,
-                [WarEconomyOptions.MilitaryManningEnvelopeKey] = militaryManning }.ToString(Formatting.None);
+                [WarEconomyOptions.MilitaryManningEnvelopeKey] = militaryManning,
+                [WarEconomyOptions.QuietTradeEnvelopeKey] = quietTrade }.ToString(Formatting.None);
             // Caller is the native main thread; no mutable dictionaries escape this snapshot.
             if (policyText != _policyText)
             {
@@ -122,7 +124,8 @@ namespace ReignBeta.WorldSimulation.Economy
             }
             if (!TryAddOptions(WarEconomyOptions.SiegeUpkeepEnvelopeKey, WarEconomyOptions.IsSiegeMultiplier)
                 || !TryAddOptions(WarEconomyOptions.CampaignLogisticsEnvelopeKey, WarEconomyOptions.IsCampaignLogisticsOption)
-                || !TryAddOptions(WarEconomyOptions.MilitaryManningEnvelopeKey, WarEconomyOptions.IsMilitaryManningOption)) return false;
+                || !TryAddOptions(WarEconomyOptions.MilitaryManningEnvelopeKey, WarEconomyOptions.IsMilitaryManningOption)
+                || !TryAddOptions(WarEconomyOptions.QuietTradeEnvelopeKey, WarEconomyOptions.IsQuietTradeOption)) return false;
             var previous = ReignWarEconomyPolicy.Options.Values();
             foreach (string key in previous.Keys)
             {

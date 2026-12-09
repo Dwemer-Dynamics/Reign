@@ -388,6 +388,36 @@ public sealed class ReignWarEconomyPolicyTests
         => Assert.Equal(expected, ReignWarEconomyPolicy.LimitFieldIntake(requested, membersIncludingWoundedAndCommander, capacity));
 
     [Theory]
+    [InlineData(20, 40, 8)]
+    [InlineData(90, 70, 63)]
+    [InlineData(373, 40, 149)]
+    [InlineData(373, 90, 335)]
+    public void PlayerPeaceStandingUsesTheSelectedCapacityDuringWarAndPeace(int nativeLimit, int selectedPercent, int expected)
+    {
+        foreach (bool atWar in new[] { false, true })
+        {
+            double fraction = ReignWarEconomyPolicy.FieldReadiness(atWar, false, 100, true, true, true, selectedPercent);
+            int capacity = ReignWarEconomyPolicy.StandingFieldCapacity(nativeLimit, fraction);
+            Assert.Equal(expected, capacity);
+            Assert.Equal(1, ReignWarEconomyPolicy.LimitFieldIntake(8, capacity - 1, capacity));
+            Assert.Equal(0, ReignWarEconomyPolicy.LimitFieldIntake(8, capacity, capacity));
+            double warStanding = ReignWarEconomyPolicy.FieldReadiness(atWar, true, 100, true, true, true, selectedPercent);
+            Assert.Equal(nativeLimit, ReignWarEconomyPolicy.StandingFieldCapacity(nativeLimit, warStanding));
+        }
+    }
+
+    [Fact]
+    public void PlayerAutomaticStandingUsesTheConfiguredBaseAndCurrentPressure()
+    {
+        double baseline = ReignWarEconomyPolicy.FieldReadiness(false, false, 100, true, false, true,
+            options: Reign.Core.Contracts.Economy.WarEconomyOptions.Defaults);
+        double frontier = ReignWarEconomyPolicy.FieldReadiness(false, false, 100, true, true, true,
+            options: Reign.Core.Contracts.Economy.WarEconomyOptions.Defaults);
+        Assert.Equal(45, ReignWarEconomyPolicy.StandingFieldCapacity(100, baseline));
+        Assert.Equal(75, ReignWarEconomyPolicy.StandingFieldCapacity(100, frontier));
+    }
+
+    [Theory]
     [InlineData(103.5, 103.49, false)]
     [InlineData(103.5, 103.5, true)]
     [InlineData(103.5, 118.49, true)]
