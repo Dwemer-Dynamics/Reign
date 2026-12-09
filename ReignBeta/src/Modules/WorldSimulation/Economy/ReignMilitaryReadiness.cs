@@ -27,17 +27,39 @@ namespace ReignBeta.WorldSimulation.Economy
             return false;
         }
 
-        internal static int? PeacetimeFieldPartyLimit(MobileParty party)
+        private static bool CanApplyStandingLimit(MobileParty party)
             => party?.IsLordParty == true && !party.IsMainParty && !party.IsCurrentlyUsedByAQuest
-                && TaleWorlds.CampaignSystem.Campaign.Current?.GameStarted == true
-                ? ReignMilitaryServiceEligibility.PeacetimePartyLimit(party.ActualClan) : null;
+                && party.ActualClan?.Kingdom != null
+                && TaleWorlds.CampaignSystem.Campaign.Current?.GameStarted == true;
 
-        internal static int LimitPeacetimeFieldIntake(MobileParty party, int requested)
+        private static bool HasPlayerPeaceStanding(Kingdom realm)
+            => Hero.MainHero != null && realm?.Leader == Hero.MainHero
+                && CurrentOrder(realm, out var order) && order.Mode == "peace";
+
+        internal static int ApplyStandingFieldCapacity(MobileParty party, int nativeCapacity)
         {
-            int? partyLimit = PeacetimeFieldPartyLimit(party);
-            if (!partyLimit.HasValue) return requested;
-            return partyLimit.Value == 0 ? 0
-                : ReignWarEconomyPolicy.LimitFieldIntake(requested, party.MemberRoster.TotalManCount, party.Party.PartySizeLimit);
+            if (!CanApplyStandingLimit(party)) return nativeCapacity;
+            if (HasPlayerPeaceStanding(party.ActualClan.Kingdom))
+                return ReignWarEconomyPolicy.StandingFieldCapacity(nativeCapacity, TargetFraction(party));
+            return ReignMilitaryServiceEligibility.PeacetimePartyLimit(party.ActualClan) == 1
+                ? ReignWarEconomyPolicy.PeacetimeFieldCapacity(nativeCapacity) : nativeCapacity;
+        }
+
+        private static int? StandingFieldLimit(MobileParty party)
+        {
+            if (!CanApplyStandingLimit(party)) return null;
+            if (HasPlayerPeaceStanding(party.ActualClan.Kingdom)) return party.Party.PartySizeLimit;
+            int? npcLimit = ReignMilitaryServiceEligibility.PeacetimePartyLimit(party.ActualClan);
+            if (npcLimit == 0) return 0;
+            return npcLimit == 1 ? party.Party.PartySizeLimit : (int?)null;
+        }
+
+        internal static int LimitStandingFieldIntake(MobileParty party, int requested)
+        {
+            int? limit = StandingFieldLimit(party);
+            return limit.HasValue
+                ? ReignWarEconomyPolicy.LimitFieldIntake(requested, party.MemberRoster.TotalManCount, limit.Value)
+                : requested;
         }
 
         // Diagnostic comparison with the native model, before the party-size getter's peacetime policy.
@@ -130,7 +152,7 @@ namespace ReignBeta.WorldSimulation.Economy
             if (peaceLimit.HasValue) return peaceLimit.Value == 0 ? 0 : ReignWarEconomyPolicy.PeaceNpcFieldStrength;
             bool player = realm.Leader == Hero.MainHero, orderedWar = EffectiveMode(realm) == "war";
             int? percent = PeacePercent(realm);
-            double fraction = ReignWarEconomyPolicy.FieldReadiness(AtWar(realm), orderedWar, 0, false, false, player, percent);
+            double fraction = ReignWarEconomyPolicy.FieldReadiness(!player && AtWar(realm), orderedWar, 0, false, false, player, percent);
             if (fraction >= 1 || percent.HasValue) return fraction;
             if (Fresh)
                 foreach (var pair in ReignWarEconomyTransactions.State.MilitaryPressure.Where(x => x.Value > 0
@@ -153,20 +175,19 @@ namespace ReignBeta.WorldSimulation.Economy
                 return Math.Max(0, GarrisonTarget(town) - ReignGarrisonReserves.TotalCount(town));
             if (party?.IsLordParty != true || party.IsMainParty || party.ActualClan?.Kingdom == null)
                 return int.MaxValue;
-            int? peaceLimit = PeacetimeFieldPartyLimit(party);
-            if (peaceLimit.HasValue)
-                return peaceLimit.Value == 0 ? 0
-                    : ReignWarEconomyPolicy.LimitFieldIntake(int.MaxValue, party.MemberRoster.TotalManCount, party.Party.PartySizeLimit);
-            // Player-controlled forces retain their existing order and resource-waiting contract.
+            int? limit = StandingFieldLimit(party);
+            if (limit.HasValue)
+                return ReignWarEconomyPolicy.LimitFieldIntake(int.MaxValue, party.MemberRoster.TotalManCount, limit.Value);
+            // Orders without a standing limit retain their existing resource-waiting contract.
             if (HasPlayerForceOrder(party)) return int.MaxValue;
             return Math.Max(0, FieldTroopTarget(party, TargetFraction(party)) - party.MemberRoster.TotalManCount);
         }
 
         private static int FieldTroopTarget(MobileParty party, double fraction)
         {
+            int? limit = StandingFieldLimit(party);
+            if (limit.HasValue) return limit.Value;
             int capacity = Math.Max(0, party.Party.PartySizeLimit);
-            int? peaceLimit = PeacetimeFieldPartyLimit(party);
-            if (peaceLimit.HasValue) return peaceLimit.Value == 0 ? 0 : capacity;
             int minimum = ReignMilitaryServiceEligibility.PeacetimePartyLimit(party.ActualClan).HasValue ? 0 : 15;
             return Math.Min(capacity, Math.Max(minimum, (int)Math.Floor(capacity * fraction)));
         }
@@ -179,7 +200,7 @@ namespace ReignBeta.WorldSimulation.Economy
 
         private static double FieldDrawdownFraction(MobileParty party)
             => party?.IsLordParty == true && !party.IsMainParty && !party.IsGarrison && party.ActualClan?.Kingdom != null
-                && (PeacetimeFieldPartyLimit(party).HasValue || !HasPlayerForceOrder(party)) ? TargetFraction(party) : 1;
+                && (!HasPlayerForceOrder(party) || StandingFieldLimit(party).HasValue) ? TargetFraction(party) : 1;
 
         private static bool FieldDrawdownIsSafe(MobileParty party)
             => party.IsActive && !party.IsDisbanding && !party.IsCurrentlyUsedByAQuest

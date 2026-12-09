@@ -183,10 +183,10 @@ namespace ReignBeta.WorldSimulation.Economy
         private static void GarrisonReserveCapacityPostfix(PartyBase __instance, ref int __result)
         {
             var party = __instance.MobileParty;
-            if (ReignMilitaryReadiness.PeacetimeFieldPartyLimit(party) == 1)
-                __result = ReignWarEconomyPolicy.PeacetimeFieldCapacity(__result);
-            else if (party?.IsGarrison == true)
+            if (party?.IsGarrison == true)
                 __result = Math.Max(0, __result - ReignGarrisonReserves.OutsideCount(ReignGarrisonReserves.Holding(party)));
+            else
+                __result = ReignMilitaryReadiness.ApplyStandingFieldCapacity(party, __result);
         }
 
         private static void KingdomWagePostfix(PartyWageModel __instance, MobileParty mobileParty, TroopRoster troopRoster,

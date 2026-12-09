@@ -7,6 +7,8 @@ using Helpers;
 using Newtonsoft.Json.Linq;
 using Reign.Shared;
 using Reign.Core.Contracts.Economy;
+using ReignBeta.Persistence.Campaign;
+using ReignBeta.Platform.Integration;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
@@ -129,49 +131,98 @@ namespace ReignBeta.WorldSimulation.Economy
         internal static int InitialTradeGold(bool convoy)
             => NativeCampaign.Current.Models.CaravanModel.GetInitialTradeGold(Hero.MainHero, convoy, false);
 
-        internal static bool CanSponsor(Clan clan)
+        private static bool IsLandedSponsor(Clan clan)
             => clan != null && clan != Clan.PlayerClan && clan.IsNoble && !clan.IsEliminated && !clan.IsMinorFaction
-                && !clan.IsUnderMercenaryService && clan.Kingdom != null
-                && clan.Leader is Hero owner && owner.IsAlive && owner.IsActive && !owner.IsPrisoner
+                && !clan.IsUnderMercenaryService && clan.Kingdom != null && clan.Fiefs.Count > 0;
+
+        internal static bool CanSponsor(Clan clan)
+            => IsLandedSponsor(clan) && clan.Leader is Hero owner && owner.IsAlive && owner.IsActive && !owner.IsPrisoner
                 && owner.Clan == clan && owner.Culture?.CaravanMaster != null
                 && owner.HomeSettlement?.OwnerClan?.MapFaction != null;
 
         internal static bool CanLaunchAt(Clan clan, Settlement town)
+            => CanLaunchAt(clan, town, town?.HasPort == true);
+
+        private static bool CanLaunchAt(Clan clan, Settlement town, bool convoy)
             => CanSponsor(clan) && town?.IsTown == true && town.SiegeEvent == null && town.Party.MapEvent == null
-                && town.OwnerClan?.Kingdom == clan.Kingdom && town.Town.Security >= 40
-                && (!town.HasPort || ReignWarEconomyNaval.CanFundTradeConvoys)
-                && town.Culture.CaravanPartyTemplates.Any(t => t.ShipHulls.Any() == town.HasPort);
+                && town.OwnerClan == clan && town.Town.Security >= 40
+                && (!convoy || (town.HasPort && ReignWarEconomyNaval.CanFundTradeConvoys))
+                && town.Culture.CaravanPartyTemplates.Any(t => t.ShipHulls.Any() == convoy);
 
         private static Settlement FindTown(Clan clan, bool convoy, IEnumerable<Settlement> towns)
         {
             var owner = clan.Leader;
-            return towns.Where(town => town.HasPort == convoy && CanLaunchAt(clan, town))
-                .OrderByDescending(town => town.OwnerClan == clan)
-                .ThenByDescending(town => town == owner.HomeSettlement || town == owner.CurrentSettlement)
+            return towns.Where(town => CanLaunchAt(clan, town, convoy))
+                .OrderByDescending(town => town == owner.HomeSettlement || town == owner.CurrentSettlement)
+                .ThenBy(town => town.HasPort)
                 .ThenBy(town => ReignKingdomEventRollerCore.StableHash(clan.StringId, 0, town.StringId))
                 .ThenBy(town => town.StringId, StringComparer.Ordinal).FirstOrDefault();
         }
 
-        private static bool CanUseSlot(EconomyCaravanState state, Clan clan, WarEconomyOptions options, bool convoy, int day,
-            IEnumerable<EconomyCaravanReceipt> sponsoredByClan)
-        {
-            if (!options.NpcTradeEnabled(convoy) || state.Pending != null
-                || state.Quarantined.ContainsKey(clan.StringId)
-                || sponsoredByClan.Any(row => row.Day == day)
-                || (state.AvailableDay.TryGetValue(clan.StringId, out int available) && day < available))
-                return false;
-
-            return clan.Heroes.SelectMany(h => h.OwnedCaravans)
+        private static IEnumerable<string> ActiveTradeIds(Clan clan, bool convoy, IEnumerable<EconomyCaravanReceipt> sponsorships)
+            => clan.Heroes.SelectMany(h => h.OwnedCaravans)
                 .Where(c => c.MobileParty?.IsActive == true && c.CanHaveNavalNavigationCapability == convoy)
                 .Select(c => c.MobileParty.StringId)
-                .Concat(sponsoredByClan.Where(row => row.IsConvoy == convoy).Select(row => row.Party))
-                .Distinct(StringComparer.Ordinal).Count() < options.NpcTradeLimit(convoy);
+                .Concat(sponsorships.Where(row => row.IsConvoy == convoy).Select(row => row.Party))
+                .Distinct(StringComparer.Ordinal);
+
+        private static bool CanUseSlot(EconomyCaravanState state, Clan clan, WarEconomyOptions options, bool convoy, int day,
+            IEnumerable<EconomyCaravanReceipt> sponsoredByClan, bool starting = false)
+        {
+            if (!options.NpcTradeEnabled(convoy) || state.Pending != null
+                || state.Quarantined.ContainsKey(clan.StringId))
+                return false;
+
+            if (!starting && (state.StartingCaravanPending.Contains(clan.StringId)
+                || sponsoredByClan.Any(row => row.Day == day)
+                || (state.AvailableDay.TryGetValue(clan.StringId, out int available) && day < available)))
+                return false;
+
+            return EconomyCaravanState.HasTradeSlot(ActiveTradeIds(clan, convoy, sponsoredByClan).Count(),
+                ActiveTradeIds(clan, !convoy, sponsoredByClan).Count(), options.NpcTradeLimit(convoy));
         }
 
         private static bool CanFund(Clan clan, int fee, int cashPercent)
             => ReignWarEconomyPolicy.CaravanPriceBelowShare(clan.Gold, fee, cashPercent)
                 && ReignWarEconomyPolicy.CanFundCaravan(clan.Gold, fee, cashPercent,
                     ReignWarEconomyTransactions.ClanWages(clan), clan.AutoRecruitmentExpenses);
+
+        internal static void TryInitializeStartingCaravans()
+        {
+            var state = State;
+            if (state == null || state.StartingCaravansInitialized || !CanSeedStartingCaravans(state)) return;
+            SeedStartingCaravans(state, (int)Math.Floor(CampaignTime.Now.ToDays));
+        }
+
+        private static bool CanSeedStartingCaravans(EconomyCaravanState state)
+            => _bound && state.Pending == null && ReignWarEconomyPolicy.Options.NpcTradeEnabled(false)
+                && NativeCampaign.Current?.GameStarted == true && !ReignCampaignInitializationGate.IsPending
+                && !ReignSaveSyncCampaignBehavior.IsNativeSaveInProgress;
+
+        private static void SeedStartingCaravans(EconomyCaravanState state, int day)
+        {
+            if (!CanSeedStartingCaravans(state)) return;
+            if (state.StartingCaravansInitialized && state.StartingCaravanPending.Count == 0) return;
+
+            var clans = Clan.NonBanditFactions.ToDictionary(clan => clan.StringId, StringComparer.Ordinal);
+            state.InitializeStartingCaravans(clans.Values.Where(IsLandedSponsor).Select(clan => clan.StringId));
+            var towns = Town.AllTowns.Select(town => town.Settlement).ToLookup(town => town.OwnerClan?.Kingdom);
+            var sponsorships = state.Active.Values.ToLookup(row => row.Clan, StringComparer.Ordinal);
+            var options = ReignWarEconomyPolicy.Options;
+            foreach (string id in state.StartingCaravanPending.OrderBy(id => id, StringComparer.Ordinal).ToArray())
+            {
+                if (!clans.TryGetValue(id, out var clan) || clan.IsEliminated || ActiveTradeIds(clan, false, sponsorships[id]).Any())
+                {
+                    state.StartingCaravanPending.Remove(id);
+                    continue;
+                }
+
+                if (!CanUseSlot(state, clan, options, false, day, sponsorships[id], starting: true)) continue;
+                if (!IsLandedSponsor(clan)) continue;
+                var town = FindTown(clan, false, towns[clan.Kingdom]);
+                if (town != null) TryLaunch(clan, town, day, options, convoy: false, exerciseRollback: false, starting: true);
+            }
+        }
 
         internal static void Tick(int day)
         {
@@ -182,6 +233,7 @@ namespace ReignBeta.WorldSimulation.Economy
             if (_launch == null && state.Pending != null)
                 Quarantine(state, state.Pending, state.LastError);
             ReconcileOwners(state, day);
+            SeedStartingCaravans(state, day);
             var options = ReignWarEconomyPolicy.Options;
             if (!_bound || state.Pending != null
                 || options.NpcTradeDailyBasisPoints <= 0 || (!options.NpcTradeEnabled(false) && !options.NpcTradeEnabled(true)))
@@ -210,32 +262,32 @@ namespace ReignBeta.WorldSimulation.Economy
                 state.ConsideredDay[clan.StringId] = day;
                 uint roll = ReignKingdomEventRollerCore.StableHash(campaign, day, "npc-trade-roll|" + clan.StringId);
                 if (roll % 10000 >= options.NpcTradeDailyBasisPoints) continue;
-                var town = (roll / 10000 % 2 == 0 ? land ?? sea : sea ?? land);
-                TryLaunch(clan, town, day, options, false);
+                bool convoy = sea != null && (land == null || roll / 10000 % 2 != 0);
+                TryLaunch(clan, convoy ? sea : land, day, options, convoy, exerciseRollback: false);
             }
         }
 
         internal static MobileParty TryLaunch(Clan clan, Settlement town, int day, bool exerciseRollback = false)
-            => TryLaunch(clan, town, day, ReignWarEconomyPolicy.Options, exerciseRollback);
+            => TryLaunch(clan, town, day, ReignWarEconomyPolicy.Options, town?.HasPort == true, exerciseRollback);
 
-        private static MobileParty TryLaunch(Clan clan, Settlement town, int day, WarEconomyOptions options, bool exerciseRollback)
+        private static MobileParty TryLaunch(Clan clan, Settlement town, int day, WarEconomyOptions options,
+            bool convoy, bool exerciseRollback, bool starting = false)
         {
             var state = State;
-            if (!_bound || state == null || _launch != null || !CanLaunchAt(clan, town)
-                || !CanUseSlot(state, clan, options, town.HasPort, day,
-                    state.Active.Values.Where(row => row.Clan == clan.StringId)))
+            if (!_bound || state == null || _launch != null || !CanLaunchAt(clan, town, convoy)
+                || !CanUseSlot(state, clan, options, convoy, day,
+                    state.Active.Values.Where(row => row.Clan == clan.StringId), starting))
                 return null;
-            bool convoy = town.HasPort;
             Hero owner = clan.Leader;
-            int fee = Fee(owner, convoy, options);
-            if (!CanFund(clan, fee, options.NpcTradeCashPercent) || town.Town.Gold > int.MaxValue - fee) return null;
+            int fee = starting ? 0 : Fee(owner, convoy, options);
+            if (!starting && (!CanFund(clan, fee, options.NpcTradeCashPercent) || town.Town.Gold > int.MaxValue - fee)) return null;
             int capital = InitialTradeGold(convoy);
             var template = CaravanHelper.GetRandomCaravanTemplate(town.Culture, false, !convoy);
             if (capital <= 0 || template == null || template.ShipHulls.Any() != convoy) return null;
 
             var receipt = new EconomyCaravanReceipt { Clan = clan.StringId, Payer = owner.StringId,
                 Town = town.StringId, Day = day, Fee = fee, Capital = capital, IsConvoy = convoy,
-                CapitalFundedBySponsor = false, WalletBefore = owner.Gold, MarketBefore = town.Town.Gold };
+                StartingCaravan = starting, CapitalFundedBySponsor = false, WalletBefore = owner.Gold, MarketBefore = town.Town.Gold };
             var scope = new LaunchScope { Owner = owner, Town = town, Receipt = receipt };
             var existing = new HashSet<MobileParty>(owner.OwnedCaravans.Select(x => x.MobileParty));
             state.Pending = receipt;
@@ -265,12 +317,15 @@ namespace ReignBeta.WorldSimulation.Economy
                 if (party.PartyTradeGold != capital)
                     throw new InvalidOperationException("Native caravan could not retain the opening trading purse.");
 
-                owner.Gold -= fee;
-                debitedSponsor = owner.Gold == receipt.WalletBefore - fee;
-                if (!debitedSponsor) throw new InvalidOperationException("Native sponsor could not pay the exact formation fee.");
-                town.Town.ChangeGold(fee);
-                creditedMarket = town.Town.Gold == receipt.MarketBefore + fee;
-                if (!creditedMarket) throw new InvalidOperationException("Native market could not receive the exact formation fee.");
+                if (fee > 0)
+                {
+                    owner.Gold -= fee;
+                    debitedSponsor = owner.Gold == receipt.WalletBefore - fee;
+                    if (!debitedSponsor) throw new InvalidOperationException("Native sponsor could not pay the exact formation fee.");
+                    town.Town.ChangeGold(fee);
+                    creditedMarket = town.Town.Gold == receipt.MarketBefore + fee;
+                    if (!creditedMarket) throw new InvalidOperationException("Native market could not receive the exact formation fee.");
+                }
                 if (exerciseRollback) throw new InvalidOperationException("Controlled interruption after the formation fee.");
                 receipt.WalletAfter = owner.Gold;
                 receipt.MarketAfter = town.Town.Gold;
@@ -280,6 +335,11 @@ namespace ReignBeta.WorldSimulation.Economy
                 state.Launches++;
                 state.FeesPaid += fee;
                 state.CapitalSeeded += capital;
+                if (starting)
+                {
+                    state.StartingCaravans++;
+                    state.StartingCaravanPending.Remove(receipt.Clan);
+                }
                 state.LastError = "";
                 state.Pending = null;
                 return party;
@@ -334,6 +394,8 @@ namespace ReignBeta.WorldSimulation.Economy
             => party != null && State?.Active.TryGetValue(party.StringId, out var row) == true
                 && row.NativeId == party.Id.ToString() ? row : null;
 
+        internal static bool IsSponsored(MobileParty party) => Find(party) != null;
+
         internal static void OnDisbanded(MobileParty party, Settlement settlement)
         {
             var row = Find(party);
@@ -344,6 +406,7 @@ namespace ReignBeta.WorldSimulation.Economy
         {
             var row = Find(party);
             if (row == null) return;
+            ReignQuietTownTrade.PartyEnded(party);
             row.EndGold = Math.Max(0, party.PartyTradeGold);
             row.EndCargo = party.ItemRoster.Sum(x => x.Amount);
             row.Destroyer = destroyer?.MobileParty?.StringId ?? "";
@@ -363,18 +426,25 @@ namespace ReignBeta.WorldSimulation.Economy
 
         private static void ReconcileOwners(EconomyCaravanState state, int day)
         {
+            if (state.Active.Count == 0) return;
+            var parties = MobileParty.All.ToLookup(party => party.StringId, StringComparer.Ordinal);
+            var clans = Clan.All.ToDictionary(clan => clan.StringId, StringComparer.Ordinal);
             foreach (var row in state.Active.Values.ToList())
             {
-                var party = MobileParty.All.FirstOrDefault(p => p.StringId == row.Party && p.Id.ToString() == row.NativeId);
+                var party = parties[row.Party].FirstOrDefault(candidate => candidate.Id.ToString() == row.NativeId);
                 if (party?.CaravanPartyComponent == null || !party.IsActive)
                 {
                     Finish(state, row, day);
                     continue;
                 }
-                var clan = Clan.All.FirstOrDefault(x => x.StringId == row.Clan);
-                if (clan == null || clan.IsEliminated)
+                if (!clans.TryGetValue(row.Clan, out var clan) || clan.IsEliminated)
                 {
                     if (party.MapEvent == null) DestroyPartyAction.Apply(null, party);
+                    continue;
+                }
+                if (!IsLandedSponsor(clan))
+                {
+                    StandDownTradeParty(party);
                     continue;
                 }
                 if (clan.Leader != null && clan.Leader.IsAlive && party.MapEvent == null
@@ -382,6 +452,27 @@ namespace ReignBeta.WorldSimulation.Economy
                     && party.CaravanPartyComponent.Owner != clan.Leader)
                     CaravanPartyComponent.TransferCaravanOwnership(party, clan.Leader, party.CaravanPartyComponent.Settlement);
             }
+
+            foreach (var sponsorships in state.Active.Values.ToLookup(row => row.Clan, StringComparer.Ordinal))
+            {
+                if (!clans.TryGetValue(sponsorships.Key, out var clan) || !IsLandedSponsor(clan)) continue;
+                var sponsoredIds = new HashSet<string>(sponsorships.Select(row => row.Party), StringComparer.Ordinal);
+                int otherParties = clan.Heroes.SelectMany(hero => hero.OwnedCaravans)
+                    .Where(merchant => merchant.MobileParty?.IsActive == true && !sponsoredIds.Contains(merchant.MobileParty.StringId))
+                    .Select(merchant => merchant.MobileParty.StringId).Distinct(StringComparer.Ordinal).Count();
+                int available = Math.Max(0, EconomyCaravanState.ClanTradeLimit - otherParties);
+                foreach (var excess in sponsorships.OrderByDescending(row => row.StartingCaravan).ThenBy(row => row.Day)
+                    .ThenBy(row => row.Party, StringComparer.Ordinal).Skip(available))
+                    StandDownTradeParty(parties[excess.Party].FirstOrDefault(candidate => candidate.Id.ToString() == excess.NativeId));
+            }
+        }
+
+        private static void StandDownTradeParty(MobileParty party)
+        {
+            if (party?.IsActive == true && !party.IsDisbanding && !party.IsCurrentlyUsedByAQuest
+                && !party.IsCurrentlyAtSea && party.MapEvent == null
+                && party.CurrentSettlement?.IsUnderSiege != true && party.CurrentSettlement?.IsUnderRaid != true)
+                DisbandPartyAction.StartDisband(party);
         }
 
         internal static void ObserveRemittance(MobileParty party, Clan clan, int amount)
@@ -397,14 +488,10 @@ namespace ReignBeta.WorldSimulation.Economy
             var towns = Town.AllTowns.Select(t => t.Settlement).ToArray();
             foreach (bool convoy in new[] { false, true })
             {
-                foreach (bool landless in new[] { false, true })
-                {
-                    var clans = Clan.NonBanditFactions.Where(c => CanSponsor(c) && (c.Fiefs.Count == 0) == landless)
-                        .OrderBy(c => c.StringId, StringComparer.Ordinal);
-                    foreach (var candidate in clans.Select(clan => new { clan, town = FindTown(clan, convoy, towns) })
-                        .Where(row => row.town != null).Take(16))
-                        yield return new { clanId = candidate.clan.StringId, settlementId = candidate.town.StringId, landless, convoy };
-                }
+                var clans = Clan.NonBanditFactions.Where(CanSponsor).OrderBy(c => c.StringId, StringComparer.Ordinal);
+                foreach (var candidate in clans.Select(clan => new { clan, town = FindTown(clan, convoy, towns) })
+                    .Where(row => row.town != null).Take(16))
+                    yield return new { clanId = candidate.clan.StringId, settlementId = candidate.town.StringId, landless = false, convoy };
             }
         }
 
@@ -419,6 +506,11 @@ namespace ReignBeta.WorldSimulation.Economy
                 ["launches"] = state?.Launches ?? 0, ["losses"] = state?.Losses ?? 0, ["disbands"] = state?.Disbands ?? 0,
                 ["startingCaravansInitialized"] = state?.StartingCaravansInitialized ?? false,
                 ["startingCaravans"] = state?.StartingCaravans ?? 0,
+                ["startingCaravansPending"] = state?.StartingCaravanPending.Count ?? 0,
+                ["combinedClanLimit"] = EconomyCaravanState.ClanTradeLimit,
+                ["startingCaravanPendingClans"] = detailed && state != null
+                    ? JArray.FromObject(state.StartingCaravanPending.OrderBy(id => id, StringComparer.Ordinal))
+                    : new JArray(),
                 ["feesPaid"] = state?.FeesPaid ?? 0, ["capitalInvested"] = state?.CapitalInvested ?? 0,
                 ["capitalSeeded"] = state?.CapitalSeeded ?? 0, ["remitted"] = state?.Remitted ?? 0,
                 ["activeCount"] = state?.Active.Count ?? 0, ["pending"] = state?.Pending != null, ["lastError"] = state?.LastError ?? "",

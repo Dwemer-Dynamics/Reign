@@ -175,6 +175,10 @@ public sealed class ReignWarEconomyScenarioContractTests
             Assert.Equal(.25, description.GetProperty("militaryReadiness").GetProperty("peaceGarrisonStandingShare").GetDouble());
             Assert.Equal(5, description.GetProperty("militaryReadiness").GetProperty("garrisonCallUpDays").GetInt32());
             Assert.True(drawdown.GetProperty("noReplayOfUncertainOperations").GetBoolean());
+            Assert.Equal("ordinary resource gates and native party capacity",
+                description.GetProperty("militaryReadiness").GetProperty("mainPartyRecruitment").GetString());
+            Assert.Contains("campaign recruitment orders respect the ceiling",
+                description.GetProperty("militaryReadiness").GetProperty("playerKingdomFieldCap").GetString());
         }
         Assert.Contains("native_naval_garrison", economy.GetProperty("sources").EnumerateArray().Select(x => x.GetString()));
         Assert.Equal(20, economy.GetProperty("navalRecruitment").GetProperty("maxNativeIncrement").GetInt32());
