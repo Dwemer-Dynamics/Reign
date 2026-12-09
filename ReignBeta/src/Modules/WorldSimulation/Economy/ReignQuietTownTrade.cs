@@ -121,7 +121,7 @@ namespace ReignBeta.WorldSimulation.Economy
             internal MobileParty Party;
             internal Settlement Market;
             internal ItemObject Item;
-            internal bool Buying, Scarce;
+            internal bool Buying;
             internal int GoldBefore, ItemsBefore;
         }
 
@@ -187,8 +187,6 @@ namespace ReignBeta.WorldSimulation.Economy
             var party = buying ? __1.MobileParty : __0.MobileParty;
             var market = buying ? __0.Settlement : __1.Settlement;
             __state = new Transfer { Party = party, Market = market, Item = item, Buying = buying,
-                Scarce = !buying && ReignWarEconomyPolicy.Options.QuietTradeEnabled
-                    && item.IsTradeGood && ReignQuietFreight.ShortOf(market.Town, item.ItemCategory),
                 GoldBefore = party.PartyTradeGold, ItemsBefore = party.ItemRoster.GetItemNumber(item) };
         }
 
@@ -215,10 +213,15 @@ namespace ReignBeta.WorldSimulation.Economy
             var market = Market(state, town);
             if (__state.Buying) { visit.Buy += paid; market.Bought += paid; market.BoughtUnits += units; }
             else { visit.Sell += paid; market.Sold += paid; market.SoldUnits += units; }
-            if (ReignWarEconomyPolicy.Options.QuietTradeEnabled && __state.Item.IsTradeGood
-                && ReignNpcCaravanInvestments.IsSponsored(__state.Party))
+            var options = ReignWarEconomyPolicy.Options;
+            if (!options.QuietTradeEnabled || !ReignNpcCaravanInvestments.IsSponsored(__state.Party)) return;
+            if (__state.Item.IsTradeGood)
                 ReignQuietFreight.ObserveCargo(visit, __state.Item.StringId, units, paid, __state.Buying);
-            ReignQuietFreight.ObserveTrade(visit.Freight, __state.Item.StringId, units, paid, __state.Buying, __state.Scarce);
+            if (!__state.Buying && visit.Freight?.IncomingInventory != null)
+            {
+                ReignQuietFreight.ObserveSale(visit.Freight, __state.Item.StringId, units, paid);
+                ReignQuietFreight.PaySale(state, market, visit.Freight, __state.Party, __state.Market.Town, day, options);
+            }
         }
 
         private static QuietTradeMarket Market(QuietTownTradeState state, string town)
@@ -258,17 +261,15 @@ namespace ReignBeta.WorldSimulation.Economy
         {
             if (__0?.IsCaravan != true || __1?.IsTown != true || State is not QuietTownTradeState state) return;
             string key = ReignWarEconomyTransactions.GenerationKey(__0);
-            ReignQuietFreight.Depart(state, key, __1);
             if (state.OpenVisits.TryGetValue(key, out var visit) && visit.Town == __1.StringId)
-                CloseVisit(state, key, visit, __0, __1.Town);
+                CloseVisit(state, key, visit);
+            ReignQuietFreight.Depart(state, key, __0, __1, ReignWarEconomyPolicy.Options);
         }
 
-        private static void CloseVisit(QuietTownTradeState state, string key, QuietTradeVisit visit,
-            MobileParty party = null, Town town = null)
+        private static void CloseVisit(QuietTownTradeState state, string key, QuietTradeVisit visit)
         {
             state.OpenVisits.Remove(key);
-            if (visit.Freight != null)
-                ReignQuietFreight.Settle(state, Market(state, visit.Town), visit.Freight, party, town, ReignWarEconomyPolicy.Options);
+            ReignQuietFreight.CloseVisit(state, visit.Freight);
             if (visit.Buy <= 0 && visit.Sell <= 0) return;
             var market = Market(state, visit.Town);
             if (!market.Daily.TryGetValue(visit.LastDay, out var day))
@@ -289,7 +290,8 @@ namespace ReignBeta.WorldSimulation.Economy
         {
             if (!_bound || State is not QuietTownTradeState state) return;
             if (state.FirstDay < 0) state.FirstDay = day;
-            foreach (var pair in state.OpenVisits.Where(pair => day - pair.Value.LastDay >= 3).ToArray())
+            foreach (var pair in state.OpenVisits.Where(pair => day - pair.Value.LastDay >=
+                (pair.Value.Freight?.IncomingInventory != null ? ReignQuietFreight.MaxLegDays : 3)).ToArray())
                 CloseVisit(state, pair.Key, pair.Value);
             if (day >= state.FirstDay + CalibrationDays)
             {
@@ -369,11 +371,11 @@ namespace ReignBeta.WorldSimulation.Economy
             if (__exception != null || State is not QuietTownTradeState state) return __exception;
             string key = ReignWarEconomyTransactions.GenerationKey(__state.Party);
             TradeRoute route = null;
-            try { route = ChooseFundedRoute(state, key, __state, __result); }
+            try { route = ChooseTradeRoute(state, key, __state, __result); }
             catch (Exception ex)
             {
                 state.FreightFailures++;
-                ReignBeta.Platform.Integration.ReignLog.Warn("Quiet-town route kept the native destination after a freight quote error: " + ex.GetType().Name);
+                ReignBeta.Platform.Integration.ReignLog.Warn("Quiet-town route kept the native destination after a freight forecast error: " + ex.GetType().Name);
             }
             if (route != null)
             {
@@ -400,10 +402,9 @@ namespace ReignBeta.WorldSimulation.Economy
             return __exception;
         }
 
-        private static TradeRoute ChooseFundedRoute(QuietTownTradeState state, string key, RouteDecision decision, Town native)
+        private static TradeRoute ChooseTradeRoute(QuietTownTradeState state, string key, RouteDecision decision, Town native)
         {
-            if (decision.Origin == null || !decision.Options.QuietTradeEnabled
-                || !ReignQuietFreight.PrepareDecision(state, key) || native == null) return null;
+            if (decision.Origin == null || !decision.Options.QuietTradeEnabled || native == null) return null;
             var fallback = decision.Routes.FirstOrDefault(route => route.Town == native);
             if (fallback == null || !decision.Routes.Any(route => route.Town != native && route.Ranked > fallback.Ranked))
                 return null;
@@ -415,28 +416,29 @@ namespace ReignBeta.WorldSimulation.Economy
             var models = NativeCampaign.Current.Models;
             double dailyCost = Math.Max(0, models.PartyWageModel.GetTotalWage(party, party.MemberRoster).ResultNumber)
                 + ReignSiegeReadiness.NativeDailyFood(party) * Math.Max(0, party.CurrentSettlement.Town.GetItemPrice(DefaultItems.Grain, party));
-            ReignQuietFreight.Forecast Estimate(TradeRoute route) => route.Forecast ??= ReignQuietFreight.Estimate(
-                route.Town, party, cargo, dailyCost, route.Days);
+            double ExpectedNet(TradeRoute route)
+            {
+                var forecast = route.Forecast ??= ReignQuietFreight.Estimate(route.Town, party, cargo, dailyCost, route.Days);
+                return forecast.Net + ReignQuietFreight.RebateAmount(forecast.SaleValue,
+                    ReignQuietFreight.DistanceWeight(route.Days, decision.Options), decision.Options);
+            }
 
             foreach (var candidate in decision.Routes.Where(route => route.Town != native && route.Ranked > fallback.Ranked)
                 .OrderByDescending(route => route.Ranked))
             {
                 state.FreightGuarded++;
-                double rate = Estimate(fallback).Net / fallback.Days;
+                double rate = ExpectedNet(fallback) / fallback.Days;
                 double referenceDays = fallback.Days;
                 foreach (var nearby in decision.Routes)
                 {
                     if (nearby == candidate || nearby == fallback || nearby.Days > candidate.Days) continue;
-                    double nearbyRate = Estimate(nearby).Net / nearby.Days;
+                    double nearbyRate = ExpectedNet(nearby) / nearby.Days;
                     if (nearbyRate <= rate) continue;
                     rate = nearbyRate;
                     referenceDays = nearby.Days;
                 }
-                var forecast = Estimate(candidate);
-                int rebate = ReignQuietFreight.RequiredRebate(forecast.Net, candidate.Days, rate, candidate.Days > referenceDays);
-                if (rebate == 0 || ReignQuietFreight.TryReserve(state, Market(state, candidate.Town.Settlement.StringId),
-                    key, party, decision.Origin, candidate.Town, candidate.Days, forecast, rebate, Today, decision.Options))
-                    return candidate;
+                if (ReignQuietFreight.MeetsNearbyReturn(ExpectedNet(candidate), candidate.Days, rate,
+                    candidate.Days > referenceDays)) return candidate;
                 state.FreightRejected++;
             }
             return null;
@@ -647,9 +649,8 @@ namespace ReignBeta.WorldSimulation.Economy
             return peace;
         }
 
-        internal static bool CanBonusAt(MobileParty party, Town town, WarEconomyOptions options)
+        internal static bool CanRebateAt(MobileParty party, Town town, WarEconomyOptions options)
         {
-            if (!IsOpenNonHostileMarket(party, town)) return false;
             if (options.QuietTradeWartimeEnabled) return true;
             var sponsor = party.CaravanPartyComponent?.Owner?.Clan?.Kingdom;
             var market = town.OwnerClan?.Kingdom;
@@ -725,6 +726,8 @@ namespace ReignBeta.WorldSimulation.Economy
             var rows = new JArray();
             result["freight"] = new JObject { ["quotes"] = state.FreightQuotes, ["arrivals"] = state.FreightArrivals,
                 ["guarded"] = state.FreightGuarded, ["rejected"] = state.FreightRejected, ["rerouted"] = state.FreightRerouted,
+                ["departures"] = state.FreightDepartures, ["tariffPaid"] = state.FreightTariffPaid,
+                ["subsidyPaid"] = state.FreightSubsidyPaid,
                 ["paid"] = state.FreightPaid, ["paidVisits"] = state.FreightPaidVisits,
                 ["unfunded"] = state.FreightUnfunded, ["failures"] = state.FreightFailures,
                 ["reserved"] = state.FreightLegs.Values.Sum(leg => (long)leg.Reserved)

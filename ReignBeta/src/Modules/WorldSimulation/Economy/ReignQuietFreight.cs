@@ -6,13 +6,12 @@ using ReignBeta.Platform.Integration;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
-using TaleWorlds.Core;
 
 namespace ReignBeta.WorldSimulation.Economy
 {
     internal static class ReignQuietFreight
     {
-        private const int MaxLegs = 2048, MaxGoodsPerVisit = 128;
+        private const int MaxGoodsPerVisit = 128;
         internal const int MaxLegDays = 21;
         private const double TownTariffShare = .20;
         private const double LongerRoutePremium = .05;
@@ -57,19 +56,10 @@ namespace ReignBeta.WorldSimulation.Economy
             return result.Count == 0 ? null : result;
         }
 
-        internal static bool ShortOf(Town town, ItemCategory category)
-        {
-            if (category == null || town?.MarketData == null) return false;
-            var market = town.MarketData.GetCategoryData(category);
-            return market.Demand > 0 && market.Demand > market.Supply;
-        }
-
         internal sealed class Forecast
         {
             internal double Net;
-            internal long ScarceSaleValue;
-            internal readonly Dictionary<string, QuietFreightCargo> ScarceCargo =
-                new Dictionary<string, QuietFreightCargo>(StringComparer.Ordinal);
+            internal long SaleValue;
         }
 
         internal static Forecast Estimate(Town town, MobileParty party, Dictionary<string, QuietFreightCargo> cargo,
@@ -84,173 +74,149 @@ namespace ReignBeta.WorldSimulation.Economy
                 if (cash <= 0 || item == null || !cargo.TryGetValue(item.StringId, out var carried)
                     || !quoted.Add(item.StringId)) continue;
                 int price = town.GetItemPrice(row.EquipmentElement, party, true);
-                if (price <= carried.UnitCost) continue;
+                if (price <= 0) continue;
                 int units = (int)Math.Min(row.Amount, Math.Min(carried.Units, cash / price));
                 if (units <= 0) continue;
                 long value = (long)units * price;
                 cash -= value;
                 forecast.Net += value - units * carried.UnitCost;
-                if (!ShortOf(town, item.ItemCategory)) continue;
-                forecast.ScarceSaleValue += value;
-                forecast.ScarceCargo.Add(item.StringId, new QuietFreightCargo { Units = units, UnitCost = carried.UnitCost });
+                forecast.SaleValue += value;
             }
             return forecast;
         }
 
-        internal static int RequiredRebate(double estimatedNet, double travelDays, double referencePerDay, bool longer)
+        internal static bool MeetsNearbyReturn(double estimatedNet, double travelDays, double referencePerDay, bool longer)
         {
             if (double.IsNaN(estimatedNet) || double.IsInfinity(estimatedNet) || travelDays <= 0
-                || double.IsNaN(referencePerDay) || double.IsInfinity(referencePerDay)) return int.MaxValue;
+                || double.IsNaN(referencePerDay) || double.IsInfinity(referencePerDay)) return false;
             double target = Math.Max(1, Math.Max(0, referencePerDay) * travelDays * (longer ? 1 + LongerRoutePremium : 1));
-            return (int)Math.Min(int.MaxValue, Math.Max(0, Math.Ceiling(target - estimatedNet)));
+            return estimatedNet >= target;
         }
 
-        internal static int Payment(long eligibleValue, double factor, int tariffPool, int townCommittedToday,
-            int wallet, WarEconomyOptions options)
+        internal static long RebateAmount(long saleValue, double distanceWeight, WarEconomyOptions options) =>
+            (long)Math.Floor(Math.Max(0, saleValue) * distanceWeight * options.QuietFreightRebateRate);
+
+        internal static int TariffContribution(int amount, int tariffPool, int townCommittedToday, WarEconomyOptions options)
         {
-            double requested = Math.Floor(eligibleValue * factor * options.QuietFreightRebateRate);
             double tariffBudget = Math.Floor((tariffPool + (long)townCommittedToday) * TownTariffShare) - townCommittedToday;
-            long townRemaining = (long)options.QuietFreightTownDailyCap - townCommittedToday;
-            return (int)Math.Max(0, Math.Min(Math.Min(requested, tariffBudget),
-                Math.Min(Math.Min(townRemaining, tariffPool), int.MaxValue - (long)wallet)));
+            int townRemaining = options.QuietFreightTownDailyCap - townCommittedToday;
+            return (int)Math.Max(0, Math.Min(Math.Min(amount, tariffBudget), Math.Min(townRemaining, tariffPool)));
         }
 
-        internal static bool TryReserve(QuietTownTradeState state, QuietTradeMarket market, string partyKey,
-            MobileParty party, string origin, Town town, double days, Forecast forecast, int amount,
-            int day, WarEconomyOptions options)
+        internal static void Depart(QuietTownTradeState state, string partyKey, MobileParty party,
+            Settlement origin, WarEconomyOptions options)
         {
-            if (amount <= 0) return true;
-            var sponsor = party.CaravanPartyComponent?.Owner?.Clan;
-            if (sponsor == null || town.OwnerClan == null || sponsor == town.OwnerClan || state.FreightLegs.Count >= MaxLegs
-                || forecast.ScarceSaleValue < Math.Max(1, state.MedianSell * options.QuietTradeMeaningfulFraction))
-                return false;
-            int pool = town.TradeTaxAccumulated;
-            int committed = market.FreightDay == day ? market.FreightCommittedToday : 0;
-            if (amount > Payment(forecast.ScarceSaleValue, DistanceWeight(days, options), pool, committed, party.PartyTradeGold, options))
+            if (state.FreightLegs.TryGetValue(partyKey, out var previous))
             {
-                state.FreightUnfunded++;
-                return false;
+                state.FreightLegs.Remove(partyKey);
+                Refund(state, previous, previous.Reserved);
             }
-            var leg = new QuietFreightLeg
-            {
-                Origin = origin, Destination = town.Settlement.StringId, DestinationClan = town.OwnerClan.StringId,
-                Sponsor = sponsor.StringId, QuoteDay = CampaignTime.Now.ToDays, TravelDays = days,
-                Reserved = amount, Cargo = forecast.ScarceCargo
-            };
-            if (state.FreightLegs.ContainsKey(partyKey)) return false;
+            if (!options.QuietTradeEnabled || options.QuietFreightRebateRate <= 0
+                || !ReignNpcCaravanInvestments.IsSponsored(party)) return;
+            string sponsor = party.CaravanPartyComponent?.Owner?.Clan?.StringId;
+            if (sponsor == null) return;
+            float speed = party.Speed;
+            if (!(speed > 0)) speed = TaleWorlds.CampaignSystem.Campaign.Current.EstimatedAverageLordPartySpeed;
+            if (!(speed > 0) || float.IsInfinity(speed)) return;
 
-            if (!TrySetTariff(town, pool, pool - amount))
-            {
-                state.FreightFailures++;
-                return false;
-            }
-            state.FreightLegs.Add(partyKey, leg);
-            market.FreightDay = day;
-            market.FreightCommittedToday = committed + amount;
-            state.FreightQuotes++;
-            return true;
+            state.FreightLegs[partyKey] = new QuietFreightLeg { Origin = origin.StringId,
+                Sponsor = sponsor, DepartedDay = CampaignTime.Now.ToDays, DepartureSpeed = speed };
+            state.FreightDepartures++;
         }
 
-        internal static bool PrepareDecision(QuietTownTradeState state, string partyKey)
-        {
-            if (!state.FreightLegs.TryGetValue(partyKey, out var previous)) return true;
-            if (previous.DepartedDay >= 0) return false;
-            state.FreightLegs.Remove(partyKey);
-            state.FreightRefunds.TryGetValue(previous.Destination, out long pendingBefore);
-            Refund(state, previous, previous.Reserved);
-            state.FreightRefunds.TryGetValue(previous.Destination, out long pendingAfter);
-            if (pendingAfter <= pendingBefore && state.Markets.TryGetValue(previous.Destination, out var market)
-                && market.FreightDay == Math.Floor(previous.QuoteDay))
-                market.FreightCommittedToday = Math.Max(0, market.FreightCommittedToday - previous.Reserved);
-            return true;
-        }
-
-        internal static void Depart(QuietTownTradeState state, string partyKey, Settlement origin)
-        {
-            if (state.FreightLegs.TryGetValue(partyKey, out var leg) && leg.DepartedDay < 0
-                && leg.Origin == origin.StringId) leg.DepartedDay = CampaignTime.Now.ToDays;
-        }
+        internal static double TripWeight(double directDays, double elapsedDays, WarEconomyOptions options) =>
+            directDays > 0 && elapsedDays > 0 ? DistanceWeight(Math.Min(directDays, elapsedDays), options) : 0;
 
         internal static QuietFreightVisit Arrive(QuietTownTradeState state, string partyKey, MobileParty party,
             Town town, WarEconomyOptions options)
         {
             if (!state.FreightLegs.TryGetValue(partyKey, out var leg)) return null;
             state.FreightLegs.Remove(partyKey);
-            double now = CampaignTime.Now.ToDays;
-            double weight = DistanceWeight(Math.Min(leg.TravelDays, now - leg.DepartedDay), options);
-            if (leg.Reserved <= 0 || leg.DepartedDay < leg.QuoteDay || now - leg.DepartedDay > MaxLegDays
-                || leg.Destination != town.Settlement.StringId || weight <= 0 || !options.QuietTradeEnabled
-                || !ReignQuietTownTrade.CanBonusAt(party, town, options) || !Matches(party, town, leg))
+            Refund(state, leg, leg.Reserved);
+            double elapsed = CampaignTime.Now.ToDays - leg.DepartedDay;
+            if (leg.DepartedDay < 0 || elapsed <= options.QuietTravelStartDays || elapsed > MaxLegDays
+                || !options.QuietTradeEnabled || options.QuietFreightRebateRate <= 0
+                || party.CaravanPartyComponent?.Owner?.Clan?.StringId != leg.Sponsor
+                || !ReignQuietTownTrade.CanRebateAt(party, town, options)) return null;
+            if (!(leg.DepartureSpeed > 0) || string.IsNullOrEmpty(leg.Origin)) return null;
+            var origin = Settlement.Find(leg.Origin);
+            if (origin == null || origin == town.Settlement) return null;
+
+            var destination = town.Settlement;
+            var distances = TaleWorlds.CampaignSystem.Campaign.Current.Models.MapDistanceModel;
+            float distance = distances.GetDistance(origin, destination, false, false, party.NavigationCapability);
+            if (party.HasNavalNavigationCapability && (origin.HasPort || destination.HasPort))
             {
-                Refund(state, leg, leg.Reserved);
-                return null;
+                float portDistance = distances.GetDistance(origin, destination, origin.HasPort, destination.HasPort,
+                    party.NavigationCapability);
+                if (portDistance > 0 && (!(distance > 0) || portDistance < distance)) distance = portDistance;
             }
+            if (float.IsInfinity(distance) || distance == float.MaxValue) return null;
+            double weight = TripWeight(distance / (leg.DepartureSpeed * 24d), elapsed, options);
+            if (weight <= 0) return null;
+
+            var inventory = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var row in party.ItemRoster)
+            {
+                string item = row.EquipmentElement.Item?.StringId;
+                if (item == null || row.Amount <= 0) continue;
+                inventory.TryGetValue(item, out int units);
+                inventory[item] = units + row.Amount;
+            }
+            if (inventory.Count == 0) return null;
             state.FreightArrivals++;
-            return new QuietFreightVisit { Leg = leg, DistanceWeight = weight };
+            return new QuietFreightVisit { DistanceWeight = weight, IncomingInventory = inventory };
         }
 
-        internal static void ObserveTrade(QuietFreightVisit visit, string item, int units, long paid, bool buying, bool scarce)
+        internal static void ObserveSale(QuietFreightVisit visit, string item, int units, long paid)
         {
-            if (visit?.Leg?.Cargo == null || !visit.Leg.Cargo.TryGetValue(item, out var goods)) return;
-            if (buying) goods.BoughtBack += units;
-            else if (scarce && (double)paid / units > goods.UnitCost)
-            {
-                goods.SoldUnits += units;
-                goods.SaleGold += paid;
-            }
+            if (visit?.IncomingInventory == null || units <= 0 || paid <= 0
+                || !visit.IncomingInventory.TryGetValue(item, out int carried)) return;
+            int delivered = Math.Min(carried, units);
+            if (delivered == carried) visit.IncomingInventory.Remove(item);
+            else visit.IncomingInventory[item] = carried - delivered;
+            visit.SaleGold += (long)Math.Floor(paid * (delivered / (double)units));
         }
 
-        internal static long EligibleValue(QuietFreightVisit visit)
+        internal static void PaySale(QuietTownTradeState state, QuietTradeMarket market, QuietFreightVisit visit,
+            MobileParty party, Town town, int day, WarEconomyOptions options)
         {
-            if (visit?.Leg?.Cargo == null) return 0;
-            double value = 0;
-            foreach (var goods in visit.Leg.Cargo.Values)
-            {
-                long units = Math.Min(goods.Units, goods.SoldUnits - goods.BoughtBack);
-                if (units > 0) value += goods.SaleGold * (units / (double)goods.SoldUnits);
-            }
-            return (long)Math.Floor(value);
-        }
+            int wallet = party.PartyTradeGold;
+            long outstanding = RebateAmount(visit.SaleGold, visit.DistanceWeight, options) - visit.Paid;
+            int amount = (int)Math.Max(0, Math.Min(outstanding, int.MaxValue - (long)wallet));
+            if (amount == 0) return;
 
-        private static bool Matches(MobileParty party, Town town, QuietFreightLeg leg)
-            => party?.CaravanPartyComponent?.Owner?.Clan?.StringId == leg.Sponsor
-                && town.OwnerClan?.StringId == leg.DestinationClan && leg.Sponsor != leg.DestinationClan;
+            int pool = town.TradeTaxAccumulated;
+            int committed = market.FreightDay == day ? market.FreightCommittedToday : 0;
+            int townShare = TariffContribution(amount, pool, committed, options);
+            if (townShare > 0 && !TrySetTariff(town, pool, pool - townShare))
+            {
+                state.FreightFailures++;
+                townShare = 0;
+            }
+            try
+            {
+                party.PartyTradeGold = wallet + amount;
+                if (party.PartyTradeGold != wallet + amount)
+                    throw new InvalidOperationException("Native freight wallet credit could not be verified.");
+            }
+            catch (Exception ex)
+            {
+                if (party.PartyTradeGold == wallet + amount) party.PartyTradeGold = wallet;
+                if (townShare > 0) RefundTown(state, town.Settlement.StringId, townShare);
+                state.FreightFailures++;
+                ReignLog.Warn("Long-haul freight wallet credit failed: " + ex.GetType().Name);
+                return;
+            }
 
-        internal static void Settle(QuietTownTradeState state, QuietTradeMarket market, QuietFreightVisit visit,
-            MobileParty party, Town town, WarEconomyOptions options)
-        {
-            if (visit?.Leg == null) return;
-            var leg = visit.Leg;
-            int amount = 0;
-            if (town != null && options.QuietTradeEnabled && ReignNpcCaravanInvestments.IsSponsored(party)
-                && ReignQuietTownTrade.CanBonusAt(party, town, options) && Matches(party, town, leg))
-            {
-                long value = EligibleValue(visit);
-                if (value >= Math.Max(1, state.MedianSell * options.QuietTradeMeaningfulFraction))
-                    amount = (int)Math.Max(0, Math.Min(leg.Reserved, Math.Min(int.MaxValue - (long)party.PartyTradeGold,
-                        Math.Floor(value * visit.DistanceWeight * options.QuietFreightRebateRate))));
-            }
-            if (amount > 0)
-            {
-                int prior = party.PartyTradeGold;
-                try
-                {
-                    party.PartyTradeGold = prior + amount;
-                    if (party.PartyTradeGold != prior + amount)
-                        throw new InvalidOperationException("Native freight wallet credit could not be verified.");
-                    market.FreightPaid += amount;
-                    state.FreightPaid += amount;
-                    state.FreightPaidVisits++;
-                }
-                catch (Exception ex)
-                {
-                    if (party.PartyTradeGold == prior + amount) party.PartyTradeGold = prior;
-                    state.FreightFailures++;
-                    ReignLog.Warn("Quiet-town freight wallet credit failed: " + ex.GetType().Name);
-                    amount = 0;
-                }
-            }
-            Refund(state, leg, leg.Reserved - amount);
+            if (visit.Paid == 0) state.FreightPaidVisits++;
+            visit.Paid += amount;
+            market.FreightDay = day;
+            market.FreightCommittedToday = committed + townShare;
+            market.FreightPaid += amount;
+            state.FreightPaid += amount;
+            state.FreightTariffPaid += townShare;
+            state.FreightSubsidyPaid += amount - townShare;
         }
 
         internal static void Cancel(QuietTownTradeState state, string partyKey)
@@ -270,18 +236,26 @@ namespace ReignBeta.WorldSimulation.Economy
 
         internal static void Reconcile(QuietTownTradeState state, int day)
         {
-            foreach (var row in state.FreightLegs.Where(row => day - row.Value.QuoteDay > MaxLegDays).ToArray())
+            foreach (var row in state.FreightLegs.Where(row => row.Value.Reserved > 0 || day - row.Value.DepartedDay > MaxLegDays).ToArray())
                 Cancel(state, row.Key);
             foreach (var row in state.FreightRefunds.ToArray())
                 PayRefund(state, row.Key, row.Value);
         }
 
-        private static void Refund(QuietTownTradeState state, QuietFreightLeg leg, int amount)
+        internal static void CloseVisit(QuietTownTradeState state, QuietFreightVisit visit)
         {
-            if (amount <= 0) return;
-            state.FreightRefunds.TryGetValue(leg.Destination, out long pending);
-            state.FreightRefunds[leg.Destination] = pending + amount;
-            PayRefund(state, leg.Destination, pending + amount);
+            if (visit?.Leg != null) Refund(state, visit.Leg, visit.Leg.Reserved);
+        }
+
+        private static void Refund(QuietTownTradeState state, QuietFreightLeg leg, int amount) =>
+            RefundTown(state, leg.Destination, amount);
+
+        private static void RefundTown(QuietTownTradeState state, string destination, int amount)
+        {
+            if (amount <= 0 || string.IsNullOrEmpty(destination)) return;
+            state.FreightRefunds.TryGetValue(destination, out long pending);
+            state.FreightRefunds[destination] = pending + amount;
+            PayRefund(state, destination, pending + amount);
         }
 
         private static void PayRefund(QuietTownTradeState state, string destination, long pending)

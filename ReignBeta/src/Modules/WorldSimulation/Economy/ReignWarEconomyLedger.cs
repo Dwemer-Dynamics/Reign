@@ -18,6 +18,7 @@ namespace ReignBeta.WorldSimulation.Economy
         public Dictionary<string, long> FreightRefunds = new Dictionary<string, long>(StringComparer.Ordinal);
         public long FreightQuotes, FreightArrivals, FreightPaid, FreightPaidVisits, FreightUnfunded, FreightFailures;
         public long FreightGuarded, FreightRejected, FreightRerouted;
+        public long FreightDepartures, FreightTariffPaid, FreightSubsidyPaid;
     }
 
     internal sealed class QuietTradeVisit
@@ -44,16 +45,18 @@ namespace ReignBeta.WorldSimulation.Economy
 
     internal sealed class QuietFreightLeg
     {
-        public string Origin, Destination, DestinationClan, Sponsor;
-        public double QuoteDay, DepartedDay = -1, TravelDays;
-        public int Reserved;
-        public Dictionary<string, QuietFreightCargo> Cargo;
+        public string Origin, Destination, Sponsor;
+        public double DepartedDay = -1;
+        public float DepartureSpeed;
+        public int Reserved; // Legacy tariff reservation, refunded before the new payout policy.
     }
 
     internal sealed class QuietFreightVisit
     {
-        public QuietFreightLeg Leg;
+        public QuietFreightLeg Leg; // Present only on visits saved under the legacy reservation policy.
         public double DistanceWeight;
+        public Dictionary<string, int> IncomingInventory;
+        public long SaleGold, Paid;
     }
 
     internal sealed class QuietFreightGoods
@@ -65,7 +68,6 @@ namespace ReignBeta.WorldSimulation.Economy
     {
         public int Units;
         public double UnitCost;
-        public long SoldUnits, SaleGold, BoughtBack;
     }
 
     internal sealed class EconomyNavalReceipt
