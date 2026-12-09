@@ -1557,39 +1557,38 @@ public static class ReignFinanceStanceFixture
             $factor=$distanceWeight.Invoke($null,[object[]]@([double]$case[0],$defaultOptions))
             if([Math]::Abs($factor-$case[1]) -gt .0001){throw 'Long-haul distance weighting failed.'}
         }
-        $observeTrade=$quietFreight.GetMethod('ObserveTrade',$static)
-        $eligible=$quietFreight.GetMethod('EligibleValue',$static)
-        $visit=[Activator]::CreateInstance($observeTrade.GetParameters()[0].ParameterType,$true)
-        $visit.Leg=[Activator]::CreateInstance($visit.GetType().GetField('Leg').FieldType,$true)
-        $cargoType=$visit.Leg.GetType().GetField('Cargo').FieldType
-        $visit.Leg.Cargo=[Activator]::CreateInstance($cargoType)
-        foreach($item in @('reversed','sold','unneeded','below-cost')){
-            $cargo=[Activator]::CreateInstance($cargoType.GenericTypeArguments[1],$true)
-            $cargo.Units=5; $cargo.UnitCost=100
-            $visit.Leg.Cargo.Add($item,$cargo)
+        $observeSale=$quietFreight.GetMethod('ObserveSale',$static)
+        $visit=[Activator]::CreateInstance($observeSale.GetParameters()[0].ParameterType,$true)
+        $visit.IncomingInventory=[System.Collections.Generic.Dictionary[string,int]]::new()
+        $visit.IncomingInventory.Add('ordinary',5)
+        $visit.IncomingInventory.Add('below-cost',4)
+        foreach($sale in @(@('ordinary',3,750),@('below-cost',4,200),@('ordinary',4,1000),@('local',5,2000))){
+            $observeSale.Invoke($null,[object[]]@($visit,[string]$sale[0],[int]$sale[1],[long]$sale[2]))
         }
-        foreach($line in @(
-            @('reversed',[int]5,[long]1000,$true,$true), @('reversed',[int]5,[long]1000,$false,$true),
-            @('sold',[int]10,[long]1800,$false,$true), @('unneeded',[int]3,[long]3000,$false,$false),
-            @('below-cost',[int]4,[long]200,$false,$true), @('no-origin-basis',[int]5,[long]2400,$false,$true)
-        )){
-            $observeTrade.Invoke($null,[object[]](@($visit)+$line))
+        if($visit.SaleGold -ne 1450 -or $visit.IncomingInventory.Count -ne 0){
+            throw 'Sales of carried inventory must count at actual sale value, without paying on newly bought local stock.'
         }
-        if($eligible.Invoke($null,[object[]]@($visit)) -ne 900){
-            throw 'Only profitable, scarce net deliveries of contracted origin cargo may earn freight rebates.'
+        $tripWeight=$quietFreight.GetMethod('TripWeight',$static)
+        foreach($case in @(@(0,8,0),@(1,8,0),@(4,2.5,.5),@(2.5,8,.5),@(4,4,1),@(4,-1,0))){
+            $factor=$tripWeight.Invoke($null,[object[]]@([double]$case[0],[double]$case[1],$defaultOptions))
+            if([Math]::Abs($factor-$case[2]) -gt .0001){throw 'A qualifying long trip requires both direct distance and elapsed travel.'}
         }
-        $required=$quietFreight.GetMethod('RequiredRebate',$static)
-        foreach($case in @(@(650,4,150,$true,0),@(590,4,150,$true,40),@(560,4,150,$true,70),@(580,4,150,$false,20))){
-            if($required.Invoke($null,[object[]]@([double]$case[0],[double]$case[1],[double]$case[2],[bool]$case[3])) -ne $case[4]){
-                throw 'The freight hurdle did not match nearby profit per day with a long-haul risk premium.'
+        $rebate=$quietFreight.GetMethod('RebateAmount',$static)
+        foreach($case in @(@(0,1,0),@(1000,0,0),@(1000,.5,30),@(1000,1,60),@(1450,1,87))){
+            if($rebate.Invoke($null,[object[]]@([long]$case[0],[double]$case[1],$defaultOptions)) -ne $case[2]){
+                throw 'A completed rebate must depend on actual sales and distance.'
             }
         }
-        $payment=$quietFreight.GetMethod('Payment',$static)
-        foreach($case in @(@(1000,0,10000,200),@(900,100,10000,100),@(0,0,10000,0),@(2000,0,10000,250),
-            @(2000,0,2147483640,7))){
-            if($payment.Invoke($null,[object[]]@([long]10000,[double]1,[int]$case[0],[int]$case[1],
-                [int]$case[2],$defaultOptions)) -ne $case[3]){
-                throw 'Long-haul rebates must respect tariff funding, town caps and native wallet limits.'
+        $returnCheck=$quietFreight.GetMethod('MeetsNearbyReturn',$static)
+        foreach($case in @(@(650,4,150,$true,$true),@(590,4,150,$true,$false),@(600,4,150,$false,$true))){
+            if($returnCheck.Invoke($null,[object[]]@([double]$case[0],[double]$case[1],[double]$case[2],[bool]$case[3])) -ne $case[4]){
+                throw 'Projected detours must still compare against expected nearby profit per day.'
+            }
+        }
+        $tariff=$quietFreight.GetMethod('TariffContribution',$static)
+        foreach($case in @(@(600,1000,0,200),@(600,900,100,100),@(600,0,0,0),@(600,2000,0,250),@(25,2000,0,25))){
+            if($tariff.Invoke($null,[object[]]@([int]$case[0],[int]$case[1],[int]$case[2],$defaultOptions)) -ne $case[3]){
+                throw 'The town contribution must honor the tariff share and daily cap.'
             }
         }
         $quietTownTradeBinding=$true
