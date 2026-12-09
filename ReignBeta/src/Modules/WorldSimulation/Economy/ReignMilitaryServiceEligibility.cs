@@ -89,7 +89,7 @@ namespace ReignBeta.WorldSimulation.Economy
 
         internal static bool CanReceiveKingdomSupport(Clan clan)
         {
-            if (clan?.Kingdom == null || clan.Fiefs.Count == 0) return false;
+            if (clan?.Kingdom == null || clan.Fiefs.Count == 0 || !ReignMilitaryReadiness.AtWar(clan.Kingdom)) return false;
             return clan.WarPartyComponents.Any(component => IsServingParty(clan, component.MobileParty));
         }
 

@@ -3929,8 +3929,9 @@
       "reign_set_war_economy_provider_guard"
     ],
     "nativeOperation": "world_economy_test",
+    "quietTownTrade": "Use the detailed economy snapshot to compare completed caravan purchases, sales and recorded long-haul rebates by town. Guarded cohorts add shadow score presets with matched-stay coverage. Use a common 14-day warm-up and 50 measured days from matched enrolled checkpoints. Include non-hostile wartime trade, tariff debits, wallet credits, and rechecks after stance or ownership changes.",
     "householdStipends": "accounting.householdStipends v1 and household_stipend_probe for one exact NPC clan and home on armed disposable Current with retained recovery. Bounds 20 living members and payer below 250,000 denars; exact restoration required.",
-    "npcCaravanInvestment": "npc_caravan_probe for exact NPC clan and friendly inland town or War Sails port on the same protected save, with the trade mode enabled. The payer is capped at 250,000 denars and at most one fixture trade party can be active. Confirms configured cash-share rejection, rollback, one formation fee, separate native purse, generic merchant crew and direct native destruction without refund. Combat and captivity need separate proof. Full Current restore required.",
+    "npcCaravanInvestment": "Before time advances, use npc_caravan_probe for an exact landed NPC clan and friendly inland town or War Sails port on the owned disposable save, with the trade mode enabled. The payer is capped at 250,000 denars and at most one fixture trade party can be active. Confirms configured cash-share rejection, rollback, one formation fee, separate native purse, generic merchant crew and direct native destruction without refund. Combat and captivity need separate proof. Full Current restore required. For normal time advancement, use the economy snapshot to verify the one-time free land caravan grant, the combined three-party limit, and the absence of new landless-clan launches.",
     "modelRoutes": [
       "direct",
       "reviewed_naval_base",

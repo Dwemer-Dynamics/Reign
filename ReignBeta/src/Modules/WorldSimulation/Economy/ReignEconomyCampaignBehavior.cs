@@ -87,6 +87,7 @@ namespace ReignBeta.WorldSimulation.Economy
         {
             ReignMedicalDischarge.Install();
             ReignNpcCaravanInvestments.Install();
+            ReignQuietTownTrade.Install();
             ReignArmyUpkeep.Install();
             ReignSiegeReadiness.Install();
             ReignFrontierRaids.Install();
@@ -392,6 +393,7 @@ namespace ReignBeta.WorldSimulation.Economy
             ReignMilitaryServiceEligibility.StandDownPeacetimeParties();
             ReignMilitaryReadiness.DrawdownDaily();
             ReignHouseholdStipends.Tick(EconomyState.HouseholdStipends, CampaignTime.Now.ToDays);
+            ReignQuietTownTrade.Tick(day);
             ReignNpcCaravanInvestments.Tick(day);
             ReignWarEconomyTransactions.ObserveDailyResources();
             DecayMobilizationStrain();
@@ -415,6 +417,7 @@ namespace ReignBeta.WorldSimulation.Economy
         private void OnHourlyTick()
         {
             ReignWarEconomyNaval.AssertCampaignScope();
+            ReignNpcCaravanInvestments.TryInitializeStartingCaravans();
             ReignGarrisonReserves.Tick();
             ReignWarDraft.Refill();
             ReignArmyUpkeep.Tick();

@@ -39,7 +39,7 @@ function Test-WarProceedsBoundary($instruction,$snapshot) {
     return $true
 }
 $medicalBinding=$false;$medicalRosterConservation=$false
-$caravanSettlementBinding=$false;$caravanQuarantineScope=$false;$siegeUpkeepBinding=$false
+$caravanSettlementBinding=$false;$caravanQuarantineScope=$false;$quietTownTradeBinding=$false;$siegeUpkeepBinding=$false
 $nativeRewriteNegativeControls=$false
 $navalFundingBinding=$false;$navalFundingHooks=0;$navalAcquisitionIdentity=$false
 $governmentHearthFlat=$false;$governmentHearthFlatCases=0;$cohortBinding=$false;$militaryServiceBinding=$false
@@ -602,6 +602,24 @@ try {
     $kingdomType=$campaign.GetType('TaleWorlds.CampaignSystem.Kingdom',$true)
     $isolatedKingdom=[Runtime.Serialization.FormatterServices]::GetUninitializedObject($kingdomType)
     $clanType.GetField('_kingdom',$instance).SetValue($isolatedClan,$isolatedKingdom)
+    # The isolated finance objects have no Campaign.Current or diplomacy state.
+    # Supply both stance results at the campaign boundary while exercising the real finance hook.
+    Add-Type -TypeDefinition @'
+public static class ReignFinanceStanceFixture
+{
+    public static bool AtWar;
+    public static bool ReadStance(ref bool __result)
+    {
+        __result = AtWar;
+        return false;
+    }
+}
+'@
+    $stanceOwner=[HarmonyLib.Harmony]::new('com.bannerlordreign.isolated.finance-stance')
+    $atWar=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignMilitaryReadiness',$true).GetMethod('AtWar',$static)
+    $stanceOwner.Patch($atWar,[HarmonyLib.HarmonyMethod]::new([ReignFinanceStanceFixture].GetMethod('ReadStance')),$null,$null,$null) | Out-Null
+    try {
+    [ReignFinanceStanceFixture]::AtWar=$true
     foreach($withdraw in @($false,$true)){
         $arguments=[object[]]@($isolatedClan,$withdraw,$null)
         if($patches.GetMethod('NativeKingdomSupportPrefix',$static).Invoke($null,$arguments) -or $null -ne $arguments[2]){throw 'An ineligible clan received quoted or withdrawn support.'}
@@ -642,6 +660,17 @@ try {
         $supportInfo=[HarmonyLib.Harmony]::GetPatchInfo($support)
         if(@($supportInfo.Prefixes | Where-Object {$_.owner -eq $owner -and $_.PatchMethod -eq $patches.GetMethod('NativeKingdomSupportPrefix',$static)}).Count -ne 1){throw 'Native support eligibility prefix is missing or duplicated.'}
     $financeFixture=[Runtime.Serialization.FormatterServices]::GetUninitializedObject($financeModel)
+    [ReignFinanceStanceFixture]::AtWar=$false
+    $goldProperty.SetValue($serviceLeader,1000,$null)
+    foreach($withdraw in @($false,$true)){
+        $kingdomType.GetProperty('KingdomBudgetWallet',$instance).SetValue($isolatedKingdom,10000,$null)
+        $arguments=[object[]]@($isolatedClan,[TaleWorlds.CampaignSystem.ExplainedNumber]::new([single]0,$false,$null),$withdraw)
+        $support.Invoke($financeFixture,$arguments) | Out-Null
+        if($arguments[1].ResultNumber -ne 0 -or $isolatedKingdom.KingdomBudgetWallet -ne 10000){
+            throw 'A peaceful landed clan with a serving party received a support quote or payment.'
+        }
+    }
+    [ReignFinanceStanceFixture]::AtWar=$true
     foreach($cash in @(0,4999,5000,9999,10000,19999,20000,25000)){
         $goldProperty.SetValue($serviceLeader,$cash,$null)
         $base=if($cash -lt 5000){2000}elseif($cash -lt 10000){1500}elseif($cash -lt 20000){1000}else{500}
@@ -686,6 +715,7 @@ try {
     }
 
     } finally {$currentGameField.SetValue($null,$priorGame)}
+    } finally {$stanceOwner.UnpatchAll($stanceOwner.Id)}
     foreach($route in @(@('ReignBeta.WorldSimulation.World.ReignRegularActionExecutor','CreateParty'),@('ReignBeta.WorldSimulation.CampaignCommands.ReignCampaignCommandBehavior','ApplyNativeOrder'))){
         $routeType=$client.GetType($route[0],$true)
         $routeMethod=$routeType.GetMethod($route[1],[Reflection.BindingFlags]'Instance,Static,Public,NonPublic')
@@ -1477,6 +1507,93 @@ try {
         }
         $caravanSettlementBinding=$true
     } finally {[HarmonyLib.Harmony]::new($caravanPatchOwner).UnpatchAll($caravanPatchOwner)}
+    $quietTrade=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignQuietTownTrade',$true)
+    $quietOwner='com.bannerlordreign.reignbeta.quiettowntrade'
+    try {
+        $quietTrade.GetMethod('Install',$static).Invoke($null,@()) | Out-Null
+        if(-not $quietTrade.GetField('_bound',$static).GetValue($null)){
+            throw ('Quiet-town trade hooks did not bind: '+$quietTrade.GetField('_bindingError',$static).GetValue($null))
+        }
+        $rankTarget=$tradeBehaviors[0].GetMethod('GetTradeScoreForTown',$instance)
+        if(@([HarmonyLib.Harmony]::GetPatchInfo($rankTarget).Transpilers | Where-Object owner -eq $quietOwner).Count -ne 1){
+            throw 'Quiet-town ranking did not bind exactly one native score rewrite.'
+        }
+        $adjust=$quietTrade.GetMethod('Adjust',$static)
+        foreach($case in @(@(0.0,0.0,100),@(0.5,0.0,106),@(0.0,0.5,108),@(0.5,0.5,114),@(0.0,1.0,116))){
+            $value=$adjust.Invoke($null,[object[]]@([float]100,[double]$case[0],[double]$case[1],[double]0.12,[double]0.16))
+            if([Math]::Abs($value-$case[2]) -gt .001){throw 'Quiet-town route weights did not preserve directional rates.'}
+        }
+        $observeReach=$quietTrade.GetMethod('ObserveRouteReach',$static)
+        $classifyReach=$quietTrade.GetMethod('ClassifyRouteReach',$static)
+        $decisionType=$observeReach.GetParameters()[0].ParameterType
+        $instanceFields=[Reflection.BindingFlags]'Instance,NonPublic'
+        foreach($case in @(
+            @($false,$false,0,0,0,$false,'SponsorNotAtPeace',0),
+            @($true,$false,0,0,0,$false,'NoSafeAlternative',0),
+            @($true,$true,95,0,0,$false,'NoQuietAlternative',0),
+            @($true,$true,95,1,0,$false,'CanOvertakeNativeLeader',.0526316),
+            @($true,$true,80,1,0,$false,'BeyondBonusCeiling',.25),
+            @($true,$true,95,1,1,$false,'NativeLeaderAlsoQualifies',.0526316),
+            @($true,$true,95,1,1,$true,'CanOvertakeNativeLeader',.0526316)
+        )){
+            $decision=[Activator]::CreateInstance($decisionType,$true)
+            $decisionType.GetField('CanInfluence',$instanceFields).SetValue($decision,[bool]$case[0])
+            $observeReach.Invoke($null,[object[]]@($decision,'native',[float]100,$true,[double]0,[double]$case[4],[double]0))
+            $observeReach.Invoke($null,[object[]]@($decision,'quiet',[float]$case[2],[bool]$case[1],[double]$case[3],[double]0,[double]0))
+            if($case[5]){
+                $destinations=$decisionType.GetField('Destinations',$instanceFields).GetValue($decision)
+                $destinations[3]='quiet'
+            }
+            $measure=[object[]]@($decision,[double]0)
+            $result=$classifyReach.Invoke($null,$measure)
+            if($result.ToString() -cne $case[6] -or [Math]::Abs($measure[1]-$case[7]) -gt .0001){
+                throw "Quiet-town route reach classified $($case[6]) as $result."
+            }
+        }
+        $quietFreight=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignQuietFreight',$true)
+        $distanceWeight=$quietFreight.GetMethod('DistanceWeight',$static)
+        $defaultOptions=$distanceWeight.GetParameters()[1].ParameterType.GetProperty('Defaults').GetValue($null)
+        foreach($case in @(@(0,0),@(1,0),@(2.5,.5),@(4,1),@(8,1))){
+            $factor=$distanceWeight.Invoke($null,[object[]]@([double]$case[0],$defaultOptions))
+            if([Math]::Abs($factor-$case[1]) -gt .0001){throw 'Long-haul distance weighting failed.'}
+        }
+        $observeTrade=$quietFreight.GetMethod('ObserveTrade',$static)
+        $eligible=$quietFreight.GetMethod('EligibleValue',$static)
+        $visit=[Activator]::CreateInstance($observeTrade.GetParameters()[0].ParameterType,$true)
+        $visit.Leg=[Activator]::CreateInstance($visit.GetType().GetField('Leg').FieldType,$true)
+        $cargoType=$visit.Leg.GetType().GetField('Cargo').FieldType
+        $visit.Leg.Cargo=[Activator]::CreateInstance($cargoType)
+        foreach($item in @('reversed','sold','unneeded','below-cost')){
+            $cargo=[Activator]::CreateInstance($cargoType.GenericTypeArguments[1],$true)
+            $cargo.Units=5; $cargo.UnitCost=100
+            $visit.Leg.Cargo.Add($item,$cargo)
+        }
+        foreach($line in @(
+            @('reversed',[int]5,[long]1000,$true,$true), @('reversed',[int]5,[long]1000,$false,$true),
+            @('sold',[int]10,[long]1800,$false,$true), @('unneeded',[int]3,[long]3000,$false,$false),
+            @('below-cost',[int]4,[long]200,$false,$true), @('no-origin-basis',[int]5,[long]2400,$false,$true)
+        )){
+            $observeTrade.Invoke($null,[object[]](@($visit)+$line))
+        }
+        if($eligible.Invoke($null,[object[]]@($visit)) -ne 900){
+            throw 'Only profitable, scarce net deliveries of contracted origin cargo may earn freight rebates.'
+        }
+        $required=$quietFreight.GetMethod('RequiredRebate',$static)
+        foreach($case in @(@(650,4,150,$true,0),@(590,4,150,$true,40),@(560,4,150,$true,70),@(580,4,150,$false,20))){
+            if($required.Invoke($null,[object[]]@([double]$case[0],[double]$case[1],[double]$case[2],[bool]$case[3])) -ne $case[4]){
+                throw 'The freight hurdle did not match nearby profit per day with a long-haul risk premium.'
+            }
+        }
+        $payment=$quietFreight.GetMethod('Payment',$static)
+        foreach($case in @(@(1000,0,10000,200),@(900,100,10000,100),@(0,0,10000,0),@(2000,0,10000,250),
+            @(2000,0,2147483640,7))){
+            if($payment.Invoke($null,[object[]]@([long]10000,[double]1,[int]$case[0],[int]$case[1],
+                [int]$case[2],$defaultOptions)) -ne $case[3]){
+                throw 'Long-haul rebates must respect tariff funding, town caps and native wallet limits.'
+            }
+        }
+        $quietTownTradeBinding=$true
+    } finally {[HarmonyLib.Harmony]::new($quietOwner).UnpatchAll($quietOwner)}
     $quarantine=$caravans.GetMethod('Quarantine',$static)
     $caravanStateType=$quarantine.GetParameters()[0].ParameterType
     $caravanReceiptType=$quarantine.GetParameters()[1].ParameterType
@@ -1498,6 +1615,6 @@ try {
 finally {
     if($null -ne $patches){try{$patches.GetMethod('Unapply',$static).Invoke($null,@()) | Out-Null}catch{}}
     [AppDomain]::CurrentDomain.remove_AssemblyResolve($resolver)
-    [ordered]@{schema='reign-war-economy-hook-probe-v2';ok=$ok;error=$failure;boundHooks=$bound;fundingBoundHooks=if($ok){64}else{0};fundingWalletCapacityBoundary=$fundingWalletCapacityBoundary;fundingWalletLimit=$fundingWalletLimit;fundingHistoryLimit=$fundingHistoryLimit;populationObserverBinding=$populationObserverBinding;fundingOriginBinding=$fundingOriginBinding;civilianFishingBinding=$civilianFishingBinding;leaderlessWageStoreBinding=$leaderlessWageStoreBinding;transpilerPreservedNativeInstructions=$preserved;navalRoute=$navalRoute;prisonerTransferBinding=$prisonerBinding;peaceFieldHardCapBinding=$peaceFieldHardCapBinding;nativeFinanceObservationSites=$financeSites;aiSpawnLocalityBinding=$aiSpawnLocality;savedAssistanceFields=$persistenceFields;persistedAidObserved=$persistedAidObserved;wagePayerBinding=$wagePayerBinding;upgradePayerBinding=$upgradePayerBinding;componentHashesObserved=$componentHashesObserved;tariffCollectionBinding=$tariffBinding;purchaseLoopNegativeControls=$purchaseLoopNegativeControls;purchaseStockGate=$purchaseStockGate;nativeFoodCensusBounded=$nativeFoodCensusBounded;nativeSubsistenceForecast=$nativeSubsistenceForecast;reliefPolicyProbe=$reliefPolicyProbe;garrisonStackRounding=$garrisonStackRounding;pressureParsingBounded=$pressureParsingBounded;nativeRewriteNegativeControls=$nativeRewriteNegativeControls;unpatched=$unpatched;providerCalls=0;campaignMutations=0;governmentHearthFlat=$governmentHearthFlat;governmentHearthFlatCases=$governmentHearthFlatCases;cohortControlBinding=$cohortBinding;caravanSettlementBinding=$caravanSettlementBinding;caravanQuarantineScope=$caravanQuarantineScope;siegeUpkeepBinding=$siegeUpkeepBinding;nativeGameplayAcceptance=$false;medicalDischargeBinding=$medicalBinding;medicalRosterConservation=$medicalRosterConservation} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $EvidenceDirectory 'report.json') -Encoding UTF8
+    [ordered]@{schema='reign-war-economy-hook-probe-v2';ok=$ok;error=$failure;boundHooks=$bound;fundingBoundHooks=if($ok){64}else{0};fundingWalletCapacityBoundary=$fundingWalletCapacityBoundary;fundingWalletLimit=$fundingWalletLimit;fundingHistoryLimit=$fundingHistoryLimit;populationObserverBinding=$populationObserverBinding;fundingOriginBinding=$fundingOriginBinding;civilianFishingBinding=$civilianFishingBinding;leaderlessWageStoreBinding=$leaderlessWageStoreBinding;transpilerPreservedNativeInstructions=$preserved;navalRoute=$navalRoute;prisonerTransferBinding=$prisonerBinding;peaceFieldHardCapBinding=$peaceFieldHardCapBinding;nativeFinanceObservationSites=$financeSites;aiSpawnLocalityBinding=$aiSpawnLocality;savedAssistanceFields=$persistenceFields;persistedAidObserved=$persistedAidObserved;wagePayerBinding=$wagePayerBinding;upgradePayerBinding=$upgradePayerBinding;componentHashesObserved=$componentHashesObserved;tariffCollectionBinding=$tariffBinding;purchaseLoopNegativeControls=$purchaseLoopNegativeControls;purchaseStockGate=$purchaseStockGate;nativeFoodCensusBounded=$nativeFoodCensusBounded;nativeSubsistenceForecast=$nativeSubsistenceForecast;reliefPolicyProbe=$reliefPolicyProbe;garrisonStackRounding=$garrisonStackRounding;pressureParsingBounded=$pressureParsingBounded;nativeRewriteNegativeControls=$nativeRewriteNegativeControls;unpatched=$unpatched;providerCalls=0;campaignMutations=0;governmentHearthFlat=$governmentHearthFlat;governmentHearthFlatCases=$governmentHearthFlatCases;cohortControlBinding=$cohortBinding;caravanSettlementBinding=$caravanSettlementBinding;caravanQuarantineScope=$caravanQuarantineScope;quietTownTradeBinding=$quietTownTradeBinding;siegeUpkeepBinding=$siegeUpkeepBinding;nativeGameplayAcceptance=$false;medicalDischargeBinding=$medicalBinding;medicalRosterConservation=$medicalRosterConservation} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $EvidenceDirectory 'report.json') -Encoding UTF8
 }
 if(-not $ok){throw $failure}
