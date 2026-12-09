@@ -1,5 +1,11 @@
 # Reign Linux deployment and client artifacts
 
+## Shared portrait packaging
+
+After adding or replacing approved shared portraits, run `python tools/update_shared_portrait_inventory.py` with Pillow available in the tooling environment. It compacts new and changed `portrait.png` and `zoom.png` files and records the final lengths and SHA-256 hashes. Use `--compact` to process every bundle or `--check` to verify the inventory without writes.
+
+Compact PNGs retain their original dimensions, channel layout, alpha, and color metadata. Reign rounds each RGB channel by at most two values out of 255. The client continues to use the same shared paths and save-specific overrides. Runtime generation applies the same color bound to new masters and display zooms before registering their receipts. Keep original design references and generation provenance for future edits.
+
 ## Unstable tester distribution
 
 The installer fixes the socket-only PostgreSQL cluster at port5432, rather than Debian's host-port discovery default. The explicit native probe isolates PostgreSQL, server and Apache together. Dependency RECORD verification permits a missing generated `__pycache__/*.pyc` only when its hashed source is recorded and verified; existing cache files remain hash checked and all skips are reported. No source or native library omission is permitted.

@@ -757,13 +757,14 @@ public static class PortraitCache
 
 			byte[] rgba = PngReencode.DecodeToRgba(product.ImageBytes, out int width, out int height);
 			FileInfo temporaryMaster = new FileInfo(master.TemporaryPath);
-			PortraitDerivativeBuild build = PortraitDerivativeCore.BuildRequiredFocusedV2(
+			PortraitDerivativeBuild build = PortraitDerivativeCore.BuildRequiredFocusedV2WithZoomEncoder(
 				rgba,
 				width,
 				height,
 				temporaryMaster,
 				PngEncoder.EncodeRgba,
-				product.FaceFocus);
+				product.FaceFocus,
+				PngEncoder.EncodeCompactRgba);
 			build.Manifest.SourceFileName = PortraitFileName;
 			build.Manifest.SourcePath = Path.GetFullPath(masterPath);
 			build.Manifest.SourceLength = temporaryMaster.Length;
