@@ -7,6 +7,67 @@ using Reign.Core.Contracts.Economy;
 
 namespace ReignBeta.WorldSimulation.Economy
 {
+    internal sealed class QuietTownTradeState
+    {
+        public int FirstDay = -1;
+        public double MedianBuy, MedianSell;
+        public List<long> CalibrationBuys = new List<long>(), CalibrationSells = new List<long>();
+        public Dictionary<string, QuietTradeVisit> OpenVisits = new Dictionary<string, QuietTradeVisit>(StringComparer.Ordinal);
+        public Dictionary<string, QuietTradeMarket> Markets = new Dictionary<string, QuietTradeMarket>(StringComparer.Ordinal);
+        public Dictionary<string, QuietFreightLeg> FreightLegs = new Dictionary<string, QuietFreightLeg>(StringComparer.Ordinal);
+        public Dictionary<string, long> FreightRefunds = new Dictionary<string, long>(StringComparer.Ordinal);
+        public long FreightQuotes, FreightArrivals, FreightPaid, FreightPaidVisits, FreightUnfunded, FreightFailures;
+        public long FreightGuarded, FreightRejected, FreightRerouted;
+    }
+
+    internal sealed class QuietTradeVisit
+    {
+        public string Town;
+        public int LastDay;
+        public long Buy, Sell;
+        public Dictionary<string, QuietFreightGoods> Cargo;
+        public QuietFreightVisit Freight;
+    }
+
+    internal sealed class QuietTradeMarket
+    {
+        public long Bought, Sold, BoughtUnits, SoldUnits, BuyingStays, SellingStays;
+        public int FreightDay = -1, FreightCommittedToday;
+        public long FreightPaid;
+        public Dictionary<int, QuietTradeDay> Daily = new Dictionary<int, QuietTradeDay>();
+    }
+
+    internal sealed class QuietTradeDay
+    {
+        public long LargestBuy, LargestSell;
+    }
+
+    internal sealed class QuietFreightLeg
+    {
+        public string Origin, Destination, DestinationClan, Sponsor;
+        public double QuoteDay, DepartedDay = -1, TravelDays;
+        public int Reserved;
+        public Dictionary<string, QuietFreightCargo> Cargo;
+    }
+
+    internal sealed class QuietFreightVisit
+    {
+        public QuietFreightLeg Leg;
+        public double DistanceWeight;
+    }
+
+    internal sealed class QuietFreightGoods
+    {
+        public long BuyUnits, SellUnits, PurchaseGold;
+    }
+
+    internal sealed class QuietFreightCargo
+    {
+        public int Units;
+        public double UnitCost;
+        public long SoldUnits, SaleGold, BoughtBack;
+    }
+
     internal sealed class EconomyNavalReceipt
     {
         public int Version = 1;
@@ -50,6 +111,7 @@ namespace ReignBeta.WorldSimulation.Economy
         public NpcFoodSabotageState NpcFoodSabotage = new NpcFoodSabotageState();
         public EconomyHouseholdStipendState HouseholdStipends = new EconomyHouseholdStipendState();
         public EconomyCaravanState CaravanInvestments = new EconomyCaravanState();
+        public QuietTownTradeState QuietTownTrade = new QuietTownTradeState();
         public EconomySiegeUpkeepState SiegeUpkeep = new EconomySiegeUpkeepState();
         public EconomyArmyUpkeepState ArmyUpkeep = new EconomyArmyUpkeepState();
         public EconomyGarrisonReserveState GarrisonReserves = new EconomyGarrisonReserveState();
@@ -208,11 +270,12 @@ namespace ReignBeta.WorldSimulation.Economy
 
     internal sealed class EconomyCaravanState
     {
+        internal const int ClanTradeLimit = 3;
         public int Version = 1;
         public long Launches { get; set; }
-        // Historical grants from the discontinued starting-caravan trial.
         public bool StartingCaravansInitialized { get; set; }
         public int StartingCaravans { get; set; }
+        public HashSet<string> StartingCaravanPending = new HashSet<string>(StringComparer.Ordinal);
         public long FeesPaid { get; set; }
         public long CapitalInvested { get; set; }
         public long CapitalSeeded { get; set; }
@@ -226,6 +289,16 @@ namespace ReignBeta.WorldSimulation.Economy
         public Dictionary<string, EconomyCaravanReceipt> Active = new Dictionary<string, EconomyCaravanReceipt>(StringComparer.Ordinal);
         public Dictionary<string, EconomyCaravanReceipt> Quarantined = new Dictionary<string, EconomyCaravanReceipt>(StringComparer.Ordinal);
         public List<EconomyCaravanReceipt> Recent = new List<EconomyCaravanReceipt>();
+
+        internal void InitializeStartingCaravans(IEnumerable<string> clanIds)
+        {
+            if (StartingCaravansInitialized) return;
+            StartingCaravanPending.UnionWith(clanIds);
+            StartingCaravansInitialized = true;
+        }
+
+        internal static bool HasTradeSlot(int sameMode, int otherMode, int modeLimit)
+            => sameMode < modeLimit && sameMode + otherMode < ClanTradeLimit;
 
         internal void Record(EconomyCaravanReceipt receipt)
         {

@@ -24,6 +24,7 @@ using ReignBeta.Persistence.Save;
 using ReignBeta.Platform.Integration;
 using ReignBeta.Platform.Settings;
 using ReignBeta.World;
+using ReignBeta.WorldSimulation.Economy;
 using ReignBeta.WorldSimulation.Integration;
 using ReignBeta.WorldSimulation.PartyAgency;
 using ReignBeta.WorldSimulation.World;
@@ -291,11 +292,19 @@ namespace ReignBeta.WorldSimulation.CampaignCommands
                         : x.GetPosition2D.DistanceSquared(commander.HomeSettlement.GetPosition2D)).FirstOrDefault();
         }
 
+        private static int RegularRecruitmentCapacity(MobileParty party)
+        {
+            if (party == null) return 0;
+            var roster = party.MemberRoster;
+            return ReignWarEconomyPolicy.LimitFieldIntake(int.MaxValue,
+                roster.TotalManCount - roster.TotalRegulars, party.Party.PartySizeLimit);
+        }
+
         private static int ResolveRecruitmentTarget(ReignCampaignOrderRecord order, MobileParty party, JObject terms)
         {
             int explicitTarget = (int)ReadDouble(terms, "minimumTroops", 0d);
             if (explicitTarget > 0) return explicitTarget;
-            int target = Math.Max(1, (int)Math.Ceiling((party?.Party?.PartySizeLimit ?? 1) * 0.8d));
+            int target = Math.Max(1, (int)Math.Ceiling(RegularRecruitmentCapacity(party) * 0.8d));
             terms["minimumTroops"] = target;
             terms["minimumFoodDays"] = ReadDouble(terms, "minimumFoodDays", 3d);
             order.TermsJson = terms.ToString(Formatting.None);
@@ -310,11 +319,11 @@ namespace ReignBeta.WorldSimulation.CampaignCommands
             int archers = Math.Max(0, (int)ReadDouble(terms, "minimumArchers", 0d));
             int cavalry = Math.Max(0, (int)ReadDouble(terms, "minimumCavalry", 0d));
             int requested = Math.Max(target, infantry + archers + cavalry);
-            int limit = party?.Party?.PartySizeLimit ?? 0;
+            int limit = RegularRecruitmentCapacity(party);
             if (requested > limit)
             {
-                failure = "The requested force requires " + requested + " regular troops, but the commander's current native party limit is "
-                    + limit + ". Revise the composition or total before the plan can continue.";
+                failure = "The requested force requires " + requested + " regular troops. The current party limit leaves room for "
+                    + limit + " regulars after its heroes. Revise the force or raise the kingdom's field limit before the plan can continue.";
                 return false;
             }
             failure = string.Empty;
@@ -323,6 +332,11 @@ namespace ReignBeta.WorldSimulation.CampaignCommands
 
         private bool ReassessRecruitmentResources(ReignCampaignOrderRecord order, MobileParty party, ref Settlement target)
         {
+            if (!ValidateRecruitmentCapacity(order, party, out string failure))
+            {
+                RequestGuidance(order, failure, false);
+                return false;
+            }
             var terms = ParseTerms(order.TermsJson);
             double now = CurrentDay();
             if (ReadDouble(terms, "economyReviewDay", -1) == Math.Floor(now))

@@ -298,6 +298,7 @@ namespace ReignBeta.WorldSimulation.Economy
             ["navalEconomy"] = ReignWarEconomyNaval.Coverage(),
             ["householdStipends"] = ReignHouseholdStipends.Diagnostics(State?.HouseholdStipends, detailed),
             ["caravanInvestments"] = ReignNpcCaravanInvestments.Diagnostics(detailed),
+            ["quietTownTrade"] = ReignQuietTownTrade.Diagnostics(detailed),
             ["siegeUpkeep"] = ReignSiegeUpkeep.Diagnostics(detailed),
             ["generationRegistrationVersion"] = 2,
             ["nextProvisionalGeneration"] = State?.NextPartyGeneration ?? 0,

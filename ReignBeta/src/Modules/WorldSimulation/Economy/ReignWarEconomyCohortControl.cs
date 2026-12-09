@@ -41,6 +41,9 @@ namespace ReignBeta.WorldSimulation.Economy
         private static DateTime _expiresUtc;
         private static Harmony _harmony;
 
+        internal static bool IsRecordingTrade => _harmony != null
+            && ReferenceEquals(_campaign, TaleWorlds.CampaignSystem.Campaign.Current);
+
         internal static JObject Control(JObject command, string instance)
         {
             string source = command.Value<string>("source");
