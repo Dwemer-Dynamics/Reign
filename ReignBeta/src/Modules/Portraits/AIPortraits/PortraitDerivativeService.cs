@@ -351,8 +351,8 @@ public static class PortraitDerivativeService
 			return null;
 		}
 
-		PortraitDerivativeBuild build = PortraitDerivativeCore.BuildV2(
-			rgba, sourceWidth, sourceHeight, sourceInfo, PngEncoder.EncodeRgba, focus);
+		PortraitDerivativeBuild build = PortraitDerivativeCore.BuildV2WithZoomEncoder(
+			rgba, sourceWidth, sourceHeight, sourceInfo, PngEncoder.EncodeRgba, focus, PngEncoder.EncodeCompactRgba);
 		byte[] manifestBytes = Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(build.Manifest, Formatting.Indented));
 		if (confirmedOutfit)
 		{
@@ -516,7 +516,7 @@ public static class PortraitDerivativeService
 		PortraitDerivativeCore.CalculateContainedDimensions(sourceWidth, sourceHeight, LegacyThumbnailMaxWidth, LegacyThumbnailMaxHeight, out int thumbnailWidth, out int thumbnailHeight);
 		PortraitDerivativeCore.CalculateContainedDimensions(sourceWidth, sourceHeight, LegacyZoomMaxWidth, LegacyZoomMaxHeight, out int zoomWidth, out int zoomHeight);
 		byte[] thumbnailPng = PngEncoder.EncodeRgba(PortraitDerivativeCore.ResizeBilinear(rgba, sourceWidth, sourceHeight, thumbnailWidth, thumbnailHeight), thumbnailWidth, thumbnailHeight);
-		byte[] zoomPng = PngEncoder.EncodeRgba(PortraitDerivativeCore.ResizeBilinear(rgba, sourceWidth, sourceHeight, zoomWidth, zoomHeight), zoomWidth, zoomHeight);
+		byte[] zoomPng = PngEncoder.EncodeCompactRgba(PortraitDerivativeCore.ResizeBilinear(rgba, sourceWidth, sourceHeight, zoomWidth, zoomHeight), zoomWidth, zoomHeight);
 		WriteAtomic(Path.Combine(item.OutputDirectory, ThumbnailFileName), thumbnailPng);
 		WriteAtomic(Path.Combine(item.OutputDirectory, ZoomFileName), zoomPng);
 
