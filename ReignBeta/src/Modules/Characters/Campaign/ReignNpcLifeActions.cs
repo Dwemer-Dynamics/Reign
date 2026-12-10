@@ -236,7 +236,8 @@ namespace ReignBeta.Characters.Campaign
         }
         internal void ApplyLifeAction(ActionAgreement a, ActionClause c, string key)
         {
-            if (!a.HasRequiredConsents) throw new InvalidOperationException("Both participants must accept the exact personal-action terms.");
+            if (!a.HasRequiredConsents && ReignServices.Agreement?.HasDeveloperAuthorization(a) != true)
+                throw new InvalidOperationException("Both participants must accept the exact personal-action terms.");
             var errors = CheckLifeAction(a, c); if (errors.Count > 0) throw new InvalidOperationException(string.Join(" ", errors));
             if (MeetingControl(c.ActionId)) ApplyMeetingControl(a, c, key);
             else if (c.ActionId == "npc_life.summon_meeting") StartSummonedMeeting(a, c, key);

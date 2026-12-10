@@ -10,6 +10,9 @@ using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
 using ReignBeta.Platform.Integration;
+using ReignBeta.Actions;
+using ReignBeta.Characters.UI;
+using ReignBeta.Platform.Runtime;
 using ReignBeta.WorldSimulation.UI;
 
 namespace ReignBeta.Dialogue.UI
@@ -42,8 +45,9 @@ namespace ReignBeta.Dialogue.UI
         {
             if (IsOpen) return true;
             if (owner == null || owner.ActionBusy || screen == null || screen != ScreenManager.TopScreen) return false;
-            if (!(Input.IsKeyDown(InputKey.LeftAlt) || Input.IsKeyDown(InputKey.RightAlt)) || !Input.IsKeyReleased(InputKey.A)) return false;
-            return TryOpenForHost(screen, owner);
+            if (!(Input.IsKeyDown(InputKey.LeftAlt) || Input.IsKeyDown(InputKey.RightAlt))) return false;
+            if (Input.IsKeyReleased(InputKey.D)) return TryOpenForHost(screen, owner, developer: true);
+            return Input.IsKeyReleased(InputKey.A) && TryOpenForHost(screen, owner);
         }
 
         internal static bool RequestOpenForHost(ScreenBase screen, IReignActionHost owner)
@@ -54,20 +58,42 @@ namespace ReignBeta.Dialogue.UI
             return true;
         }
 
-        internal static bool TryOpenForHost(ScreenBase screen, IReignActionHost owner)
+        internal static bool TryOpenForHost(ScreenBase screen, IReignActionHost owner, bool developer = false)
         {
             if (IsOpen || owner == null || owner.ActionBusy || screen == null || screen != ScreenManager.TopScreen) return false;
             var participants = owner.ActionParticipants.Where(h => h != null && !h.IsDead && !h.IsChild && h != Hero.MainHero).ToList();
             if (participants.Count == 0) return false;
-            if (!Dialogue.UI.ReignActionEditableTextWidget.IsNativeTextCompatible)
+            if (!developer && !Dialogue.UI.ReignActionEditableTextWidget.IsNativeTextCompatible)
                 throw new InvalidOperationException("The native text editor is incompatible with protected Reign action sentences.");
+            bool correspondence = owner is ReignCorrespondenceScreenVM;
+            var channel = correspondence ? AgreementChannel.Correspondence : AgreementChannel.InPerson;
+            var campaign = TaleWorlds.CampaignSystem.Campaign.Current;
+            var agreements = ReignServices.Agreement;
             _owner = owner;
             Open(screen, new ReignActionBuilderVM(participants, a =>
             {
-                owner.Composer.Insert(a);
+                if (developer)
+                {
+                    if (owner.ActionBusy || screen != ScreenManager.TopScreen || _owner != owner
+                        || campaign != TaleWorlds.CampaignSystem.Campaign.Current || agreements != ReignServices.Agreement)
+                        throw new InvalidOperationException("This conversation is no longer ready for a Dev Mode action.");
+                    var participant = owner.ActionParticipants.FirstOrDefault(h =>
+                        h != null && !h.IsDead && !h.IsChild && h != Hero.MainHero && h.StringId == a.NpcId);
+                    if (participant == null)
+                        throw new InvalidOperationException("The selected person is no longer in this conversation.");
+                    if (TavernHouseVisitAction.Contains(a) && owner is ReignTavernHouseScreenVM tavern)
+                    {
+                        tavern.ExecuteDeveloperVisit(ReignActionService.PrepareDeveloper(a, channel, participant.StringId));
+                        Close();
+                        return;
+                    }
+                    var receipt = ReignActionService.RunDeveloper(a, channel, participant, owner is ReignPartyChatScreenVM);
+                    InformationManager.DisplayMessage(new InformationMessage(receipt.Message));
+                }
+                else owner.Composer.Insert(a);
                 Close();
-            }, Close, owner.Composer.State.Draft, owner is ReignCorrespondenceScreenVM,
-                (owner as ReignSocialEventScreenVM)?.ActiveWeddingId ?? "", (owner as IReignTavernActionHost)?.TavernActionContext));
+            }, Close, developer ? null : owner.Composer.State.Draft, correspondence,
+                (owner as ReignSocialEventScreenVM)?.ActiveWeddingId ?? "", (owner as IReignTavernActionHost)?.TavernActionContext, developer));
             return true;
         }
 

@@ -77,7 +77,7 @@ You still play Bannerlord. A description of a gift does not create an item, a bo
 5. Approach an available adult NPC and have a short conversation. Press **Alt+P** or use **MCM → Utilities → Open Party Chat** if you want a group conversation. **Alt+M** opens Correspondence from a suitable campaign-map screen.
 6. Save with the server running. Pay attention to any Save Sync warning. Keep a matching campaign backup and native save before major changes.
 
-The current launcher-facing local address is **http://127.0.0.1:8089**. Keep the URL selected by your installation; older instructions referring to a standalone Windows server or a different port may be out of date. The server now runs in its dedicated ReignServer WSL environment, managed by the launcher. Ordinary players do not need to run development commands.
+The current launcher-facing local address is **http://127.0.0.1:8089**. Keep the URL selected by your installation; older instructions referring to a standalone Windows server or a different port may be out of date. The server now runs in the DwemerDistro WSL environment, managed by the launcher. Ordinary players do not need to run development commands.
 
 The preparation process connects the native save with Reign's matching history, prepares characters and households, and restores ongoing systems. New campaigns have an opening grace period before the autonomous world becomes busy. An initially quiet world does not mean the mod has failed.
 

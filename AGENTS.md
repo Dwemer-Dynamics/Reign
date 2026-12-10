@@ -32,17 +32,17 @@ For unattended native advancement, use guarded campaign-test MCP tools. Enroll t
 
 ## Server lifecycle
 
-The separately registered `ReignServer` WSL distro runs ReignServer and its vector worker under `reignctl` and `reignserver.service`. The launcher owns their start/stop and Control Center access. There is no standalone Windows server target. Linux builds use `ReignMcp/scripts/reign-validate.ps1 -LinuxServer` under the same canonical lease; a Linux build report does not replace full validation or runtime probes.
+By default ReignServer and its vector worker run inside the launcher's DwemerDistro WSL distro (for example `DwemerAI4Skyrim3`) at `/var/www/html/ReignServer`, managed by DwemerDistro Core: `ddistro_server install|update|repair reign --branch reign|dev|unstable` owns the checkout and database, and `ddistro_reign start|stop|status|prepare|activate|rollback-list|rollback|repair-permissions` owns the runtime. Distro startup starts an activated Reign automatically after the other servers. This layout has no systemd unit, `reignctl` or `reign` Linux user. Alternative layout: a separately registered `ReignServer` WSL distro runs Reign under `reignctl` and `reignserver.service`. The launcher owns distro start/stop and Control Center access. There is no standalone Windows server target. Linux builds use `ReignMcp/scripts/reign-validate.ps1 -LinuxServer` under the same canonical lease; a Linux build report does not replace full validation or runtime probes.
 
 ### Linux-only server
 
 ReignServer targets linux-x64. Canonical server verification runs in WSL on Windows using isolated run-owned data and ReignValidation. Windows remains the game client and native portrait renderer platform. Do not recreate standalone Windows server installers or process ownership.
 
-## Working and deploying with dedicated ReignServer WSL
+## Working and deploying with ReignServer WSL
 
 - Keep Reign and ReignServer as sibling checkouts. Confirm each origin, branch, HEAD and dirty state; edit server-owned junction targets in ReignServer. Run `ReignServer/scripts/Connect-Repositories.ps1` only when the required links are absent or need verified repair. Compare current branch heads before paired promotion; never assume `unstable`, `dev` and `reign` contain the same work.
 - Read the installed `reign-full-deploy` skill for combined/client deployment or `reign-server-wsl-deploy` for server-only deployment when available. The checked-in entry point is the server-owned `ReignServer/scripts/Deploy-LocalWsl.ps1`, accessible through the paired checkout. Resolve paths on the current machine instead of copying another workstation's paths.
-- Confirm `ReignServer` has its own WSL registration and virtual disk, separate from every other distro. Inventory the licensed Bannerlord installation and set `REIGN_BANNERLORD_PATH` to that game directory. The validation and deployment defaults are both `ReignServer`; explicitly pass the same distro when overriding them.
+- Identify the distro that holds `/var/www/html/ReignServer`: normally the DwemerDistro distro; the dedicated `ReignServer` distro only in the alternative layout, which must have its own WSL registration and virtual disk. Inventory the licensed Bannerlord installation and set `REIGN_BANNERLORD_PATH` to that game directory. The validation and deployment-script defaults are both still `ReignServer`; `REIGN_WSL_DISTRO` also names the validation lease lane, so change it only deliberately, and explicitly pass the same distro when overriding them.
 - Check module IDs in both Bannerlord `Modules` and Steam Workshop `content/261550`. Reuse existing dependency modules. Hydrate tracked portrait PNGs through Git LFS and verify `ReignBeta/PortraitCache/shared-portrait-inventory.json`. Keep module staging/backups outside `Modules`, because Bannerlord discovers duplicate `SubModule.xml` files even in hidden backup directories.
 
 ### Build once, deploy the validated artifacts
@@ -63,13 +63,13 @@ Use the manifest-selected broader `all` profile when required. That profile need
 & .\ReignServer\scripts\Deploy-LocalWsl.ps1 -Workspace $reignCheckout -ValidationReport $productReport -LinuxBuildReport $linuxReport -Distro $distro -BannerlordPath $gameDirectory
 ```
 
-`-SkipServer` deploys only the validated Windows client and portrait helper; `-SkipClient` deploys only the validated Linux server and needs only its Linux report. Before server activation, install the dedicated `reignctl` controls, sync the reviewed server source while preserving `.git`, `data/` and `runtime/`, and run `sudo reignctl prepare` inside the distro. Never deploy a developer checkout by overwriting the whole runtime directory.
+`-SkipServer` deploys only the validated Windows client and portrait helper; `-SkipClient` deploys only the validated Linux server and needs only its Linux report. `Deploy-LocalWsl.ps1` currently accepts only the dedicated `ReignServer` distro. In the default DwemerDistro layout, update the server inside the distro with `ddistro_server update reign --branch <channel>` (or `install`/`repair`), or activate a validated `reign-linux-artifact-v1` package with `ddistro_reign activate <package>`; then check `ddistro_reign status`. In the dedicated layout, before server activation install the `reignctl` controls, sync the reviewed server source while preserving `.git`, `data/` and `runtime/`, and run `sudo reignctl prepare` inside that distro. Never deploy a developer checkout by overwriting the whole runtime directory.
 
 ### Runtime contract and acceptance
 
 - The server checkout is `/var/www/html/ReignServer`; private settings, campaigns, logs and vectors are in `data/`, and retained executables, dependency environments and models are in `runtime/`. `runtime/current` is a real directory for Windows WSL-share access, with its retained version identified by `runtime/current-version`. The database is lowercase `reign` on PostgreSQL port 5432. PostgreSQL storage and Apache configuration remain in their normal distro locations.
 - Windows deployment identity is `%USERPROFILE%/.reign/installation.json`. Preserve its selected distro, module and cache paths; never silently replace another installation. Preserve settings/API keys without printing them. Do not copy Windows DPAPI-encrypted credentials directly into Linux.
-- The launcher-facing endpoint is `http://127.0.0.1:8089/health`; Apache proxies to WSL loopback port 5101. The vector worker uses WSL loopback port 5102. For startup and rollback, follow the matching [ReignServer instructions](../ReignServer/AGENTS.md#dedicated-reignserver-wsl-operations).
+- The launcher-facing endpoint is `http://127.0.0.1:8089/health`; Apache proxies to WSL loopback port 5101. The vector worker uses WSL loopback port 5102. For startup and rollback, follow the matching [ReignServer instructions](../ReignServer/AGENTS.md#reignserver-wsl-operations).
 - Confirm version/date files agree, deployed artifact hashes match the reports, server health reports the expected version and current database schema, and worker health reports `modelLoaded: true` with 384 dimensions. Allow model warm-up; a successful HTTP status alone is insufficient. Read fresh `data/logs/server.log` and verify Windows access to the installation record's WSL paths.
 - Validate stop/start through the managed lifecycle without touching other mod services. A clean-install test uses an isolated disposable distro, records exact source/artifact hashes, and restores the prior machine state. Distinguish this from packaged-installer and launcher click-through tests.
 - Report source commits, report paths/fingerprints, deployed hashes, destinations and health results. Deployment does not authorize launching Bannerlord, paid provider tests, merging or releasing. Client compilation, server health and rollback checks do not establish in-game response or native portrait-renderer acceptance.
@@ -91,3 +91,26 @@ Reuse approved assets and remove/disable superseded graphics. Fixed art must mat
 - Before a required Codex restart, follow [continuity procedures](docs/agent/CONTINUITY.md) and use `restart_codex_and_resume_task` with the current `CODEX_THREAD_ID`; never substitute ad hoc process killing/relaunch. Re-observe state after restart and continue the checkpoint.
 
 These rules apply to authorized agents working anywhere in this workspace. Include relevant policy, owned paths, MCP plans and required evidence in any explicitly authorized delegation.
+
+## Testing budget and shared test resources
+
+These rules keep one change from blocking every other change on the same machine.
+
+- **Targeted checks while working.** Lint the changed files and run only the tests for the
+  code you touched, plus the quick smoke checks. Do not run the full test suite for each
+  change on a development machine; the full suite runs in CI on the pull request.
+- **Time budget.** No test or build command runs longer than 10 minutes. Wrap long runs in
+  `timeout` (for example `timeout 10m <command>`), run them in the background, and stop and
+  report if they run over. Never wait on an overrun because someone said to let it finish.
+- **No full base-versus-branch comparisons.** If a test fails, rerun only the failing tests
+  on the base branch to see whether the failure is new.
+- **Own test database.** Use a test database only your run uses, created for the run and
+  dropped afterwards. Never test against the live database or the live PostgreSQL port.
+- **Shared locks have a lease.** When a shared test lock cannot be avoided, take it only for
+  the command that needs it, cap that command with `timeout` (at most 15 minutes), and never
+  hold it while idle, reviewing or waiting for something else.
+- **Clean up before handing off.** Stop every server, worker or watcher you started, drop
+  your test databases, release locks, and say so in the report.
+- **Keep the suite small.** Add a test only for a real regression or high-risk behaviour that
+  cannot be checked another way. Prefer removing duplicate or implementation-detail tests to
+  adding more. Mark slow tests and leave them out of the default run.

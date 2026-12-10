@@ -587,6 +587,35 @@ public sealed class PartyAgencyHarnessContractTests
     }
 
     [Fact]
+    public void GuestServiceReservesGovernorTransferAndPartyCommandUntilRelease()
+    {
+        string client = Path.Combine(TestOptions.FindWorkspace(), "ReignBeta", "src", "Modules");
+        string world = Path.Combine(client, "WorldSimulation");
+        string agency = Path.Combine(world, "PartyAgency");
+        string behavior = File.ReadAllText(Path.Combine(agency, "ReignTemporaryPartyGuestCampaignBehavior.cs"));
+        string reservation = behavior[behavior.IndexOf("internal bool ReservesGuestService(", StringComparison.Ordinal)
+            ..behavior.IndexOf("public bool IsGuestClanLeaderInMainParty(", StringComparison.Ordinal)];
+        Assert.Contains("hero?.IsAlive != true || hero.IsPrisoner", reservation, StringComparison.Ordinal);
+        foreach (string phase in new[] { "Active", "ReviewDue", "HostileBanishmentPending", "Departing", "Returning" })
+            Assert.Contains("ReignTemporaryGuestPhase." + phase, reservation, StringComparison.Ordinal);
+        Assert.DoesNotContain("ReignTemporaryGuestPhase.AwaitingStart", reservation, StringComparison.Ordinal);
+        Assert.DoesNotContain("ReignTemporaryGuestPhase.Completed", reservation, StringComparison.Ordinal);
+        Assert.DoesNotContain("PartyBelongedTo", reservation, StringComparison.Ordinal);
+
+        string hooks = File.ReadAllText(Path.Combine(agency, "ReignTemporaryPartyGuestPatches.cs"));
+        Assert.Contains("nameof(DefaultClanPoliticsModel.CanHeroBeGovernor)", hooks, StringComparison.Ordinal);
+        Assert.Contains("nameof(ChangeGovernorAction.Apply)", hooks, StringComparison.Ordinal);
+        Assert.Contains("ReservesGuestService(__0)", hooks, StringComparison.Ordinal);
+        Assert.Contains("ReservesGuestService(__1)", hooks, StringComparison.Ordinal);
+
+        string teleport = File.ReadAllText(Path.Combine(client, "Characters", "Campaign", "ReignNpcMeetingTeleportGuard.cs"));
+        Assert.Contains("ReservesGuestService(hero) == true) return false;", teleport, StringComparison.Ordinal);
+
+        string command = File.ReadAllText(Path.Combine(world, "Economy", "ReignMilitaryServiceEligibility.cs"));
+        Assert.Contains("ReignServices.TemporaryPartyGuest?.ReservesGuestService(hero) == true", command, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void NativeReturnTimingReceiptSurvivesCompletedReturnAndUsesManifestVariants()
     {
         string root = TestOptions.FindWorkspace();

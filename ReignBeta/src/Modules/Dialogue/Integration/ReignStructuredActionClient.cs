@@ -64,7 +64,8 @@ namespace ReignBeta.Dialogue.Integration
             context["fulfilledPaymentHistory"] = CaptureFulfilledPaymentHistory(playerId, npcId);
             // Actual saved journals, distinct from model proposals and queue rows.
             // Bound the prompt view; the native journals themselves remain intact.
-            var journals = System.Linq.Enumerable.Where(behavior.Agreements, j => j.Agreement.PlayerId == playerId && j.Agreement.NpcId == npcId
+            var journals = System.Linq.Enumerable.Where(behavior.Agreements, j => j.Agreement.Origin != ActionOrigin.Developer
+                && j.Agreement.PlayerId == playerId && j.Agreement.NpcId == npcId
                 && j.Agreement.Id != receipt?.OperationId && (j.Agreement.State == AgreementState.Reserved || j.Agreement.State == AgreementState.Waiting
                     || j.Agreement.State == AgreementState.InTransit || j.Agreement.State == AgreementState.RecoveryRequired));
             if (System.Linq.Enumerable.Any(journals)) context["agreementJournal"] = new JObject {
