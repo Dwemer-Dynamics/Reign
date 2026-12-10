@@ -29,7 +29,7 @@ flowchart LR
     MCP -- "builds, validates" --> RS
 ```
 
-- `ReignBeta/ReignBeta.csproj` is SDK-style: it compiles every `ReignBeta/**/*.cs` file except ArenaOverhaul (its own
+- `Reign/ReignBeta.csproj` is SDK-style: it compiles every `Reign/**/*.cs` file except ArenaOverhaul (its own
   project, built to `ArenaOverhaul.1.4.6.dll`) and the deployment-only `server/` and `staging/` trees. It references the
   `Reign.Core.Contracts` project and links `ReignServer/shared/Reign.Shared.Source/**` plus a few other server-owned
   shared files. `ExcludeCourt=true` compiles Court and Spymaster out and defines `REIGN_EXCLUDE_COURT`.
@@ -41,10 +41,10 @@ flowchart LR
 
 ## Client composition
 
-`ReignBeta/SubModule.xml` loads two submodules: `ReignBeta.SubModule` (`ReignBeta.dll`) and `ArenaOverhaul.SubModule`
+`Reign/SubModule.xml` loads two submodules: `ReignBeta.SubModule` (`ReignBeta.dll`) and `ArenaOverhaul.SubModule`
 (`ArenaOverhaul.1.4.6.dll`).
 
-`ReignBeta/src/Modules/Platform/SubModule.cs` is the Reign entry point. It applies the Harmony patches and the
+`Reign/src/Modules/Platform/SubModule.cs` is the Reign entry point. It applies the Harmony patches and the
 UIExtenderEx prefabs, and registers every Reign campaign behaviour with `campaignStarter.AddBehavior(...)`. ArenaOverhaul
 registers its own `AOArenaBehavior` in `Arena/ArenaOverhaul/SubModule.cs`.
 
@@ -71,27 +71,27 @@ reads the household-migration flag from `ReignHouseholdClanMigration`. Only Worl
 
 ## Modules
 
-Each folder under `ReignBeta/src/Modules` is one logical module and has a README that lists its layout, public surface,
+Each folder under `Reign/src/Modules` is one logical module and has a README that lists its layout, public surface,
 dependencies and shipped test-harness files.
 
 | Module | Role |
 |---|---|
-| [Platform](../../ReignBeta/src/Modules/Platform/README.md) | entry point, server transport, settings, compatibility |
-| [Persistence](../../ReignBeta/src/Modules/Persistence/README.md) | save definer, Save Sync |
-| [Characters](../../ReignBeta/src/Modules/Characters/README.md) | hero identity, family, knowledge, NPC lives |
-| [Relationships](../../ReignBeta/src/Modules/Relationships/README.md) | relationship director, player approach |
-| [Reputation](../../ReignBeta/src/Modules/Reputation/README.md) | combat, ruler and court reputation |
-| [Dialogue](../../ReignBeta/src/Modules/Dialogue/README.md) | conversations, party chat, letters, gossip |
-| [Diplomacy](../../ReignBeta/src/Modules/Diplomacy/README.md) | world diplomacy, clan accords |
-| [Government](../../ReignBeta/src/Modules/Government/README.md) | governments, parties, hearings |
-| [Court](../../ReignBeta/src/Modules/Court/README.md) | court life, dockets, ambassadors, war council |
-| [Spymaster](../../ReignBeta/src/Modules/Spymaster/README.md) | spymaster office |
-| [KingdomEvents](../../ReignBeta/src/Modules/KingdomEvents/README.md) | kingdom events |
-| [Rebellion](../../ReignBeta/src/Modules/Rebellion/README.md) | rebellions |
-| [WorldSimulation](../../ReignBeta/src/Modules/WorldSimulation/README.md) | world actions, economy, news, arrests |
-| [Portraits](../../ReignBeta/src/Modules/Portraits/README.md) | AI portraits, native portrait patches |
-| [UI](../../ReignBeta/src/Modules/UI/README.md) | shared widgets, calibration, art |
-| [Arena](../../ReignBeta/src/Modules/Arena/README.md) | ArenaOverhaul and tournaments |
+| [Platform](../../Reign/src/Modules/Platform/README.md) | entry point, server transport, settings, compatibility |
+| [Persistence](../../Reign/src/Modules/Persistence/README.md) | save definer, Save Sync |
+| [Characters](../../Reign/src/Modules/Characters/README.md) | hero identity, family, knowledge, NPC lives |
+| [Relationships](../../Reign/src/Modules/Relationships/README.md) | relationship director, player approach |
+| [Reputation](../../Reign/src/Modules/Reputation/README.md) | combat, ruler and court reputation |
+| [Dialogue](../../Reign/src/Modules/Dialogue/README.md) | conversations, party chat, letters, gossip |
+| [Diplomacy](../../Reign/src/Modules/Diplomacy/README.md) | world diplomacy, clan accords |
+| [Government](../../Reign/src/Modules/Government/README.md) | governments, parties, hearings |
+| [Court](../../Reign/src/Modules/Court/README.md) | court life, dockets, ambassadors, war council |
+| [Spymaster](../../Reign/src/Modules/Spymaster/README.md) | spymaster office |
+| [KingdomEvents](../../Reign/src/Modules/KingdomEvents/README.md) | kingdom events |
+| [Rebellion](../../Reign/src/Modules/Rebellion/README.md) | rebellions |
+| [WorldSimulation](../../Reign/src/Modules/WorldSimulation/README.md) | world actions, economy, news, arrests |
+| [Portraits](../../Reign/src/Modules/Portraits/README.md) | AI portraits, native portrait patches |
+| [UI](../../Reign/src/Modules/UI/README.md) | shared widgets, calibration, art |
+| [Arena](../../Reign/src/Modules/Arena/README.md) | ArenaOverhaul and tournaments |
 
 Inside a module, folders name a layer: `Campaign` (campaign behaviours), `Integration` (server clients and adapters),
 `Domain` (game-free rules), `UI` (Gauntlet view models and widgets), `Runtime` (Harmony patches and runtime services),
@@ -119,11 +119,11 @@ Each module README lists the namespaces it uses.
 
 ## Source locations
 
-- Bannerlord client: `ReignBeta/src/Modules/<Module>`.
+- Bannerlord client: `Reign/src/Modules/<Module>`.
 - Server: `ReignServer/src/Modules/<Module>` (server repository).
 - Live-test harness on the server: `ReignServer/tests/ReignLiveTest/Features/<Module>`.
 - MCP tools and tests: `ReignMcp/src/Reign.Mcp.Server/Modules/<Module>` and `ReignMcp/tests/Reign.Mcp.Tests/Features/<Module>`.
-- Developer tools: `tools/` (repository level) and `ReignBeta/tools/` (Gauntlet previewer, sprite-sheet builder).
+- Developer tools: `tools/` (repository level) and `Reign/tools/` (Gauntlet previewer, sprite-sheet builder).
 
 ## Restructuring direction (2026-11 programme)
 

@@ -95,7 +95,7 @@ The server reserves government payment ownership around the ordinary action plan
 
 ## Interface and visual authority
 
-The approved concept is retained at `ReignBeta/artwork/ui-modern-style-kit/generated-sources/government-hearing-v2/approved-concept.png`. Generated complete artwork, deterministic palette/aperture materialization, source hashes, actual alpha proofs, composition anchors and preview fixtures live beside it.
+The approved concept is retained at `Reign/artwork/ui-modern-style-kit/generated-sources/government-hearing-v2/approved-concept.png`. Generated complete artwork, deterministic palette/aperture materialization, source hashes, actual alpha proofs, composition anchors and preview fixtures live beside it.
 
 The interface uses Business, Hearing, Members & Parties, and Decisions & Obligations views, plus a dedicated constitutional authority view. The composition is approximately 20/54/26: business and context on the left, the current hearing and public transcript centrally, people and attendance on the right. Controls describe the available action, such as recommending an outcome, adopting a petition, calling the vote, taking the one recess, reconvening, or responding under the current constitution.
 

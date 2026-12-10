@@ -19,12 +19,12 @@
     "reign.testing.json",
     "reign.repositories.json",
     "Directory.Build.props",
-    "ReignBeta/PortraitCache/shared-portrait-inventory.json"
+    "Reign/PortraitCache/shared-portrait-inventory.json"
   ],
   "managedSourceRoots": [
     ".codex",
     "BannerlordEditorMcp",
-    "ReignBeta",
+    "Reign",
     "ReignMcp",
     "docs",
     "tests",
@@ -43,9 +43,9 @@
     "BannerlordReign/**",
     "Discord Promotions/**",
     "PortraitCache/**",
-    "ReignBeta/server/**",
-    "ReignBeta/staging/**",
-    "ReignBeta/TavernHousePortraits/**",
+    "Reign/server/**",
+    "Reign/staging/**",
+    "Reign/TavernHousePortraits/**",
     "ReignServer/app/**",
     "ReignServer/data/**",
     "ReignServer/logs/**",
@@ -132,6 +132,6 @@
   ],
   "maxOrdinaryFileBytes": 26214400,
   "largeFileAllowlist": [
-    "ReignBeta/PortraitCache/_shared/**/*.png"
+    "Reign/PortraitCache/_shared/**/*.png"
   ]
 }

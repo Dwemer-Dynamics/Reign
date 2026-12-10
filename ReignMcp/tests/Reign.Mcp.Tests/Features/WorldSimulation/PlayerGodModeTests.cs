@@ -52,7 +52,7 @@ public sealed class PlayerGodModeTests
     {
         string root = TestOptions.FindWorkspace();
         string source = File.ReadAllText(Path.Combine(root,
-            "ReignBeta/src/Modules/WorldSimulation/Combat/ReignPlayerGodMode.cs"));
+            "Reign/src/Modules/WorldSimulation/Combat/ReignPlayerGodMode.cs"));
         string evidence = Path.Combine(new DirectoryInfo(AppContext.BaseDirectory).Parent!.FullName,
             "player-god-mode", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(evidence);
@@ -80,7 +80,7 @@ public sealed class PlayerGodModeTests
         using var report = JsonDocument.Parse(File.ReadAllText(Path.Combine(evidence, "report.json")));
         Assert.True(report.RootElement.GetProperty("ok").GetBoolean());
         Assert.True(report.RootElement.GetProperty("checks").GetInt32() >= 20);
-        string bootstrap = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Platform/SubModule.cs"));
+        string bootstrap = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Platform/SubModule.cs"));
         Assert.Contains("ReignBeta.WorldSimulation.Combat.ReignPlayerGodMode.Attach(mission);", bootstrap);
         Assert.Contains("ReignBeta.WorldSimulation.Combat.ReignPlayerGodModeHealthPatch.TryApply();", bootstrap);
         int earlyStart = bootstrap.IndexOf("protected override void OnSubModuleLoad()", StringComparison.Ordinal);

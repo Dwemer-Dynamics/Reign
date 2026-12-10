@@ -10,7 +10,7 @@ public sealed class TavernHouseUiContractTests
     {
         string root = TestOptions.FindWorkspace();
         string deployment = File.ReadAllText(Path.Combine(root,
-            "ReignBeta/tools/GauntletXmlPreviewer/deploy-ui-transaction.ps1"));
+            "Reign/tools/GauntletXmlPreviewer/deploy-ui-transaction.ps1"));
         string mapping = "@('client', 'ModuleData\\reign_tavern_cast.json', 'ModuleData\\reign_tavern_cast.json', 'validated-client-content')";
         int inventoryStart = deployment.IndexOf("$validatedSupportMappings = @(", StringComparison.Ordinal);
         int inventoryEnd = deployment.IndexOf("foreach ($mapping in $validatedSupportMappings)", inventoryStart, StringComparison.Ordinal);
@@ -19,7 +19,7 @@ public sealed class TavernHouseUiContractTests
         Assert.Equal(1, deployment.Split(new[] { mapping }, StringSplitOptions.None).Length - 1);
         Assert.Contains("$expectedUiAuthorityFileCount = 392", deployment, StringComparison.Ordinal);
         Assert.Contains("$validatedSupportMappings.Count +", deployment, StringComparison.Ordinal);
-        var project = XDocument.Load(Path.Combine(root, "ReignBeta/ReignBeta.csproj"));
+        var project = XDocument.Load(Path.Combine(root, "Reign/ReignBeta.csproj"));
         var content = project.Descendants().Single(item => item.Name.LocalName == "Content"
             && (string?)item.Attribute("Include") == "ModuleData\\reign_tavern_cast.json");
         Assert.Equal("ModuleData\\reign_tavern_cast.json", content.Elements().Single(item => item.Name.LocalName == "TargetPath").Value);
@@ -31,7 +31,7 @@ public sealed class TavernHouseUiContractTests
     {
         string root = TestOptions.FindWorkspace();
         using var catalog = JsonDocument.Parse(File.ReadAllText(Path.Combine(root,
-            "ReignBeta/tools/GauntletXmlPreviewer/calibration/ui-catalog.json")));
+            "Reign/tools/GauntletXmlPreviewer/calibration/ui-catalog.json")));
         var entry = catalog.RootElement.GetProperty("interfaces").EnumerateArray()
             .Single(item => item.GetProperty("id").GetString() == "tavern-house");
         Assert.Equal("ReignTavernHouseScreen", entry.GetProperty("movie").GetString());
@@ -53,11 +53,11 @@ public sealed class TavernHouseUiContractTests
     {
         string root = TestOptions.FindWorkspace();
         string host = File.ReadAllText(Path.Combine(root,
-            "ReignBeta/src/Modules/WorldSimulation/Campaign/ReignLiveInteractionUiCalibrationHost.cs"));
+            "Reign/src/Modules/WorldSimulation/Campaign/ReignLiveInteractionUiCalibrationHost.cs"));
         string manager = File.ReadAllText(Path.Combine(root,
-            "ReignBeta/src/Modules/Characters/UI/ReignTavernHouseScreenManager.cs"));
+            "Reign/src/Modules/Characters/UI/ReignTavernHouseScreenManager.cs"));
         string vm = File.ReadAllText(Path.Combine(root,
-            "ReignBeta/src/Modules/Characters/UI/ReignTavernHouseScreenVM.cs"));
+            "Reign/src/Modules/Characters/UI/ReignTavernHouseScreenVM.cs"));
         Assert.Contains("ReignTavernHouseScreenManager.OpenForCalibration();", host, StringComparison.Ordinal);
         Assert.Contains("tavernHouseCalibrationFixture", host, StringComparison.Ordinal);
         Assert.Contains("IsCalibrationFixture", manager, StringComparison.Ordinal);
@@ -81,7 +81,7 @@ public sealed class TavernHouseUiContractTests
     public void TavernCompositionKeepsCompleteWorkerCardsAboveTheShell()
     {
         string root = TestOptions.FindWorkspace();
-        var xml = XDocument.Load(Path.Combine(root, "ReignBeta/GUI/Prefabs/ReignTavernHouseScreen.xml"));
+        var xml = XDocument.Load(Path.Combine(root, "Reign/GUI/Prefabs/ReignTavernHouseScreen.xml"));
         XElement ById(string id) => xml.Descendants().Single(item => (string?)item.Attribute("Id") == id);
         var canvas = ById("TavernHouseCanvas");
         Assert.Equal("1672", (string?)canvas.Attribute("SuggestedWidth"));

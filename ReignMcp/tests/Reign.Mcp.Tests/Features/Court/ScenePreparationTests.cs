@@ -10,9 +10,9 @@ public sealed class ScenePreparationTests
     {
         string root = TestOptions.FindWorkspace();
         string vm = File.ReadAllText(Path.Combine(root,
-            "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignPartyChatScreenVM.cs"));
+            "Reign/src/Modules/Dialogue/UI/ViewModels/ReignPartyChatScreenVM.cs"));
         string prefab = File.ReadAllText(Path.Combine(root,
-            "ReignBeta/GUI/Prefabs/ReignCastleChatScreen.xml"));
+            "Reign/GUI/Prefabs/ReignCastleChatScreen.xml"));
         Assert.Contains("ShowCastleApprovedFallback => !HasCastleArt", vm);
         Assert.DoesNotContain("CastleTavernArt", vm);
         Assert.Contains("Sprite=\"reign_castle_chat_approved_fallback\"", prefab);
@@ -74,7 +74,7 @@ public sealed class ScenePreparationTests
     public void EveryCustomFontPageResolvesToAnActualRegisteredSprite()
     {
         string root = TestOptions.FindWorkspace();
-        string gui = Path.Combine(root, "ReignBeta", "GUI");
+        string gui = Path.Combine(root, "Reign", "GUI");
         XDocument sprites = XDocument.Load(Path.Combine(gui, "ReignBetaSpriteData.xml"));
         var names = sprites.Descendants("SpritePart").Select(x => x.Element("Name")?.Value).ToHashSet();
         foreach (string descriptor in Directory.GetFiles(Path.Combine(gui, "Fonts"), "*.fnt", SearchOption.AllDirectories))
@@ -95,17 +95,17 @@ public sealed class ScenePreparationTests
         string root = TestOptions.FindWorkspace();
         string Read(string path) => File.ReadAllText(Path.Combine(root, path));
         foreach (string path in new[] {
-            "ReignBeta/src/Modules/Court/UI/ReignCastleChatPreparation.cs",
-            "ReignBeta/src/Modules/Court/FamilyChambers/UI/ReignFamilyChambersPreparation.cs" })
+            "Reign/src/Modules/Court/UI/ReignCastleChatPreparation.cs",
+            "Reign/src/Modules/Court/FamilyChambers/UI/ReignFamilyChambersPreparation.cs" })
             Assert.Contains("ReignScenePreparationCoordinator.RunAsync", Read(path));
-        string petition = Read("ReignBeta/src/Modules/Court/UI/ViewModels/ReignCourtPetitionScreenVM.cs");
+        string petition = Read("Reign/src/Modules/Court/UI/ViewModels/ReignCourtPetitionScreenVM.cs");
         Assert.Contains("_ = RequestReactionAsync(\"opening\"", petition);
         Assert.Contains("_scene?.Refresh()", petition);
-        string manager = Read("ReignBeta/src/Modules/Dialogue/UI/ReignPartyChatScreenManager.cs");
+        string manager = Read("Reign/src/Modules/Dialogue/UI/ReignPartyChatScreenManager.cs");
         Assert.Contains("_dataSource?.RefreshCastleArt()", manager);
-        string vm = Read("ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignPartyChatScreenVM.cs");
+        string vm = Read("Reign/src/Modules/Dialogue/UI/ViewModels/ReignPartyChatScreenVM.cs");
         Assert.Contains("_isFinalized || !_castleMode", vm);
-        string scene = Read("ReignBeta/src/Modules/Court/Integration/ReignCastleSceneClient.cs");
+        string scene = Read("Reign/src/Modules/Court/Integration/ReignCastleSceneClient.cs");
         Assert.Equal(2, scene.Split("await PublishSceneAsync(session, path)").Length - 1);
         string publication = scene[scene.IndexOf("private static Task PublishSceneAsync", StringComparison.Ordinal)..];
         Assert.Contains("ReignMainThread.InvokeAsync", publication);

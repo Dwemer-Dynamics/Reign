@@ -98,7 +98,7 @@ public sealed class ReignRepositoryHygieneAudit : IReignRepositoryHygieneAudit
             }
         }
 
-        if (policy.RequiredTrackedPaths.Contains("ReignBeta/PortraitCache/shared-portrait-inventory.json",
+        if (policy.RequiredTrackedPaths.Contains("Reign/PortraitCache/shared-portrait-inventory.json",
                 StringComparer.OrdinalIgnoreCase))
             AuditTavernPortraitInventory(options.WorkspaceRoot, tracked, issues);
 
@@ -292,9 +292,9 @@ public sealed class ReignRepositoryHygieneAudit : IReignRepositoryHygieneAudit
     internal static void AuditTavernPortraitInventory(string workspaceRoot, ISet<string> tracked,
         List<RepositoryHygieneIssue> issues)
     {
-        const string relativeRoot = "ReignBeta/PortraitCache/_shared";
-        const string inventoryRelative = "ReignBeta/PortraitCache/shared-portrait-inventory.json";
-        string root = Path.Combine(workspaceRoot, "ReignBeta", "PortraitCache", "_shared");
+        const string relativeRoot = "Reign/PortraitCache/_shared";
+        const string inventoryRelative = "Reign/PortraitCache/shared-portrait-inventory.json";
+        string root = Path.Combine(workspaceRoot, "Reign", "PortraitCache", "_shared");
         string inventoryPath = Path.Combine(workspaceRoot, inventoryRelative);
         try
         {
@@ -303,7 +303,7 @@ public sealed class ReignRepositoryHygieneAudit : IReignRepositoryHygieneAudit
             if (inventory.GetProperty("schema").GetString() != "reign-shared-content-inventory-v1"
                 || inventory.GetProperty("root").GetString() != "_shared")
                 throw new InvalidDataException("Unsupported shared portrait inventory.");
-            var cast = JsonDocument.Parse(File.ReadAllText(Path.Combine(workspaceRoot, "ReignBeta",
+            var cast = JsonDocument.Parse(File.ReadAllText(Path.Combine(workspaceRoot, "Reign",
                 "ModuleData", "reign_tavern_cast.json")));
             using (cast)
             {

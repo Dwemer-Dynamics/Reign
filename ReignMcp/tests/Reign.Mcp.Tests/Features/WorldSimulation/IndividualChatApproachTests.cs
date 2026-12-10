@@ -10,15 +10,15 @@ public sealed class IndividualChatApproachTests
         if (!OperatingSystem.IsWindows()) return;
 
         string workspace = TestOptions.FindWorkspace();
-        string viewModels = Path.Combine(workspace, "ReignBeta/src/Modules/Dialogue/UI/ViewModels");
+        string viewModels = Path.Combine(workspace, "Reign/src/Modules/Dialogue/UI/ViewModels");
         string screen = File.ReadAllText(Path.Combine(viewModels, "ReignIndividualChatScreenVM.cs"));
         string retry = File.ReadAllText(Path.Combine(viewModels, "ReignIndividualChatRetry.cs"));
         string socialEvents = File.ReadAllText(Path.Combine(workspace,
-            "ReignBeta/src/Modules/WorldSimulation/UI/ViewModels/ReignSocialEventScreenVM.cs"));
+            "Reign/src/Modules/WorldSimulation/UI/ViewModels/ReignSocialEventScreenVM.cs"));
         string eventSessions = File.ReadAllText(Path.Combine(workspace,
-            "ReignBeta/src/Modules/WorldSimulation/Runtime/ReignSocialEventSession.cs"));
+            "Reign/src/Modules/WorldSimulation/Runtime/ReignSocialEventSession.cs"));
         string eventRecords = File.ReadAllText(Path.Combine(workspace,
-            "ReignBeta/src/Modules/WorldSimulation/Events/SocialEventRecord.cs"));
+            "Reign/src/Modules/WorldSimulation/Events/SocialEventRecord.cs"));
         string houseRules = File.ReadAllText(Path.Combine(workspace,
             "ReignServer/shared/Reign.Core.Contracts/Characters/TavernHouseRules.cs"));
         string groupTurn = Slice(socialEvents, "private async Task<ReignSocialEventTurnReply> RequestGroupTurnAsync(",

@@ -7,7 +7,7 @@
       "id": "requirements-and-resource-use",
       "title": "Requirements and resource use",
       "sources": [
-        "ReignBeta/SubModule.xml",
+        "Reign/SubModule.xml",
         "ReignServer/AGENTS.md",
         "docs/user-guide/requirements-evidence.json"
       ],
@@ -23,9 +23,9 @@
       "title": "Start here",
       "sources": [
         "AGENTS.md",
-        "ReignBeta/SubModule.xml",
-        "ReignBeta/src/Modules/Platform/Settings/ReignBetaSettings.cs",
-        "ReignBeta/src/Modules/Platform/Campaign/ReignCampaignPreparationCampaignBehavior.cs"
+        "Reign/SubModule.xml",
+        "Reign/src/Modules/Platform/Settings/ReignBetaSettings.cs",
+        "Reign/src/Modules/Platform/Campaign/ReignCampaignPreparationCampaignBehavior.cs"
       ],
       "notes": "Current managed WSL lifecycle/8089 overrides stale Windows/5101 instructions in the legacy player guide.",
       "topics": [
@@ -41,11 +41,11 @@
       "sources": [
         "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionCatalog.cs",
         "ReignServer/shared/Reign.Core.Contracts/Actions/ReignNpcLifeActionCatalog.cs",
-        "ReignBeta/src/Modules/Dialogue/UI/ReignActionBuilder.cs",
-        "ReignBeta/src/Modules/Dialogue/UI/ReignIndividualChatScreenManager.cs",
-        "ReignBeta/src/Modules/Dialogue/UI/Widgets/ReignActionEditableTextWidget.cs",
-        "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignActionBuilderVM.cs",
-        "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignActionComposerVM.cs",
+        "Reign/src/Modules/Dialogue/UI/ReignActionBuilder.cs",
+        "Reign/src/Modules/Dialogue/UI/ReignIndividualChatScreenManager.cs",
+        "Reign/src/Modules/Dialogue/UI/Widgets/ReignActionEditableTextWidget.cs",
+        "Reign/src/Modules/Dialogue/UI/ViewModels/ReignActionBuilderVM.cs",
+        "Reign/src/Modules/Dialogue/UI/ViewModels/ReignActionComposerVM.cs",
         "docs/agent/ACTION_SYSTEM.md",
         "docs/agent/BETA_PROMPT_NEWS_AGREEMENTS_2026-11-14.md"
       ],
@@ -66,8 +66,8 @@
         "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionCatalog.cs",
         "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionParameters.cs",
         "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionConversationPolicy.cs",
-        "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignActionBuilderVM.cs",
-        "ReignBeta/src/Modules/WorldSimulation/Actions/ReignActionService.cs",
+        "Reign/src/Modules/Dialogue/UI/ViewModels/ReignActionBuilderVM.cs",
+        "Reign/src/Modules/WorldSimulation/Actions/ReignActionService.cs",
         "docs/agent/ACTION_SYSTEM.md",
         "ReignServer/shared/Reign.Core.Contracts/Actions/TavernHouseVisitAction.cs"
       ],
@@ -98,9 +98,9 @@
         "docs/REIGN_PLAYER_GUIDE.md",
         "docs/agent/CHARACTER_NARRATIVE_V5.md",
         "docs/agent/WANDERER_POPULATION.md",
-        "ReignBeta/src/Modules/Characters/Campaign/ReignRecruitedNotableCampaignBehavior.cs",
-        "ReignBeta/src/Modules/Characters/Campaign/ReignWorkshopDialoguePatches.cs",
-        "ReignBeta/ModuleData/reign_nord_households.json"
+        "Reign/src/Modules/Characters/Campaign/ReignRecruitedNotableCampaignBehavior.cs",
+        "Reign/src/Modules/Characters/Campaign/ReignWorkshopDialoguePatches.cs",
+        "Reign/ModuleData/reign_nord_households.json"
       ],
       "topics": [
         "personalities-interests-and-private-concerns",
@@ -117,12 +117,12 @@
         "docs/agent/PARTY_CHAT_CONTINUATION.md",
         "docs/agent/PARTY_BANTER.md",
         "docs/agent/CONVERSATION_COMMUNICATION.md",
-        "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignPartyChatScreenVM.cs",
-        "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignPartyChatLives.cs",
-        "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignCorrespondenceScreenVM.cs",
+        "Reign/src/Modules/Dialogue/UI/ViewModels/ReignPartyChatScreenVM.cs",
+        "Reign/src/Modules/Dialogue/UI/ViewModels/ReignPartyChatLives.cs",
+        "Reign/src/Modules/Dialogue/UI/ViewModels/ReignCorrespondenceScreenVM.cs",
         "docs/agent/NPC_LIVES_AND_STORYLINES_PLAN.md",
-        "ReignBeta/src/Modules/Dialogue/UI/ReignPartyChatScreenManager.cs",
-        "ReignBeta/src/Modules/Dialogue/UI/ReignCorrespondenceScreenManager.cs"
+        "Reign/src/Modules/Dialogue/UI/ReignPartyChatScreenManager.cs",
+        "Reign/src/Modules/Dialogue/UI/ReignCorrespondenceScreenManager.cs"
       ],
       "topics": [
         "party-chat-and-private-audiences",
@@ -140,7 +140,7 @@
         "docs/REIGN_PLAYER_GUIDE.md",
         "docs/agent/NPC_LIVES_AND_STORYLINES_PLAN.md",
         "docs/agent/PLAYER_ATTENTION_AND_APPROACHES.md",
-        "ReignBeta/src/Modules/WorldSimulation/Campaign/ReignSocialEventsCampaignBehavior.cs"
+        "Reign/src/Modules/WorldSimulation/Campaign/ReignSocialEventsCampaignBehavior.cs"
       ],
       "topics": [
         "town-events-and-tournament-celebrations",
@@ -157,7 +157,7 @@
       "sources": [
         "docs/agent/ENCOUNTERED_RESIDENTS_IMPLEMENTATION.md",
         "docs/agent/TAVERN_HOUSE_IMPLEMENTATION.md",
-        "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignIndividualChatOutfit.cs",
+        "Reign/src/Modules/Dialogue/UI/ViewModels/ReignIndividualChatOutfit.cs",
         "REIGN_ROADMAP.md"
       ],
       "notes": "Roadmap supplements feature discovery; implementation documentation and source control current behavior. Unchecked roadmap entries are not treated as completion proof.",
@@ -173,14 +173,14 @@
       "title": "Relationships and starting a family",
       "sources": [
         "docs/REIGN_PLAYER_GUIDE.md",
-        "ReignBeta/src/Modules/Characters/Family/ReignPregnancyPatches.cs",
-        "ReignBeta/src/Modules/Characters/Family/ReignPregnancyRestrictionPolicy.cs",
-        "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignIndividualChatScreenVM.cs",
+        "Reign/src/Modules/Characters/Family/ReignPregnancyPatches.cs",
+        "Reign/src/Modules/Characters/Family/ReignPregnancyRestrictionPolicy.cs",
+        "Reign/src/Modules/Dialogue/UI/ViewModels/ReignIndividualChatScreenVM.cs",
         "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionCatalog.cs",
-        "ReignBeta/src/Modules/WorldSimulation/Actions/ReignSpouseSeparationAction.cs",
+        "Reign/src/Modules/WorldSimulation/Actions/ReignSpouseSeparationAction.cs",
         "docs/user-guide/action-reference.json",
         "ReignServer/shared/Reign.Relationships/ArrangedMarriagePolicy.cs",
-        "ReignBeta/src/Modules/Relationships/Campaign/ReignArrangedMarriage.cs"
+        "Reign/src/Modules/Relationships/Campaign/ReignArrangedMarriage.cs"
       ],
       "topics": [
         "friendship-romance-and-long-memories",
@@ -215,8 +215,8 @@
       "title": "Keeps, households, and training",
       "sources": [
         "docs/REIGN_PLAYER_GUIDE.md",
-        "ReignBeta/src/Modules/Court/TrainingYard/ReignTrainingYardCampaignBehavior.cs",
-        "ReignBeta/src/Modules/Court/TrainingYard/ReignTrainingYardScreenVM.cs",
+        "Reign/src/Modules/Court/TrainingYard/ReignTrainingYardCampaignBehavior.cs",
+        "Reign/src/Modules/Court/TrainingYard/ReignTrainingYardScreenVM.cs",
         "REIGN_ROADMAP.md"
       ],
       "topics": [
@@ -233,10 +233,10 @@
         "docs/REIGN_PLAYER_GUIDE.md",
         "docs/NOBLE_DOCKET_EVENT_CATALOG.md",
         "docs/agent/COURT_LIFE_IMPLEMENTATION.md",
-        "ReignBeta/src/Modules/Court/Campaign/ReignCourtCampaignBehavior.cs",
-        "ReignBeta/src/Modules/Court/Campaign/ReignPatronageCampaignBehavior.cs",
-        "ReignBeta/src/Modules/Court/Campaign/ReignNobleVisitorCampaignBehavior.cs",
-        "ReignBeta/src/Modules/Court/Campaign/ReignNobleDocketCampaignBehavior.cs"
+        "Reign/src/Modules/Court/Campaign/ReignCourtCampaignBehavior.cs",
+        "Reign/src/Modules/Court/Campaign/ReignPatronageCampaignBehavior.cs",
+        "Reign/src/Modules/Court/Campaign/ReignNobleVisitorCampaignBehavior.cs",
+        "Reign/src/Modules/Court/Campaign/ReignNobleDocketCampaignBehavior.cs"
       ],
       "topics": [
         "capitals-and-rule-mode",
@@ -255,9 +255,9 @@
         "docs/agent/GOVERNMENT_PARTICIPATION_IMPLEMENTATION.md",
         "docs/agent/GOVERNMENT_HEARING_IMPLEMENTATION.md",
         "docs/agent/GOVERNMENT_SESSIONS_20261015.md",
-        "ReignBeta/src/Modules/Government/Campaign/ReignGovernmentCampaignBehavior.cs",
+        "Reign/src/Modules/Government/Campaign/ReignGovernmentCampaignBehavior.cs",
         "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionCatalog.cs",
-        "ReignBeta/src/Modules/Government/Campaign/ReignGovernmentConstructionResolution.cs"
+        "Reign/src/Modules/Government/Campaign/ReignGovernmentConstructionResolution.cs"
       ],
       "notes": "Updated participation/hearing policy takes precedence over legacy per-method hearing buttons and simple member-headcount claims.",
       "topics": [
@@ -277,7 +277,7 @@
         "docs/REIGN_PLAYER_GUIDE.md",
         "docs/agent/CLAN_ACCORDS.md",
         "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionCatalog.cs",
-        "ReignBeta/src/Modules/Diplomacy/ClanAccords/ReignClanAccordsModels.cs"
+        "Reign/src/Modules/Diplomacy/ClanAccords/ReignClanAccordsModels.cs"
       ],
       "topics": [
         "talking-to-the-right-authority",
@@ -291,7 +291,7 @@
       "title": "Spymaster and covert work",
       "sources": [
         "docs/REIGN_PLAYER_GUIDE.md",
-        "ReignBeta/src/Modules/Spymaster/Campaign/ReignSpymasterCampaignBehavior.cs"
+        "Reign/src/Modules/Spymaster/Campaign/ReignSpymasterCampaignBehavior.cs"
       ],
       "topics": [
         "appointing-and-using-a-spymaster",
@@ -306,9 +306,9 @@
       "sources": [
         "docs/REIGN_PLAYER_GUIDE.md",
         "docs/agent/REIGN_MILITARY_READINESS.md",
-        "ReignBeta/src/Modules/WorldSimulation/PartyAgency/ReignTemporaryPartyGuestCampaignBehavior.cs",
-        "ReignBeta/src/Modules/WorldSimulation/CampaignCommands/ReignCampaignCommandBehavior.cs",
-        "ReignBeta/src/Modules/Court/WarCouncil/ReignWarCouncilCampaignBehavior.cs"
+        "Reign/src/Modules/WorldSimulation/PartyAgency/ReignTemporaryPartyGuestCampaignBehavior.cs",
+        "Reign/src/Modules/WorldSimulation/CampaignCommands/ReignCampaignCommandBehavior.cs",
+        "Reign/src/Modules/Court/WarCouncil/ReignWarCouncilCampaignBehavior.cs"
       ],
       "topics": [
         "giving-a-clear-campaign-order",
@@ -325,11 +325,11 @@
       "sources": [
         "docs/REIGN_PLAYER_GUIDE.md",
         "docs/agent/RULER_JUDGMENTS.md",
-        "ReignBeta/src/Modules/Characters/Campaign/ReignDuelModePolicy.cs",
-        "ReignBeta/src/Modules/Characters/Campaign/ReignDuelCombatPatches.cs",
-        "ReignBeta/src/Modules/WorldSimulation/Arrests/ReignArrestCampaignBehavior.cs",
-        "ReignBeta/src/Modules/Rebellion/Campaign/ReignRebellionCampaignBehavior.cs",
-        "ReignBeta/src/Modules/WorldSimulation/World/ReignSurrenderService.cs"
+        "Reign/src/Modules/Characters/Campaign/ReignDuelModePolicy.cs",
+        "Reign/src/Modules/Characters/Campaign/ReignDuelCombatPatches.cs",
+        "Reign/src/Modules/WorldSimulation/Arrests/ReignArrestCampaignBehavior.cs",
+        "Reign/src/Modules/Rebellion/Campaign/ReignRebellionCampaignBehavior.cs",
+        "Reign/src/Modules/WorldSimulation/World/ReignSurrenderService.cs"
       ],
       "topics": [
         "choosing-a-duel",
@@ -345,15 +345,15 @@
       "sources": [
         "docs/agent/REIGN_MILITARY_READINESS.md",
         "docs/agent/testing/WAR_ECONOMY.md",
-        "ReignBeta/src/Modules/WorldSimulation/Economy/ReignWarEconomyPolicy.cs",
-        "ReignBeta/src/Modules/WorldSimulation/Economy/ReignWarEconomyTransactions.cs",
-        "ReignBeta/src/Modules/WorldSimulation/Economy/ReignWarEconomyFoodMarket.cs",
-        "ReignBeta/src/Modules/WorldSimulation/Economy/ReignWarEconomyTariffs.cs",
-        "ReignBeta/src/Modules/WorldSimulation/Economy/ReignWarEconomyNaval.cs",
-        "ReignBeta/src/Modules/WorldSimulation/Economy/ReignMilitaryReadiness.cs",
-        "ReignBeta/src/Modules/WorldSimulation/Economy/ReignEconomyModels.cs",
-        "ReignBeta/src/Modules/WorldSimulation/Economy/ReignMedicalDischarge.cs",
-        "ReignBeta/src/Modules/WorldSimulation/Economy/ReignMedicalDischargePolicy.cs",
+        "Reign/src/Modules/WorldSimulation/Economy/ReignWarEconomyPolicy.cs",
+        "Reign/src/Modules/WorldSimulation/Economy/ReignWarEconomyTransactions.cs",
+        "Reign/src/Modules/WorldSimulation/Economy/ReignWarEconomyFoodMarket.cs",
+        "Reign/src/Modules/WorldSimulation/Economy/ReignWarEconomyTariffs.cs",
+        "Reign/src/Modules/WorldSimulation/Economy/ReignWarEconomyNaval.cs",
+        "Reign/src/Modules/WorldSimulation/Economy/ReignMilitaryReadiness.cs",
+        "Reign/src/Modules/WorldSimulation/Economy/ReignEconomyModels.cs",
+        "Reign/src/Modules/WorldSimulation/Economy/ReignMedicalDischarge.cs",
+        "Reign/src/Modules/WorldSimulation/Economy/ReignMedicalDischargePolicy.cs",
         "ReignServer/shared/Reign.Core.Contracts/Economy/WarEconomyOptions.cs",
         "ReignServer/src/Modules/Platform/WarEconomyOptions.cs"
       ],
@@ -375,11 +375,11 @@
       "sources": [
         "docs/REIGN_PLAYER_GUIDE.md",
         "docs/agent/RULER_JUDGMENTS.md",
-        "ReignBeta/src/Modules/WorldSimulation/Runtime/ReignCalendarPatches.cs",
-        "ReignBeta/src/Modules/Characters/Campaign/ReignNativeStartingAgeCampaignBehavior.cs",
-        "ReignBeta/src/Modules/Characters/Campaign/ReignStartingChildrenCampaignBehavior.cs",
-        "ReignBeta/src/Modules/WorldSimulation/News/ReignNewsCampaignBehavior.cs",
-        "ReignBeta/src/Modules/KingdomEvents/Campaign/ReignKingdomEventsCampaignBehavior.cs"
+        "Reign/src/Modules/WorldSimulation/Runtime/ReignCalendarPatches.cs",
+        "Reign/src/Modules/Characters/Campaign/ReignNativeStartingAgeCampaignBehavior.cs",
+        "Reign/src/Modules/Characters/Campaign/ReignStartingChildrenCampaignBehavior.cs",
+        "Reign/src/Modules/WorldSimulation/News/ReignNewsCampaignBehavior.cs",
+        "Reign/src/Modules/KingdomEvents/Campaign/ReignKingdomEventsCampaignBehavior.cs"
       ],
       "topics": [
         "a-longer-calendar-and-new-campaign-differences",
@@ -392,11 +392,11 @@
       "title": "Arenas, tournaments, and participation XP",
       "preview": true,
       "sources": [
-        "ReignBeta/src/Modules/Arena/ArenaOverhaul/README.md",
-        "ReignBeta/src/Modules/Arena/ArenaOverhaul/ModSettings/Settings.cs",
-        "ReignBeta/src/Modules/Arena/ArenaOverhaul/ModSettings/HeroPracticeSettings.cs",
-        "ReignBeta/src/Modules/Arena/ArenaOverhaul/ModSettings/CompanionPracticeSettings.cs",
-        "ReignBeta/src/Modules/Arena/ArenaOverhaul/TeamTournament/TeamTournamentRosterPolicy.cs",
+        "Reign/src/Modules/Arena/ArenaOverhaul/README.md",
+        "Reign/src/Modules/Arena/ArenaOverhaul/ModSettings/Settings.cs",
+        "Reign/src/Modules/Arena/ArenaOverhaul/ModSettings/HeroPracticeSettings.cs",
+        "Reign/src/Modules/Arena/ArenaOverhaul/ModSettings/CompanionPracticeSettings.cs",
+        "Reign/src/Modules/Arena/ArenaOverhaul/TeamTournament/TeamTournamentRosterPolicy.cs",
         "docs/agent/REIGN_XP_REWARDS.md",
         "docs/agent/BETA_FIX_BATCH_2026-11-14.md"
       ],
@@ -413,13 +413,13 @@
       "sources": [
         "docs/REIGN_PLAYER_GUIDE.md",
         "docs/agent/AI_ART_DIALOGUE_FLOW_AUDIT_2026-09-06.md",
-        "ReignBeta/GUI/Prefabs/ReignIndividualChatScreen.xml",
-        "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignChatViewVM.cs",
-        "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignIndividualChatOutfit.cs",
+        "Reign/GUI/Prefabs/ReignIndividualChatScreen.xml",
+        "Reign/src/Modules/Dialogue/UI/ViewModels/ReignChatViewVM.cs",
+        "Reign/src/Modules/Dialogue/UI/ViewModels/ReignIndividualChatOutfit.cs",
         "docs/agent/REIGN_INTERFACE_DESIGN_RULES.md",
-        "ReignBeta/src/Modules/WorldSimulation/Runtime/ReignDungeonEscapePatches.cs",
-        "ReignBeta/src/Modules/WorldSimulation/Rulers/ReignRulerNativePatches.cs",
-        "ReignBeta/src/Modules/Platform/Runtime/ReignBloodFeudPatches.cs"
+        "Reign/src/Modules/WorldSimulation/Runtime/ReignDungeonEscapePatches.cs",
+        "Reign/src/Modules/WorldSimulation/Rulers/ReignRulerNativePatches.cs",
+        "Reign/src/Modules/Platform/Runtime/ReignBloodFeudPatches.cs"
       ],
       "topics": [
         "portraits-and-look-at-them",
@@ -433,8 +433,8 @@
       "title": "Saving, loading, and backups",
       "sources": [
         "docs/REIGN_PLAYER_GUIDE.md",
-        "ReignBeta/src/Modules/Persistence/Campaign/ReignSaveSyncCampaignBehavior.cs",
-        "ReignBeta/src/Modules/Persistence/Integration/ReignSaveSyncDeletionPatch.cs",
+        "Reign/src/Modules/Persistence/Campaign/ReignSaveSyncCampaignBehavior.cs",
+        "Reign/src/Modules/Persistence/Integration/ReignSaveSyncDeletionPatch.cs",
         "AGENTS.md",
         "ReignServer/src/Modules/Persistence/CampaignBackups.cs",
         "ReignServer/ui/index.html",
@@ -454,7 +454,7 @@
       "sources": [
         "AGENTS.md",
         "docs/REIGN_PLAYER_GUIDE.md",
-        "ReignBeta/src/Modules/Platform/Settings/ReignBetaSettings.cs",
+        "Reign/src/Modules/Platform/Settings/ReignBetaSettings.cs",
         "docs/agent/REIGN_XP_REWARDS.md",
         "docs/agent/PLAYER_ATTENTION_AND_APPROACHES.md",
         "docs/agent/NPC_LIVES_AND_STORYLINES_PLAN.md",
@@ -502,275 +502,275 @@
       "sha256": "092447c75839c94213df35f9a5f7b80fd5ea52a66171f14f910403b90734ce7e"
     },
     {
-      "path": "ReignBeta/GUI/Prefabs/ReignIndividualChatScreen.xml",
+      "path": "Reign/GUI/Prefabs/ReignIndividualChatScreen.xml",
       "sha256": "24396baaf4d96a2545e89814301facfb0ff59ed94c874b2942809aa0dbaceb24"
     },
     {
-      "path": "ReignBeta/ModuleData/reign_nord_households.json",
+      "path": "Reign/ModuleData/reign_nord_households.json",
       "sha256": "25742f5a1fe14391a67026c1390ff9a9810b428de75afac30fc6cb1214aebb05"
     },
     {
-      "path": "ReignBeta/SubModule.xml",
+      "path": "Reign/SubModule.xml",
       "sha256": "af782f7d8ca3061e13d286d00068ca0e3a22932006be0af8df2e0bdcaaf7f727"
     },
     {
-      "path": "ReignBeta/src/Modules/Arena/ArenaOverhaul/ModSettings/CompanionPracticeSettings.cs",
+      "path": "Reign/src/Modules/Arena/ArenaOverhaul/ModSettings/CompanionPracticeSettings.cs",
       "sha256": "a523b9d707f59f7fb2c9da0cdea10ac815bc31b4e21291d8092ff108c4f2130f"
     },
     {
-      "path": "ReignBeta/src/Modules/Arena/ArenaOverhaul/ModSettings/HeroPracticeSettings.cs",
+      "path": "Reign/src/Modules/Arena/ArenaOverhaul/ModSettings/HeroPracticeSettings.cs",
       "sha256": "4203e91196e4896891d559c2ce49655bd447bd6e72e2b30f84e8ace48df4e694"
     },
     {
-      "path": "ReignBeta/src/Modules/Arena/ArenaOverhaul/ModSettings/Settings.cs",
+      "path": "Reign/src/Modules/Arena/ArenaOverhaul/ModSettings/Settings.cs",
       "sha256": "9a31e341e7ef0d2ba5b7495c3904b580d16dc09fc075075c37d658d1dbef5d66"
     },
     {
-      "path": "ReignBeta/src/Modules/Arena/ArenaOverhaul/README.md",
+      "path": "Reign/src/Modules/Arena/ArenaOverhaul/README.md",
       "sha256": "a4d0891dfa28898f56aad03c617cd78af5afa30325cb0543cb437c6d46475242"
     },
     {
-      "path": "ReignBeta/src/Modules/Arena/ArenaOverhaul/TeamTournament/TeamTournamentRosterPolicy.cs",
+      "path": "Reign/src/Modules/Arena/ArenaOverhaul/TeamTournament/TeamTournamentRosterPolicy.cs",
       "sha256": "ef32a504e6315ea0a47d8aa23db327a54a89790fa8fa12a9526742b34008d602"
     },
     {
-      "path": "ReignBeta/src/Modules/Characters/Campaign/ReignDuelCombatPatches.cs",
+      "path": "Reign/src/Modules/Characters/Campaign/ReignDuelCombatPatches.cs",
       "sha256": "3df90e00c55720112ae3d4cb1719d95f54425f39a06ac01d56482d875d472524"
     },
     {
-      "path": "ReignBeta/src/Modules/Characters/Campaign/ReignDuelModePolicy.cs",
+      "path": "Reign/src/Modules/Characters/Campaign/ReignDuelModePolicy.cs",
       "sha256": "357a71a7e63e505e49055f6ed0f5ffafa2819c474b05a211e34c322eacdcaf91"
     },
     {
-      "path": "ReignBeta/src/Modules/Characters/Campaign/ReignNativeStartingAgeCampaignBehavior.cs",
+      "path": "Reign/src/Modules/Characters/Campaign/ReignNativeStartingAgeCampaignBehavior.cs",
       "sha256": "05c41791e28813df0f330265922da460be5b1944eeafbf486845e44c6f34bde1"
     },
     {
-      "path": "ReignBeta/src/Modules/Characters/Campaign/ReignRecruitedNotableCampaignBehavior.cs",
+      "path": "Reign/src/Modules/Characters/Campaign/ReignRecruitedNotableCampaignBehavior.cs",
       "sha256": "3ed99a783e334fc0eca355edaa57ad4f2423e8bd73d18a7ad54044e35021df2f"
     },
     {
-      "path": "ReignBeta/src/Modules/Characters/Campaign/ReignStartingChildrenCampaignBehavior.cs",
+      "path": "Reign/src/Modules/Characters/Campaign/ReignStartingChildrenCampaignBehavior.cs",
       "sha256": "7bbf0e95616eefc9e70643e5074c703a9cfa2d4b9ab1445b7d94cad9894da759"
     },
     {
-      "path": "ReignBeta/src/Modules/Characters/Campaign/ReignWorkshopDialoguePatches.cs",
+      "path": "Reign/src/Modules/Characters/Campaign/ReignWorkshopDialoguePatches.cs",
       "sha256": "ecba05b4b3a9166b940b0f02bd182911780dd3741b846b44ce4644e7d2ecff04"
     },
     {
-      "path": "ReignBeta/src/Modules/Characters/Family/ReignPregnancyPatches.cs",
+      "path": "Reign/src/Modules/Characters/Family/ReignPregnancyPatches.cs",
       "sha256": "5c5fa1b9b5082472b108b99f30d5b7ff842a6a8eb4847e9b5efd32becdd6e35a"
     },
     {
-      "path": "ReignBeta/src/Modules/Characters/Family/ReignPregnancyRestrictionPolicy.cs",
+      "path": "Reign/src/Modules/Characters/Family/ReignPregnancyRestrictionPolicy.cs",
       "sha256": "d30cdb3611a4b7bce55b2c09ad72b8cd7da26e8e0b4fc6549bf6c99aba648182"
     },
     {
-      "path": "ReignBeta/src/Modules/Court/Campaign/ReignCourtCampaignBehavior.cs",
+      "path": "Reign/src/Modules/Court/Campaign/ReignCourtCampaignBehavior.cs",
       "sha256": "c32de9118f333223287d88a23de8cbbf3689751df046a595876686a888953e13"
     },
     {
-      "path": "ReignBeta/src/Modules/Court/Campaign/ReignNobleDocketCampaignBehavior.cs",
+      "path": "Reign/src/Modules/Court/Campaign/ReignNobleDocketCampaignBehavior.cs",
       "sha256": "9f2653f48d346e71012458ef3fa9b5283dab2448817d6d37fa2d180ddeb33aff"
     },
     {
-      "path": "ReignBeta/src/Modules/Court/Campaign/ReignNobleVisitorCampaignBehavior.cs",
+      "path": "Reign/src/Modules/Court/Campaign/ReignNobleVisitorCampaignBehavior.cs",
       "sha256": "45177d0a6d9bc8bb59d14464d48fab7f5446a21ce71f8441fb797bd4fb59085f"
     },
     {
-      "path": "ReignBeta/src/Modules/Court/Campaign/ReignPatronageCampaignBehavior.cs",
+      "path": "Reign/src/Modules/Court/Campaign/ReignPatronageCampaignBehavior.cs",
       "sha256": "ff2ee788126dc2d96801c18c02bd1197a75c94db89edeed801d945f23946d838"
     },
     {
-      "path": "ReignBeta/src/Modules/Court/TrainingYard/ReignTrainingYardCampaignBehavior.cs",
+      "path": "Reign/src/Modules/Court/TrainingYard/ReignTrainingYardCampaignBehavior.cs",
       "sha256": "111fb552c036b421e19b8b69b4fc99c670507f2054ade3f614b24ea3a95555ff"
     },
     {
-      "path": "ReignBeta/src/Modules/Court/TrainingYard/ReignTrainingYardScreenVM.cs",
+      "path": "Reign/src/Modules/Court/TrainingYard/ReignTrainingYardScreenVM.cs",
       "sha256": "a1aa4d383111de4e3fc0ea50348e1b105e697180ce14a36c68b8227a10b0e2c6"
     },
     {
-      "path": "ReignBeta/src/Modules/Court/WarCouncil/ReignWarCouncilCampaignBehavior.cs",
+      "path": "Reign/src/Modules/Court/WarCouncil/ReignWarCouncilCampaignBehavior.cs",
       "sha256": "5da640f14844d94ac8c36050378693076fd8b841c7cab13e3e0d6816fe1112ee"
     },
     {
-      "path": "ReignBeta/src/Modules/Dialogue/UI/ReignActionBuilder.cs",
+      "path": "Reign/src/Modules/Dialogue/UI/ReignActionBuilder.cs",
       "sha256": "ddcb3f43f12c81e4332d9240bec1a41003362b18c39afecfea886c47197cfccf"
     },
     {
-      "path": "ReignBeta/src/Modules/Dialogue/UI/ReignCorrespondenceScreenManager.cs",
+      "path": "Reign/src/Modules/Dialogue/UI/ReignCorrespondenceScreenManager.cs",
       "sha256": "1a48f2b6b8327e855a61eb3763a370376085e07f3c3881dc02fac30f44e4fb9f"
     },
     {
-      "path": "ReignBeta/src/Modules/Dialogue/UI/ReignIndividualChatScreenManager.cs",
+      "path": "Reign/src/Modules/Dialogue/UI/ReignIndividualChatScreenManager.cs",
       "sha256": "f7409a16fdb750d5cedce391071fb3c3217a3e1a577a5a4c102db1c606743909"
     },
     {
-      "path": "ReignBeta/src/Modules/Dialogue/UI/ReignPartyChatScreenManager.cs",
+      "path": "Reign/src/Modules/Dialogue/UI/ReignPartyChatScreenManager.cs",
       "sha256": "27ccf314861791dde2b557f8685246efa2ead2a5fb367ae396193fa8053c9467"
     },
     {
-      "path": "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignActionBuilderVM.cs",
+      "path": "Reign/src/Modules/Dialogue/UI/ViewModels/ReignActionBuilderVM.cs",
       "sha256": "0a089e366a2fe47833a49e415d1fee5ff65f5223e45bf42995f41085383e3782"
     },
     {
-      "path": "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignActionComposerVM.cs",
+      "path": "Reign/src/Modules/Dialogue/UI/ViewModels/ReignActionComposerVM.cs",
       "sha256": "23d9b9d8bc75893324b92c9a00c6a300b758fcf46b2696f4a5cb6f1ddbe0b653"
     },
     {
-      "path": "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignChatViewVM.cs",
+      "path": "Reign/src/Modules/Dialogue/UI/ViewModels/ReignChatViewVM.cs",
       "sha256": "24c9fdba18ff79798c1440b1689d5f5c1f0fac4533a0eebd275fef6c70e7dd25"
     },
     {
-      "path": "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignCorrespondenceScreenVM.cs",
+      "path": "Reign/src/Modules/Dialogue/UI/ViewModels/ReignCorrespondenceScreenVM.cs",
       "sha256": "2f19da04e94167d36c8d4d4c77ea217436af2d2d949a014d9c5c097e1d17c753"
     },
     {
-      "path": "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignIndividualChatOutfit.cs",
+      "path": "Reign/src/Modules/Dialogue/UI/ViewModels/ReignIndividualChatOutfit.cs",
       "sha256": "2a750ee4fa5184abb9f39b77868a816915c3eceba95e160f8170a4726e30dc10"
     },
     {
-      "path": "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignIndividualChatScreenVM.cs",
+      "path": "Reign/src/Modules/Dialogue/UI/ViewModels/ReignIndividualChatScreenVM.cs",
       "sha256": "049b84bede0cfaf0f16f71a5f14ec39f08e2707357e0149f47095207311d9a44"
     },
     {
-      "path": "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignPartyChatLives.cs",
+      "path": "Reign/src/Modules/Dialogue/UI/ViewModels/ReignPartyChatLives.cs",
       "sha256": "822656d1ee6d830e68a7b4bb326e9129d44a2330ebedac218fa6682e9dc474bf"
     },
     {
-      "path": "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignPartyChatScreenVM.cs",
+      "path": "Reign/src/Modules/Dialogue/UI/ViewModels/ReignPartyChatScreenVM.cs",
       "sha256": "8cef359f48ba80307e9f6b7e7eadb801bd975b041b2ffd760ec566208e91c6fc"
     },
     {
-      "path": "ReignBeta/src/Modules/Dialogue/UI/Widgets/ReignActionEditableTextWidget.cs",
+      "path": "Reign/src/Modules/Dialogue/UI/Widgets/ReignActionEditableTextWidget.cs",
       "sha256": "cdbc46f87f06bc9ddb34459545e2196a02032fff5404f93c2327c4ecd2b4b974"
     },
     {
-      "path": "ReignBeta/src/Modules/Diplomacy/ClanAccords/ReignClanAccordsModels.cs",
+      "path": "Reign/src/Modules/Diplomacy/ClanAccords/ReignClanAccordsModels.cs",
       "sha256": "2ba06c39d1f0aae4c42f673fc903bcfbe4e84c0d62e2b20e5c7d4bb46796a859"
     },
     {
-      "path": "ReignBeta/src/Modules/Government/Campaign/ReignGovernmentCampaignBehavior.cs",
+      "path": "Reign/src/Modules/Government/Campaign/ReignGovernmentCampaignBehavior.cs",
       "sha256": "4d192e7a08ae8fcf8362021611d3ed6e35ae1f10eb36b4356ad550830a08db48"
     },
     {
-      "path": "ReignBeta/src/Modules/Government/Campaign/ReignGovernmentConstructionResolution.cs",
+      "path": "Reign/src/Modules/Government/Campaign/ReignGovernmentConstructionResolution.cs",
       "sha256": "35523583fee9ee7a2ee1dac90ae27bf6917701691588d733a27564dbb4769f02"
     },
     {
-      "path": "ReignBeta/src/Modules/KingdomEvents/Campaign/ReignKingdomEventsCampaignBehavior.cs",
+      "path": "Reign/src/Modules/KingdomEvents/Campaign/ReignKingdomEventsCampaignBehavior.cs",
       "sha256": "2fc7e610332a4abb4ff829537ca45d2cab6fd9a8eeadc7ad601ac5549dc65cdd"
     },
     {
-      "path": "ReignBeta/src/Modules/Persistence/Campaign/ReignSaveSyncCampaignBehavior.cs",
+      "path": "Reign/src/Modules/Persistence/Campaign/ReignSaveSyncCampaignBehavior.cs",
       "sha256": "1f7523d9b09dcef7fca2816fe24435d97d34c69f55f663788ccb03b0243fe983"
     },
     {
-      "path": "ReignBeta/src/Modules/Persistence/Integration/ReignSaveSyncDeletionPatch.cs",
+      "path": "Reign/src/Modules/Persistence/Integration/ReignSaveSyncDeletionPatch.cs",
       "sha256": "e8c5272d7bd926f60ae2e4a69c9ff952e613d262c20ea2795a4b28b10c722081"
     },
     {
-      "path": "ReignBeta/src/Modules/Platform/Campaign/ReignCampaignPreparationCampaignBehavior.cs",
+      "path": "Reign/src/Modules/Platform/Campaign/ReignCampaignPreparationCampaignBehavior.cs",
       "sha256": "d2d292b52409137825bdb805c4f695c27796c134a33458377273185b376eea03"
     },
     {
-      "path": "ReignBeta/src/Modules/Platform/Runtime/ReignBloodFeudPatches.cs",
+      "path": "Reign/src/Modules/Platform/Runtime/ReignBloodFeudPatches.cs",
       "sha256": "5fb253ecac48a834cec1075e64d2393e2489d8f8cf344240443ce77d1c7adbb9"
     },
     {
-      "path": "ReignBeta/src/Modules/Platform/Settings/ReignBetaSettings.cs",
+      "path": "Reign/src/Modules/Platform/Settings/ReignBetaSettings.cs",
       "sha256": "b12bce38d22aadbfb076ec77214780c75bfee12cb8516ed8952dbbcc44bd678f"
     },
     {
-      "path": "ReignBeta/src/Modules/Rebellion/Campaign/ReignRebellionCampaignBehavior.cs",
+      "path": "Reign/src/Modules/Rebellion/Campaign/ReignRebellionCampaignBehavior.cs",
       "sha256": "0707474f104b52c7c6716e339eee3aa98b122dac6a4c677fe5cc124f7faf7cc2"
     },
     {
-      "path": "ReignBeta/src/Modules/Relationships/Campaign/ReignArrangedMarriage.cs",
+      "path": "Reign/src/Modules/Relationships/Campaign/ReignArrangedMarriage.cs",
       "sha256": "5d2d6fc5309ebd137c1779f147195909a19807c428fe7e4bfb5c2283ce034a19"
     },
     {
-      "path": "ReignBeta/src/Modules/Spymaster/Campaign/ReignSpymasterCampaignBehavior.cs",
+      "path": "Reign/src/Modules/Spymaster/Campaign/ReignSpymasterCampaignBehavior.cs",
       "sha256": "68da2957f0e99efd84dae9b7f6ce468e2e021a238801524aae79494565e3476f"
     },
     {
-      "path": "ReignBeta/src/Modules/WorldSimulation/Actions/ReignActionService.cs",
+      "path": "Reign/src/Modules/WorldSimulation/Actions/ReignActionService.cs",
       "sha256": "79628e18b112b9a791c56aef189da3435b6658a28ab926f96520f92305bc59db"
     },
     {
-      "path": "ReignBeta/src/Modules/WorldSimulation/Actions/ReignSpouseSeparationAction.cs",
+      "path": "Reign/src/Modules/WorldSimulation/Actions/ReignSpouseSeparationAction.cs",
       "sha256": "d6b3358c46ee484c9e97b2d1d9cf9963e1157b587be4e23d33b7d340afb73c26"
     },
     {
-      "path": "ReignBeta/src/Modules/WorldSimulation/Arrests/ReignArrestCampaignBehavior.cs",
+      "path": "Reign/src/Modules/WorldSimulation/Arrests/ReignArrestCampaignBehavior.cs",
       "sha256": "4e4e41d4f98506f90ed174db7a1b3d116a882f6f44fe0b3c489d8d6de397431b"
     },
     {
-      "path": "ReignBeta/src/Modules/WorldSimulation/Campaign/ReignSocialEventsCampaignBehavior.cs",
+      "path": "Reign/src/Modules/WorldSimulation/Campaign/ReignSocialEventsCampaignBehavior.cs",
       "sha256": "3a020cacf70bbefc94e6a3b9a28d75f66d22192bb213da27ea7c14e5d1ca9d89"
     },
     {
-      "path": "ReignBeta/src/Modules/WorldSimulation/CampaignCommands/ReignCampaignCommandBehavior.cs",
+      "path": "Reign/src/Modules/WorldSimulation/CampaignCommands/ReignCampaignCommandBehavior.cs",
       "sha256": "6b1563068ba9641b893341da9255ed2e5916867f1d96580d7695c7d65ead3d78"
     },
     {
-      "path": "ReignBeta/src/Modules/WorldSimulation/Economy/ReignEconomyModels.cs",
+      "path": "Reign/src/Modules/WorldSimulation/Economy/ReignEconomyModels.cs",
       "sha256": "12ccd2a210bd3ac87a453fe35ed7eccac6550eac4fb0095de49e164a38936dce"
     },
     {
-      "path": "ReignBeta/src/Modules/WorldSimulation/Economy/ReignMedicalDischarge.cs",
+      "path": "Reign/src/Modules/WorldSimulation/Economy/ReignMedicalDischarge.cs",
       "sha256": "63044453a753afa4b395adf0cc8a381c4f03a373e9ba1595fcfd9876d0c90694"
     },
     {
-      "path": "ReignBeta/src/Modules/WorldSimulation/Economy/ReignMedicalDischargePolicy.cs",
+      "path": "Reign/src/Modules/WorldSimulation/Economy/ReignMedicalDischargePolicy.cs",
       "sha256": "3d24430fea81397661e0be461c816bf2d56cba2c73cc53279e329a25d9131e8f"
     },
     {
-      "path": "ReignBeta/src/Modules/WorldSimulation/Economy/ReignMilitaryReadiness.cs",
+      "path": "Reign/src/Modules/WorldSimulation/Economy/ReignMilitaryReadiness.cs",
       "sha256": "f8d9f165d378f58dbd7d6c259d9f97ff206a57a06b51c44299844e7eee86df20"
     },
     {
-      "path": "ReignBeta/src/Modules/WorldSimulation/Economy/ReignWarEconomyFoodMarket.cs",
+      "path": "Reign/src/Modules/WorldSimulation/Economy/ReignWarEconomyFoodMarket.cs",
       "sha256": "0ceac4321410c5335990dafe2e99a65754713917adb415443584a2917c88ea34"
     },
     {
-      "path": "ReignBeta/src/Modules/WorldSimulation/Economy/ReignWarEconomyNaval.cs",
+      "path": "Reign/src/Modules/WorldSimulation/Economy/ReignWarEconomyNaval.cs",
       "sha256": "9b857acc4452fc6f10a3a04d50f073b49c666a9a22abea2623c8a0342f4ba99a"
     },
     {
-      "path": "ReignBeta/src/Modules/WorldSimulation/Economy/ReignWarEconomyPolicy.cs",
+      "path": "Reign/src/Modules/WorldSimulation/Economy/ReignWarEconomyPolicy.cs",
       "sha256": "1129f49663fa2dafdf76aea7788df5d9aa57be76c60d3f510bc7dd8fd01bf362"
     },
     {
-      "path": "ReignBeta/src/Modules/WorldSimulation/Economy/ReignWarEconomyTariffs.cs",
+      "path": "Reign/src/Modules/WorldSimulation/Economy/ReignWarEconomyTariffs.cs",
       "sha256": "e72bf005d72a373ee3dc1d68175e908bfa692f38b615f9d9d46327d754ba0cb3"
     },
     {
-      "path": "ReignBeta/src/Modules/WorldSimulation/Economy/ReignWarEconomyTransactions.cs",
+      "path": "Reign/src/Modules/WorldSimulation/Economy/ReignWarEconomyTransactions.cs",
       "sha256": "8ee4cfba1dec8751b74c5bbbf78c637f42ed42284f635b50b8413eb8701defc9"
     },
     {
-      "path": "ReignBeta/src/Modules/WorldSimulation/News/ReignNewsCampaignBehavior.cs",
+      "path": "Reign/src/Modules/WorldSimulation/News/ReignNewsCampaignBehavior.cs",
       "sha256": "5e413e519c913972fb122c860ae9cfe5b066237c49aa6cf46041b4d5067e1023"
     },
     {
-      "path": "ReignBeta/src/Modules/WorldSimulation/PartyAgency/ReignTemporaryPartyGuestCampaignBehavior.cs",
+      "path": "Reign/src/Modules/WorldSimulation/PartyAgency/ReignTemporaryPartyGuestCampaignBehavior.cs",
       "sha256": "b5ee08d278810e02f846904e75207555aa5884a2f717a622b656dac9364186ae"
     },
     {
-      "path": "ReignBeta/src/Modules/WorldSimulation/Rulers/ReignRulerNativePatches.cs",
+      "path": "Reign/src/Modules/WorldSimulation/Rulers/ReignRulerNativePatches.cs",
       "sha256": "d5f7a4ec077f92399e370d36bc41591b29b6f5d22114dcd50d4f1559b6418ede"
     },
     {
-      "path": "ReignBeta/src/Modules/WorldSimulation/Runtime/ReignCalendarPatches.cs",
+      "path": "Reign/src/Modules/WorldSimulation/Runtime/ReignCalendarPatches.cs",
       "sha256": "117267b39f215514243957b731d57e1ef7ebfddd73ae8a79334f76f1e7604df8"
     },
     {
-      "path": "ReignBeta/src/Modules/WorldSimulation/Runtime/ReignDungeonEscapePatches.cs",
+      "path": "Reign/src/Modules/WorldSimulation/Runtime/ReignDungeonEscapePatches.cs",
       "sha256": "70b46dc437e08123b76e17d06f504ff26b1ca2e8929bf4ae05ba7a1a549e9148"
     },
     {
-      "path": "ReignBeta/src/Modules/WorldSimulation/World/ReignSurrenderService.cs",
+      "path": "Reign/src/Modules/WorldSimulation/World/ReignSurrenderService.cs",
       "sha256": "c0e1c553353271d2fa6d0d7dfbb16d015ec792e07fe277992610b6b24610b490"
     },
     {
@@ -954,56 +954,56 @@
     {
       "file": "assets/party-chat.png",
       "type": "approved-layout-reference",
-      "source": "ReignBeta/artwork/ui-modern-style-kit/approved-references/party-chat.png",
+      "source": "Reign/artwork/ui-modern-style-kit/approved-references/party-chat.png",
       "sha256": "21454261b37e00073aec60731b551155f7933b9c7541950fa1ba27c0b118cdb1",
       "liveGameplayEvidence": false
     },
     {
       "file": "assets/castle-layout.png",
       "type": "approved-layout-reference",
-      "source": "ReignBeta/artwork/ui-modern-style-kit/approved-references/castle-layout.png",
+      "source": "Reign/artwork/ui-modern-style-kit/approved-references/castle-layout.png",
       "sha256": "e274878fb6dc9a4f13114a8a4f9f4e256f26e07146bb9653e22d57c1aeeb848c",
       "liveGameplayEvidence": false
     },
     {
       "file": "assets/training-yard.png",
       "type": "approved-layout-reference",
-      "source": "ReignBeta/artwork/ui-modern-style-kit/approved-references/training-yard.png",
+      "source": "Reign/artwork/ui-modern-style-kit/approved-references/training-yard.png",
       "sha256": "c1321b30d7b85da6e7091a070b78570984c4f56a3e91fcda55ebedc36d21ced5",
       "liveGameplayEvidence": false
     },
     {
       "file": "assets/court.png",
       "type": "approved-layout-reference",
-      "source": "ReignBeta/artwork/ui-modern-style-kit/approved-references/court.png",
+      "source": "Reign/artwork/ui-modern-style-kit/approved-references/court.png",
       "sha256": "f170711b207ee95b186c3bf4640cc251b32c48d6905880c49a6c156e26a527bb",
       "liveGameplayEvidence": false
     },
     {
       "file": "assets/royal-council.png",
       "type": "approved-layout-reference",
-      "source": "ReignBeta/artwork/ui-modern-style-kit/approved-references/royal-council.png",
+      "source": "Reign/artwork/ui-modern-style-kit/approved-references/royal-council.png",
       "sha256": "1b08360102f624d2051371db436ed356ea0b0297c9eab32f05deaac771f7c1bb",
       "liveGameplayEvidence": false
     },
     {
       "file": "assets/clan-accords.png",
       "type": "approved-layout-reference",
-      "source": "ReignBeta/artwork/ui-modern-style-kit/approved-references/clan-accords.png",
+      "source": "Reign/artwork/ui-modern-style-kit/approved-references/clan-accords.png",
       "sha256": "b114aa6425220de96891bda673f6f3d393a9996b846fb0ea6ec907a73f7602b9",
       "liveGameplayEvidence": false
     },
     {
       "file": "assets/diplomacy-announcement-readable.png",
       "type": "approved-layout-reference",
-      "source": "ReignBeta/artwork/ui-modern-style-kit/approved-references/diplomacy-announcement-readable.png",
+      "source": "Reign/artwork/ui-modern-style-kit/approved-references/diplomacy-announcement-readable.png",
       "sha256": "1a80ede7b3033814fbd494e7e9bbb7e195683430f461205133c7da6b17bbf736",
       "liveGameplayEvidence": false
     },
     {
       "file": "assets/memories-book.png",
       "type": "approved-layout-reference",
-      "source": "ReignBeta/artwork/ui-modern-style-kit/approved-references/memories-book.png",
+      "source": "Reign/artwork/ui-modern-style-kit/approved-references/memories-book.png",
       "sha256": "ab16c728c6a01749a7d51db01d82fc734767fc22077fed5ce250b7a84d166858",
       "liveGameplayEvidence": false
     },

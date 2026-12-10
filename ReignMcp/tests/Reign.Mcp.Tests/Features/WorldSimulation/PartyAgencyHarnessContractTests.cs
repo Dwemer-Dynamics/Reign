@@ -14,7 +14,7 @@ public sealed class PartyAgencyHarnessContractTests
     public void TemporaryGuestRoleSummaryUsesTheAssignedHeroWithoutChangingTheRole()
     {
         string patches = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(TestOptions.FindWorkspace(), "ReignBeta"), "ReignTemporaryPartyGuestPatches.cs",
+            Path.Combine(TestOptions.FindWorkspace(), "Reign"), "ReignTemporaryPartyGuestPatches.cs",
             "/src/Modules/WorldSimulation/PartyAgency/"));
         Assert.Contains("nameof(ClanRoleItemVM.Refresh)", patches, StringComparison.Ordinal);
         Assert.Contains("harmony.Patch(refresh, postfix:", patches, StringComparison.Ordinal);
@@ -38,7 +38,7 @@ public sealed class PartyAgencyHarnessContractTests
     public void BothNativeDestructionRoutesIgnoreAnAlreadyRemovedLordPartyDuringDisbanding()
     {
         string patches = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(TestOptions.FindWorkspace(), "ReignBeta"), "ReignTemporaryPartyGuestPatches.cs",
+            Path.Combine(TestOptions.FindWorkspace(), "Reign"), "ReignTemporaryPartyGuestPatches.cs",
             "/src/Modules/WorldSimulation/PartyAgency/"));
         Assert.Contains("return CanDestroyParty(destroyedParty);", patches, StringComparison.Ordinal);
         Assert.Contains("return CanDestroyParty(disbandedParty);", patches, StringComparison.Ordinal);
@@ -455,7 +455,7 @@ public sealed class PartyAgencyHarnessContractTests
     public void PrisonerGuestTransferRequiresCustodyConsentNativeReleaseAndRollback()
     {
         string root = TestOptions.FindWorkspace();
-        string source = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules",
+        string source = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
             "WorldSimulation", "PartyAgency", "ReignTemporaryPartyGuestCampaignBehavior.cs"));
         string accept = source[source.IndexOf("public ReignActionResult AcceptGuest(", StringComparison.Ordinal)
             ..source.IndexOf("public bool ValidateAction(", StringComparison.Ordinal)];
@@ -497,13 +497,13 @@ public sealed class PartyAgencyHarnessContractTests
         Assert.Contains("ReignTemporaryGuestCustodyPolicy.CanRelease(", custody, StringComparison.Ordinal);
         Assert.Contains("custody.PrisonRoster.GetTroopCount(hero.CharacterObject)", custody, StringComparison.Ordinal);
 
-        string resident = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules", "Characters",
+        string resident = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "Characters",
             "Campaign", "ReignEncounteredResidentRecruitment.cs"));
         Assert.Contains("bool releaseIntoGuestService = false", resident, StringComparison.Ordinal);
         Assert.Contains("ReignTemporaryPartyGuestCampaignBehavior.CanReleasePrisonerForGuest(hero)", resident, StringComparison.Ordinal);
         Assert.Contains("resident.Military && !resident.ReleasedFromDuty", resident, StringComparison.Ordinal);
 
-        string fixture = TestSourceLocator.PartialTypeSourceText(Path.Combine(root, "ReignBeta", "src", "Modules", "WorldSimulation",
+        string fixture = TestSourceLocator.PartialTypeSourceText(Path.Combine(root, "Reign", "src", "Modules", "WorldSimulation",
             "Campaign", "ReignLiveInteractionPartyAgencyFixtures.cs"));
         string prisonerFixture = fixture[fixture.IndexOf("case \"prisoner\":", StringComparison.Ordinal)
             ..fixture.IndexOf("case \"dead\":", StringComparison.Ordinal)];
@@ -516,7 +516,7 @@ public sealed class PartyAgencyHarnessContractTests
     public void ObservationalPolicyContractsMatchThePersistedGuestLifecycle()
     {
         string root = TestOptions.FindWorkspace();
-        string guestRoot = Path.Combine(root, "ReignBeta", "src", "Modules", "WorldSimulation");
+        string guestRoot = Path.Combine(root, "Reign", "src", "Modules", "WorldSimulation");
         string host = TestSourceLocator.PartialTypeSourceText(Path.Combine(guestRoot, "Campaign", "ReignLiveInteractionTestHost.cs"));
         string behavior = File.ReadAllText(Path.Combine(guestRoot, "PartyAgency", "ReignTemporaryPartyGuestCampaignBehavior.cs"));
         string record = File.ReadAllText(Path.Combine(guestRoot, "PartyAgency", "ReignTemporaryPartyGuestRecord.cs"));
@@ -562,7 +562,7 @@ public sealed class PartyAgencyHarnessContractTests
     [Fact]
     public void GuestInvitationRelinquishesGovernorshipOnlyAfterConsentAndAtActualDeparture()
     {
-        string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "ReignBeta", "src",
+        string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "Reign", "src",
             "Modules", "WorldSimulation", "PartyAgency", "ReignTemporaryPartyGuestCampaignBehavior.cs"));
         string accept = source[source.IndexOf("public ReignActionResult AcceptGuest(", StringComparison.Ordinal)
             ..source.IndexOf("public bool ValidateAction(", StringComparison.Ordinal)];
@@ -590,7 +590,7 @@ public sealed class PartyAgencyHarnessContractTests
     public void NativeReturnTimingReceiptSurvivesCompletedReturnAndUsesManifestVariants()
     {
         string root = TestOptions.FindWorkspace();
-        string source = TestSourceLocator.PartialTypeSourceText(Path.Combine(root, "ReignBeta", "src", "Modules",
+        string source = TestSourceLocator.PartialTypeSourceText(Path.Combine(root, "Reign", "src", "Modules",
             "WorldSimulation", "Campaign", "ReignLiveInteractionPartyAgencyFixtures.cs"));
 
         Assert.Contains("return_due_observed_on_returning_transition", source,
@@ -795,7 +795,7 @@ public sealed class PartyAgencyHarnessContractTests
             .GetProperty("bannerlordVersion").GetString();
         Assert.False(string.IsNullOrWhiteSpace(approvedVersion));
         Assert.Equal(approvedVersion, manifest.GetProperty("requiredBannerlordVersion").GetString());
-        XElement nativeDependency = Assert.Single(XDocument.Load(Path.Combine(root, "ReignBeta", "SubModule.xml"))
+        XElement nativeDependency = Assert.Single(XDocument.Load(Path.Combine(root, "Reign", "SubModule.xml"))
             .Descendants("DependedModuleMetadata"), node => (string?)node.Attribute("id") == "Native");
         Assert.Equal(approvedVersion, (string?)nativeDependency.Attribute("version"));
 
@@ -1080,7 +1080,7 @@ public sealed class PartyAgencyHarnessContractTests
     {
         string root = TestOptions.FindWorkspace();
         string host = TestSourceLocator.PartialTypeSourceText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignLiveInteractionTestHost.cs",
+            Path.Combine(root, "Reign"), "ReignLiveInteractionTestHost.cs",
             "/src/Modules/WorldSimulation/Campaign/"));
         Assert.Contains("targetedReview", host, StringComparison.Ordinal);
         Assert.Contains("OpenTargetedReview", host, StringComparison.Ordinal);
@@ -1111,14 +1111,14 @@ public sealed class PartyAgencyHarnessContractTests
         Assert.Contains("[\"queuedActionCount\"] = reply.QueuedActions?.Count ?? 0", host,
             StringComparison.Ordinal);
         string serverClient = TestSourceLocator.PartialTypeText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignServerClient.cs",
+            Path.Combine(root, "Reign"), "ReignServerClient.cs",
             "/src/Modules/Platform/Integration/"));
         Assert.Matches(@"reply\.TestDirectiveActions = current \? ParseQueuedActionRows\(response\[""queuedTestDirectiveActions""\], fence\)[^;]*;\s*"
             + @"reply\.QueuedActions = new List<ReignWorldActionRecord>\(reply\.TestDirectiveActions\);\s*"
             + @"if \(current\) reply\.QueuedActions\.AddRange\(ParseQueuedActionRows\(response\[""queuedDialogueActions""\], fence\)\);",
             serverClient);
         string individual = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignIndividualChatScreenVM.cs",
+            Path.Combine(root, "Reign"), "ReignIndividualChatScreenVM.cs",
             "/src/Modules/Dialogue/UI/ViewModels/"));
         Assert.Contains("TryImportForPresentation(reply.TestDirectiveActions,", individual,
             StringComparison.Ordinal);
@@ -1128,7 +1128,7 @@ public sealed class PartyAgencyHarnessContractTests
             StringComparison.Ordinal);
 
         string fixture = TestSourceLocator.PartialTypeSourceText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"),
+            Path.Combine(root, "Reign"),
             "ReignLiveInteractionPartyAgencyFixtures.cs",
             "/src/Modules/WorldSimulation/Campaign/"));
         Assert.Contains("confirmDisposableCampaign", fixture, StringComparison.Ordinal);
@@ -1181,7 +1181,7 @@ public sealed class PartyAgencyHarnessContractTests
             StringComparison.Ordinal);
 
         string guestBehavior = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"),
+            Path.Combine(root, "Reign"),
             "ReignTemporaryPartyGuestCampaignBehavior.cs",
             "/src/Modules/WorldSimulation/PartyAgency/"));
         Assert.Contains("IsDisposablePartyAgencyFixtureConversationActive(hero)", guestBehavior,
@@ -1201,7 +1201,7 @@ public sealed class PartyAgencyHarnessContractTests
             fixture, StringComparison.Ordinal);
 
         string guestRecord = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"),
+            Path.Combine(root, "Reign"),
             "ReignTemporaryPartyGuestRecord.cs",
             "/src/Modules/WorldSimulation/PartyAgency/"));
         Assert.Contains("[SaveableField(27)] public float ProtectedCampMorale", guestRecord,
@@ -1210,23 +1210,23 @@ public sealed class PartyAgencyHarnessContractTests
             StringComparison.Ordinal);
 
         string validator = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignActionValidator.cs",
+            Path.Combine(root, "Reign"), "ReignActionValidator.cs",
             "/src/Modules/WorldSimulation/World/"));
         Assert.Contains("ReignServices.PersonalItemService", validator,
             StringComparison.Ordinal);
         string personalItems = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignPersonalItemService.cs",
+            Path.Combine(root, "Reign"), "ReignPersonalItemService.cs",
             "/src/Modules/WorldSimulation/World/"));
         Assert.Contains("IsTemporaryGuestEquipmentLocked(from)", personalItems, StringComparison.Ordinal);
         Assert.Contains("action.AcceptedByHeroStringId == from.StringId", personalItems, StringComparison.Ordinal);
         string valueService = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignValueService.cs",
+            Path.Combine(root, "Reign"), "ReignValueService.cs",
             "/src/Modules/WorldSimulation/World/"));
         Assert.Contains("IsTemporaryGuestEquipmentLocked(from)", valueService,
             StringComparison.Ordinal);
 
         string patches = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"),
+            Path.Combine(root, "Reign"),
             "ReignTemporaryPartyGuestPatches.cs",
             "/src/Modules/WorldSimulation/PartyAgency/"));
         Assert.Contains("BuildProtectedCampSafetyEvidence", patches,
@@ -1249,7 +1249,7 @@ public sealed class PartyAgencyHarnessContractTests
             StringComparison.Ordinal);
 
         string nativeFixtures = TestSourceLocator.PartialTypeSourceText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"),
+            Path.Combine(root, "Reign"),
             "ReignLiveInteractionPartyAgencyFixtures.cs",
             "/src/Modules/WorldSimulation/Campaign/"));
         Assert.Contains("protectedCampExcludedFromBattle", nativeFixtures,
@@ -1262,7 +1262,7 @@ public sealed class PartyAgencyHarnessContractTests
             StringComparison.Ordinal);
 
         string partyChat = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignPartyChatScreenVM.cs",
+            Path.Combine(root, "Reign"), "ReignPartyChatScreenVM.cs",
             "/src/Modules/Dialogue/UI/ViewModels/"));
         Assert.Contains("await WaitForAutomationReadyAsync()", partyChat,
             StringComparison.Ordinal);
@@ -1377,7 +1377,7 @@ public sealed class PartyAgencyHarnessContractTests
         string root = TestOptions.FindWorkspace();
         string server = TestSourceLocator.ServerProgramText(root);
         string behavior = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignTemporaryPartyGuestCampaignBehavior.cs",
+            Path.Combine(root, "Reign"), "ReignTemporaryPartyGuestCampaignBehavior.cs",
             "/src/Modules/WorldSimulation/PartyAgency/"));
         Assert.Contains("NormalizeTemporaryGuestTermKind(terms, errors)", server,
             StringComparison.Ordinal);
@@ -1536,7 +1536,7 @@ public sealed class PartyAgencyHarnessContractTests
     {
         string root = TestOptions.FindWorkspace();
         string behavior = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"),
+            Path.Combine(root, "Reign"),
             "ReignTemporaryPartyGuestCampaignBehavior.cs",
             "/src/Modules/WorldSimulation/PartyAgency/"));
 
@@ -1554,7 +1554,7 @@ public sealed class PartyAgencyHarnessContractTests
     public void ReviewLifecycleUsesTestedSessionPolicyAndOwnsOnlyItsCleanup()
     {
         string root = TestOptions.FindWorkspace();
-        string behavior = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "ReignBeta"),
+        string behavior = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "Reign"),
             "ReignTemporaryPartyGuestCampaignBehavior.cs", "/src/Modules/WorldSimulation/PartyAgency/"));
         string closeResolution = behavior.Split("private void ResolveClosedReviews()", StringSplitOptions.None)[1]
             .Split("private void ClearReviewInquiry()", StringSplitOptions.None)[0];
@@ -1566,21 +1566,21 @@ public sealed class PartyAgencyHarnessContractTests
         Assert.Contains("!_reviewCloseResolutions.ContainsKey(x.HeroStringId)", behavior);
         Assert.Contains("ReignGuestReviewSession.MatchesRenewal", behavior);
         Assert.Contains("record.AgreementRevision++", behavior);
-        string record = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "ReignBeta"),
+        string record = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "Reign"),
             "ReignTemporaryPartyGuestRecord.cs", "/src/Modules/WorldSimulation/PartyAgency/"));
         Assert.Contains("[SaveableField(37)] public int AgreementRevision", record);
         var fieldIds = System.Text.RegularExpressions.Regex.Matches(record, @"SaveableField\((\d+)\)")
             .Cast<System.Text.RegularExpressions.Match>()
             .Select(match => match.Groups[1].Value).ToArray();
         Assert.Equal(fieldIds.Length, fieldIds.Distinct().Count());
-        string manager = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "ReignBeta"),
+        string manager = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "Reign"),
             "ReignPartyChatScreenManager.cs", "/src/Modules/Dialogue/UI/"));
         Assert.Contains("finally", manager);
         Assert.Contains("ReignPartyChatCleanup.Run(LogCleanupFailure", manager);
         Assert.Contains("() => dataSource?.OnFinalize()", manager);
         Assert.Contains("_releaseActiveStateDisable = () => manager.UnregisterActiveStateDisableRequest", manager);
         Assert.Contains("_pendingReviewStillValid != null && !_pendingReviewStillValid()", manager);
-        string vm = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "ReignBeta"),
+        string vm = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "Reign"),
             "ReignPartyChatScreenVM.cs", "/src/Modules/Dialogue/UI/ViewModels/"));
         Assert.Contains("_guestReviewSession?.CompleteTurn", vm);
         Assert.Contains("if (_isFinalized) break;", vm);
@@ -1596,7 +1596,7 @@ public sealed class PartyAgencyHarnessContractTests
         Assert.Contains("() => { if (turnCurrent()) xp.Award(", vm);
         // The approach opening is owned by the same fenced owner from acceptance through
         // dispatch, transcript restore, persistence and the busy reset.
-        string lives = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "ReignBeta"),
+        string lives = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "Reign"),
             "ReignPartyChatLives.cs", "/src/Modules/Dialogue/UI/ViewModels/"));
         string opening = lives.Split("RequestLifeOpening(List<Hero> heroes)", StringSplitOptions.None)[1];
         Assert.Contains("var owner = new PartyTurnOwner(ReignServerClient.RequestFence.Capture(), Hero.MainHero);", opening);
@@ -1609,7 +1609,7 @@ public sealed class PartyAgencyHarnessContractTests
         Assert.DoesNotContain("if (!_isFinalized) AddSystemLine", opening);
         // One shared opener: the optional owner guards capture, dispatch and polling,
         // while a null owner keeps the legacy continueWaiting path.
-        string npcLives = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "ReignBeta"),
+        string npcLives = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "Reign"),
             "ReignNpcLivesClient.cs", "/src/Modules/Characters/Integration/"));
         string ownedOpening = npcLives.Split("Task<JObject> OpenNpcLifeApproachAsync(", StringSplitOptions.None)[1];
         Assert.Contains("EnsureRequestOwner(requestOwner, \"approach opening capture\");", ownedOpening);
@@ -1618,7 +1618,7 @@ public sealed class PartyAgencyHarnessContractTests
         Assert.Contains("PostOwnedJsonAsync(\"/npc-lives/opening\", p, requestOwner)", ownedOpening);
         Assert.Contains("continueWaiting == null || continueWaiting()", ownedOpening);
         Assert.DoesNotContain("PostJsonAsync(", ownedOpening);
-        string client = TestSourceLocator.PartialTypeText(TestSourceLocator.Unique(Path.Combine(root, "ReignBeta"),
+        string client = TestSourceLocator.PartialTypeText(TestSourceLocator.Unique(Path.Combine(root, "Reign"),
             "ReignServerClient.cs", "/src/Modules/Platform/Integration/"));
         Assert.DoesNotContain("OpenOwnedNpcLifeApproachAsync", client);
     }
@@ -1628,7 +1628,7 @@ public sealed class PartyAgencyHarnessContractTests
     {
         string root = TestOptions.FindWorkspace();
         string behavior = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignTemporaryPartyGuestCampaignBehavior.cs",
+            Path.Combine(root, "Reign"), "ReignTemporaryPartyGuestCampaignBehavior.cs",
             "/src/Modules/WorldSimulation/PartyAgency/"));
 
         Assert.Contains("Hero.MainHero?.CurrentSettlement", behavior, StringComparison.Ordinal);

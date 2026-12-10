@@ -2,7 +2,7 @@
   "schema": "reign-project-catalog-v1",
   "managedRoots": [
     {
-      "path": "ReignBeta",
+      "path": "Reign",
       "group": "core",
       "description": "Bannerlord Reign game client"
     },
@@ -64,21 +64,21 @@
     "PortraitCache"
   ],
   "projectOverrides": {
-    "ReignBeta/src/Modules/Arena/ArenaOverhaul/ArenaOverhaul.csproj": {
+    "Reign/src/Modules/Arena/ArenaOverhaul/ArenaOverhaul.csproj": {
       "id": "arena-overhaul",
       "name": "Bundled Arena Overhaul",
       "group": "core"
     },
-    "ReignBeta/ReignBeta.csproj": {
+    "Reign/ReignBeta.csproj": {
       "id": "client",
       "name": "Bannerlord client"
     },
-    "ReignBeta/Core/ReignBeta.Core.csproj": {
+    "Reign/Core/ReignBeta.Core.csproj": {
       "id": "client-core",
       "name": "Bannerlord client game-free core",
       "group": "core"
     },
-    "ReignBeta/Testing/ReignBeta.Testing.csproj": {
+    "Reign/Testing/ReignBeta.Testing.csproj": {
       "id": "client-testing",
       "name": "Bannerlord client in-game test harness",
       "group": "core"

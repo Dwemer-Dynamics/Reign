@@ -78,25 +78,25 @@ public sealed class RulerDocketRulesTests
     public void LaunchHarnessExposesExplicitGuardrailScheduleMigrationAndSoakPhases()
     {
         string root = TestOptions.FindWorkspace();
-        string fixture = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules",
+        string fixture = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
             "Court", "Campaign", "ReignRulerDocketLaunchTests.cs"));
-        string dispatcher = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules",
+        string dispatcher = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
             "Court", "Campaign", "ReignRulerDocketInGameTests.cs"));
-        string nobleFixture = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules",
+        string nobleFixture = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
             "Court", "Campaign", "ReignNobleDocketInGameTests.cs"));
-        string manager = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules",
+        string manager = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
             "Court", "UI", "ReignCourtPetitionScreenManager.cs"));
-        string nobleVm = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules",
+        string nobleVm = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
             "Court", "UI", "ViewModels", "ReignCourtNobleMatterScreenVM.cs"));
-        string liveHost = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules",
+        string liveHost = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
             "Court", "Campaign", "ReignLiveInteractionRulerDocketHost.cs"));
-        string nobleBehavior = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules",
+        string nobleBehavior = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
             "Court", "Campaign", "ReignNobleDocketCampaignBehavior.cs"));
-        string worldHistoryClient = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules",
+        string worldHistoryClient = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
             "WorldSimulation", "Integration", "ReignWorldHistoryClient.cs"));
-        string worldHistoryBehavior = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules",
+        string worldHistoryBehavior = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
             "WorldSimulation", "Campaign", "ReignWorldHistoryCampaignBehavior.cs"));
-        string serverClient = TestSourceLocator.PartialTypeText(Path.Combine(root, "ReignBeta", "src", "Modules",
+        string serverClient = TestSourceLocator.PartialTypeText(Path.Combine(root, "Reign", "src", "Modules",
             "Platform", "Integration", "ReignServerClient.cs"));
         string reputationServer = TestSourceLocator.ServerFileGroupText(Path.Combine(root, "ReignServer", "src",
             "Modules", "Reputation", "SocialReputation.cs"));

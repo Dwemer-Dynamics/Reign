@@ -65,7 +65,7 @@ public sealed class ReignWorldHistoryFlushPolicyTests
     {
         var workspace = TestOptions.FindWorkspace();
         var source = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(workspace, "ReignBeta"),
+            Path.Combine(workspace, "Reign"),
             "ReignWorldHistoryClient.cs",
             "/src/Modules/WorldSimulation/"));
 

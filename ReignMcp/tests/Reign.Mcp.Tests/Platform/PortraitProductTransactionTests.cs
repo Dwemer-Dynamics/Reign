@@ -97,7 +97,7 @@ public sealed class PortraitProductTransactionTests
     [Fact]
     public void CompletedLegacyOperationCanRetireAliasButNotANewerMarker()
     {
-        string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "ReignBeta", "src", "Modules",
+        string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "Reign", "src", "Modules",
             "Portraits", "AIPortraits", "PortraitCache.cs"));
         Assert.Contains("completed.WireCampaignId == ReignServerClient.GetCampaignId() && completed.WireCacheKey == id", source);
         Assert.Contains("completed.WireOperationId, completed.WireHeroId, allowLegacyIdentity: true", source);

@@ -19,14 +19,14 @@
 **/PortraitCache/
 
 # Approved shipped portrait seed content is part of the directly distributable module.
-!/ReignBeta/PortraitCache/
-!/ReignBeta/PortraitCache/shared-portrait-inventory.json
-!/ReignBeta/PortraitCache/_shared/
-!/ReignBeta/PortraitCache/_shared/**
+!/Reign/PortraitCache/
+!/Reign/PortraitCache/shared-portrait-inventory.json
+!/Reign/PortraitCache/_shared/
+!/Reign/PortraitCache/_shared/**
 
 # Runtime installation, deployment, campaign, and backup state
-/ReignBeta/staging/
-/ReignBeta/server/
+/Reign/staging/
+/Reign/server/
 /ReignBetaServer/app/
 /ReignBetaServer/data/
 /ReignBetaServer/logs/

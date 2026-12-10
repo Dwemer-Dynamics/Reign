@@ -21,7 +21,7 @@ public sealed class ChatViewTests
         start.Environment["PSModulePath"] = Path.Combine(shellRoot, "Modules");
         foreach (string argument in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File",
             Path.Combine(root, "ReignMcp/tests/Reign.Mcp.Tests/Platform/ChatViewCacheProbe.ps1"), "-Source",
-            Path.Combine(root, "ReignBeta/src/Modules/Dialogue/Integration/ReignChatViewCacheFile.cs"), "-Scratch", scratch })
+            Path.Combine(root, "Reign/src/Modules/Dialogue/Integration/ReignChatViewCacheFile.cs"), "-Scratch", scratch })
             start.ArgumentList.Add(argument);
         using var process = Process.Start(start)!;
         Task<string> output = process.StandardOutput.ReadToEndAsync(), error = process.StandardError.ReadToEndAsync();
@@ -52,7 +52,7 @@ public sealed class ChatViewTests
     {
         foreach (string kind in new[] { "Individual", "Party", "Castle" })
         {
-            var document = XDocument.Load(Path.Combine(TestOptions.FindWorkspace(), "ReignBeta/GUI/Prefabs", $"Reign{kind}ChatScreen.xml"));
+            var document = XDocument.Load(Path.Combine(TestOptions.FindWorkspace(), "Reign/GUI/Prefabs", $"Reign{kind}ChatScreen.xml"));
             var nodes = document.Descendants().ToArray();
             Assert.Single(nodes, n => (string?)n.Attribute("Id") == "ChatViewControl");
             foreach (string id in new[] { "ChatViewInlineArt", "ChatViewEnlargedArt" })
@@ -71,7 +71,7 @@ public sealed class ChatViewTests
     [Fact]
     public void ProviderFreeFixturesCoverReadyPendingFailureLongAndEnlargedStates()
     {
-        var start = new ProcessStartInfo("node") { WorkingDirectory = Path.Combine(TestOptions.FindWorkspace(), "ReignBeta/tools/GauntletXmlPreviewer"), RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
+        var start = new ProcessStartInfo("node") { WorkingDirectory = Path.Combine(TestOptions.FindWorkspace(), "Reign/tools/GauntletXmlPreviewer"), RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
         start.ArgumentList.Add("test-chat-view-contract.mjs");
         using var process = Process.Start(start)!;
         string output = process.StandardOutput.ReadToEnd(), error = process.StandardError.ReadToEnd();
@@ -128,7 +128,7 @@ public sealed class ChatViewTests
     [Fact]
     public void ReusedControlAndApertureAssetsMatchTheirRecordedHashes()
     {
-        string module = Path.Combine(TestOptions.FindWorkspace(), "ReignBeta");
+        string module = Path.Combine(TestOptions.FindWorkspace(), "Reign");
         using var contract = JsonDocument.Parse(File.ReadAllText(Path.Combine(module, "GUI/UiCalibration/modern-style-contract.json")));
         foreach (var asset in contract.RootElement.GetProperty("chatView").GetProperty("assets").EnumerateArray())
         {

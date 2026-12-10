@@ -65,7 +65,7 @@ try {
     # Static native lookup audit. Dynamic receivers/target factories are reported
     # separately; existing feature probes remain the behavioral proof for them.
     $pattern='(?<kind>AccessTools\.(?:Method|DeclaredMethod|PropertyGetter|PropertySetter)|HarmonyPatch|Add|Bind|Patch|Required)\s*\(\s*(?:(?:_weddings|harmony)\s*,\s*)?(?:typeof\((?<type>[^)]+)\)|"(?<qualified>[^"\r\n]+:[^"\r\n]+)")\s*(?:,\s*(?:"(?<name>[^"\r\n]+)"|nameof\((?<named>[^)]+)\)))?'
-    foreach($file in Get-ChildItem (Join-Path $SourceRoot 'ReignBeta/src') -Filter '*.cs' -Recurse){
+    foreach($file in Get-ChildItem (Join-Path $SourceRoot 'Reign/src') -Filter '*.cs' -Recurse){
         if($file.Name -like 'ReignRbm*'){continue} # RBM is explicitly outside this task.
         $source=[IO.File]::ReadAllText($file.FullName)
         foreach($m in [regex]::Matches($source,$pattern)){

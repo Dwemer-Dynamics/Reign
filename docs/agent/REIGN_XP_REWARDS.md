@@ -55,7 +55,7 @@ Final artifact-bound quick `contracts` run `verify-1789493807331-7e7c46b8` passe
 
 The tracked browser runner passed **30 scenarios** at 800, 1280 and 1920 pixels, with **21 rendered screenshots** covering default/min/max/disabled/pending/error/global-save states. It exercised both save paths, reload, keyboard limits and layout without provider calls or production settings writes. Evidence: `.codex-build/xp-rewards-20260915/ui/browser-report.json` and its adjacent PNGs. Screenshots were visually inspected; no new native artwork or portrait geometry is involved.
 
-Eight installed runtime/debug files were replaced from validated artifacts after confirming the server and Bannerlord were stopped. Exact prior files are retained in `.codex-build/xp-rewards-20260915/deployment-backup-20260915-173025-58dca5a9`. Targets are the current installed `ReignBeta/bin/Win64_Shipping_Client` in Bannerlord's Steam Modules directory and `D:/Reign/ReignServer/versions/0.1.0-preview.1-7d604476a974/app`. No installer payload was rebuilt for this local update.
+Eight installed runtime/debug files were replaced from validated artifacts after confirming the server and Bannerlord were stopped. Exact prior files are retained in `.codex-build/xp-rewards-20260915/deployment-backup-20260915-173025-58dca5a9`. Targets are the current installed `Reign/bin/Win64_Shipping_Client` in Bannerlord's Steam Modules directory and `D:/Reign/ReignServer/versions/0.1.0-preview.1-7d604476a974/app`. No installer payload was rebuilt for this local update.
 
 | Installed runtime artifact | SHA-256 |
 |---|---|

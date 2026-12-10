@@ -6,7 +6,7 @@ public sealed class RulerDocketDiplomacyPresentationContractTests
     public void ProviderQueueDeferralRetriesWithoutCountingItAsAnOutage()
     {
         string root = TestOptions.FindWorkspace();
-        string source = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules",
+        string source = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
             "Diplomacy", "Campaign", "ReignWorldDiplomacyCampaignBehavior.cs"));
 
         int branch = source.IndexOf("if (result.Status == \"provider_queue_timeout\")", StringComparison.Ordinal);
@@ -28,12 +28,12 @@ public sealed class RulerDocketDiplomacyPresentationContractTests
     public void PlayerFacingDiplomacyNoticesUseNarrativeInsteadOfRawStatistics()
     {
         string root = TestOptions.FindWorkspace();
-        string source = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules",
+        string source = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
             "Diplomacy", "Campaign", "ReignWorldDiplomacyCampaignBehavior.cs"));
 
         Assert.Contains("ReignServices.News?.ForeignRuling(notice)", source, StringComparison.Ordinal);
         Assert.Contains("ReignServices.News?.ClanRuling(notice)", source, StringComparison.Ordinal);
-        string news = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules",
+        string news = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
             "WorldSimulation", "News", "ReignNewsNativeNotices.cs"));
         Assert.Contains("ReignNewsCopy.ClanRuling", news, StringComparison.Ordinal);
         Assert.Contains("ReignNewsCopy.ForeignRuling", news, StringComparison.Ordinal);

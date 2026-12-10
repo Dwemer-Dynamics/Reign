@@ -10,7 +10,7 @@ public sealed class PopulationLookupAndUploadTests
     public void MarriageCaptureKeepsNoblesAndStopsBuildingTheUnusedAmbientGraph()
     {
         string root=TestOptions.FindWorkspace();
-        string client=File.ReadAllText(Path.Combine(root,"ReignBeta/src/Modules/Relationships/Integration/ReignRelationshipDirectorClient.cs"));
+        string client=File.ReadAllText(Path.Combine(root,"Reign/src/Modules/Relationships/Integration/ReignRelationshipDirectorClient.cs"));
         int start=client.IndexOf("private static JObject BuildRelationshipDirectorSnapshot()",StringComparison.Ordinal);
         string capture=client[start..client.IndexOf("private static List<JObject> BuildRelationshipPresenceGroups",start,StringComparison.Ordinal)];
         Assert.Contains("political_marriage_only_v1",capture);

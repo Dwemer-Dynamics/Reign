@@ -97,15 +97,15 @@ public sealed class KingdomEventScenarioContractTests
 
         string liveServer = TestSourceLocator.ServerFileGroupText(TestSourceLocator.Unique(Path.Combine(workspace, "ReignServer"), "LiveInteractionTest.cs", "/src/"));
         string liveHost = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(workspace, "ReignBeta"),
+            Path.Combine(workspace, "Reign"),
             "ReignLiveInteractionKingdomEventHost.cs",
             "/src/Modules/KingdomEvents/"));
         string inGameTests = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(workspace, "ReignBeta"),
+            Path.Combine(workspace, "Reign"),
             "ReignKingdomEventInGameTests.cs",
             "/src/Modules/KingdomEvents/"));
         string campaignBehavior = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(workspace, "ReignBeta"),
+            Path.Combine(workspace, "Reign"),
             "ReignKingdomEventsCampaignBehavior.cs",
             "/src/Modules/KingdomEvents/"));
         string mcp = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(workspace, "ReignMcp"), "TestingTools.KingdomEvents.cs"));
@@ -153,7 +153,7 @@ public sealed class KingdomEventScenarioContractTests
         Assert.DoesNotContain("ReignKingdomEventTestControls", campaignBehavior, StringComparison.Ordinal);
         Assert.DoesNotContain("SyncData(\"_economyProbe", campaignBehavior, StringComparison.Ordinal);
 
-        string clientRoot = Path.Combine(workspace, "ReignBeta");
+        string clientRoot = Path.Combine(workspace, "Reign");
         XDocument product = XDocument.Load(Path.Combine(clientRoot, "ReignBeta.csproj"));
         XDocument testing = XDocument.Load(Path.Combine(clientRoot, "Testing", "ReignBeta.Testing.csproj"));
         XDocument sources = XDocument.Load(Path.Combine(clientRoot, "Testing", "ReignBeta.Testing.Sources.props"));

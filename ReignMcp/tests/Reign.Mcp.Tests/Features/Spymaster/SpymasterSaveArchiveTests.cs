@@ -16,7 +16,7 @@ public sealed class SpymasterSaveArchiveTests
             }).ToArray() });
         Assert.Equal(json, ReignSavePayloadCodec.Decode(ReignSavePayloadCodec.Encode(json)));
 
-        var root = Path.Combine(TestOptions.FindWorkspace(), "ReignBeta", "src", "Modules", "Spymaster");
+        var root = Path.Combine(TestOptions.FindWorkspace(), "Reign", "src", "Modules", "Spymaster");
         string behavior = File.ReadAllText(Path.Combine(root, "Campaign", "ReignSpymasterCampaignBehavior.cs"));
         string client = File.ReadAllText(Path.Combine(root, "Integration", "ReignSpymasterServerClient.cs"));
         Assert.Contains("ConfirmSpymasterMitigationAsync(mission, readReceipt: true)", behavior);
@@ -90,7 +90,7 @@ public sealed class SpymasterSaveArchiveTests
     [Fact]
     public void Court_adapter_migrates_legacy_and_recovered_state_without_dropping_receipts()
     {
-        string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "ReignBeta", "src", "Modules",
+        string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "Reign", "src", "Modules",
             "Court", "Campaign", "ReignCourtCampaignBehavior.cs"));
         Assert.Contains("_spymasterStateJson = string.Empty;", source);
         Assert.Contains("_spymasterStateChunks = ReignSavePayloadCodec.Encode(JsonConvert.SerializeObject(", source);

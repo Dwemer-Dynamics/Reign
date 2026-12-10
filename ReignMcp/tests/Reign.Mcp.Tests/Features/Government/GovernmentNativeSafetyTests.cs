@@ -199,7 +199,7 @@ public sealed class GovernmentNativeSafetyTests
     [Fact]
     public void RuralVolunteerFallbackPreservesNativeVillageRecruitmentAndDoesNotRelocateAttendees()
     {
-        string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "ReignBeta", "src", "Modules",
+        string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "Reign", "src", "Modules",
             "Government", "Campaign", "ReignGovernmentNativeDecisions.cs"));
         string fallback = source[source.IndexOf("internal static class ReignGovernmentRuralVolunteerPatch", StringComparison.Ordinal)
             ..source.IndexOf("internal static class ReignGovernmentNativeNoticePatch", StringComparison.Ordinal)];
@@ -219,7 +219,7 @@ public sealed class GovernmentNativeSafetyTests
     [Fact]
     public void VisitorIssueDiscoveryGuardPreservesValidQuestsAndDoesNotMutateAttendance()
     {
-        string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "ReignBeta", "src", "Modules",
+        string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "Reign", "src", "Modules",
             "Government", "Campaign", "ReignGovernmentNativeDecisions.cs"));
         string guard = source[source.IndexOf("internal static class ReignGovernmentRuralIssueContextPatch", StringComparison.Ordinal)
             ..source.IndexOf("internal static class ReignGovernmentNativeNoticePatch", StringComparison.Ordinal)];
@@ -371,7 +371,7 @@ public sealed class GovernmentNativeSafetyTests
     public void EveryGovernmentHarmonyClassHasAnExplicitLifecycleRegistration()
     {
         string root = TestOptions.FindWorkspace();
-        string folder = Path.Combine(root, "ReignBeta", "src", "Modules", "Government", "Campaign");
+        string folder = Path.Combine(root, "Reign", "src", "Modules", "Government", "Campaign");
         var classes = Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories)
             .SelectMany(file => Regex.Matches(File.ReadAllText(file), @"internal static class (ReignGovernment\w+Patch)\b")
                 .Select(match => match.Groups[1].Value)).OrderBy(x => x).ToArray();
@@ -379,7 +379,7 @@ public sealed class GovernmentNativeSafetyTests
         string registry = lifecycle[lifecycle.IndexOf("Type[] PatchClasses", StringComparison.Ordinal)..lifecycle.IndexOf("internal static void Apply()", StringComparison.Ordinal)];
         var registered = Regex.Matches(registry, @"typeof\((ReignGovernment\w+Patch)\)").Select(m => m.Groups[1].Value).OrderBy(x => x).ToArray();
         Assert.NotEmpty(classes); Assert.Equal(classes, registered);
-        string module = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules", "Platform", "SubModule.cs"));
+        string module = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "Platform", "SubModule.cs"));
         Assert.Contains("ReignGovernmentPatches.Apply();", module);
         Assert.Contains("ReignGovernmentPatches.Unapply();", module);
         Assert.Contains("Harmony.GetPatchInfo", lifecycle);

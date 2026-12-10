@@ -1,6 +1,6 @@
 param([Parameter(Mandatory)][string]$Workspace)
 $ErrorActionPreference = 'Stop'
-$integration = Join-Path $Workspace 'ReignBeta/src/Modules/Platform/Integration'
+$integration = Join-Path $Workspace 'Reign/src/Modules/Platform/Integration'
 $contracts = Join-Path $Workspace 'ReignServer/shared/Reign.Core.Contracts/Platform'
 $probe = @'
 using System;

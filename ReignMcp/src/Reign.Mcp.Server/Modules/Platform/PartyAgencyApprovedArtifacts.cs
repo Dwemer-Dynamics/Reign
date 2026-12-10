@@ -142,7 +142,7 @@ internal static class PartyAgencyApprovedArtifacts
         string serverHash = Digest(Property(manifest.Root, "files"), ServerArtifact);
 
         PartyAgencyApprovedModule client = ReadManagedArtifact(
-            Path.Combine(Text(clientReport.Root, "ArtifactRoot"), ClientArtifact), "ReignBeta", clientHash);
+            Path.Combine(Text(clientReport.Root, "ArtifactRoot"), ClientArtifact), "Reign", clientHash);
         PartyAgencyApprovedModule server = ReadManagedArtifact(
             Path.Combine(linuxArtifactRoot, ServerArtifact), "ReignServer", serverHash);
         return new(PartyAgencyApprovedArtifactWitness.WitnessSchema, runId, campaignId, campaignTestRunId,
@@ -192,7 +192,7 @@ internal static class PartyAgencyApprovedArtifacts
         const string shipping = "Win64_Shipping_Client";
         string clientBin = Path.Combine(install.ModuleRoot, "bin", shipping);
         string gameBin = Path.Combine(install.BannerlordRoot, "bin", shipping);
-        var client = ReadManagedArtifact(Path.Combine(clientBin, "ReignBeta.dll"), "ReignBeta", approval.Client.Sha256);
+        var client = ReadManagedArtifact(Path.Combine(clientBin, "ReignBeta.dll"), "Reign", approval.Client.Sha256);
         var server = ReadManagedArtifact(Path.Combine(install.ServerRoot, ServerArtifact), "ReignServer", approval.Server.Sha256);
         var campaignSystem = ReadManagedArtifact(Path.Combine(gameBin, "TaleWorlds.CampaignSystem.dll"), "TaleWorlds.CampaignSystem");
         var core = ReadManagedArtifact(Path.Combine(gameBin, "TaleWorlds.Core.dll"), "TaleWorlds.Core");

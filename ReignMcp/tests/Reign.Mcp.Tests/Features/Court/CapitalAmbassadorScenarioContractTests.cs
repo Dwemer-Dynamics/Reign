@@ -57,7 +57,7 @@ public sealed class CapitalAmbassadorScenarioContractTests
         Assert.Contains("server_transport_failure_class_once", serverMatrix, StringComparison.Ordinal);
         Assert.Contains("server_retry_exhaustion_class_once", serverMatrix, StringComparison.Ordinal);
 
-        string fixture = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "ReignBeta"), "ReignCapitalAmbassadorInGameTests.cs", "/src/"));
+        string fixture = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "Reign"), "ReignCapitalAmbassadorInGameTests.cs", "/src/"));
         Assert.Contains("EstablishForeignAmbassadorAsync", fixture, StringComparison.Ordinal);
         Assert.Contains("ProcessForeignAmbassadorTick", fixture, StringComparison.Ordinal);
         Assert.Contains("HandleCapitalLoss", fixture, StringComparison.Ordinal);
@@ -79,10 +79,10 @@ public sealed class CapitalAmbassadorScenarioContractTests
         Assert.Contains("Reload the exact verified disposable baseline", fixture, StringComparison.Ordinal);
         Assert.DoesNotContain("DeclareWarAction.Apply", fixture, StringComparison.Ordinal);
 
-        string host = TestSourceLocator.PartialTypeSourceText(TestSourceLocator.Unique(Path.Combine(root, "ReignBeta"), "ReignLiveInteractionTestHost.cs", "/src/"));
+        string host = TestSourceLocator.PartialTypeSourceText(TestSourceLocator.Unique(Path.Combine(root, "Reign"), "ReignLiveInteractionTestHost.cs", "/src/"));
         Assert.Contains("TryBuildOfficialAmbassadorContext", host, StringComparison.Ordinal);
         Assert.Contains("ambassador_official", host, StringComparison.Ordinal);
-        string ui = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "ReignBeta"), "ReignLiveInteractionUiCalibrationHost.cs", "/src/"));
+        string ui = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "Reign"), "ReignLiveInteractionUiCalibrationHost.cs", "/src/"));
         Assert.Contains("ReignAmbassadorScreenManager.TryExecuteAutomationAction", ui, StringComparison.Ordinal);
         string liveTest = TestSourceLocator.ServerFileGroupText(Path.Combine(root, "ReignServer", "tests", "ReignLiveTest", "Program.cs"));
         Assert.Contains("[\"value\"] = Value(args, \"--value\", \"\")", liveTest, StringComparison.Ordinal);
@@ -93,12 +93,12 @@ public sealed class CapitalAmbassadorScenarioContractTests
     public void FixtureLedgerIsSaveRegisteredAndServerTestHookIsIsolated()
     {
         string root = TestOptions.FindWorkspace();
-        string saveDefiner = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "ReignBeta"), "ReignBetaSaveDefiner.cs", "/src/"));
+        string saveDefiner = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "Reign"), "ReignBetaSaveDefiner.cs", "/src/"));
         Assert.Contains("CapitalAmbassadorTestLedger", saveDefiner, StringComparison.Ordinal);
-        string behavior = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "ReignBeta"), "ReignCourtCampaignBehavior.cs", "/src/"));
+        string behavior = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "Reign"), "ReignCourtCampaignBehavior.cs", "/src/"));
         Assert.Contains("_reignCourt_capitalAmbassadorTestLedgers", behavior, StringComparison.Ordinal);
         Assert.Contains("CompactCapitalAmbassadorTestLedgers();", behavior, StringComparison.Ordinal);
-        string fixture = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "ReignBeta"), "ReignCapitalAmbassadorInGameTests.cs", "/src/"));
+        string fixture = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "Reign"), "ReignCapitalAmbassadorInGameTests.cs", "/src/"));
         Assert.Contains("capital_harness_save_payload_bounded", fixture, StringComparison.Ordinal);
         Assert.Contains("CapitalAmbassadorLedgerMaxStoredJsonChars", fixture, StringComparison.Ordinal);
 
@@ -276,7 +276,7 @@ public sealed class CapitalAmbassadorScenarioContractTests
     }
 
     private static string ClientSource(string path) =>
-        File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "ReignBeta", "src", "Modules", path));
+        File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "Reign", "src", "Modules", path));
 
     private static string Section(string source, string start, string end)
     {

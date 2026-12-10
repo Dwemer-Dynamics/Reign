@@ -69,11 +69,11 @@ public sealed class MapBarInputSafetyTests
     public void ProductionWiresTheMapGuardPendingDeliveryAndProbeCatalog()
     {
         string root = TestOptions.FindWorkspace();
-        string bootstrap = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Platform/SubModule.cs"));
+        string bootstrap = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Platform/SubModule.cs"));
         Assert.Contains("ReignMapBarInputSafetyPatch.Apply();", bootstrap);
         Assert.Contains("ReignMapBarInputSafetyPatch.Unapply();", bootstrap);
         Assert.Contains("ReignMapBarInputSafetyPatch.BeginInputFrame", bootstrap);
-        string events = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/WorldSimulation/Campaign/ReignSocialEventsCampaignBehavior.cs"));
+        string events = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/WorldSimulation/Campaign/ReignSocialEventsCampaignBehavior.cs"));
         Assert.Contains("CampaignEvents.TickEvent.AddNonSerializedListener(this, OnTick)", events);
         Assert.Contains("ReignWildernessEventCompletion.RunAsync(", events);
         Assert.Contains("work => ReignMainThread.InvokeAsync(work)", events);

@@ -216,7 +216,7 @@ public sealed class TestingCatalogContractTests
         string workspace = TestOptions.FindWorkspace();
         var start = new ProcessStartInfo("node") { WorkingDirectory = workspace, UseShellExecute = false,
             CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
-        start.ArgumentList.Add(Path.Combine(workspace, "ReignBeta/tools/GauntletXmlPreviewer/test-military-standing-contract.mjs"));
+        start.ArgumentList.Add(Path.Combine(workspace, "Reign/tools/GauntletXmlPreviewer/test-military-standing-contract.mjs"));
         using var process = Process.Start(start);
         Assert.NotNull(process);
         var outputTask = process.StandardOutput.ReadToEndAsync();
@@ -470,7 +470,7 @@ public sealed class TestingCatalogContractTests
         Assert.Equal("resident_current_native_equipment", contract.GetProperty("clothingPolicy").GetString());
         Assert.Contains("encountered_residents", contract.GetProperty("verification").GetString());
         Assert.Contains("disposable", contract.GetProperty("safety").GetString(), StringComparison.OrdinalIgnoreCase);
-        string client = File.ReadAllText(Path.Combine(workspace, "ReignBeta/src/Modules/Characters/Campaign/ReignEncounteredResidentsCampaignBehavior.cs"));
+        string client = File.ReadAllText(Path.Combine(workspace, "Reign/src/Modules/Characters/Campaign/ReignEncounteredResidentsCampaignBehavior.cs"));
         Assert.Contains("_reign_encountered_residents_v1", client);
         Assert.Contains("RestoreNativePopulation", client);
         Assert.Equal("reign-encountered-resident-runtime-v1", contract.GetProperty("runtimeEvidence").GetProperty("schema").GetString());
@@ -501,7 +501,7 @@ public sealed class TestingCatalogContractTests
     public void GauntletXmlPreviewAuditCoversEveryPrefabAndRuntimeBinding()
     {
         string workspace = TestOptions.FindWorkspace();
-        string script = Path.Combine(workspace, "ReignBeta", "tools", "GauntletXmlPreviewer", "audit-preview-contract.mjs");
+        string script = Path.Combine(workspace, "Reign", "tools", "GauntletXmlPreviewer", "audit-preview-contract.mjs");
         var start = new ProcessStartInfo("node")
         {
             WorkingDirectory = workspace,
@@ -520,7 +520,7 @@ public sealed class TestingCatalogContractTests
 
         using JsonDocument report = JsonDocument.Parse(stdout);
         JsonElement counts = report.RootElement.GetProperty("counts");
-        int discovered = Directory.GetFiles(Path.Combine(workspace, "ReignBeta", "GUI", "Prefabs"), "*.xml").Length;
+        int discovered = Directory.GetFiles(Path.Combine(workspace, "Reign", "GUI", "Prefabs"), "*.xml").Length;
         Assert.Equal(discovered, counts.GetProperty("prefabFiles").GetInt32());
         Assert.Equal(discovered, counts.GetProperty("catalogedPrefabFiles").GetInt32());
         Assert.Equal(discovered, counts.GetProperty("fixtureFiles").GetInt32());
@@ -864,12 +864,12 @@ public sealed class TestingCatalogContractTests
         Assert.Contains("warCouncilNavalPartyCount", raw, StringComparison.Ordinal);
         Assert.Contains("black-painted wooden figures", raw, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("brown display-only intelligence figures", raw, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal("ReignBeta/tools/GauntletXmlPreviewer/audit-approved-reference-fidelity.mjs",
+        Assert.Equal("Reign/tools/GauntletXmlPreviewer/audit-approved-reference-fidelity.mjs",
             fidelityCapability.GetProperty("entry").GetString());
         Assert.Equal("workspace-output", fidelityCapability.GetProperty("risk").GetString());
         Assert.Equal(27, previewer.GetProperty("currentPrefabCount").GetInt32());
         using JsonDocument actualUiCatalog = JsonDocument.Parse(File.ReadAllText(Path.Combine(
-            TestOptions.FindWorkspace(), "ReignBeta", "tools", "GauntletXmlPreviewer", "calibration", "ui-catalog.json")));
+            TestOptions.FindWorkspace(), "Reign", "tools", "GauntletXmlPreviewer", "calibration", "ui-catalog.json")));
         int actualInterfaceStates = actualUiCatalog.RootElement.GetProperty("interfaces").EnumerateArray()
             .Sum(entry => 1 + (entry.TryGetProperty("previewStates", out JsonElement states) ? states.GetArrayLength() : 0));
         Assert.Equal(actualInterfaceStates, previewer.GetProperty("currentInterfaceStateCount").GetInt32());
@@ -900,7 +900,7 @@ public sealed class TestingCatalogContractTests
             pregnancyWarningCapture, StringComparison.OrdinalIgnoreCase);
         string testingGuide = TestingDocumentation.Read(Path.Combine(TestOptions.FindWorkspace(), "docs", "agent",
             "TESTING_TOOL_GUIDE.md"));
-        string previewerReadme = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "ReignBeta", "tools",
+        string previewerReadme = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "Reign", "tools",
             "GauntletXmlPreviewer", "README.md"));
         foreach (string documentation in new[] { testingGuide, previewerReadme })
         {
@@ -932,16 +932,16 @@ public sealed class TestingCatalogContractTests
         Assert.Contains("exact retained resolution/configured-UI-scale matrix case", previewer.GetProperty("nativeEvidenceSelectionContract").GetString(), StringComparison.OrdinalIgnoreCase);
         Assert.Contains("loaded-prefab SHA-256", previewer.GetProperty("nativeEvidenceSelectionContract").GetString(), StringComparison.OrdinalIgnoreCase);
         Assert.Contains("dedicated Codex App Server task", previewer.GetProperty("codexContract").GetString(), StringComparison.OrdinalIgnoreCase);
-        Assert.Equal("ReignBeta/tools/GauntletXmlPreviewer/audit-codex-chat-e2e.mjs", previewer.GetProperty("codexChatE2eAudit").GetString());
+        Assert.Equal("Reign/tools/GauntletXmlPreviewer/audit-codex-chat-e2e.mjs", previewer.GetProperty("codexChatE2eAudit").GetString());
         Assert.Contains("captures the outbound turn/start payload", previewer.GetProperty("codexE2eContract").GetString(), StringComparison.OrdinalIgnoreCase);
-        Assert.Equal("ReignBeta/tools/GauntletXmlPreviewer/audit-native-parity.mjs", previewer.GetProperty("nativeParityAudit").GetString());
-        Assert.Equal("ReignBeta/tools/GauntletXmlPreviewer/capture-native-matrix.ps1", previewer.GetProperty("nativeCaptureBatch").GetString());
+        Assert.Equal("Reign/tools/GauntletXmlPreviewer/audit-native-parity.mjs", previewer.GetProperty("nativeParityAudit").GetString());
+        Assert.Equal("Reign/tools/GauntletXmlPreviewer/capture-native-matrix.ps1", previewer.GetProperty("nativeCaptureBatch").GetString());
         Assert.Equal("reign-ui-native-capture-batch-v1", previewer.GetProperty("nativeCaptureBatchSchema").GetString());
-        Assert.Equal("ReignBeta/tools/GauntletXmlPreviewer/capture-native-display-matrix.ps1", previewer.GetProperty("nativeDisplayMatrix").GetString());
+        Assert.Equal("Reign/tools/GauntletXmlPreviewer/capture-native-display-matrix.ps1", previewer.GetProperty("nativeDisplayMatrix").GetString());
         Assert.Equal("reign-ui-native-display-matrix-v1", previewer.GetProperty("nativeDisplayMatrixSchema").GetString());
-        Assert.Equal("ReignBeta/tools/GauntletXmlPreviewer/capture-native-augmentation.ps1", previewer.GetProperty("nativeAugmentationCapture").GetString());
+        Assert.Equal("Reign/tools/GauntletXmlPreviewer/capture-native-augmentation.ps1", previewer.GetProperty("nativeAugmentationCapture").GetString());
         Assert.Equal("reign-ui-native-augmentation-capture-v1", previewer.GetProperty("nativeAugmentationCaptureSchema").GetString());
-        Assert.Equal("ReignBeta/tools/GauntletXmlPreviewer/capture-native-augmentation-batch.ps1", previewer.GetProperty("nativeAugmentationCaptureBatch").GetString());
+        Assert.Equal("Reign/tools/GauntletXmlPreviewer/capture-native-augmentation-batch.ps1", previewer.GetProperty("nativeAugmentationCaptureBatch").GetString());
         Assert.Equal("reign-ui-native-capture-batch-v1", previewer.GetProperty("nativeAugmentationCaptureBatchSchema").GetString());
         Assert.Equal("reign-ui-native-contact-sheet-v1", previewer.GetProperty("nativeContactSheetSchema").GetString());
         Assert.Contains("both provider-free campaign capture batches", previewer.GetProperty("nativeBridgeArmingContract").GetString(), StringComparison.OrdinalIgnoreCase);
@@ -1011,19 +1011,19 @@ public sealed class TestingCatalogContractTests
         Assert.Contains("selected-widget Codex context", previewer.GetProperty("readinessUiContract").GetString(), StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Installation remains available while Bannerlord runs", previewer.GetProperty("installContract").GetString(), StringComparison.OrdinalIgnoreCase);
         Assert.Contains("movie-load time", previewer.GetProperty("parityContract").GetString(), StringComparison.OrdinalIgnoreCase);
-        Assert.Equal("ReignBeta/tools/GauntletXmlPreviewer/audit-rendered-preview.mjs", previewer.GetProperty("renderAudit").GetString());
-        Assert.Equal("ReignBeta/tools/GauntletXmlPreviewer/audit-overlay-alpha.mjs", previewer.GetProperty("overlayAlphaAudit").GetString());
+        Assert.Equal("Reign/tools/GauntletXmlPreviewer/audit-rendered-preview.mjs", previewer.GetProperty("renderAudit").GetString());
+        Assert.Equal("Reign/tools/GauntletXmlPreviewer/audit-overlay-alpha.mjs", previewer.GetProperty("overlayAlphaAudit").GetString());
         Assert.Contains("analysis.apertures", previewer.GetProperty("overlayAlphaCompoundContract").GetString(), StringComparison.Ordinal);
         Assert.Equal("--self-test", previewer.GetProperty("overlayAlphaSelfTest").GetString());
-        Assert.Equal("ReignBeta/tools/GauntletXmlPreviewer/js/rendered-preview-targets.js", previewer.GetProperty("renderTargetSelectionHelper").GetString());
-        Assert.Equal("ReignBeta/tools/GauntletXmlPreviewer/test-clan-accords-contract.mjs", previewer.GetProperty("renderTargetSelectionTest").GetString());
+        Assert.Equal("Reign/tools/GauntletXmlPreviewer/js/rendered-preview-targets.js", previewer.GetProperty("renderTargetSelectionHelper").GetString());
+        Assert.Equal("Reign/tools/GauntletXmlPreviewer/test-clan-accords-contract.mjs", previewer.GetProperty("renderTargetSelectionTest").GetString());
         Assert.Contains("partialScope=true", previewer.GetProperty("renderTargetSelectionContract").GetString(), StringComparison.Ordinal);
         Assert.Contains("never establishes full-catalog completion", previewer.GetProperty("renderTargetSelectionContract").GetString(), StringComparison.Ordinal);
-        Assert.Equal("ReignBeta/tools/GauntletXmlPreviewer/audit-approved-reference-fidelity.mjs",
+        Assert.Equal("Reign/tools/GauntletXmlPreviewer/audit-approved-reference-fidelity.mjs",
             previewer.GetProperty("approvedReferenceFidelityAudit").GetString());
         Assert.Equal("reign-ui-approved-reference-fidelity-audit-v1",
             previewer.GetProperty("approvedReferenceFidelityAuditSchema").GetString());
-        Assert.Equal("ReignBeta/tools/GauntletXmlPreviewer/calibration/full-catalog-approved-reference-fidelity-contract.json",
+        Assert.Equal("Reign/tools/GauntletXmlPreviewer/calibration/full-catalog-approved-reference-fidelity-contract.json",
             previewer.GetProperty("approvedReferenceFidelityContract").GetString());
         Assert.Equal("reign-ui-approved-reference-fidelity-contract-v1",
             previewer.GetProperty("approvedReferenceFidelityContractSchema").GetString());
@@ -1035,7 +1035,7 @@ public sealed class TestingCatalogContractTests
             previewer.GetProperty("approvedReferenceFidelityRule").GetString(), StringComparison.Ordinal);
         Assert.Contains("Missing or out-of-bounds geometry fails closed",
             previewer.GetProperty("approvedReferenceFidelityRule").GetString(), StringComparison.Ordinal);
-        Assert.Equal("ReignBeta/tools/GauntletXmlPreviewer/audit-typography-parity.mjs",
+        Assert.Equal("Reign/tools/GauntletXmlPreviewer/audit-typography-parity.mjs",
             previewer.GetProperty("typographyParityAudit").GetString());
         Assert.Equal("reign-ui-typography-parity-audit-v1",
             previewer.GetProperty("typographyParityAuditSchema").GetString());
@@ -1055,7 +1055,7 @@ public sealed class TestingCatalogContractTests
             entry => entry.GetString() == "reputation-log");
         Assert.Equal(26, previewer.GetProperty("nativeRuntimeMovieCount").GetInt32());
         Assert.Equal("ReignUiCalibrationOverlay", previewer.GetProperty("previewerSupportMovie").GetString());
-        string uiCatalogRaw = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "ReignBeta", "tools",
+        string uiCatalogRaw = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "Reign", "tools",
             "GauntletXmlPreviewer", "calibration", "ui-catalog.json"));
         using JsonDocument uiCatalogDocument = JsonDocument.Parse(uiCatalogRaw);
         JsonElement uiCatalog = uiCatalogDocument.RootElement;
@@ -1322,7 +1322,7 @@ public sealed class TestingCatalogContractTests
     {
         string workspace = TestOptions.FindWorkspace();
         string source = TestSourceLocator.ServerFileGroupText(Path.Combine(workspace, "ReignServer", "tests", "ReignLiveTest", "Program.cs"));
-        string batch = File.ReadAllText(Path.Combine(workspace, "ReignBeta", "tools", "GauntletXmlPreviewer",
+        string batch = File.ReadAllText(Path.Combine(workspace, "Reign", "tools", "GauntletXmlPreviewer",
             "capture-native-augmentation-batch.ps1"));
 
         Assert.Contains("Math.Max(60, Math.Min(600, IntValue(args, \"--wait\", 240)))", source,
@@ -1387,13 +1387,13 @@ public sealed class TestingCatalogContractTests
             interaction.GetProperty("safetyContract").GetString(), StringComparison.Ordinal);
         Assert.DoesNotContain("Continue command", interaction.GetProperty("safetyContract").GetString(), StringComparison.Ordinal);
 
-        string uiHost = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules", "WorldSimulation", "Campaign", "ReignLiveInteractionUiCalibrationHost.cs"));
+        string uiHost = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "WorldSimulation", "Campaign", "ReignLiveInteractionUiCalibrationHost.cs"));
         Assert.Contains("[\"governmentInput\"] = JObject.FromObject(ReignGovernmentScreenManager.AutomationInputSnapshot)", uiHost, StringComparison.Ordinal);
         Assert.Contains("[\"courtPetitionOpen\"] = ReignCourtPetitionScreenManager.IsOpen", uiHost, StringComparison.Ordinal);
-        string nativeHost = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules", "WorldSimulation", "Campaign", "ReignLiveInteractionNativeUiCalibrationHost.cs"));
-        string portraitMixin = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules", "Portraits", "AIPortraits", "ConversationPortraitMixin.cs"));
-        string individualManager = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules", "Dialogue", "UI", "ReignIndividualChatScreenManager.cs"));
-        string calibrationService = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules", "UI", "Calibration", "ReignUiCalibrationService.cs"));
+        string nativeHost = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "WorldSimulation", "Campaign", "ReignLiveInteractionNativeUiCalibrationHost.cs"));
+        string portraitMixin = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "Portraits", "AIPortraits", "ConversationPortraitMixin.cs"));
+        string individualManager = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "Dialogue", "UI", "ReignIndividualChatScreenManager.cs"));
+        string calibrationService = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "UI", "Calibration", "ReignUiCalibrationService.cs"));
         string guide = TestingDocumentation.Read(Path.Combine(root, "docs", "agent", "TESTING_TOOL_GUIDE.md"));
         string security = File.ReadAllText(Path.Combine(root, "ReignMcp", "docs", "security-model.md"));
         int leaseAcquireIndex = uiHost.IndexOf(
@@ -1479,7 +1479,7 @@ public sealed class TestingCatalogContractTests
     public void CampaignAdvancementRecoversOnlyNativeMapEscapeMenu()
     {
         string workspace = TestOptions.FindWorkspace();
-        string source = File.ReadAllText(Path.Combine(workspace, "ReignBeta", "src", "Modules",
+        string source = File.ReadAllText(Path.Combine(workspace, "Reign", "src", "Modules",
             "WorldSimulation", "Campaign", "ReignLiveInteractionPassiveWorldHost.cs"));
         using JsonDocument catalog = JsonDocument.Parse(
             File.ReadAllText(Path.Combine(workspace, "reign.testing.json")));
@@ -1506,7 +1506,7 @@ public sealed class TestingCatalogContractTests
     public void CampaignCheckpointRecoversNativeMapEscapeMenuBeforeSaveAs()
     {
         string workspace = TestOptions.FindWorkspace();
-        string source = TestSourceLocator.PartialTypeSourceText(Path.Combine(workspace, "ReignBeta", "src", "Modules",
+        string source = TestSourceLocator.PartialTypeSourceText(Path.Combine(workspace, "Reign", "src", "Modules",
             "WorldSimulation", "Campaign", "ReignLiveInteractionTestHost.cs"));
         using JsonDocument catalog = JsonDocument.Parse(
             File.ReadAllText(Path.Combine(workspace, "reign.testing.json")));
@@ -1638,7 +1638,7 @@ public sealed class TestingCatalogContractTests
     public void InterruptedCampaignAdvancePublishesExactOwnershipAndRecoversWithoutSaving()
     {
         string workspace = TestOptions.FindWorkspace();
-        string nativeHost = TestSourceLocator.PartialTypeSourceText(Path.Combine(workspace, "ReignBeta", "src",
+        string nativeHost = TestSourceLocator.PartialTypeSourceText(Path.Combine(workspace, "Reign", "src",
             "Modules", "WorldSimulation", "Campaign", "ReignLiveInteractionTestHost.cs"));
         string campaignTools = File.ReadAllText(Path.Combine(workspace, "ReignMcp", "src",
             "Reign.Mcp.Server", "Modules", "Platform", "CampaignTestTools.cs"));

@@ -244,7 +244,7 @@ public sealed class ReignWorldHistoryOutboxTests
     public void Ready_system_history_publishes_head_only_after_scoped_queue_admission()
     {
         string workspace = TestOptions.FindWorkspace();
-        string client = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(workspace, "ReignBeta"),
+        string client = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(workspace, "Reign"),
             "ReignWorldHistoryClient.cs", "/src/Modules/WorldSimulation/Integration/"));
         int stageStart = client.IndexOf("internal static bool TryStageReadySystemEvent", StringComparison.Ordinal);
         int legacyStart = client.IndexOf("internal static void Enqueue", stageStart, StringComparison.Ordinal);
@@ -255,7 +255,7 @@ public sealed class ReignWorldHistoryOutboxTests
         Assert.Contains("lock (StateLock)", stage);
         Assert.True(owner >= 0 && owner < retained && retained < published);
 
-        string behavior = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(workspace, "ReignBeta"),
+        string behavior = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(workspace, "Reign"),
             "ReignWorldHistoryCampaignBehavior.cs", "/src/Modules/WorldSimulation/Campaign/"));
         Assert.Contains("stageReadySystemFact: true", behavior);
         Assert.Contains("long sequence = publishAfterStage ? checked(_sequence + 1) : ++_sequence;", behavior);

@@ -8,7 +8,7 @@ public sealed class SurrenderHandoffTests
     public void NativeIntegrationRequiresRealCaptivityAndAdvancesOnlyTheBoundEncounter()
     {
         var workspace = TestOptions.FindWorkspace();
-        var source = File.ReadAllText(Path.Combine(workspace, "ReignBeta", "src", "Modules",
+        var source = File.ReadAllText(Path.Combine(workspace, "Reign", "src", "Modules",
             "WorldSimulation", "World", "ReignSurrenderService.cs"));
         Assert.Contains("party.Party.Side == player.OpponentSide", source);
         Assert.Contains("ReferenceEquals(pending.Campaign, NativeCampaign.Current)", source);
@@ -27,7 +27,7 @@ public sealed class SurrenderHandoffTests
     [Fact]
     public void PersonalSurrenderRequiresPresenceAndExactConsentAndReportsOnlyHeroCustody()
     {
-        var directory = Path.Combine(TestOptions.FindWorkspace(), "ReignBeta", "src", "Modules",
+        var directory = Path.Combine(TestOptions.FindWorkspace(), "Reign", "src", "Modules",
             "WorldSimulation", "World");
         var validator = File.ReadAllText(Path.Combine(directory, "ReignActionValidator.cs"));
         var source = File.ReadAllText(Path.Combine(directory, "ReignSurrenderService.cs"));

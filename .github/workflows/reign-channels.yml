@@ -32,8 +32,8 @@ jobs:
           assert re.fullmatch(r'\d+\.\d+\.\d+', version), 'Invalid semantic version'
           assert re.fullmatch(r'\d{10}', stamp), 'Invalid release date'
           datetime.strptime(stamp, '%Y%m%d%H')
-          project = ET.parse('ReignBeta/ReignBeta.csproj')
-          module = ET.parse('ReignBeta/SubModule.xml')
+          project = ET.parse('Reign/ReignBeta.csproj')
+          module = ET.parse('Reign/SubModule.xml')
           assert module.find('.//Version').get('value').lstrip('v') == version
           assert '.version_number.txt' in project.findtext('.//Version', '')
           for name in ('AssemblyVersion', 'FileVersion'):

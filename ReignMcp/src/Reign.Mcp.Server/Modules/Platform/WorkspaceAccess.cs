@@ -37,7 +37,7 @@ public sealed partial class WorkspaceAccess
     {
         var components = new[]
         {
-            Component("Bannerlord client", Path.Combine("ReignBeta", "ReignBeta.csproj")),
+            Component("Bannerlord client", Path.Combine("Reign", "ReignBeta.csproj")),
             Component("Reign server", Path.Combine("ReignServer", "ReignServer.csproj")),
             Component("Verification runner", Path.Combine("ReignServer", "tests", "ReignVerification", "ReignVerification.csproj")),
             Component("Live-test controller", Path.Combine("ReignServer", "tests", "ReignLiveTest", "ReignLiveTest.csproj")),
@@ -61,7 +61,7 @@ public sealed partial class WorkspaceAccess
                 Path.Combine("docs", "agent", "TESTING_TOOL_GUIDE.md"),
                 Path.Combine("ReignServer", "docs", "server", "VerificationLab.md"),
                 Path.Combine("ReignServer", "README.md"),
-                Path.Combine("ReignBeta", "README.md")
+                Path.Combine("Reign", "README.md")
             }
         };
     }
@@ -272,7 +272,7 @@ public sealed partial class WorkspaceAccess
     private bool IsSensitiveRuntimeData(string path)
     {
         var runtimeData = Path.GetFullPath(Path.Combine(
-            _options.WorkspaceRoot, "ReignBeta", "server", "app", "data"));
+            _options.WorkspaceRoot, "Reign", "server", "app", "data"));
         var candidate = Path.GetFullPath(path);
         return candidate.Equals(runtimeData, StringComparison.OrdinalIgnoreCase)
             || candidate.StartsWith(runtimeData + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);

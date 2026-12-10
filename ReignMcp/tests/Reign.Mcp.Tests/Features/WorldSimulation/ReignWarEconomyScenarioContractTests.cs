@@ -9,7 +9,7 @@ public sealed class ReignWarEconomyScenarioContractTests
     [Fact]
     public void AControlledStanceIsRejectedBeforeAuthorizationOrMuster()
     {
-        string modules = Path.Combine(TestOptions.FindWorkspace(), "ReignBeta", "src", "Modules");
+        string modules = Path.Combine(TestOptions.FindWorkspace(), "Reign", "src", "Modules");
         string executor = File.ReadAllText(Path.Combine(modules, "Diplomacy", "World", "ReignDiplomacyExecutor.cs"));
         int guard = executor.IndexOf("ReignWarEconomyCohortControl.TryBlockKingdomDiplomacy", StringComparison.Ordinal);
         int authorization = executor.IndexOf("ReignGovernmentActionGate.TryAuthorize", StringComparison.Ordinal);
@@ -199,7 +199,7 @@ public sealed class ReignWarEconomyScenarioContractTests
         Assert.Equal(64, manifest.RootElement.GetProperty("limits").GetProperty("controlledReliefMaxHoldings").GetInt32());
         Assert.Equal(19, manifest.RootElement.GetProperty("limits").GetProperty("productionProbeHearths").GetArrayLength());
         string productionSource = File.ReadAllText(Path.Combine(root,
-            "ReignBeta/src/Modules/WorldSimulation/Economy/ReignWarEconomyTestHost.cs"));
+            "Reign/src/Modules/WorldSimulation/Economy/ReignWarEconomyTestHost.cs"));
         var productionInputs = System.Text.RegularExpressions.Regex.Match(productionSource,
             @"foreach \(float hearth in new\[\] \{([^}]+)\}");
         Assert.True(productionInputs.Success);

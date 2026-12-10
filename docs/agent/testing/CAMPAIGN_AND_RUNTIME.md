@@ -157,7 +157,7 @@ runtime is never an acceptable substitute for the selected validated artifact.
 
 - The supported server is `http://127.0.0.1:5101`.
 - Start it through the installed ReignServer WSL launcher. Guarded campaign-test start and arm require a healthy server whose managed identity matches `%USERPROFILE%/.reign/installation.json` and whose database schema is current. The legacy unified Control Center health flags remain accepted for older installations.
-- The campaign-test MCP executes `ReignLiveTest.exe` from the same successful validation run as its loaded MCP assembly. A missing report, failed controller build, or missing artifact blocks the operation; the retired `ReignBeta/server/app` path is not used.
+- The campaign-test MCP executes `ReignLiveTest.exe` from the same successful validation run as its loaded MCP assembly. A missing report, failed controller build, or missing artifact blocks the operation; the retired `Reign/server/app` path is not used.
 - Never start a hidden or second server and never open the Control Center in an ordinary browser tab.
 - Treat the server console, dedicated Control Center, and vector worker as one lifetime group.
 - Use the packaged `ReignLiveTest.exe` or guarded MCP lifecycle tools for Bannerlord. Re-observe status before every start or restart.

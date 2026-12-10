@@ -25,8 +25,8 @@ ARCHIVE = Path("E:/CodexStorage/Projects/Reign/UserGuide/updates")
 SCHEMA = "reign-guide-source-baseline-v1"
 REPORT_SCHEMA = "reign-guide-change-review-v1"
 TEXT = {".cs", ".csproj", ".props", ".targets", ".json", ".xml", ".md", ".txt", ".html", ".js", ".mjs", ".css", ".ps1", ".sh", ".cmd", ".py", ".toml", ".yaml", ".yml"}
-CLIENT_PREFIXES = ("ReignBeta/src/", "ReignBeta/GUI/", "ReignBeta/ModuleData/", "ReignBeta/docs/", "ReignMcp/tests/", "docs/")
-CLIENT_EXACT = {"AGENTS.md", "README.md", "REIGN_ROADMAP.md", "Directory.Build.props", "ReignBeta/SubModule.xml", "ReignBeta/ReignBeta.csproj", "ReignBeta/README.md", "ReignBeta/PortraitCache/shared-portrait-inventory.json"}
+CLIENT_PREFIXES = ("Reign/src/", "Reign/GUI/", "Reign/ModuleData/", "Reign/docs/", "ReignMcp/tests/", "docs/")
+CLIENT_EXACT = {"AGENTS.md", "README.md", "REIGN_ROADMAP.md", "Directory.Build.props", "Reign/SubModule.xml", "Reign/ReignBeta.csproj", "Reign/README.md", "Reign/PortraitCache/shared-portrait-inventory.json"}
 SERVER_PREFIXES = ("src/", "shared/", "ui/", "prompts/", "services/vector-worker/", "scripts/", "tests/", "docs/")
 EXCLUDE = {"bin", "obj", "node_modules", "__pycache__", "generated-sources", "third_party", "third-party"}
 
@@ -51,9 +51,9 @@ def watched(path: str, server: bool = False) -> bool:
         return False
     if server:
         return (path in {"AGENTS.md", "README.md", "ReignServer.csproj", "reign.repository.json"} or path.startswith(SERVER_PREFIXES)) and p.suffix.lower() in TEXT
-    if path.startswith("ReignBeta/artwork/ui-modern-style-kit/approved-references/"):
+    if path.startswith("Reign/artwork/ui-modern-style-kit/approved-references/"):
         return p.suffix.lower() == ".png"
-    if path in {"ReignBeta/artwork/ui-modern-style-kit/asset-manifest.json", "ReignBeta/artwork/ui-modern-style-kit/palette.json"}:
+    if path in {"Reign/artwork/ui-modern-style-kit/asset-manifest.json", "Reign/artwork/ui-modern-style-kit/palette.json"}:
         return True
     return (path in CLIENT_EXACT or path.startswith(CLIENT_PREFIXES) or re.fullmatch(r"reign\.[^/]+\.json", path)) and p.suffix.lower() in TEXT
 

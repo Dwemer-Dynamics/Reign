@@ -3,8 +3,8 @@
   "enforcement": "enforce",
   "tier4Paths": [
     ".codex/**",
-    "ReignBeta/SubModule.xml",
-    "ReignBeta/*.cmd",
+    "Reign/SubModule.xml",
+    "Reign/*.cmd",
     "ReignServer/database/**",
     "ReignServer/services/vector-worker/**",
     "ReignMcp/deployment/**",
@@ -176,7 +176,7 @@
         {
           "id": "bannerlord",
           "ownership": [
-            "ReignBeta/src/Modules/Persistence/**"
+            "Reign/src/Modules/Persistence/**"
           ],
           "projects": [
             "client"
@@ -261,7 +261,7 @@
         {
           "id": "bannerlord",
           "ownership": [
-            "ReignBeta/src/Modules/Characters/**"
+            "Reign/src/Modules/Characters/**"
           ],
           "projects": [
             "client"
@@ -368,7 +368,7 @@
         {
           "id": "bannerlord",
           "ownership": [
-            "ReignBeta/src/Modules/Relationships/**"
+            "Reign/src/Modules/Relationships/**"
           ],
           "projects": [
             "client"
@@ -448,7 +448,7 @@
         {
           "id": "bannerlord",
           "ownership": [
-            "ReignBeta/src/Modules/Reputation/**"
+            "Reign/src/Modules/Reputation/**"
           ],
           "projects": [
             "client"
@@ -564,7 +564,7 @@
         {
           "id": "bannerlord",
           "ownership": [
-            "ReignBeta/src/Modules/Dialogue/**"
+            "Reign/src/Modules/Dialogue/**"
           ],
           "projects": [
             "client"
@@ -650,7 +650,7 @@
         {
           "id": "bannerlord",
           "ownership": [
-            "ReignBeta/src/Modules/Diplomacy/**"
+            "Reign/src/Modules/Diplomacy/**"
           ],
           "projects": [
             "client"
@@ -739,7 +739,7 @@
         {
           "id": "bannerlord",
           "ownership": [
-            "ReignBeta/src/Modules/Government/**"
+            "Reign/src/Modules/Government/**"
           ],
           "projects": [
             "client",
@@ -925,7 +925,7 @@
         {
           "id": "bannerlord",
           "ownership": [
-            "ReignBeta/src/Modules/Court/**"
+            "Reign/src/Modules/Court/**"
           ],
           "projects": [
             "client"
@@ -1064,7 +1064,7 @@
         {
           "id": "bannerlord",
           "ownership": [
-            "ReignBeta/src/Modules/Spymaster/**"
+            "Reign/src/Modules/Spymaster/**"
           ],
           "projects": [
             "client",
@@ -1222,7 +1222,7 @@
         {
           "id": "bannerlord",
           "ownership": [
-            "ReignBeta/src/Modules/KingdomEvents/**"
+            "Reign/src/Modules/KingdomEvents/**"
           ],
           "projects": [
             "client"
@@ -1335,7 +1335,7 @@
         {
           "id": "bannerlord",
           "ownership": [
-            "ReignBeta/src/Modules/Rebellion/**"
+            "Reign/src/Modules/Rebellion/**"
           ],
           "projects": [
             "client"
@@ -1362,7 +1362,7 @@
       "facets": [
         {
           "id": "bundled-gameplay",
-          "ownership": ["ReignBeta/src/Modules/Arena/ArenaOverhaul/**"],
+          "ownership": ["Reign/src/Modules/Arena/ArenaOverhaul/**"],
           "projects": ["arena-overhaul"],
           "testProjects": [],
           "defaultTier": 3,
@@ -1374,7 +1374,7 @@
         },
         {
           "id": "bannerlord",
-          "ownership": ["ReignBeta/src/Modules/Arena/Integration/**"],
+          "ownership": ["Reign/src/Modules/Arena/Integration/**"],
           "projects": ["client"],
           "testProjects": [],
           "defaultTier": 3,
@@ -1436,7 +1436,7 @@
         {
           "id": "bannerlord",
           "ownership": [
-            "ReignBeta/src/Modules/WorldSimulation/**"
+            "Reign/src/Modules/WorldSimulation/**"
           ],
           "projects": [
             "client"
@@ -1565,8 +1565,8 @@
         {
           "id": "bannerlord",
           "ownership": [
-            "ReignBeta/src/Modules/Portraits/**",
-            "ReignBeta/PortraitCache/**",
+            "Reign/src/Modules/Portraits/**",
+            "Reign/PortraitCache/**",
             "tools/update_shared_portrait_inventory.py"
           ],
           "projects": [
@@ -1625,13 +1625,13 @@
         {
           "id": "bannerlord",
           "ownership": [
-            "ReignBeta/src/Modules/UI/**",
-            "ReignBeta/GUI/**",
-            "ReignBeta/artwork/**",
-            "ReignBeta/EventArt/**",
-            "ReignBeta/TavernArt/**",
-            "ReignBeta/Videos/**",
-            "ReignBeta/ModuleData/**"
+            "Reign/src/Modules/UI/**",
+            "Reign/GUI/**",
+            "Reign/artwork/**",
+            "Reign/EventArt/**",
+            "Reign/TavernArt/**",
+            "Reign/Videos/**",
+            "Reign/ModuleData/**"
           ],
           "projects": [
             "client"
@@ -1714,14 +1714,14 @@
         {
           "id": "bannerlord",
           "ownership": [
-            "ReignBeta/ReignBeta.csproj",
-            "ReignBeta/Core/**",
-            "ReignBeta/Testing/**",
-            "ReignBeta/src/Modules/Platform/**",
-            "ReignBeta/src/Platform/**",
-            "ReignBeta/tools/**",
+            "Reign/ReignBeta.csproj",
+            "Reign/Core/**",
+            "Reign/Testing/**",
+            "Reign/src/Modules/Platform/**",
+            "Reign/src/Platform/**",
+            "Reign/tools/**",
             "tools/*.ps1",
-            "ReignBeta/lib/**"
+            "Reign/lib/**"
           ],
           "projects": [
             "client",

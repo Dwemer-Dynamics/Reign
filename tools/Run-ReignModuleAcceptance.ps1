@@ -9,7 +9,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$appRoot = 'D:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord\Modules\ReignBeta\server\app'
+$appRoot = 'D:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord\Modules\Reign\server\app'
 $verificationRoot = Join-Path $appRoot 'data\tests\verification'
 $runId = 'module-acceptance-' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + '-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
 $campaignId = '__verification_' + $runId.Replace('-', '_')

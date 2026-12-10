@@ -9,7 +9,7 @@ public sealed class PartyChatApproachTests
     public async Task ActualSendMethodRoutesApproachWaitAndTypedInput()
     {
         string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(),
-            "ReignBeta/src/Modules/Dialogue/UI/ViewModels/ReignPartyChatScreenVM.cs"));
+            "Reign/src/Modules/Dialogue/UI/ViewModels/ReignPartyChatScreenVM.cs"));
         const string signature = "public async void ExecuteSend()";
         int start = source.IndexOf(signature, StringComparison.Ordinal);
         int end = source.IndexOf("public async Task<ReignPartyChatBatchResult> SendAutomationLineAsync(", start, StringComparison.Ordinal);

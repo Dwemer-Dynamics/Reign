@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$LogPath = 'D:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord\Modules\ReignBeta\logs\action-gauntlet.jsonl',
+    [string]$LogPath = 'D:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord\Modules\Reign\logs\action-gauntlet.jsonl',
     [datetime]$SinceUtc = [datetime]::MinValue,
     [int]$ExpectedActionCount = 75
 )
@@ -8,7 +8,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$verificationRoot = 'D:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord\Modules\ReignBeta\server\app\data\tests\verification'
+$verificationRoot = 'D:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord\Modules\Reign\server\app\data\tests\verification'
 
 function Get-Value {
     param([object]$Object, [string]$Name, [object]$Default = $null)

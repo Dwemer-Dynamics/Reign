@@ -1289,7 +1289,7 @@ public sealed class StructuredActionToolsTests
     public void ExplicitCurrentDiagnosticBypassesHarnessActivationOnFreshCompletionAndReplay()
     {
         string root = TestOptions.FindWorkspace();
-        string campaign = Path.Combine(root, "ReignBeta", "src", "Modules", "WorldSimulation", "Campaign");
+        string campaign = Path.Combine(root, "Reign", "src", "Modules", "WorldSimulation", "Campaign");
         string host = File.ReadAllText(Path.Combine(campaign, "ReignLiveInteractionTestHost.cs"));
         string passive = File.ReadAllText(Path.Combine(campaign, "ReignLiveInteractionPassiveWorldHost.cs"));
         string controller = File.ReadAllText(Path.Combine(root, "ReignServer", "tests", "ReignLiveTest",
@@ -1581,7 +1581,7 @@ public sealed class StructuredActionToolsTests
         {
             Assert.Contains(state, observations);
             Assert.Contains("\"" + state + "\"", File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(),
-                "ReignBeta/src/Modules/WorldSimulation/Actions/ReignNativeActionConsole.cs")));
+                "Reign/src/Modules/WorldSimulation/Actions/ReignNativeActionConsole.cs")));
         }
     }
     [Fact] public void NativeRomanceAndTributeObservationsRetainScopeBoundsAndAuthority()

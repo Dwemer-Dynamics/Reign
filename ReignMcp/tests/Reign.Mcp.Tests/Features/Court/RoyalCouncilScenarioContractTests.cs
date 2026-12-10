@@ -20,7 +20,7 @@ public sealed class RoyalCouncilScenarioContractTests
         Assert.Contains("start Reign Royal Council test on disposable save", mcp, StringComparison.Ordinal);
         string catalog = File.ReadAllText(Path.Combine(root, "reign.testing.json"));
         Assert.Contains("capital-royal-council-manifest.json", catalog, StringComparison.Ordinal);
-        string ui = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "ReignBeta"), "ReignLiveInteractionUiCalibrationHost.cs", "/src/"));
+        string ui = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "Reign"), "ReignLiveInteractionUiCalibrationHost.cs", "/src/"));
         Assert.Contains("ReignRoyalCouncilScreenManager.TryExecuteAutomationAction", ui, StringComparison.Ordinal);
         Assert.Contains("royalCouncilProviderCallCount", ui, StringComparison.Ordinal);
     }
@@ -34,7 +34,7 @@ public sealed class RoyalCouncilScenarioContractTests
         Assert.Contains("ui_back", contract, StringComparison.Ordinal);
         Assert.Contains("ui_close", contract, StringComparison.Ordinal);
         Assert.Contains("campaign replacement fails", contract, StringComparison.Ordinal);
-        string source = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "ReignBeta"),
+        string source = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "Reign"),
             "ReignLiveInteractionUiCalibrationHost.cs", "/src/"));
         string open = source[source.IndexOf("bool docketClockIsolation", StringComparison.Ordinal)..
             source.IndexOf("double docketWorldDayBefore", StringComparison.Ordinal)];
@@ -60,7 +60,7 @@ public sealed class RoyalCouncilScenarioContractTests
     public void StandaloneAnnouncementPreviewProtectsClockWithoutDocketEnrollment()
     {
         string root = TestOptions.FindWorkspace();
-        string source = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "ReignBeta"),
+        string source = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "Reign"),
             "ReignLiveInteractionUiCalibrationHost.cs", "/src/"));
         string open = source[source.IndexOf("bool docketClockIsolation", StringComparison.Ordinal)..
             source.IndexOf("double docketWorldDayBefore", StringComparison.Ordinal)];
@@ -93,7 +93,7 @@ public sealed class RoyalCouncilScenarioContractTests
         Assert.Contains("economicadvisor", court, StringComparison.Ordinal);
         Assert.Contains("chancellor", court, StringComparison.Ordinal);
         Assert.Contains("foreignadvisor", court, StringComparison.Ordinal);
-        string vm = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "ReignBeta"), "ReignRoyalCouncilScreenVM.cs", "/src/"));
+        string vm = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "Reign"), "ReignRoyalCouncilScreenVM.cs", "/src/"));
         Assert.Contains("No advisor was called; no provider request was made.", vm, StringComparison.Ordinal);
         Assert.Contains("Route(string text)", vm, StringComparison.Ordinal);
     }
@@ -102,7 +102,7 @@ public sealed class RoyalCouncilScenarioContractTests
     public void RoyalCouncilPrefabKeepsPortraitsLabelsAndTranscriptInsideTheirFrames()
     {
         string root = TestOptions.FindWorkspace();
-        string path = Path.Combine(root, "ReignBeta", "GUI", "Prefabs", "ReignRoyalCouncilScreen.xml");
+        string path = Path.Combine(root, "Reign", "GUI", "Prefabs", "ReignRoyalCouncilScreen.xml");
         string source = File.ReadAllText(path);
         System.Xml.Linq.XDocument document = System.Xml.Linq.XDocument.Parse(source);
 

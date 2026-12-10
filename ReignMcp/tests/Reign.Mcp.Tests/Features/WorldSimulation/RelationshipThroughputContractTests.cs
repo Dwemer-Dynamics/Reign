@@ -47,7 +47,7 @@ public sealed class RelationshipThroughputContractTests
     {
         string root = TestOptions.FindWorkspace();
         string runtime = File.ReadAllText(Path.Combine(root,
-            "ReignBeta/src/Modules/Relationships/Integration/ReignRelationshipRealtimeClient.cs"));
+            "Reign/src/Modules/Relationships/Integration/ReignRelationshipRealtimeClient.cs"));
         int start = runtime.IndexOf("internal static async Task PullRelationshipNativeTargetsAsync", StringComparison.Ordinal);
         int end = runtime.IndexOf("private static async Task ReportRelationshipNativeReceiptsAsync", StringComparison.Ordinal);
         Assert.True(start >= 0 && end > start);
@@ -63,7 +63,7 @@ public sealed class RelationshipThroughputContractTests
         Assert.Contains("scope.Behavior.ApplyMarketSnapshot(scope.Timeline,", pull);
 
         string preparation = File.ReadAllText(Path.Combine(root,
-            "ReignBeta/src/Modules/Platform/Campaign/ReignCampaignPreparationCampaignBehavior.cs"));
+            "Reign/src/Modules/Platform/Campaign/ReignCampaignPreparationCampaignBehavior.cs"));
         Assert.Contains("PullRelationshipNativeTargetsAsync(OwnsProjection)", preparation);
         Assert.Contains("ReignRequestOwnership.Ensure(OwnsProjection, ", preparation);
     }

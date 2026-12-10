@@ -5,7 +5,7 @@ public sealed class FollowLifecycleContractTests
     private static string Read(string file, string suffix)
     {
         string root = TestOptions.FindWorkspace();
-        return File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "ReignBeta"), file, suffix));
+        return File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "Reign"), file, suffix));
     }
 
     [Fact]
