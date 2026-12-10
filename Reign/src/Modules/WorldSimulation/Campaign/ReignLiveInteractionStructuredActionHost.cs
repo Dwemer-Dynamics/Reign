@@ -8,8 +8,8 @@ using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Actions;
-using ReignBeta.Actions;
-using ReignBeta.World;
+using Reign.Client.Actions;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.Encounters;
@@ -18,21 +18,21 @@ using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Rebellion.Campaign;
-using ReignBeta.Relationships.Campaign;
-using ReignBeta.WorldSimulation.Actions;
-using ReignBeta.WorldSimulation.CampaignCommands;
-using ReignBeta.WorldSimulation.Rulers;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Rebellion.Campaign;
+using Reign.Client.Relationships.Campaign;
+using Reign.Client.WorldSimulation.Actions;
+using Reign.Client.WorldSimulation.CampaignCommands;
+using Reign.Client.WorldSimulation.Rulers;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Campaign
+namespace Reign.Client.WorldSimulation.Campaign
 {
     public static partial class ReignLiveInteractionTestHost
     {
@@ -167,7 +167,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                         {
                             if (enrollment.Value<bool?>("recoveryCheckpointVerified") != true)
                                 throw new InvalidOperationException("Government player-flow fixtures require a verified retained recovery checkpoint.");
-                            result = ReignBeta.Government.Testing.ReignGovernmentTestControls.PrepareGovernmentPlayerFlowFixture(ReignServices.Government
+                            result = Reign.Client.Government.Testing.ReignGovernmentTestControls.PrepareGovernmentPlayerFlowFixture(ReignServices.Government
                                 ?? throw new InvalidOperationException("Government system unavailable."), c, id);
                         }
                         else throw new InvalidOperationException("Choose a registered fixed structured fixture.");
@@ -232,7 +232,7 @@ namespace ReignBeta.WorldSimulation.Campaign
             var scope = ReignMainThread.CurrentGameScope;
             var court = ReignServices.Court;
             if (court == null) throw new InvalidOperationException("Court behavior unavailable.");
-            var courtOwner = new WeakReference<ReignBeta.Court.Campaign.ReignCourtCampaignBehavior>(court);
+            var courtOwner = new WeakReference<Reign.Client.Court.Campaign.ReignCourtCampaignBehavior>(court);
             bool OwnsLoad() => _armed && _gameInstanceId == instance && ReferenceEquals(ReignMainThread.CurrentGameScope, scope)
                 && courtOwner.TryGetTarget(out var owner) && ReferenceEquals(ReignServices.Court, owner)
                 && ReferenceEquals(ReignSaveSyncCoordinator.CurrentVerifiedLoad, load)
@@ -248,7 +248,7 @@ namespace ReignBeta.WorldSimulation.Campaign
 
             bool canArm = (string)args["control"] == "arm" && court.CanArmForeignAgentDelivery(
                 (string)args["agentHeroId"], (string)args["assignmentId"], (string)args["settlementId"], timeline);
-            return ReignBeta.Spymaster.Campaign.ReignSpymasterTestRuntime.ControlForeignAgentDelivery(
+            return Reign.Client.Spymaster.Campaign.ReignSpymasterTestRuntime.ControlForeignAgentDelivery(
                 args, c.Value<string>("operationId"), enrollment.Value<string>("campaignTestRunId"),
                 point, instance, generation, canArm, OwnsLoad);
 #endif
@@ -686,19 +686,19 @@ namespace ReignBeta.WorldSimulation.Campaign
 #if !REIGN_EXCLUDE_COURT
             var court = ReignServices.Court;
             var officeRows = new JArray();
-            var offices = (court?.Offices ?? new ReignBeta.Court.CourtOfficeAssignment[0])
+            var offices = (court?.Offices ?? new Reign.Client.Court.CourtOfficeAssignment[0])
                 .Where(o => o != null && ids.Contains(o.HeroStringId)).OrderBy(o => o.AssignmentId, StringComparer.Ordinal).ToList();
             foreach (var o in offices.Take(64)) officeRows.Add(new JObject { ["assignmentId"] = o.AssignmentId,
                 ["office"] = o.Office.ToString(), ["heroId"] = o.HeroStringId, ["isActive"] = o.IsActive,
                 ["assignedDay"] = o.AssignedDay, ["dismissedDay"] = o.DismissedDay,
                 ["revision"] = o.Revision, ["lastCommandId"] = o.LastCommandId });
-            var regents = (court?.Regents ?? new ReignBeta.Court.CourtRegentAssignment[0])
+            var regents = (court?.Regents ?? new Reign.Client.Court.CourtRegentAssignment[0])
                 .Where(r => r != null && ids.Contains(r.HeroStringId)).OrderBy(r => r.AssignmentId, StringComparer.Ordinal).ToList();
             var regentRows = new JArray();
             foreach (var r in regents.Take(64)) regentRows.Add(new JObject { ["assignmentId"] = r.AssignmentId,
                 ["heroId"] = r.HeroStringId, ["isActive"] = r.IsActive, ["assignedDay"] = r.AssignedDay,
                 ["dismissedDay"] = r.DismissedDay, ["revision"] = r.Revision, ["lastCommandId"] = r.LastCommandId });
-            var ambassadors = (court?.Ambassadors ?? new ReignBeta.Court.AmbassadorPosting[0])
+            var ambassadors = (court?.Ambassadors ?? new Reign.Client.Court.AmbassadorPosting[0])
                 .Where(a => a != null && ids.Contains(a.HeroStringId)).OrderBy(a => a.PostingId, StringComparer.Ordinal).ToList();
             var ambassadorRows = new JArray();
             foreach (var a in ambassadors.Take(64)) ambassadorRows.Add(new JObject { ["postingId"] = a.PostingId,
@@ -715,7 +715,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                 ["totalPaidGold"] = chancellor.TotalPaidGold, ["paidActiveDays"] = chancellor.PaidActiveDays,
                 ["failedPaymentDays"] = chancellor.FailedPaymentDays, ["emergency"] = chancellor.Emergency,
                 ["suppressesPetitions"] = chancellor.SuppressesPetitions } : null;
-            var serviceHistory = (court?.RulerDocketState?.History ?? new List<ReignBeta.Court.Campaign.ReignDocketHistoryRecord>())
+            var serviceHistory = (court?.RulerDocketState?.History ?? new List<Reign.Client.Court.Campaign.ReignDocketHistoryRecord>())
                 .Where(h => h != null && h.Type == "chancellor_service" && ids.Contains(h.ChancellorHeroId))
                 .OrderByDescending(h => h.Day).ThenBy(h => h.RecordId, StringComparer.Ordinal).ToList();
             var historyRows = new JArray();
@@ -729,7 +729,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                 ["ambassadorTotal"] = ambassadors.Count, ["ambassadorsTruncated"] = ambassadors.Count > 64,
                 ["chancellor"] = chancellorRow, ["chancellorHistory"] = historyRows,
                 ["chancellorHistoryTotal"] = serviceHistory.Count, ["chancellorHistoryTruncated"] = serviceHistory.Count > 64 };
-            var missions = (court?.SpymasterState?.Missions ?? new List<ReignBeta.Spymaster.Campaign.ReignSpymasterMission>())
+            var missions = (court?.SpymasterState?.Missions ?? new List<Reign.Client.Spymaster.Campaign.ReignSpymasterMission>())
                 .Where(m => m != null && ids.Contains(m.SpymasterHeroStringId))
                 .OrderBy(m => m.MissionId, StringComparer.Ordinal).ToList();
             var missionRows = new JArray();
@@ -744,7 +744,7 @@ namespace ReignBeta.WorldSimulation.Campaign
             snapshot["spymasterMissions"] = new JObject { ["schema"] = "reign-structured-spymaster-observation-v1",
                 ["requestedSpymasterIdsOnly"] = true, ["maximumRows"] = 64, ["total"] = missions.Count,
                 ["truncated"] = missions.Count > 64, ["rows"] = missionRows };
-            var effects = (court?.SpymasterState?.Effects ?? new List<ReignBeta.Spymaster.Campaign.ReignSpymasterSettlementEffect>())
+            var effects = (court?.SpymasterState?.Effects ?? new List<Reign.Client.Spymaster.Campaign.ReignSpymasterSettlementEffect>())
                 .Where(e => e != null && ids.Contains(e.AgentHeroStringId))
                 .OrderBy(e => e.EffectId, StringComparer.Ordinal).ToList();
             var effectRows = new JArray();

@@ -3,31 +3,31 @@ using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Government;
-using ReignBeta.Campaign;
-using ReignBeta.Family;
-using ReignBeta.Government;
-using ReignBeta.PartyAgency;
+using Reign.Client.Campaign;
+using Reign.Client.Family;
+using Reign.Client.Government;
+using Reign.Client.PartyAgency;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Encounters;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.Settlements.Workshops;
 using TaleWorlds.Core;
-using static ReignBeta.WorldSimulation.World.ReignWorldParsing;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Characters.Family;
-using ReignBeta.Characters.World;
-using ReignBeta.Dialogue.Runtime;
-using ReignBeta.Government.Campaign;
-using ReignBeta.Rebellion.Campaign;
-using ReignBeta.World;
-using ReignBeta.WorldSimulation.CampaignCommands;
-using ReignBeta.WorldSimulation.Domain;
-using ReignBeta.WorldSimulation.PartyAgency;
-using ReignBeta.WorldSimulation.Rulers;
-using ReignBeta.Platform.Runtime;
+using static Reign.Client.WorldSimulation.World.ReignWorldParsing;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Characters.Family;
+using Reign.Client.Characters.World;
+using Reign.Client.Dialogue.Runtime;
+using Reign.Client.Government.Campaign;
+using Reign.Client.Rebellion.Campaign;
+using Reign.Client.World;
+using Reign.Client.WorldSimulation.CampaignCommands;
+using Reign.Client.WorldSimulation.Domain;
+using Reign.Client.WorldSimulation.PartyAgency;
+using Reign.Client.WorldSimulation.Rulers;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.World
+namespace Reign.Client.WorldSimulation.World
 {
     public static partial class ReignActionValidator
     {

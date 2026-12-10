@@ -3,14 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.UI;
-using ReignBeta.UI.ViewModels;
+using Reign.Client.UI;
+using Reign.Client.UI.ViewModels;
 using TaleWorlds.CampaignSystem;
-using ReignBeta.Dialogue.Integration;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Dialogue.Integration;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.WorldSimulation.Campaign
+namespace Reign.Client.WorldSimulation.Campaign
 {
     public static partial class ReignLiveInteractionTestHost
     {

@@ -2,32 +2,32 @@
 using System;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.UI;
+using Reign.Client.UI;
 #if !REIGN_EXCLUDE_COURT
-using ReignBeta.Court;
+using Reign.Client.Court;
 #endif
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Diplomacy.Campaign;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Rebellion.Campaign;
-using ReignBeta.Relationships.Campaign;
-using ReignBeta.Relationships.Integration;
-using ReignBeta.Reputation.Campaign;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.Integration;
-using ReignBeta.WorldSimulation.Runtime;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Diplomacy.Campaign;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Rebellion.Campaign;
+using Reign.Client.Relationships.Campaign;
+using Reign.Client.Relationships.Integration;
+using Reign.Client.Reputation.Campaign;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.Integration;
+using Reign.Client.WorldSimulation.Runtime;
 #if !REIGN_EXCLUDE_COURT
-using ReignBeta.Court.Campaign;
+using Reign.Client.Court.Campaign;
 #endif
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Platform.Campaign
+namespace Reign.Client.Platform.Campaign
 {
     /// <summary>
     /// Owns the one blocking preparation pass for a campaign generation. Only

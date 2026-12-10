@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Government.Domain;
-using ReignBeta.WorldSimulation.Integration;
+using Reign.Client.Government.Domain;
+using Reign.Client.WorldSimulation.Integration;
 
-namespace ReignBeta.Government.Campaign
+namespace Reign.Client.Government.Campaign
 {
     public sealed partial class ReignGovernmentCampaignBehavior
     {

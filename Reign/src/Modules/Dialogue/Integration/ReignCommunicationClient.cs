@@ -2,18 +2,18 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Campaign;
+using Reign.Client.Campaign;
 using TaleWorlds.CampaignSystem;
-using static ReignBeta.Platform.Integration.ReignServerClient;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Integration;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.Platform.Runtime;
+using static Reign.Client.Platform.Integration.ReignServerClient;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Dialogue.Integration
+namespace Reign.Client.Dialogue.Integration
 {
     internal static class ReignCommunicationClient
     {

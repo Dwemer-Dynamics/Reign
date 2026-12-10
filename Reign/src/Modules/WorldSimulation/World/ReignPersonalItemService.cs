@@ -5,20 +5,20 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Campaign;
-using ReignBeta.PartyAgency;
+using Reign.Client.Campaign;
+using Reign.Client.PartyAgency;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Roster;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.ObjectSystem;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.World;
-using ReignBeta.WorldSimulation.PartyAgency;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.World;
+using Reign.Client.WorldSimulation.PartyAgency;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.World
+namespace Reign.Client.WorldSimulation.World
 {
     // A hero's gift is distinct from their party's shared supplies. The native save
     // owns personal holdings and delivery receipts, including exact item modifiers.

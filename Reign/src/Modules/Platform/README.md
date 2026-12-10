@@ -16,7 +16,7 @@ Mod entry point and shared runtime. `SubModule.cs` (behaviour and Harmony regist
 | `Domain` | 1 |
 | `Settings` | 1 |
 
-Namespaces in use: `ReignBeta.Platform.Integration (18)`, `ReignBeta.Platform.Compatibility (4)`, `ReignBeta.Platform.Runtime (4)`, `ReignBeta.Platform.Campaign (2)`, `ReignBeta.Platform.Domain (2)`, `AIEventsAndIntrigue.Settings (1)`, `ReignBeta (1)`, `ReignBeta.Platform.Settings (1)`.
+Namespaces in use: `Reign.Client.Platform.Integration (18)`, `Reign.Client.Platform.Compatibility (4)`, `Reign.Client.Platform.Runtime (4)`, `Reign.Client.Platform.Campaign (2)`, `Reign.Client.Platform.Domain (2)`, `AIEventsAndIntrigue.Settings (1)`, `Reign (1)`, `Reign.Client.Platform.Settings (1)`.
 
 ## Public surface
 

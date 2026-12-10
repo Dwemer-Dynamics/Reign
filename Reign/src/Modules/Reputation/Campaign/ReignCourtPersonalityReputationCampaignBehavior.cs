@@ -8,14 +8,14 @@ using Newtonsoft.Json.Linq;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Persistence.Save;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.Runtime;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Persistence.Save;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.Runtime;
 
-namespace ReignBeta.Reputation.Campaign
+namespace Reign.Client.Reputation.Campaign
 {
     public sealed class ReignCourtPersonalityReputationCampaignBehavior : CampaignBehaviorBase
     {

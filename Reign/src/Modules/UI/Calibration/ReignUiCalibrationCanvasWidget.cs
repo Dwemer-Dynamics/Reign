@@ -1,7 +1,7 @@
 using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
 
-namespace ReignBeta.UI.Calibration
+namespace Reign.Client.UI.Calibration
 {
     /// <summary>
     /// Full-surface pointer receiver for the debug-only live calibration overlay.

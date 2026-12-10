@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace ReignBeta.Court.Campaign
+namespace Reign.Client.Court.Campaign
 {
     public sealed class ReignEconomicReportState
     {

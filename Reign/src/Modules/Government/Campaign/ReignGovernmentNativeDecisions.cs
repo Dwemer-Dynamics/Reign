@@ -11,10 +11,10 @@ using TaleWorlds.CampaignSystem.Election;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.GameComponents;
-using ReignBeta.Government.Domain;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Government.Domain;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.Government.Campaign
+namespace Reign.Client.Government.Campaign
 {
     public sealed partial class ReignGovernmentCampaignBehavior
     {

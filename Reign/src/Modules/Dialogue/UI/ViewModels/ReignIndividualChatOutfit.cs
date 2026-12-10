@@ -6,10 +6,10 @@ using AIPortraits;
 using Newtonsoft.Json.Linq;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Library;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Portraits.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Portraits.Integration;
 
-namespace ReignBeta.Dialogue.UI
+namespace Reign.Client.Dialogue.UI
 {
     public sealed partial class ReignIndividualChatScreenVM
     {

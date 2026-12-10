@@ -2,20 +2,20 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Campaign;
-using ReignBeta.Shared.Characters;
+using Reign.Client.Campaign;
+using Reign.Shared.Characters;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
-using static ReignBeta.Platform.Integration.ReignServerClient;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Dialogue.Integration;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Relationships.Integration;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.Platform.Runtime;
+using static Reign.Client.Platform.Integration.ReignServerClient;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Dialogue.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Relationships.Integration;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Characters.Integration
+namespace Reign.Client.Characters.Integration
 {
     internal static class ReignNpcLivesClient
     {

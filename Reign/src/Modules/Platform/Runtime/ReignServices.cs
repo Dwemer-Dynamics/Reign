@@ -1,31 +1,31 @@
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Dialogue.Campaign;
-using ReignBeta.Diplomacy.Campaign;
-using ReignBeta.Diplomacy.ClanAccords;
-using ReignBeta.Government.Campaign;
-using ReignBeta.KingdomEvents.Campaign;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Platform.Campaign;
-using ReignBeta.Rebellion.Campaign;
-using ReignBeta.Relationships.Campaign;
-using ReignBeta.Reputation.Campaign;
-using ReignBeta.WorldSimulation.Actions;
-using ReignBeta.WorldSimulation.Arrests;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.CampaignCommands;
-using ReignBeta.WorldSimulation.Domain;
-using ReignBeta.WorldSimulation.Economy;
-using ReignBeta.WorldSimulation.News;
-using ReignBeta.WorldSimulation.PartyAgency;
-using ReignBeta.WorldSimulation.Rulers;
-using ReignBeta.WorldSimulation.World;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Dialogue.Campaign;
+using Reign.Client.Diplomacy.Campaign;
+using Reign.Client.Diplomacy.ClanAccords;
+using Reign.Client.Government.Campaign;
+using Reign.Client.KingdomEvents.Campaign;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Platform.Campaign;
+using Reign.Client.Rebellion.Campaign;
+using Reign.Client.Relationships.Campaign;
+using Reign.Client.Reputation.Campaign;
+using Reign.Client.WorldSimulation.Actions;
+using Reign.Client.WorldSimulation.Arrests;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.CampaignCommands;
+using Reign.Client.WorldSimulation.Domain;
+using Reign.Client.WorldSimulation.Economy;
+using Reign.Client.WorldSimulation.News;
+using Reign.Client.WorldSimulation.PartyAgency;
+using Reign.Client.WorldSimulation.Rulers;
+using Reign.Client.WorldSimulation.World;
 #if !REIGN_EXCLUDE_COURT
-using ReignBeta.Court;
-using ReignBeta.Court.Campaign;
-using ReignBeta.Court.WarCouncil;
+using Reign.Client.Court;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Court.WarCouncil;
 #endif
 
-namespace ReignBeta.Platform.Runtime
+namespace Reign.Client.Platform.Runtime
 {
     /// <summary>
     /// Process-wide registry of the live campaign behaviours. Each slot is written by its behaviour at exactly the

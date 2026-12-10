@@ -22,7 +22,7 @@
       "sources": [
         "AGENTS.md",
         "Reign/SubModule.xml",
-        "Reign/src/Modules/Platform/Settings/ReignBetaSettings.cs",
+        "Reign/src/Modules/Platform/Settings/ReignSettings.cs",
         "Reign/src/Modules/Platform/Campaign/ReignCampaignPreparationCampaignBehavior.cs"
       ],
       "notes": "Current managed WSL lifecycle/8089 overrides stale Windows/5101 instructions in the legacy player guide."
@@ -259,7 +259,7 @@
       "sources": [
         "AGENTS.md",
         "docs/REIGN_PLAYER_GUIDE.md",
-        "Reign/src/Modules/Platform/Settings/ReignBetaSettings.cs",
+        "Reign/src/Modules/Platform/Settings/ReignSettings.cs",
         "docs/agent/REIGN_XP_REWARDS.md",
         "docs/agent/PLAYER_ATTENTION_AND_APPROACHES.md",
         "docs/agent/NPC_LIVES_AND_STORYLINES_PLAN.md",

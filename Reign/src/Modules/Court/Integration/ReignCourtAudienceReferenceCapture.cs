@@ -7,9 +7,9 @@ using TaleWorlds.Core;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.MountAndBlade.View.Tableaus;
 using TaleWorlds.MountAndBlade.View.Tableaus.Thumbnails;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.Court.Integration
+namespace Reign.Client.Court.Integration
 {
     internal static class ReignCourtAudienceReferenceCapture
     {

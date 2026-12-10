@@ -13,7 +13,7 @@ Rebellion. Rebellion detection, uprisings and their campaign effects.
 | `Integration` | 1 |
 | `Testing` | 1 |
 
-Namespaces in use: `ReignBeta.World (6)`, `ReignBeta.Rebellion.Campaign (2)`, `ReignBeta.Rebellion.Integration (1)`, `ReignBeta.WorldSimulation.Campaign (1)`.
+Namespaces in use: `Reign.Client.World (6)`, `Reign.Client.Rebellion.Campaign (2)`, `Reign.Client.Rebellion.Integration (1)`, `Reign.Client.WorldSimulation.Campaign (1)`.
 
 ## Public surface
 

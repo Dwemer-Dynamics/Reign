@@ -6,9 +6,9 @@ using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Party.PartyComponents;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.Settlements.Workshops;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.Characters.Campaign
+namespace Reign.Client.Characters.Campaign
 {
     public sealed partial class ReignRecruitedNotableCampaignBehavior
     {

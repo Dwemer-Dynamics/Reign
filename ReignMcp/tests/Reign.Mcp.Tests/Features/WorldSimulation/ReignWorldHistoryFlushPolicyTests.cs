@@ -1,4 +1,4 @@
-using ReignBeta.WorldSimulation.Integration;
+using Reign.Client.WorldSimulation.Integration;
 
 namespace Reign.Mcp.Tests;
 

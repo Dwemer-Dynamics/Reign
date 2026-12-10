@@ -4,14 +4,14 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Campaign;
+using Reign.Client.Campaign;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
-using static ReignBeta.Court.Campaign.ReignCourtCampaignBehavior;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
+using static Reign.Client.Court.Campaign.ReignCourtCampaignBehavior;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Court.Campaign
+namespace Reign.Client.Court.Campaign
 {
     internal static partial class ReignCourtTestControls
     {

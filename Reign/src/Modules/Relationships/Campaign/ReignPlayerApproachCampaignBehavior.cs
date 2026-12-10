@@ -4,9 +4,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ReignBeta.UI;
-using ReignBeta.World;
-using ReignBeta.Shared;
+using Reign.Client.UI;
+using Reign.Client.World;
+using Reign.Shared;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Party;
@@ -14,15 +14,15 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.ScreenSystem;
 using NativeCampaign = TaleWorlds.CampaignSystem.Campaign;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Relationships.Integration;
-using ReignBeta.Relationships.UI;
-using ReignBeta.WorldSimulation.CampaignCommands;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Relationships.Integration;
+using Reign.Client.Relationships.UI;
+using Reign.Client.WorldSimulation.CampaignCommands;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Relationships.Campaign
+namespace Reign.Client.Relationships.Campaign
 {
     public sealed class ReignPlayerApproachCampaignBehavior : CampaignBehaviorBase
     {
@@ -104,7 +104,7 @@ namespace ReignBeta.Relationships.Campaign
         }
         private static bool Ready() => !ReignCampaignInitializationGate.IsPending
             && NativeCampaign.Current != null && MobileParty.MainParty != null
-            && Platform.Settings.ReignBetaSettings.Instance?.UseLocalServer != false
+            && Platform.Settings.ReignSettings.Instance?.UseLocalServer != false
             && Hero.MainHero?.IsAlive == true && !Hero.MainHero.IsPrisoner && MobileParty.MainParty?.MapEvent == null;
 
         private async Task EvaluateSharedAndPatrolAsync()

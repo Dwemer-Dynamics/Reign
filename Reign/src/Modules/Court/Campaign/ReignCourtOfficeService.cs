@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TaleWorlds.CampaignSystem;
-using ReignBeta.Court.WarCouncil;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Court.WarCouncil;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Court.Campaign
+namespace Reign.Client.Court.Campaign
 {
     public static class ReignCourtOfficeService
     {

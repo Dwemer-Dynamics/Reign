@@ -1,7 +1,7 @@
 using System;
 using TaleWorlds.SaveSystem;
 
-namespace ReignBeta.Government
+namespace Reign.Client.Government
 {
     public sealed class ReignGovernmentStateRecord
     {

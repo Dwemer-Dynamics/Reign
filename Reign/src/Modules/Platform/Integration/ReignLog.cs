@@ -10,7 +10,7 @@ using Newtonsoft.Json.Serialization;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 
-namespace ReignBeta.Platform.Integration
+namespace Reign.Client.Platform.Integration
 {
     public static class ReignLog
     {
@@ -213,7 +213,7 @@ namespace ReignBeta.Platform.Integration
             {
                 string directory = Path.Combine(BasePath.Name, "Modules", "Reign", "logs");
                 Directory.CreateDirectory(directory);
-                string path = Path.Combine(directory, "reignbeta.log");
+                string path = Path.Combine(directory, "reign.log");
                 lock (FileLock)
                 {
                     TrimTail(path);

@@ -3,7 +3,7 @@ param()
 $ErrorActionPreference = 'Stop'
 $workspace = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..\..'))
 $kit = Join-Path $workspace 'Reign\artwork\ui-modern-style-kit'
-$parts = Join-Path $workspace 'Reign\GUI\SpriteParts\ui_reignbeta_tavern_house'
+$parts = Join-Path $workspace 'Reign\GUI\SpriteParts\ui_reign_tavern_house'
 $sources = Join-Path $kit 'generated-sources\tavern-house-v2'
 $palette = (Get-Content -LiteralPath (Join-Path $kit 'palette.json') -Raw | ConvertFrom-Json -AsHashtable).tokens
 Add-Type -AssemblyName System.Drawing

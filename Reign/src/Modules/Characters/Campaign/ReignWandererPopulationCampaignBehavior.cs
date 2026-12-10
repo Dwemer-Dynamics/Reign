@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Shared.Characters;
+using Reign.Shared.Characters;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
@@ -13,15 +13,15 @@ using TaleWorlds.Core;
 using TaleWorlds.Localization;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.ObjectSystem;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Persistence.Save;
-using ReignBeta.Platform.Integration;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Persistence.Save;
+using Reign.Client.Platform.Integration;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Characters.Campaign
+namespace Reign.Client.Characters.Campaign
 {
     public sealed class ReignWandererPopulationCampaignBehavior : CampaignBehaviorBase
     {

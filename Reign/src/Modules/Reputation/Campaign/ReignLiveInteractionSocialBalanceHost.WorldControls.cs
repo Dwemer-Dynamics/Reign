@@ -3,24 +3,24 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.UI;
+using Reign.Client.UI;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
 using TaleWorlds.CampaignSystem.GameMenus;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Diplomacy.UI;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Rebellion.Campaign;
-using ReignBeta.Reputation.Campaign;
-using ReignBeta.WorldSimulation.Integration;
-using ReignBeta.WorldSimulation.Runtime;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Diplomacy.UI;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Rebellion.Campaign;
+using Reign.Client.Reputation.Campaign;
+using Reign.Client.WorldSimulation.Integration;
+using Reign.Client.WorldSimulation.Runtime;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Campaign
+namespace Reign.Client.WorldSimulation.Campaign
 {
     public static partial class ReignLiveInteractionTestHost
     {
@@ -479,7 +479,7 @@ namespace ReignBeta.WorldSimulation.Campaign
             ReignRebellionCampaignBehavior rebellion = ReignServices.Rebellion;
             return new JObject
             {
-                ["weeklyRolls"] = new JArray((rebellion?.WeeklyRolls ?? new List<ReignBeta.World.ReignRebellionWeeklyRollRecord>())
+                ["weeklyRolls"] = new JArray((rebellion?.WeeklyRolls ?? new List<Reign.Client.World.ReignRebellionWeeklyRollRecord>())
                     .Select(x => new JObject
                     {
                         ["kingdomId"] = x.KingdomStringId, ["clanId"] = x.ClanStringId,
@@ -488,7 +488,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                         ["triggered"] = x.Triggered, ["testOverride"] = x.TestOverride,
                         ["testRunId"] = x.TestRunId ?? string.Empty
                     })),
-                ["movements"] = new JArray((rebellion?.Movements ?? new List<ReignBeta.World.ReignRebellionMovementRecord>())
+                ["movements"] = new JArray((rebellion?.Movements ?? new List<Reign.Client.World.ReignRebellionMovementRecord>())
                     .Select(x => new JObject
                     {
                         ["movementId"] = x.MovementId, ["parentKingdomId"] = x.ParentKingdomStringId,

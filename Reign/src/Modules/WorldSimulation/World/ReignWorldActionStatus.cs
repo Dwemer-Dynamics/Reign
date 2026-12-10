@@ -1,4 +1,4 @@
-namespace ReignBeta.WorldSimulation.World
+namespace Reign.Client.WorldSimulation.World
 {
     public enum ReignWorldActionStatus
     {

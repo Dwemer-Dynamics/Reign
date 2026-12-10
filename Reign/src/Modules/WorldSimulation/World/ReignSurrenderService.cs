@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using ReignBeta.Campaign;
-using ReignBeta.UI;
+using Reign.Client.Campaign;
+using Reign.Client.UI;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
-using ReignBeta.Dialogue.Runtime;
+using Reign.Client.Dialogue.Runtime;
 using TaleWorlds.CampaignSystem.Encounters;
 using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Party;
@@ -13,13 +13,13 @@ using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.ScreenSystem;
 using NativeCampaign = TaleWorlds.CampaignSystem.Campaign;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Platform.Campaign;
-using ReignBeta.World;
-using ReignBeta.WorldSimulation.UI;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Platform.Campaign;
+using Reign.Client.World;
+using Reign.Client.WorldSimulation.UI;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.World
+namespace Reign.Client.WorldSimulation.World
 {
     internal static class ReignSurrenderService
     {

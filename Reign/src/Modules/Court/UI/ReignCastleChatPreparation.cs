@@ -1,18 +1,18 @@
 using System;
 using System.Threading.Tasks;
 using System.Linq;
-using ReignBeta.Court;
-using ReignBeta.UI.ViewModels;
+using Reign.Client.Court;
+using Reign.Client.UI.ViewModels;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
-using ReignBeta.Court.Campaign;
-using ReignBeta.Court.Integration;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Court.Integration;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.Court.UI
+namespace Reign.Client.Court.UI
 {
     public static class ReignCastleChatPreparation
     {
@@ -23,7 +23,7 @@ namespace ReignBeta.Court.UI
             // The persisted session is created before any asynchronous image or dialogue work.
             // Closing the layout cannot reshuffle it; preparation can be resumed idempotently.
             closeLayout?.Invoke();
-            string room = ReignCastleLayoutScreenVM.RoomName((ReignBeta.CastleChat.CastleRoom)session.Room);
+            string room = ReignCastleLayoutScreenVM.RoomName((Reign.Client.CastleChat.CastleRoom)session.Room);
             Settlement settlement = string.IsNullOrWhiteSpace(session.SettlementStringId)
                 ? Settlement.CurrentSettlement
                 : Settlement.Find(session.SettlementStringId);
@@ -46,7 +46,7 @@ namespace ReignBeta.Court.UI
             {
                 ReignCourtServerResponse prompts = await ReignCourtServerClient.ResolveCastleChatPromptsAsync(
                     session.CultureId, ReignCourtCampaignBehavior.CastleRoomPromptKey(
-                        (ReignBeta.CastleChat.CastleRoom)session.Room),
+                        (Reign.Client.CastleChat.CastleRoom)session.Room),
                     ownershipMode,
                     settlement?.Name?.ToString() ?? "this settlement",
                     settlement?.OwnerClan?.Leader?.Name?.ToString() ?? "the settlement's ruling clan",

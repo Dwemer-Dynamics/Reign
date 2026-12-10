@@ -5,15 +5,15 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Government;
 using Reign.Core.Contracts.World;
-using ReignBeta.Campaign;
+using Reign.Client.Campaign;
 using TaleWorlds.CampaignSystem;
-using ReignBeta.Government.Domain;
-using ReignBeta.Persistence.Save;
-using ReignBeta.WorldSimulation.News;
-using ReignBeta.WorldSimulation.Runtime;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Government.Domain;
+using Reign.Client.Persistence.Save;
+using Reign.Client.WorldSimulation.News;
+using Reign.Client.WorldSimulation.Runtime;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Government.Campaign
+namespace Reign.Client.Government.Campaign
 {
     public sealed partial class ReignGovernmentCampaignBehavior
     {

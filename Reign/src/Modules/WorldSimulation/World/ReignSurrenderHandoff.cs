@@ -1,6 +1,6 @@
 using System;
 
-namespace ReignBeta.WorldSimulation.World
+namespace Reign.Client.WorldSimulation.World
 {
     internal enum ReignSurrenderHandoffState { Waiting, AwaitingCapture, Captured, EncounterLost }
 

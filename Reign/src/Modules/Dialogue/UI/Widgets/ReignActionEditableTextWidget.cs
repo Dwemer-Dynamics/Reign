@@ -5,14 +5,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text;
-using ReignBeta.UI.ViewModels;
+using Reign.Client.UI.ViewModels;
 using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.InputSystem;
 using TaleWorlds.TwoDimension;
 using Vector2 = NumericsVectors::System.Numerics.Vector2;
 
-namespace ReignBeta.Dialogue.UI
+namespace Reign.Client.Dialogue.UI
 {
     public sealed class ReignActionEditableTextWidget : EditableTextWidget
     {
@@ -50,7 +50,7 @@ namespace ReignBeta.Dialogue.UI
             {
                 if (!_missingComposerReported)
                 {
-                    ReignBeta.Platform.Integration.ReignLog.Warn("Action editor has no registered composer: widget=" + Id);
+                    Reign.Client.Platform.Integration.ReignLog.Warn("Action editor has no registered composer: widget=" + Id);
                     _missingComposerReported = true;
                 }
                 return;

@@ -17,7 +17,7 @@ Shared UI and runtime assets. Shared widgets and view models, UI calibration, ty
 | `Widgets` | 2 |
 | `EventArt` | 1 |
 
-Namespaces in use: `ReignBeta.UI (6)`, `ReignBeta.UI.HiddenInformation (4)`, `ReignBeta.UI.Tavern (4)`, `ReignBeta.UI.Calibration (2)`, `ReignBeta.UI.GameMenu (2)`, `ReignBeta.UI.ViewModels (2)`, `ReignBeta.UI.Widgets (2)`, `ReignBeta.UI.EventArt (1)`.
+Namespaces in use: `Reign.Client.UI (6)`, `Reign.Client.UI.HiddenInformation (4)`, `Reign.Client.UI.Tavern (4)`, `Reign.Client.UI.Calibration (2)`, `Reign.Client.UI.GameMenu (2)`, `Reign.Client.UI.ViewModels (2)`, `Reign.Client.UI.Widgets (2)`, `Reign.Client.UI.EventArt (1)`.
 
 ## Public surface
 

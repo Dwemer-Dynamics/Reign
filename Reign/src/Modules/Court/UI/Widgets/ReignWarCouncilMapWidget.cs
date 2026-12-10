@@ -1,16 +1,16 @@
 using System;
 using System.Collections.Generic;
-using ReignBeta.Shared.WarCouncil;
-using ReignBeta.UI.EventArt;
-using ReignBeta.UI.ViewModels;
-using ReignBeta.UI.Widgets;
+using Reign.Shared.WarCouncil;
+using Reign.Client.UI.EventArt;
+using Reign.Client.UI.ViewModels;
+using Reign.Client.UI.Widgets;
 using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.InputSystem;
-using ReignBeta.Court.UI;
-using ReignBeta.Portraits.UI;
+using Reign.Client.Court.UI;
+using Reign.Client.Portraits.UI;
 
-namespace ReignBeta.UI
+namespace Reign.Client.UI
 {
     /// <summary>Close fixed-scale parchment map with bounded click-drag panning and live pieces.</summary>
     public sealed class ReignWarCouncilMapWidget : Widget

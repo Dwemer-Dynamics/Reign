@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using TaleWorlds.SaveSystem;
 
-namespace ReignBeta.Events
+namespace Reign.Client.Events
 {
     public sealed class ReignKingdomEventRecord
     {

@@ -1,6 +1,6 @@
 using TaleWorlds.SaveSystem;
 
-namespace ReignBeta.World
+namespace Reign.Client.World
 {
     /// <summary>
     /// The latest authoritative weekly rebellion roll for one vassal clan.

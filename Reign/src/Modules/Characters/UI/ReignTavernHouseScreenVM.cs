@@ -6,23 +6,23 @@ using AIPortraits;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Newtonsoft.Json.Serialization;
-using ReignBeta.Campaign;
-using ReignBeta.Shared.Characters;
-using ReignBeta.UI.EventArt;
+using Reign.Client.Campaign;
+using Reign.Shared.Characters;
+using Reign.Client.UI.EventArt;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Library;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
-using ReignBeta.Portraits.Integration;
-using ReignBeta.Portraits.UI;
-using ReignBeta.UI.ViewModels;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
+using Reign.Client.Portraits.Integration;
+using Reign.Client.Portraits.UI;
+using Reign.Client.UI.ViewModels;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Characters.UI
+namespace Reign.Client.Characters.UI
 {
     public sealed class ReignTavernHouseScreenVM : ViewModel, IReignTavernActionHost
     {
@@ -88,7 +88,7 @@ namespace ReignBeta.Characters.UI
             ? "Private visit · " + string.Join(", ", _receipt.ParticipantHeroIds.Select(id => _staff.FirstOrDefault(h => h.StringId == id)?.Name?.ToString() ?? id))
             : _receipt?.Paid == true ? "Payment complete · confirmation pending" : "Speak with the madam to agree on company and payment.";
         [DataSourceProperty] public string InputText { get => Composer.State.Text; set => Composer.SetText(value); }
-        [DataSourceProperty] public bool ImagesEnabled => ReignBetaSettings.Instance?.TavernHouseImageGeneration ?? true;
+        [DataSourceProperty] public bool ImagesEnabled => ReignSettings.Instance?.TavernHouseImageGeneration ?? true;
         [DataSourceProperty] public string ImageToggleText => ImagesEnabled ? "Scene images: ON" : "Scene images: OFF";
         [DataSourceProperty] public bool IsPortraitPreviewVisible => _preview != null;
         [DataSourceProperty] public string PortraitPreviewName => _preview?.Name ?? "";
@@ -126,7 +126,7 @@ namespace ReignBeta.Characters.UI
             }
             _receipt = _house.GetOpenVisit(town);
             if (_receipt != null && !string.IsNullOrWhiteSpace(_receipt.ConversationId)) _conversationId = _receipt.ConversationId;
-            ReignBeta.Characters.Actions.ReignTavernHouseAction.Open(this, () => TavernActionContext);
+            Reign.Client.Characters.Actions.ReignTavernHouseAction.Open(this, () => TavernActionContext);
             Refresh();
         }
 
@@ -159,7 +159,7 @@ namespace ReignBeta.Characters.UI
             if (_pendingTurn != null) { _ = ContinueTurnAsync(); return; }
             string text = InputText.Trim();
             if (text.Length == 0) return;
-            var action = Composer.State.Draft == null ? null : ReignBeta.Actions.ReignActionService.Copy(Composer.State.Draft);
+            var action = Composer.State.Draft == null ? null : Reign.Client.Actions.ReignActionService.Copy(Composer.State.Draft);
             InputText = ""; AddLine(Hero.MainHero.Name.ToString(), text, "player");
             StartTurn(text, action);
         }
@@ -304,8 +304,8 @@ namespace ReignBeta.Characters.UI
 
         public void ExecuteToggleImages()
         {
-            if (_fixture || ReignBetaSettings.Instance == null) return;
-            ReignBetaSettings.Instance.TavernHouseImageGeneration = !ImagesEnabled;
+            if (_fixture || ReignSettings.Instance == null) return;
+            ReignSettings.Instance.TavernHouseImageGeneration = !ImagesEnabled;
             Refresh();
         }
 
@@ -360,7 +360,7 @@ namespace ReignBeta.Characters.UI
         {
             if (!_fixture) _receipt = _house?.GetOpenVisit(Town) ?? _receipt;
             ReignActionBuilder.CloseFor(this); _composer?.Dispose();
-            ReignBeta.Characters.Actions.ReignTavernHouseAction.Close(this);
+            Reign.Client.Characters.Actions.ReignTavernHouseAction.Close(this);
             if (_finalized) return;
             _finalized = true;
             // A debit awaiting server confirmation stays open and resumes with the original receipt.

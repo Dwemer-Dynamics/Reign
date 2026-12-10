@@ -8,7 +8,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using ReignPortraits;
 
-namespace ReignBeta.Portraits.Integration
+namespace Reign.Client.Portraits.Integration
 {
     internal static class ReignSharedPortraitProduct
     {

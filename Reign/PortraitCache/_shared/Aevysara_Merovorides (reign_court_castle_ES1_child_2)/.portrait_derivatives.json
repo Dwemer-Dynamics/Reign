@@ -97,7 +97,7 @@
     },
     "originalGenerationReceipt": {
       "path": "C:\\ReignPortraitRebuild\\2026-10-07-01a11741-culture-v2\\_shared\\Aevysara_Merovorides (reign_court_castle_ES1_child_2)\\.ai_generation.json",
-      "sha256": "2aa619f6f7340f837b80f6372717f49b3be143433cd1c089f77a40dd7c48cefd"
+      "sha256": "d6718cbc66af5450c13dd8351cf2ed1221adf58c20a916a23d9649d195f7ab33"
     },
     "legacyCropFieldRole": "Retained fullbody reference windows; NOT new chest pixel derivation.",
     "originalFullbodyTicksExactDecimal": "639270898373877590",
@@ -179,7 +179,7 @@
       "sha256": "ee2a58c7c95801b3b14100d24067d482e25de857f8f3c09ca64d422f9c2714ad"
     },
     "nativeCodecAssembly": {
-      "path": "D:\\Projects\\Reign\\.codex-build\\reign-mcp\\validation\\20261007-181216-5bee7061\\client\\out\\ReignBeta.dll",
+      "path": "D:\\Projects\\Reign\\.codex-build\\reign-mcp\\validation\\20261007-181216-5bee7061\\client\\out\\Reign.dll",
       "sha256": "498c5d8e7af24226dbf5b9d37147fd562cf0e42b6477b6f4607f6011905ac5b8"
     },
     "candidateRootRelease": {

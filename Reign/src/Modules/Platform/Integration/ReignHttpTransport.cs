@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
-namespace ReignBeta.Platform.Integration
+namespace Reign.Client.Platform.Integration
 {
     // The one HTTP transport to the local Reign server: pooled clients per route class,
     // read-only candidate fallback with the shared circuit breaker, transport diagnostics,

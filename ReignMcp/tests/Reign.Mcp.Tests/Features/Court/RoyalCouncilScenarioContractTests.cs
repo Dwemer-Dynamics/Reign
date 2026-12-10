@@ -201,7 +201,7 @@ public sealed class RoyalCouncilScenarioContractTests
             Assert.Equal("@PortraitId", (string?)nativePortrait.Attribute("ImageId"));
             Assert.Equal("@PortraitAdditionalArgs", (string?)nativePortrait.Attribute("AdditionalArgs"));
             Assert.Equal("@PortraitTextureProviderName", (string?)nativePortrait.Attribute("TextureProviderName"));
-            Assert.Equal("ReignBeta.UI.Widgets.ReignPortraitWidget", (string?)generatedPortrait.Attribute("Type"));
+            Assert.Equal("Reign.Client.UI.Widgets.ReignPortraitWidget", (string?)generatedPortrait.Attribute("Type"));
             Assert.Equal("false", (string?)generatedPortrait.Attribute("UseFullBody"));
             Assert.Null(generatedPortrait.Attribute("UseEllipseMask"));
             Assert.DoesNotContain(clip.Descendants(),

@@ -3,25 +3,25 @@ using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using Reign.Shared;
-using ReignBeta.Events;
-using ReignBeta.World;
+using Reign.Client.Events;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
-using ReignBeta.Rebellion.Campaign;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.News;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
+using Reign.Client.Rebellion.Campaign;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.News;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.KingdomEvents.Campaign
+namespace Reign.Client.KingdomEvents.Campaign
 {
     internal sealed class ReignKingdomEventDefinition
     {
@@ -703,7 +703,7 @@ namespace ReignBeta.KingdomEvents.Campaign
 
         private static bool CanRun()
         {
-            ReignBetaSettings settings = ReignBetaSettings.Instance;
+            ReignSettings settings = ReignSettings.Instance;
             if (settings != null && (!settings.Enabled || !settings.KingdomEventsEnabled))
             {
                 return false;

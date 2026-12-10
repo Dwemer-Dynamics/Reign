@@ -5,8 +5,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using AIPortraits;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Campaign;
-using ReignBeta.Court;
+using Reign.Client.Campaign;
+using Reign.Client.Court;
 using Reign.Core.Contracts.Dialogue;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
@@ -14,27 +14,27 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
 using TaleWorlds.Library;
-using static ReignBeta.Dialogue.UI.ReignChatText;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Dialogue.Campaign;
-using ReignBeta.Dialogue.Integration;
-using ReignBeta.Dialogue.Runtime;
-using ReignBeta.Platform.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
-using ReignBeta.Portraits.Integration;
-using ReignBeta.Relationships.Integration;
-using ReignBeta.UI.ViewModels;
-using ReignBeta.WorldSimulation.Campaign;
+using static Reign.Client.Dialogue.UI.ReignChatText;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Dialogue.Campaign;
+using Reign.Client.Dialogue.Integration;
+using Reign.Client.Dialogue.Runtime;
+using Reign.Client.Platform.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
+using Reign.Client.Portraits.Integration;
+using Reign.Client.Relationships.Integration;
+using Reign.Client.UI.ViewModels;
+using Reign.Client.WorldSimulation.Campaign;
 #if !REIGN_EXCLUDE_COURT
-using ReignBeta.Court.Campaign;
+using Reign.Client.Court.Campaign;
 #endif
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Dialogue.UI
+namespace Reign.Client.Dialogue.UI
 {
-    public sealed partial class ReignIndividualChatScreenVM : ViewModel, ReignBeta.Dialogue.UI.IReignActionHost
+    public sealed partial class ReignIndividualChatScreenVM : ViewModel, Reign.Client.Dialogue.UI.IReignActionHost
     {
         public IReadOnlyList<Hero> ActionParticipants => new[] { _hero };
         public bool ActionBusy => _presentationInitializing || IsBusy || IsPregnancyWarningVisible || IsOutfitVisible || _calibrationMode;
@@ -383,7 +383,7 @@ namespace ReignBeta.Dialogue.UI
                 return;
             }
 
-            await SendTextAsync(text, true, actionDraft: ActionDraft == null ? null : ReignBeta.Actions.ReignActionService.Copy(ActionDraft), recoveredInput: _recoveredDraftReview.SelectedDraft);
+            await SendTextAsync(text, true, actionDraft: ActionDraft == null ? null : Reign.Client.Actions.ReignActionService.Copy(ActionDraft), recoveredInput: _recoveredDraftReview.SelectedDraft);
         }
 
         public Task<ReignDialogueReply> SendAutomationLineAsync(string text)
@@ -416,7 +416,7 @@ namespace ReignBeta.Dialogue.UI
             if (draft == null || marker < 0
                 || marker != template.LastIndexOf("{action}", StringComparison.Ordinal))
                 throw new InvalidOperationException("Supply one action insertion marker.");
-            ReignBeta.WorldSimulation.Actions.ReignActionWording.Render(draft);
+            Reign.Client.WorldSimulation.Actions.ReignActionWording.Render(draft);
             Composer.SetText(template.Substring(0, marker));
             Composer.Insert(draft);
             Composer.Replace(Composer.State.Text.Length, 0, template.Substring(marker + 8));
@@ -669,7 +669,7 @@ namespace ReignBeta.Dialogue.UI
                     // Existing receipts/outcomes are separate system lines after the exact NPC line.
                     List<string> statusLines = reply.Ok ? ReignStructuredActionClient.NativeStatusLines(reply.RawResponse) : new List<string>();
                     if (heldDirectiveId != null)
-                        statusLines.Add("[unknown: " + ReignBeta.WorldSimulation.Actions.ReignCompletedOrderPolicy.UncertainExecutionMarker + "]");
+                        statusLines.Add("[unknown: " + Reign.Client.WorldSimulation.Actions.ReignCompletedOrderPolicy.UncertainExecutionMarker + "]");
                     if (reply.Ok && (!string.IsNullOrWhiteSpace(reply.Text) || !npcOpening && statusLines.Count > 0))
                     {
                         ClearFailedConversationTurn();
@@ -696,7 +696,7 @@ namespace ReignBeta.Dialogue.UI
                             if (!_isOfficialAmbassadorMode) AcknowledgeViewInsertion(owner, reply);
                         }
                         foreach (string statusLine in statusLines) AddSystemLine(statusLine);
-                        if (!string.IsNullOrWhiteSpace(reply.ActionShadowPreview) && ReignBetaSettings.Instance?.DebugMessagesEnabled == true)
+                        if (!string.IsNullOrWhiteSpace(reply.ActionShadowPreview) && ReignSettings.Instance?.DebugMessagesEnabled == true)
                         {
                             AddSystemLine(reply.ActionShadowPreview);
                         }

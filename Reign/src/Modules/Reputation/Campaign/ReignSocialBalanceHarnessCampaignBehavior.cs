@@ -4,13 +4,13 @@ using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using TaleWorlds.CampaignSystem;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Persistence.Save;
-using ReignBeta.Platform.Integration;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Persistence.Save;
+using Reign.Client.Platform.Integration;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Reputation.Campaign
+namespace Reign.Client.Reputation.Campaign
 {
     /// <summary>
     /// Save-backed receipts and reversible test overrides for the explicitly

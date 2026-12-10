@@ -1,8 +1,8 @@
 using System;
 using TaleWorlds.SaveSystem;
-using ReignBeta.WorldSimulation.World;
+using Reign.Client.WorldSimulation.World;
 
-namespace ReignBeta.World
+namespace Reign.Client.World
 {
     public class ReignWorldActionRecord
     {

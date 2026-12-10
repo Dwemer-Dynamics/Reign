@@ -4,25 +4,25 @@ using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Campaign;
-using ReignBeta.Government;
-using ReignBeta.World;
+using Reign.Client.Campaign;
+using Reign.Client.Government;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
 using TaleWorlds.CampaignSystem.Settlements;
-using static ReignBeta.Platform.Integration.ReignServerClient;
-using ReignBeta.Diplomacy.World;
-using ReignBeta.Government.Campaign;
-using ReignBeta.Platform.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
-using ReignBeta.Rebellion.Campaign;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.Runtime;
-using ReignBeta.Platform.Runtime;
+using static Reign.Client.Platform.Integration.ReignServerClient;
+using Reign.Client.Diplomacy.World;
+using Reign.Client.Government.Campaign;
+using Reign.Client.Platform.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
+using Reign.Client.Rebellion.Campaign;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.Runtime;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Diplomacy.Integration
+namespace Reign.Client.Diplomacy.Integration
 {
     public sealed class ReignDiplomacyEvaluationResult
     {
@@ -113,7 +113,7 @@ namespace ReignBeta.Diplomacy.Integration
         {
             try
             {
-                ReignBetaSettings settings = ReignBetaSettings.Instance;
+                ReignSettings settings = ReignSettings.Instance;
                 if (settings != null && (!settings.UseLocalServer || !settings.AllowAutonomousWorldTicks))
                 {
                     return new ReignDiplomacyEvaluationResult { Ok = true, Status = "disabled" };
@@ -141,7 +141,7 @@ namespace ReignBeta.Diplomacy.Integration
         {
             try
             {
-                ReignBetaSettings settings = ReignBetaSettings.Instance;
+                ReignSettings settings = ReignSettings.Instance;
                 if (settings != null && (!settings.UseLocalServer
                     || !settings.AllowAutonomousWorldTicks))
                 {
@@ -250,7 +250,7 @@ namespace ReignBeta.Diplomacy.Integration
                 {
                     ReignRequestOwnership.Ensure(() => ownsPoll() && ReignHttpTransport.IsAllowedPinnedOrigin(origin),
                         "military readiness update");
-                    ReignBeta.WorldSimulation.Economy.ReignMilitaryReadiness.AcceptPressure(
+                    Reign.Client.WorldSimulation.Economy.ReignMilitaryReadiness.AcceptPressure(
                         pressureSnapshot, campaignId, timelineId, requestedDay);
                 }).ConfigureAwait(false);
             foreach (JObject item in notices.OfType<JObject>())
@@ -412,7 +412,7 @@ namespace ReignBeta.Diplomacy.Integration
             try
             {
                 JObject snapshot = BuildDiplomacyWorldSnapshot();
-                snapshot["debugMcmEnabled"] = ReignBetaSettings.Instance?.McmTestModeEnabled == true;
+                snapshot["debugMcmEnabled"] = ReignSettings.Instance?.McmTestModeEnabled == true;
                 snapshot["commandId"] = Guid.NewGuid().ToString("N");
                 snapshot["source"] = "mcm_debug";
                 JObject response = await PostJsonAsync("/diplomacy/debug/random-event", snapshot).ConfigureAwait(false);
@@ -531,7 +531,7 @@ namespace ReignBeta.Diplomacy.Integration
                     ["strength"] = kingdom.CurrentTotalStrength,
                     ["treasury"] = treasury,
                     ["leaderGold"] = ruler.Gold,
-                    ["economicStress"] = ReignBeta.WorldSimulation.Economy.ReignWarEconomyTransactions.Stress(kingdom),
+                    ["economicStress"] = Reign.Client.WorldSimulation.Economy.ReignWarEconomyTransactions.Stress(kingdom),
                     ["dailyGoldChange"] = dailyGoldChange,
                     ["settlementProsperity"] = settlementProsperity,
                     ["garrisonStrength"] = garrisonStrength,

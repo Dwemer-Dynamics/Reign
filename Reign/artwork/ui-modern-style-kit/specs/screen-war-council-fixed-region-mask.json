@@ -17,7 +17,7 @@
   "policy": "Every pixel outside the protected map aperture and tightly bounded runtime typography, list, portrait, marker, image, and scrollbar interiors is copied byte-for-byte from the approved reference. Fixed shell, panel/card frames, portrait rings, marble, dividers, ornaments, crest, and all other fixed pixels remain exact. Runtime typography remains governed by the frozen modern-style typography contract. The user-authorized standing controls use complete generated wing artwork only inside the two exact additional header polygons; the crowned R stays protected.",
   "protectedContent": {
     "id": "war-council-old-scroll-map",
-    "runtimePath": "../../../GUI/SpriteParts/ui_reignbeta_war_council/reign_war_council_calradia.png",
+    "runtimePath": "../../../GUI/SpriteParts/ui_reign_war_council/reign_war_council_calradia.png",
     "sha256": "e9aeb15807953280e596f189b05bc61e9812af434eafcac3c116af873d632887",
     "operation": "clip-and-place-only",
     "prohibitedOperations": [

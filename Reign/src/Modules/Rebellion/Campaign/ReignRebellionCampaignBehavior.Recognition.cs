@@ -3,18 +3,18 @@ using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.World;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.Shared.Dialogue;
-using ReignBeta.World;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.WorldSimulation.Rulers;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
+using Reign.Shared.Dialogue;
+using Reign.Client.World;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.WorldSimulation.Rulers;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 
-namespace ReignBeta.Rebellion.Campaign
+namespace Reign.Client.Rebellion.Campaign
 {
     public sealed partial class ReignRebellionCampaignBehavior
     {

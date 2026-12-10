@@ -6,38 +6,38 @@ using System.Threading.Tasks;
 using AIPortraits;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Court;
-using ReignBeta.CastleChat;
-using ReignBeta.Court;
-using ReignBeta.Events;
-using ReignBeta.UI;
-using ReignBeta.UI.Calibration;
-using ReignBeta.World;
+using Reign.Client.CastleChat;
+using Reign.Client.Court;
+using Reign.Client.Events;
+using Reign.Client.UI;
+using Reign.Client.UI.Calibration;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameMenus;
 using TaleWorlds.CampaignSystem.GameState;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
-using ReignBeta.Characters.UI;
-using ReignBeta.Court.Campaign;
-using ReignBeta.Court.FamilyChambers;
-using ReignBeta.Court.TrainingYard;
-using ReignBeta.Court.UI;
-using ReignBeta.Dialogue.Runtime;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Diplomacy.UI;
-using ReignBeta.Diplomacy.World;
-using ReignBeta.Government.UI;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Portraits.UI;
-using ReignBeta.Relationships.UI;
-using ReignBeta.Spymaster.UI;
-using ReignBeta.WorldSimulation.Events;
-using ReignBeta.WorldSimulation.Runtime;
-using ReignBeta.WorldSimulation.UI;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.UI;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Court.FamilyChambers;
+using Reign.Client.Court.TrainingYard;
+using Reign.Client.Court.UI;
+using Reign.Client.Dialogue.Runtime;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Diplomacy.UI;
+using Reign.Client.Diplomacy.World;
+using Reign.Client.Government.UI;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Portraits.UI;
+using Reign.Client.Relationships.UI;
+using Reign.Client.Spymaster.UI;
+using Reign.Client.WorldSimulation.Events;
+using Reign.Client.WorldSimulation.Runtime;
+using Reign.Client.WorldSimulation.UI;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Campaign
+namespace Reign.Client.WorldSimulation.Campaign
 {
     public static partial class ReignLiveInteractionTestHost
     {
@@ -165,7 +165,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                         break;
                     case "clan-accords":
                         var accords = ReignServices.ClanAccords;
-                        if (accords == null || !ReignBeta.Diplomacy.ClanAccords.ReignClanAccordsCampaignBehavior.IsPlayerRuler)
+                        if (accords == null || !Reign.Client.Diplomacy.ClanAccords.ReignClanAccordsCampaignBehavior.IsPlayerRuler)
                             return "Clan Accords requires the player to rule a kingdom.";
                         ReignClanAccordsScreenManager.Open(court,
                             ReignClanAccordsPresentation.Capture, accords.CancelFromUi);
@@ -252,7 +252,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                         MemoriesBookOverlay.OpenForCalibration();
                         break;
                     case "reputation-log":
-                        ReignBeta.Reputation.UI.ReignReputationLog.Open(command.Value<string>("value") ?? "populated");
+                        Reign.Client.Reputation.UI.ReignReputationLog.Open(command.Value<string>("value") ?? "populated");
                         break;
                 }
                 return string.Empty;
@@ -575,7 +575,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                     return false;
                 if (MemoriesBookOverlay.CloseCalibrationFixture())
                     return false;
-                if (ReignBeta.Reputation.UI.ReignReputationLog.CloseFixture()) return false;
+                if (Reign.Client.Reputation.UI.ReignReputationLog.CloseFixture()) return false;
                 if (ReignCourtPetitionScreenManager.TryCloseAutomationAudience())
                     return ReignCourtScreenManager.IsOpen;
                 if (ReignCourtScreenManager.IsOpen)
@@ -739,7 +739,7 @@ namespace ReignBeta.WorldSimulation.Campaign
             ReignPlayerApproachPopup.HideCalibrationFixture();
             ReignBanterPanel.HideCalibrationFixture();
             MemoriesBookOverlay.CloseCalibrationFixture();
-            ReignBeta.Reputation.UI.ReignReputationLog.CloseFixture();
+            Reign.Client.Reputation.UI.ReignReputationLog.CloseFixture();
             ReignCourtPetitionScreenManager.CloseCalibrationFixture();
             ReignCourtPetitionScreenManager.TryCloseAutomationAudience();
             if (ReignCastleLayoutScreenManager.IsOpen) ReignCastleLayoutScreenManager.Close(false);
@@ -788,7 +788,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                 case "player-approach": return ReignPlayerApproachPopup.IsOpen;
                 case "party-banter": return ReignBanterPanel.IsOpen;
                 case "memories-book": return MemoriesBookOverlay.IsCalibrationOpen;
-                case "reputation-log": return ReignBeta.Reputation.UI.ReignReputationLog.FixtureOpen;
+                case "reputation-log": return Reign.Client.Reputation.UI.ReignReputationLog.FixtureOpen;
                 case "native-initial-screen":
                 case "native-game-menu":
                 case "native-encyclopedia-hero":
@@ -1320,7 +1320,7 @@ namespace ReignBeta.WorldSimulation.Campaign
 #else
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-namespace ReignBeta.WorldSimulation.Campaign
+namespace Reign.Client.WorldSimulation.Campaign
 {
     public static partial class ReignLiveInteractionTestHost
     {

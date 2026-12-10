@@ -8,11 +8,11 @@ using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
-using ReignBeta.Government.UI;
-using ReignBeta.Platform.Integration;
-using ReignBeta.UI;
+using Reign.Client.Government.UI;
+using Reign.Client.Platform.Integration;
+using Reign.Client.UI;
 
-namespace ReignBeta.Dialogue.UI
+namespace Reign.Client.Dialogue.UI
 {
     internal static class ReignBanterPanel
     {
@@ -54,7 +54,7 @@ namespace ReignBeta.Dialogue.UI
             if (_layer == null)
             {
                 bool calibration = _calibration;
-                if (!ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reignbeta_banter")) return;
+                if (!ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reign_banter")) return;
                 _host = host;
                 _layer = new GauntletLayer("ReignBanterPanel", 9998, false);
                 try

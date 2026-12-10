@@ -5,17 +5,17 @@ using System.Threading.Tasks;
 using AIPortraits;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Government;
-using ReignBeta.Government;
+using Reign.Client.Government;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
 using TaleWorlds.Library;
-using ReignBeta.Government.Campaign;
-using ReignBeta.Government.Domain;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Government.Campaign;
+using Reign.Client.Government.Domain;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.Government.UI
+namespace Reign.Client.Government.UI
 {
     /// <summary>Public hearing projection. Private scores and current relationships never enter this VM.</summary>
     public sealed partial class ReignGovernmentScreenVM : ViewModel
@@ -85,7 +85,7 @@ namespace ReignBeta.Government.UI
         [DataSourceProperty] public string KingdomBannerId => _kingdomBanner?.Id ?? string.Empty;
         [DataSourceProperty] public string KingdomBannerArgs => _kingdomBanner?.AdditionalArgs ?? string.Empty;
         [DataSourceProperty] public string KingdomBannerProvider => _kingdomBanner?.TextureProviderName ?? string.Empty;
-        [DataSourceProperty] public string GovernmentSceneId => ReignBeta.Portraits.UI.ReignEventArtTextureFactory.BuildCourtPetitionReferenceImageId(_kingdom?.Culture?.StringId);
+        [DataSourceProperty] public string GovernmentSceneId => Reign.Client.Portraits.UI.ReignEventArtTextureFactory.BuildCourtPetitionReferenceImageId(_kingdom?.Culture?.StringId);
         [DataSourceProperty] public ReignGovernmentPersonVM Petitioner { get; private set; }
         [DataSourceProperty] public ReignGovernmentPersonVM Sponsor { get; private set; }
         [DataSourceProperty] public bool HasPetitioner => !string.IsNullOrWhiteSpace(_selected?.PetitionerHeroStringId);

@@ -3,22 +3,22 @@ using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Actions;
-using ReignBeta.Campaign;
-using ReignBeta.World;
+using Reign.Client.Actions;
+using Reign.Client.Campaign;
+using Reign.Client.World;
 using Reign.Core.Contracts.Actions;
 using Reign.Core.Contracts.Court;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Settlements;
-using static ReignBeta.Court.Campaign.ReignCourtCampaignBehavior;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Court.Campaign;
-using ReignBeta.WorldSimulation.Actions;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.Platform.Runtime;
+using static Reign.Client.Court.Campaign.ReignCourtCampaignBehavior;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Court.Campaign;
+using Reign.Client.WorldSimulation.Actions;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Spymaster.Campaign
+namespace Reign.Client.Spymaster.Campaign
 {
     internal static partial class ReignSpymasterTestControls
     {

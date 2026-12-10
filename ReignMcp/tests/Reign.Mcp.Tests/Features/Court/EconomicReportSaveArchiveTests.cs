@@ -1,6 +1,6 @@
 using System.Text;
 using System.Text.Json;
-using ReignBeta.Persistence.Save;
+using Reign.Client.Persistence.Save;
 
 namespace Reign.Mcp.Tests;
 

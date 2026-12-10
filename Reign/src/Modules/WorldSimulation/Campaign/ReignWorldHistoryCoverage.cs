@@ -5,9 +5,9 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using TaleWorlds.CampaignSystem;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.WorldSimulation.Campaign
+namespace Reign.Client.WorldSimulation.Campaign
 {
     internal static class ReignWorldHistoryCoverage
     {

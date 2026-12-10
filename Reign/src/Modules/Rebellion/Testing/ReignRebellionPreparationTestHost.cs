@@ -4,15 +4,15 @@ using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.World;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Rebellion.Campaign;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Persistence.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Rebellion.Campaign;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Persistence.Campaign;
 
-namespace ReignBeta.WorldSimulation.Campaign
+namespace Reign.Client.WorldSimulation.Campaign
 {
     public static partial class ReignLiveInteractionTestHost
     {

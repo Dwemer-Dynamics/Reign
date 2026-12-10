@@ -5,7 +5,7 @@ using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 
-namespace ReignBeta.WorldSimulation.CampaignCommands
+namespace Reign.Client.WorldSimulation.CampaignCommands
 {
     public static class ReignCampaignCommandGeography
     {

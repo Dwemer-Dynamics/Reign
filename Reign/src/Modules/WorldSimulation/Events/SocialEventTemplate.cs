@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace ReignBeta.WorldSimulation.Events
+namespace Reign.Client.WorldSimulation.Events
 {
     public class SocialEventTemplate
     {

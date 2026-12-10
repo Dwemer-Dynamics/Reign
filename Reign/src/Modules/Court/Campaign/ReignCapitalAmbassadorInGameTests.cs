@@ -1,21 +1,21 @@
-using ReignBeta.Relationships.Campaign;
+using Reign.Client.Relationships.Campaign;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Campaign;
+using Reign.Client.Campaign;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
-using static ReignBeta.Court.Campaign.ReignCourtCampaignBehavior;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Court.Integration;
-using ReignBeta.Platform.Integration;
+using static Reign.Client.Court.Campaign.ReignCourtCampaignBehavior;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Court.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.Court.Campaign
+namespace Reign.Client.Court.Campaign
 {
     internal static partial class ReignCourtTestControls
     {
@@ -318,7 +318,7 @@ namespace ReignBeta.Court.Campaign
                 "A Bannerlord campaign is loaded.", null);
             AddCapitalAmbassadorAssertion(assertions, "capital_player_is_ruler", ours != null && IsPlayerKingdomRuler(),
                 "The player rules an active kingdom.", null);
-            AddCapitalAmbassadorAssertion(assertions, "capital_feature_enabled", ReignBeta.Platform.Settings.ReignBetaSettings.IsCourtSystemAvailable,
+            AddCapitalAmbassadorAssertion(assertions, "capital_feature_enabled", Reign.Client.Platform.Settings.ReignSettings.IsCourtSystemAvailable,
                 "The Court feature is enabled.", null);
             AddCapitalAmbassadorAssertion(assertions, "capital_current_safe_owned_town", current?.IsTown == true && !current.IsUnderSiege
                 && current.OwnerClan?.Kingdom == ours, "The player is currently inside a safe owned town usable as the test capital.", SettlementJson(current));

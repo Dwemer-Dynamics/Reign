@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Government;
-using ReignBeta.UI;
+using Reign.Client.Government;
+using Reign.Client.UI;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.GameMenus;
@@ -14,15 +14,15 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using Mission = TaleWorlds.MountAndBlade.Mission;
-using ReignBeta.Court.Integration;
-using ReignBeta.Court.UI;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Government.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Court.Integration;
+using Reign.Client.Court.UI;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Government.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Court.Campaign
+namespace Reign.Client.Court.Campaign
 {
     public sealed class ForeignKingdomAmbassadorEligibility
     {
@@ -41,8 +41,8 @@ namespace ReignBeta.Court.Campaign
         private DateTime _retryCapitalInquiryUtc;
 
         // Government still needs its meeting place when the optional Rule Mode UI is disabled.
-        private static bool CapitalDesignationAvailable => ReignBetaSettings.Instance?.Enabled != false
-            && (ReignBetaSettings.IsCourtSystemAvailable || ReignServices.Government != null);
+        private static bool CapitalDesignationAvailable => ReignSettings.Instance?.Enabled != false
+            && (ReignSettings.IsCourtSystemAvailable || ReignServices.Government != null);
 
         public void OfferPlayerCapitalChoice()
         {
@@ -58,10 +58,10 @@ namespace ReignBeta.Court.Campaign
                 || Mission.Current != null || MobileParty.MainParty?.MapEvent != null || campaign?.ConversationManager?.IsConversationInProgress == true
                 || !(states?.ActiveState is MapState map) || map.MapConversationActive || map.IsSimulationActive || states.ActiveStateDisabledByUser
                 || InformationManager.IsAnyInquiryActive() || ReignCourtScreenManager.IsOpen
-                || ReignBeta.Government.UI.ReignGovernmentScreenManager.IsOpen || ReignIndividualChatScreenManager.IsOpen
+                || Reign.Client.Government.UI.ReignGovernmentScreenManager.IsOpen || ReignIndividualChatScreenManager.IsOpen
                 || ReignPartyChatScreenManager.IsOpenOrPending || ReignCorrespondenceScreenManager.IsOpen
-                || ReignBeta.WorldSimulation.UI.ReignSocialEventScreenManager.IsOpen
-                || ReignBeta.Relationships.UI.ReignPlayerApproachPopup.IsOpen) return;
+                || Reign.Client.WorldSimulation.UI.ReignSocialEventScreenManager.IsOpen
+                || Reign.Client.Relationships.UI.ReignPlayerApproachPopup.IsOpen) return;
 
             string previousSeat = record?.SettlementStringId;
             var towns = kingdom.Fiefs.Select(fief => fief.Settlement)
@@ -207,7 +207,7 @@ namespace ReignBeta.Court.Campaign
             StateChanged?.Invoke();
             InformationManager.DisplayMessage(new InformationMessage("[Bannerlord Reign] "
                 + settlement.Name + " is now your kingdom's capital. Your government will meet here."
-                + (first && ReignBetaSettings.IsCourtSystemAvailable ? " Rule Mode is available." : "")));
+                + (first && ReignSettings.IsCourtSystemAvailable ? " Rule Mode is available." : "")));
         }
 
         internal KingdomCapitalDesignation CurrentCapitalDesignation()

@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 using AIPortraits;
 using Newtonsoft.Json.Linq;
 
-namespace ReignBeta.Court.Integration
+namespace Reign.Client.Court.Integration
 {
     internal sealed class CourtSceneViewState
     {

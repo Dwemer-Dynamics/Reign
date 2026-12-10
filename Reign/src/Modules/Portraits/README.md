@@ -12,7 +12,7 @@ Portraits. AI portrait generation and caching (`AIPortraits`), native portrait p
 | `UI` | 7 |
 | `Integration` | 5 |
 
-Namespaces in use: `AIPortraits (34)`, `ReignBeta.Portraits.Integration (5)`, `ReignBeta.Portraits.UI (5)`, `ReignBeta.UI.Widgets (2)`.
+Namespaces in use: `AIPortraits (34)`, `Reign.Client.Portraits.Integration (5)`, `Reign.Client.Portraits.UI (5)`, `Reign.Client.UI.Widgets (2)`.
 
 ## Public surface
 

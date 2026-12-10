@@ -4,7 +4,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.World;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Encounters;
@@ -12,18 +12,18 @@ using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
-using ReignBeta.Campaign;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Integration;
-using ReignBeta.WorldSimulation.Arrests;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Campaign;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.WorldSimulation.Arrests;
+using Reign.Client.Platform.Runtime;
 #if !REIGN_EXCLUDE_COURT && !REIGN_EXCLUDE_VERIFICATION
-using ReignBeta.Court.Campaign;
+using Reign.Client.Court.Campaign;
 #endif
 
-namespace ReignBeta.WorldSimulation.Campaign
+namespace Reign.Client.WorldSimulation.Campaign
 {
     public static partial class ReignLiveInteractionTestHost
     {

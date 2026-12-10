@@ -11,9 +11,9 @@ using TaleWorlds.CampaignSystem.GameComponents;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Roster;
 using TaleWorlds.CampaignSystem.ViewModelCollection.Party;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.WorldSimulation.Economy
+namespace Reign.Client.WorldSimulation.Economy
 {
     internal static class ReignWarEconomyOptions
     {

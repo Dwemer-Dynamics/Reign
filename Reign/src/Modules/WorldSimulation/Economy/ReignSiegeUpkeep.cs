@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Economy;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Runtime;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.MapEvents;
@@ -13,7 +13,7 @@ using TaleWorlds.Library;
 using TaleWorlds.Localization;
 using TaleWorlds.MountAndBlade;
 
-namespace ReignBeta.WorldSimulation.Economy
+namespace Reign.Client.WorldSimulation.Economy
 {
     internal static class ReignSiegeUpkeep
     {

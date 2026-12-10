@@ -7,9 +7,9 @@ using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Platform;
-using ReignBeta.UI;
-using ReignBeta.UI.ViewModels;
-using ReignBeta.World;
+using Reign.Client.UI;
+using Reign.Client.UI.ViewModels;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Encounters;
@@ -20,14 +20,14 @@ using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
 using TaleWorlds.ObjectSystem;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Platform.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Platform.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Campaign
+namespace Reign.Client.WorldSimulation.Campaign
 {
     public static partial class ReignActionGauntlet
     {
@@ -892,7 +892,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                 TargetKingdomStringId = targetKingdom?.StringId ?? target?.Clan?.Kingdom?.StringId ?? targetClan?.Kingdom?.StringId ?? string.Empty,
                 TargetSettlementStringId = settlement?.StringId ?? string.Empty,
                 TermsJson = terms == null ? string.Empty : terms.ToString(Formatting.None),
-                Reason = "ReignBeta Action Gauntlet: " + label,
+                Reason = "Reign Action Gauntlet: " + label,
                 RequiresAcceptance = false,
                 MaxAttempts = 1,
                 MinimumTroops = minimumTroops

@@ -4,7 +4,7 @@ using System.Linq;
 using HarmonyLib;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ReignBeta.UI;
+using Reign.Client.UI;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Conversation;
@@ -15,16 +15,16 @@ using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.ScreenSystem;
 using Helpers;
-using ReignBeta.Shared;
+using Reign.Shared;
 using SandBox.CampaignBehaviors;
 using NativeCampaign = TaleWorlds.CampaignSystem.Campaign;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Relationships.Integration;
-using ReignBeta.Relationships.UI;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Relationships.Integration;
+using Reign.Client.Relationships.UI;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Dialogue.Campaign
+namespace Reign.Client.Dialogue.Campaign
 {
     public sealed partial class ReignRescueConversationBehavior : CampaignBehaviorBase
     {
@@ -230,7 +230,7 @@ namespace ReignBeta.Dialogue.Campaign
             ConversationHero != null && ConversationHero != Hero.MainHero && ConversationHero.IsAlive && ConversationHero.IsLord
                 && ConversationHero.IsPrisoner && ConversationHero.PartyBelongedToAsPrisoner != PartyBase.MainParty
                 && Instance?._activeLiberation?.Value<string>("heroId") != ConversationHero.StringId,
-            ReignCampaignInitializationGate.IsPending, Platform.Settings.ReignBetaSettings.Instance?.UseLocalServer != false,
+            ReignCampaignInitializationGate.IsPending, Platform.Settings.ReignSettings.Instance?.UseLocalServer != false,
             ReignPlayerApproachClient.ApproachKindEnabled("prison_rescue"));
 
         private static void LiberateAndListen(int originalToken)
@@ -288,7 +288,7 @@ namespace ReignBeta.Dialogue.Campaign
         private static bool CanListen()
         {
             JObject rescue = Instance?.Pending(ConversationHero);
-            if (rescue == null || ReignCampaignInitializationGate.IsPending || Platform.Settings.ReignBetaSettings.Instance?.UseLocalServer == false) return false;
+            if (rescue == null || ReignCampaignInitializationGate.IsPending || Platform.Settings.ReignSettings.Instance?.UseLocalServer == false) return false;
             return !rescue.Value<bool>("nativeReleasePending") || rescue.Value<string>("nativeReleaseRoute") != "native_battle_liberation"
                 && NativePrisoner(NativeCampaign.Current?.GetCampaignBehavior<PrisonBreakCampaignBehavior>()) == ConversationHero;
         }
@@ -339,7 +339,7 @@ namespace ReignBeta.Dialogue.Campaign
             TickNegotiatedRelease(dt);
             RebindLoadedBattle();
             _delay = Math.Max(0, _delay - dt);
-            if (ReignCampaignInitializationGate.IsPending || Platform.Settings.ReignBetaSettings.Instance?.UseLocalServer == false
+            if (ReignCampaignInitializationGate.IsPending || Platform.Settings.ReignSettings.Instance?.UseLocalServer == false
                 || _delay > 0 || Hero.MainHero == null || Hero.MainHero.IsPrisoner || Mission.Current != null || PartyBase.MainParty?.MapEvent != null
                 || ReignIndividualChatScreenManager.IsOpen || ReignPartyChatScreenManager.IsOpenOrPending || ReignPlayerApproachPopup.IsOpen) return;
             var next = _rescues.FirstOrDefault(r => r.Value<string>("playerId") == Hero.MainHero.StringId

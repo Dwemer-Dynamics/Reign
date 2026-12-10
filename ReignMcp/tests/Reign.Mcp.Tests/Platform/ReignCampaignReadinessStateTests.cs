@@ -1,4 +1,4 @@
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
 namespace Reign.Mcp.Tests;
 

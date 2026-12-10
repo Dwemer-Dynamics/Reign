@@ -1,13 +1,13 @@
 using System;
 using System.Linq;
 using Reign.Core.Contracts.Actions;
-using ReignBeta.Shared.Characters;
+using Reign.Shared.Characters;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Settlements;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.Characters.Campaign
+namespace Reign.Client.Characters.Campaign
 {
     public sealed partial class ReignTavernHouseCampaignBehavior
     {

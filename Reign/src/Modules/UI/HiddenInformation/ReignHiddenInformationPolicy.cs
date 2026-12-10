@@ -10,11 +10,11 @@ using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.Information;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.Platform.Settings;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.Platform.Settings;
 
-namespace ReignBeta.UI.HiddenInformation
+namespace Reign.Client.UI.HiddenInformation
 {
     internal static class ReignHiddenInformationPolicy
     {
@@ -34,7 +34,7 @@ namespace ReignBeta.UI.HiddenInformation
             {
                 try
                 {
-                    return ReignBetaSettings.Instance?.RevealAllCharacterStatsAndRelationships == true;
+                    return ReignSettings.Instance?.RevealAllCharacterStatsAndRelationships == true;
                 }
                 catch (Exception ex)
                 {
@@ -46,7 +46,7 @@ namespace ReignBeta.UI.HiddenInformation
 
         public static bool ShouldMaskEarlyPregnancy(Hero hero)
         {
-            return ReignBetaSettings.Instance?.HideEarlyPregnancyStatus != false
+            return ReignSettings.Instance?.HideEarlyPregnancyStatus != false
                 && ReignServices.Family?.IsPregnancyStatusVisible(hero) != true;
         }
 

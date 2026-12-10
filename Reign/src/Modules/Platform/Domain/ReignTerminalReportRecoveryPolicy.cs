@@ -1,5 +1,5 @@
 #nullable enable
-namespace ReignBeta.Platform.Domain
+namespace Reign.Client.Platform.Domain
 {
     internal enum TerminalReportRoute { None, V1, Recover, Hold }
 

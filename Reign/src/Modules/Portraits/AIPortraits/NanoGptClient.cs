@@ -7,8 +7,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Portraits.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Portraits.Integration;
 
 namespace AIPortraits
 {

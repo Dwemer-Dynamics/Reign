@@ -18,7 +18,7 @@
                   <Children>
                     <Widget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#10100FFF" />
                     <ImageIdentifierWidget IsVisible="@HasPortrait" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ImageId="@PortraitId" AdditionalArgs="@PortraitAdditionalArgs" TextureProviderName="@PortraitTextureProviderName" />
-                    <ReignPortraitWidget Type="ReignBeta.UI.Widgets.ReignPortraitWidget" IsVisible="@HasPortrait" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" PortraitCacheKey="@PortraitCacheKey" TargetAspect="0.724" UseFullBody="true" />
+                    <ReignPortraitWidget Type="Reign.Client.UI.Widgets.ReignPortraitWidget" IsVisible="@HasPortrait" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" PortraitCacheKey="@PortraitCacheKey" TargetAspect="0.724" UseFullBody="true" />
                   </Children>
                 </Widget>
                 <Widget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="42" SuggestedHeight="53" MarginLeft="229" MarginTop="27" Sprite="BlankWhiteSquare_9" Color="#10100FFF" />
@@ -39,7 +39,7 @@
               </Children>
             </Widget>
 
-            <ReignAmbassadorSnapScrollPanel Id="AmbassadorRailViewport" Type="ReignBeta.UI.ReignAmbassadorSnapScrollPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="981" SuggestedHeight="638" MarginLeft="520" MarginTop="167" ClipRect="AmbassadorRailClip" InnerPanel="AmbassadorRailClip\AmbassadorRail" HorizontalScrollbar="..\AmbassadorRailScrollbar" AutoHideScrollBars="true" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Horizontal" ItemCount="@AmbassadorCount">
+            <ReignAmbassadorSnapScrollPanel Id="AmbassadorRailViewport" Type="Reign.Client.UI.ReignAmbassadorSnapScrollPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="981" SuggestedHeight="638" MarginLeft="520" MarginTop="167" ClipRect="AmbassadorRailClip" InnerPanel="AmbassadorRailClip\AmbassadorRail" HorizontalScrollbar="..\AmbassadorRailScrollbar" AutoHideScrollBars="true" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Horizontal" ItemCount="@AmbassadorCount">
               <Children>
                 <Widget Id="AmbassadorRailClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
                   <Children>
@@ -53,7 +53,7 @@
                               <Children>
                                 <Widget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare_9" Color="#10100FFF" />
                                 <ImageIdentifierWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ImageId="@PortraitId" AdditionalArgs="@PortraitArgs" TextureProviderName="@PortraitProvider" />
-                                <ReignPortraitWidget Type="ReignBeta.UI.Widgets.ReignPortraitWidget" IsVisible="@HasPortrait" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" PortraitCacheKey="@PortraitCacheKey" TargetAspect="0.729" UseFullBody="true" />
+                                <ReignPortraitWidget Type="Reign.Client.UI.Widgets.ReignPortraitWidget" IsVisible="@HasPortrait" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" PortraitCacheKey="@PortraitCacheKey" TargetAspect="0.729" UseFullBody="true" />
                                 <CharacterTableauWidget IsVisible="@HasCharacterModel" DataSource="{AmbassadorModel}" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="295" SuggestedHeight="470" HorizontalAlignment="Center" VerticalAlignment="Bottom" PositionYOffset="66" BannerCodeText="@BannerCodeText" BodyProperties="@BodyProperties" CharStringId="@CharStringId" EquipmentCode="@EquipmentCode" IsFemale="@IsFemale" MountCreationKey="@MountCreationKey" StanceIndex="@StanceIndex" ArmorColor1="@ArmorColor1" ArmorColor2="@ArmorColor2" Race="@Race" IsTableauEnabled="@IsTableauEnabled" DoNotUseCustomScale="true" />
                               </Children>
                             </Widget>

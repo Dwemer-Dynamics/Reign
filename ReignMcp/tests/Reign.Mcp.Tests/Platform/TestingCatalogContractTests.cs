@@ -919,7 +919,7 @@ public sealed class TestingCatalogContractTests
         Assert.Equal(
             new[] { "2560x1600", "1920x1080", "2560x1440", "3440x1440", "3840x1600", "3840x2160" },
             previewer.GetProperty("supportedNativeResolutions").EnumerateArray().Select(item => item.GetString()).ToArray());
-        Assert.Contains("every movie loaded by ReignBeta client source", previewer.GetProperty("inventoryContract").GetString(), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("every movie loaded by Reign client source", previewer.GetProperty("inventoryContract").GetString(), StringComparison.OrdinalIgnoreCase);
         Assert.Contains("production client ViewModel/member graph", previewer.GetProperty("bindingContract").GetString(), StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Alt explicitly moves the selected child", previewer.GetProperty("editingContract").GetString(), StringComparison.OrdinalIgnoreCase);
         Assert.Contains("cannot inherit global button minimum dimensions", previewer.GetProperty("editingContract").GetString(), StringComparison.OrdinalIgnoreCase);

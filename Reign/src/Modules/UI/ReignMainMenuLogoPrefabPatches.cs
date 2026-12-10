@@ -3,7 +3,7 @@ using System.Xml;
 using Bannerlord.UIExtenderEx.Attributes;
 using Bannerlord.UIExtenderEx.Prefabs2;
 
-namespace ReignBeta.UI
+namespace Reign.Client.UI
 {
     [PrefabExtension("InitialScreen", "descendant::BrushWidget[@Brush='InitialMenu.Logo.WarSails']")]
     internal sealed class ReignHideWarSailsMainMenuLogoPatch : PrefabExtensionSetAttributePatch

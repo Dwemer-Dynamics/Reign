@@ -13,8 +13,8 @@ parser.add_argument('--output', type=Path, required=True)
 args = parser.parse_args()
 original = Image.open(args.original_shell).convert('RGBA')
 assert hashlib.sha256(args.original_shell.read_bytes()).hexdigest() == 'e8e5cb2101720eb182ff19f2973fe5227839148fd9b2b71cca449d2ddf1753b9'
-card = Image.open(root / 'GUI/SpriteParts/ui_reignbeta_party_chat/reign_party_chat_member_card_overlay.png').convert('RGBA')
-shell = Image.open(root / 'GUI/SpriteParts/ui_reignbeta_party_chat/reign_party_chat_modern_shell.png').convert('RGBA')
+card = Image.open(root / 'GUI/SpriteParts/ui_reign_party_chat/reign_party_chat_member_card_overlay.png').convert('RGBA')
+shell = Image.open(root / 'GUI/SpriteParts/ui_reign_party_chat/reign_party_chat_modern_shell.png').convert('RGBA')
 crop = original.crop((406, 189, 692, 343))
 assert card.size == (286, 154)
 preserved = 0
@@ -50,7 +50,7 @@ assert visit is not None and visit.attrib['IsVisible'] == '@CanVisitInPerson'
 assert item.find('.//ButtonWidget[@Command.Click="ExecuteGenerateAIPortrait"]') is not None
 assert not any('portrait_mask_' in node.attrib.get('Sprite', '') for node in item.iter())
 assert item.attrib['Command.Click'] == 'ExecuteToggleActive'
-registry = ET.parse(root / 'GUI/ReignBetaSpriteData.xml')
+registry = ET.parse(root / 'GUI/ReignSpriteData.xml')
 assert any(node.findtext('Name') == 'reign_party_chat_member_card_overlay' for node in registry.findall('.//GenericSprite'))
 report = {'passed': True, 'preservedOpaqueCardPixels': preserved, 'preservedFixedShellPixels': fixed,
           'cardOwnsPortraitFrameAndControls': True, 'nativeScrollAcceptance': 'deferred to in-game testing'}

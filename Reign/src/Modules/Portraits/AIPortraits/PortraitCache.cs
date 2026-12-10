@@ -12,10 +12,10 @@ using Newtonsoft.Json.Linq;
 using ReignPortraits;
 using Reign.Core.Contracts.Platform;
 using TaleWorlds.Library;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Portraits.Integration;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Portraits.Integration;
 
 namespace AIPortraits;
 

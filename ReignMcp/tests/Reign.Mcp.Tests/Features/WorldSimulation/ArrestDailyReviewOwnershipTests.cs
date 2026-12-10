@@ -87,7 +87,7 @@ public sealed class ArrestDailyReviewOwnershipTests
         using System.Linq;
         using System.Threading.Tasks;
         using Newtonsoft.Json.Linq;
-        using ReignBeta.WorldSimulation.Arrests;
+        using Reign.Client.WorldSimulation.Arrests;
 
         namespace TaleWorlds.CampaignSystem { public static class Campaign { public static object Current = new object(); } }
         public sealed class Hero { public static Hero MainHero = new Hero("player"); public readonly string StringId; public Hero(string id) { StringId = id; } }

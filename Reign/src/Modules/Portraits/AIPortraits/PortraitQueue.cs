@@ -3,7 +3,7 @@ using System.Collections.Concurrent;
 using System.IO;
 using System.Threading.Tasks;
 using TaleWorlds.Library;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
 namespace AIPortraits;
 

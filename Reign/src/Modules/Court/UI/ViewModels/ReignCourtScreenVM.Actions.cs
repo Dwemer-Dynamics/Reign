@@ -4,9 +4,9 @@ using System.Globalization;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Court;
-using ReignBeta.Court;
-using ReignBeta.UI.HiddenInformation;
-using ReignBeta.World;
+using Reign.Client.Court;
+using Reign.Client.UI.HiddenInformation;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Party;
@@ -14,16 +14,16 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
 using TaleWorlds.Library;
-using ReignBeta.Court.Campaign;
-using ReignBeta.Court.FamilyChambers;
-using ReignBeta.Dialogue.Integration;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Government.UI;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Spymaster.UI;
-using ReignBeta.WorldSimulation.World;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Court.FamilyChambers;
+using Reign.Client.Dialogue.Integration;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Government.UI;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Spymaster.UI;
+using Reign.Client.WorldSimulation.World;
 
-namespace ReignBeta.Court.UI
+namespace Reign.Client.Court.UI
 {
     public sealed partial class ReignCourtScreenVM
     {
@@ -41,7 +41,7 @@ namespace ReignBeta.Court.UI
                         sovereign, sovereign ? string.Empty : "Only the current sovereign may issue this order.", () => {
                             if (Hero.MainHero?.Clan?.Kingdom != standingRealm || standingRealm.Leader != Hero.MainHero)
                             { StatusText = "The kingdom or its sovereign changed; reopen military standing."; return; }
-                            ReignBeta.WorldSimulation.Economy.ReignMilitaryReadiness.Order(Hero.MainHero, mode, out string message);
+                            Reign.Client.WorldSimulation.Economy.ReignMilitaryReadiness.Order(Hero.MainHero, mode, out string message);
                             RefreshAll();
                             var updated = TabRows.FirstOrDefault(x => x.Id == "military_standing");
                             if (updated != null) SelectCard(updated);

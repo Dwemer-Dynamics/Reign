@@ -21,10 +21,10 @@ using TaleWorlds.CampaignSystem.ViewModelCollection;
 using TaleWorlds.CampaignSystem.ViewModelCollection.Party;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Economy
+namespace Reign.Client.WorldSimulation.Economy
 {
     internal static partial class ReignEconomyPatches
     {

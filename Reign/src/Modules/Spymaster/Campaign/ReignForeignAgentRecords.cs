@@ -1,6 +1,6 @@
 using System;
 
-namespace ReignBeta.Spymaster.Campaign
+namespace Reign.Client.Spymaster.Campaign
 {
     public sealed class ReignForeignAgentRecord
     {

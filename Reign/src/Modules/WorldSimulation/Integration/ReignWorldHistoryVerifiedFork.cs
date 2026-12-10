@@ -1,8 +1,8 @@
 using System;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Persistence.Integration;
+using Reign.Client.Persistence.Integration;
 
-namespace ReignBeta.WorldSimulation.Integration
+namespace Reign.Client.WorldSimulation.Integration
 {
     internal sealed class ReignWorldHistoryVerifiedFork
     {

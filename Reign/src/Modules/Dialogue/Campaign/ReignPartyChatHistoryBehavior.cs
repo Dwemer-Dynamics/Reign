@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
 using Newtonsoft.Json;
-using ReignBeta.UI;
+using Reign.Client.UI;
 using TaleWorlds.CampaignSystem;
 using NativeCampaign = TaleWorlds.CampaignSystem.Campaign;
-using ReignBeta.Dialogue.Runtime;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Persistence.Save;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Dialogue.Runtime;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Persistence.Save;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Dialogue.Campaign
+namespace Reign.Client.Dialogue.Campaign
 {
     public sealed class ReignPartyChatHistoryBehavior : CampaignBehaviorBase
     {

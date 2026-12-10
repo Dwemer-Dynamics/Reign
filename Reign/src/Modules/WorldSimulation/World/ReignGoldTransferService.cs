@@ -2,15 +2,15 @@ using System;
 using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Campaign;
-using ReignBeta.Shared.Dialogue;
+using Reign.Client.Campaign;
+using Reign.Shared.Dialogue;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.World;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.World
+namespace Reign.Client.WorldSimulation.World
 {
     public sealed class ReignGoldTransferService : CampaignBehaviorBase
     {

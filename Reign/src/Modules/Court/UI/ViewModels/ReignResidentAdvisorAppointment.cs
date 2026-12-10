@@ -2,18 +2,18 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using ReignBeta.Court;
-using ReignBeta.Court.WarCouncil;
+using Reign.Client.Court;
+using Reign.Client.Court.WarCouncil;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
-using ReignBeta.Court.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Court.UI
+namespace Reign.Client.Court.UI
 {
     internal static class ReignResidentAdvisorAppointment
     {

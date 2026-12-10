@@ -21,7 +21,7 @@
                 <Widget Id="ActorPortraitClip" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="143" SuggestedHeight="240" MarginLeft="10" MarginTop="11" ClipContents="true">
                   <Children>
                     <ImageIdentifierWidget Id="ActorNativePortrait" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="143" SuggestedHeight="143" HorizontalAlignment="Center" VerticalAlignment="Center" ImageId="@ActorPortraitId" AdditionalArgs="@ActorPortraitArgs" TextureProviderName="@ActorPortraitProvider" />
-                    <ReignPortraitWidget Id="ActorAIPortrait" Type="ReignBeta.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="143" SuggestedHeight="240" HorizontalAlignment="Center" VerticalAlignment="Center" PortraitCacheKey="@ActorPortraitCacheKey" TargetAspect="0.5958333" UseFramedBust="true" />
+                    <ReignPortraitWidget Id="ActorAIPortrait" Type="Reign.Client.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="143" SuggestedHeight="240" HorizontalAlignment="Center" VerticalAlignment="Center" PortraitCacheKey="@ActorPortraitCacheKey" TargetAspect="0.5958333" UseFramedBust="true" />
                   </Children>
                 </Widget>
                 <ImageWidget Id="ActorPortraitFrame" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="reign_diplomacy_actor_portrait_mask" />
@@ -44,7 +44,7 @@
                     <Widget Id="TargetPortraitClip" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="143" SuggestedHeight="240" MarginLeft="10" MarginTop="11" ClipContents="true">
                       <Children>
                         <ImageIdentifierWidget Id="TargetNativePortrait" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="143" SuggestedHeight="143" HorizontalAlignment="Center" VerticalAlignment="Center" ImageId="@TargetPortraitId" AdditionalArgs="@TargetPortraitArgs" TextureProviderName="@TargetPortraitProvider" />
-                        <ReignPortraitWidget Id="TargetAIPortrait" Type="ReignBeta.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="143" SuggestedHeight="240" HorizontalAlignment="Center" VerticalAlignment="Center" PortraitCacheKey="@TargetPortraitCacheKey" TargetAspect="0.5958333" UseFramedBust="true" />
+                        <ReignPortraitWidget Id="TargetAIPortrait" Type="Reign.Client.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="143" SuggestedHeight="240" HorizontalAlignment="Center" VerticalAlignment="Center" PortraitCacheKey="@TargetPortraitCacheKey" TargetAspect="0.5958333" UseFramedBust="true" />
                       </Children>
                     </Widget>
                     <ImageWidget Id="TargetPortraitFrame" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="reign_diplomacy_target_portrait_mask" />
@@ -96,7 +96,7 @@
             <ButtonWidget Id="GovernmentNewsAll" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="272" SuggestedHeight="44" MarginLeft="110" MarginTop="220" Command.Click="ExecuteAllKingdoms" DoNotPassEventsToChildren="true">
               <Children><TextWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" DoNotAcceptEvents="true" Brush="DefaultText" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" Brush.Font="ReignSerifDynamic" Brush.FontSize="21" Brush.TextHorizontalAlignment="Center" Brush.FontColor="#C5AC83FF" Text="All kingdoms" /></Children>
             </ButtonWidget>
-            <ReignGovernmentMemberScrollPanel Id="GovernmentNewsKingdomViewport" Type="ReignBeta.UI.ReignGovernmentMemberScrollPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="282" SuggestedHeight="528" MarginLeft="110" MarginTop="282" VisibleRows="6" ItemCount="@NewsKingdomCount" ClipRect="KingdomClip" InnerPanel="KingdomClip\KingdomFlow" VerticalScrollbar="..\GovernmentNewsKingdomScrollbar" AutoHideScrollBars="true" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
+            <ReignGovernmentMemberScrollPanel Id="GovernmentNewsKingdomViewport" Type="Reign.Client.UI.ReignGovernmentMemberScrollPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="282" SuggestedHeight="528" MarginLeft="110" MarginTop="282" VisibleRows="6" ItemCount="@NewsKingdomCount" ClipRect="KingdomClip" InnerPanel="KingdomClip\KingdomFlow" VerticalScrollbar="..\GovernmentNewsKingdomScrollbar" AutoHideScrollBars="true" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
               <Children>
                 <Widget Id="KingdomClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
                   <Children>

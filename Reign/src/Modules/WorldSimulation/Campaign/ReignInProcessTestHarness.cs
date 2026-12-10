@@ -3,18 +3,18 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using TaleWorlds.CampaignSystem;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.Reputation.Campaign;
-using ReignBeta.Relationships.Campaign;
-using ReignBeta.Relationships.Integration;
-using ReignBeta.WorldSimulation.Rulers;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.Reputation.Campaign;
+using Reign.Client.Relationships.Campaign;
+using Reign.Client.Relationships.Integration;
+using Reign.Client.WorldSimulation.Rulers;
 
-namespace ReignBeta.WorldSimulation.Campaign
+namespace Reign.Client.WorldSimulation.Campaign
 {
     // Test-harness side of IReignTestHarness: forwards to the live interaction host, the action
     // gauntlet, the harness-owned fixture controls and the social-balance harness; spymaster
-    // controls come from the Spymaster module. Compiled into ReignBeta.Testing.dll; SubModule
+    // controls come from the Spymaster module. Compiled into Reign.Testing.dll; SubModule
     // finds, creates and installs it at load; product code never names these harness types directly.
     internal sealed class ReignInProcessTestHarness : IReignTestHarness
     {
@@ -50,19 +50,19 @@ namespace ReignBeta.WorldSimulation.Campaign
         public void ObserveNativeRelationshipTarget(ReignRelationshipCampaignBehavior relationship,
             ReignNativeRelationSyncTarget target, bool nativeSetterInvoked, int? before, int? after, string disposition) =>
             ReignLiveInteractionTestHost.ObserveNativeRelationshipTarget(relationship, target, nativeSetterInvoked, before, after, disposition);
-        public void CaptureGovernmentLoadFingerprintPhase(ReignBeta.Government.Campaign.ReignGovernmentCampaignBehavior government, string phase, bool reset) =>
-            ReignBeta.Government.Testing.ReignGovernmentTestControls.CaptureGovernmentLoadFingerprintPhase(government, phase, reset);
-        public bool TryConsumeRulerJudgmentDraw(ReignRulerCampaignBehavior rulers, ReignBeta.Shared.Rulers.RulerJudgment judgment, out double draw) =>
+        public void CaptureGovernmentLoadFingerprintPhase(Reign.Client.Government.Campaign.ReignGovernmentCampaignBehavior government, string phase, bool reset) =>
+            Reign.Client.Government.Testing.ReignGovernmentTestControls.CaptureGovernmentLoadFingerprintPhase(government, phase, reset);
+        public bool TryConsumeRulerJudgmentDraw(ReignRulerCampaignBehavior rulers, Reign.Shared.Rulers.RulerJudgment judgment, out double draw) =>
             ReignRulerFixtureControls.TryConsumeJudgmentDraw(rulers, judgment, out draw);
         public bool TryConsumeRulerCaptureRoll(ReignRulerCampaignBehavior rulers, Hero hero, out double roll) =>
             ReignRulerFixtureControls.TryConsumeCaptureRoll(rulers, hero, out roll);
         public Task<double?> SubmitWorldTestHeartbeatAsync(double deltaAfterDay) =>
-            ReignBeta.WorldSimulation.Integration.ReignWorldTestServerClient.SubmitWorldTestHeartbeatAsync(deltaAfterDay);
+            Reign.Client.WorldSimulation.Integration.ReignWorldTestServerClient.SubmitWorldTestHeartbeatAsync(deltaAfterDay);
 
 #if REIGN_EXCLUDE_COURT
         public IReignSpymasterTestControls Spymaster => ReignTestHarness.IdleSpymasterControls;
 #else
-        public IReignSpymasterTestControls Spymaster { get; } = new ReignBeta.Spymaster.Campaign.ReignSpymasterInProcessTestControls();
+        public IReignSpymasterTestControls Spymaster { get; } = new Reign.Client.Spymaster.Campaign.ReignSpymasterInProcessTestControls();
 #endif
     }
 }

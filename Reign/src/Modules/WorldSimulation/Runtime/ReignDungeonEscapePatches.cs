@@ -7,9 +7,9 @@ using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.WorldSimulation.Runtime
+namespace Reign.Client.WorldSimulation.Runtime
 {
     /// <summary>
     /// Gives NPC-owned castle and town dungeons the same native hold-rate bonus
@@ -17,7 +17,7 @@ namespace ReignBeta.WorldSimulation.Runtime
     /// </summary>
     internal static class ReignDungeonEscapePatches
     {
-        private const string HarmonyId = "com.bannerlordreign.reignbeta.dungeon_escape";
+        private const string HarmonyId = "com.bannerlordreign.reign.dungeon_escape";
         private static Harmony _harmony;
 
         internal static void Apply()

@@ -3,16 +3,16 @@ using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Actions;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.Spymaster.Campaign;
-using ReignBeta.WorldSimulation.Actions;
-using ReignBeta.WorldSimulation.Domain;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.Spymaster.Campaign;
+using Reign.Client.WorldSimulation.Actions;
+using Reign.Client.WorldSimulation.Domain;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
 
-namespace ReignBeta.Court.Campaign
+namespace Reign.Client.Court.Campaign
 {
     // World Simulation reaches Court only through ICourtWorldBridge (ReignServices.CourtWorld). Every member
     // forwards to the existing Court member; HasExposedAgentEvidence moved here from ReignArrestCampaignBehavior.

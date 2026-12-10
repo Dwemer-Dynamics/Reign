@@ -6,11 +6,11 @@ using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Roster;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.Settlements.Locations;
-using ReignBeta.Platform.Integration;
-using ReignBeta.WorldSimulation.Runtime;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Integration;
+using Reign.Client.WorldSimulation.Runtime;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Dialogue.Runtime
+namespace Reign.Client.Dialogue.Runtime
 {
     public sealed class ReignPartyChatSession
     {

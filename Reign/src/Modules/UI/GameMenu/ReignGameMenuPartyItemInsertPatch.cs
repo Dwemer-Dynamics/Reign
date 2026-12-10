@@ -2,7 +2,7 @@ using System.Xml;
 using Bannerlord.UIExtenderEx.Attributes;
 using Bannerlord.UIExtenderEx.Prefabs2;
 
-namespace ReignBeta.UI.GameMenu
+namespace Reign.Client.UI.GameMenu
 {
     [PrefabExtension("GameMenuPartyItem", "descendant::ImageIdentifierWidget[@Id='CharacterImage']/..")]
     internal sealed class ReignGameMenuPartyItemInsertPatch : PrefabExtensionInsertPatch
@@ -25,7 +25,7 @@ namespace ReignBeta.UI.GameMenu
                 "WidthSizePolicy=\"StretchToParent\" HeightSizePolicy=\"StretchToParent\" " +
                 "ClipContents=\"true\" DoNotAcceptEvents=\"true\">" +
                 "<Children>" +
-                "<ReignPortraitWidget Id=\"ReignGameMenuPartyPortrait\" Type=\"ReignBeta.UI.Widgets.ReignPortraitWidget\" " +
+                "<ReignPortraitWidget Id=\"ReignGameMenuPartyPortrait\" Type=\"Reign.Client.UI.Widgets.ReignPortraitWidget\" " +
                 "WidthSizePolicy=\"StretchToParent\" HeightSizePolicy=\"StretchToParent\" " +
                 "PortraitCacheKey=\"@ReignPortraitCacheKey\" TargetAspect=\"1.3764706\" UsePartyThumbnail=\"true\" " +
                 "IsVisible=\"@IsReignPortraitAvailable\" DoNotAcceptEvents=\"true\" />" +

@@ -1,6 +1,6 @@
 # Persistence module (client)
 
-Save integration. The Bannerlord `SaveableTypeDefiner` (`Save/ReignBetaSaveDefiner.cs`) and Save Sync with the server (`ReignSaveSyncCampaignBehavior`, `ReignSaveSyncCoordinator`).
+Save integration. The Bannerlord `SaveableTypeDefiner` (`Save/ReignSaveDefiner.cs`) and Save Sync with the server (`ReignSaveSyncCampaignBehavior`, `ReignSaveSyncCoordinator`).
 
 > Generated from the source tree on 2026-11-17 and checked by hand. `reign.modules.json` stays authoritative for ownership and validation routing; `docs/agent/ARCHITECTURE.md` describes the current structure and its direction.
 
@@ -12,7 +12,7 @@ Save integration. The Bannerlord `SaveableTypeDefiner` (`Save/ReignBetaSaveDefin
 | `Save` | 2 |
 | `Campaign` | 1 |
 
-Namespaces in use: `ReignBeta.Persistence.Integration (2)`, `ReignBeta.Persistence.Save (2)`, `ReignBeta.Persistence.Campaign (1)`.
+Namespaces in use: `Reign.Client.Persistence.Integration (2)`, `Reign.Client.Persistence.Save (2)`, `Reign.Client.Persistence.Campaign (1)`.
 
 ## Public surface
 

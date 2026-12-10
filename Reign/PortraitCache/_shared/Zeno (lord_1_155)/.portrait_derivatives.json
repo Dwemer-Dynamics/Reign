@@ -97,7 +97,7 @@
     },
     "originalGenerationReceipt": {
       "path": "C:\\ReignPortraitRebuild\\2026-10-07-01a11741-culture-v2\\_shared\\Zeno (lord_1_155)\\.ai_generation.json",
-      "sha256": "5bf43bc0d88c1063b4060fdf9233e54e8ba37d3970caa10f9fb0c895f64b9e39"
+      "sha256": "4b19ea6e16b63e57fa8be6cd59f8e31957f07e85269de20868ff422677b6192e"
     },
     "legacyCropFieldRole": "Retained fullbody reference windows; NOT new chest pixel derivation.",
     "originalFullbodyTicksExactDecimal": "639270899634644195",
@@ -179,7 +179,7 @@
       "sha256": "ee2a58c7c95801b3b14100d24067d482e25de857f8f3c09ca64d422f9c2714ad"
     },
     "nativeCodecAssembly": {
-      "path": "D:\\Projects\\Reign\\.codex-build\\reign-mcp\\validation\\20261007-181216-5bee7061\\client\\out\\ReignBeta.dll",
+      "path": "D:\\Projects\\Reign\\.codex-build\\reign-mcp\\validation\\20261007-181216-5bee7061\\client\\out\\Reign.dll",
       "sha256": "498c5d8e7af24226dbf5b9d37147fd562cf0e42b6477b6f4607f6011905ac5b8"
     },
     "candidateRootRelease": {

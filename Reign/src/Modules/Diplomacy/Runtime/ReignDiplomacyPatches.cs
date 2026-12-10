@@ -4,17 +4,17 @@ using System.Reflection;
 using System.Reflection.Emit;
 using System.Linq;
 using HarmonyLib;
-using ReignBeta.Diplomacy.Campaign;
+using Reign.Client.Diplomacy.Campaign;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.Election;
 using TaleWorlds.CampaignSystem.ComponentInterfaces;
 
-namespace ReignBeta.Diplomacy.Runtime
+namespace Reign.Client.Diplomacy.Runtime
 {
     internal static class ReignDiplomacyPatches
     {
-        private const string HarmonyId = "com.bannerlordreign.reignbeta.worlddiplomacy";
+        private const string HarmonyId = "com.bannerlordreign.reign.worlddiplomacy";
         private static Harmony _harmony;
         private static bool _allianceDurationPatchReady;
         [ThreadStatic] private static AllianceDurationScope _acceptedAlliance;

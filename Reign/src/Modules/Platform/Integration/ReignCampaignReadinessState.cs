@@ -2,7 +2,7 @@
 using System;
 using Newtonsoft.Json.Linq;
 
-namespace ReignBeta.Platform.Integration
+namespace Reign.Client.Platform.Integration
 {
     internal static class ReignCampaignPreparationStartPolicy
     {

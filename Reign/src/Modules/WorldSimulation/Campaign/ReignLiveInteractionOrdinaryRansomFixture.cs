@@ -3,17 +3,17 @@ using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Diplomacy.World;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.Shared.Dialogue;
-using ReignBeta.World;
-using ReignBeta.WorldSimulation.World;
+using Reign.Client.Diplomacy.World;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Runtime;
+using Reign.Shared.Dialogue;
+using Reign.Client.World;
+using Reign.Client.WorldSimulation.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 
-namespace ReignBeta.WorldSimulation.Campaign
+namespace Reign.Client.WorldSimulation.Campaign
 {
     public static partial class ReignLiveInteractionTestHost
     {

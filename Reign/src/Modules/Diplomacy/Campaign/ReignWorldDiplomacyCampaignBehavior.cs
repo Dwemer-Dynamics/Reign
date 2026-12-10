@@ -4,29 +4,29 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
 using Newtonsoft.Json.Linq;
-using ReignBeta.UI;
-using ReignBeta.World;
+using Reign.Client.UI;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.ScreenSystem;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Diplomacy.Integration;
-using ReignBeta.Diplomacy.Runtime;
-using ReignBeta.Diplomacy.UI;
-using ReignBeta.Diplomacy.World;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
-using ReignBeta.WorldSimulation.News;
-using ReignBeta.WorldSimulation.UI;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Diplomacy.Integration;
+using Reign.Client.Diplomacy.Runtime;
+using Reign.Client.Diplomacy.UI;
+using Reign.Client.Diplomacy.World;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
+using Reign.Client.WorldSimulation.News;
+using Reign.Client.WorldSimulation.UI;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Diplomacy.Campaign
+namespace Reign.Client.Diplomacy.Campaign
 {
     public sealed class ReignWorldDiplomacyCampaignBehavior : CampaignBehaviorBase
     {
@@ -731,7 +731,7 @@ namespace ReignBeta.Diplomacy.Campaign
 
         internal static bool IsEnabled()
         {
-            ReignBetaSettings settings = ReignBetaSettings.Instance;
+            ReignSettings settings = ReignSettings.Instance;
             return (settings == null || settings.Enabled)
                 && (settings == null || settings.AllowAutonomousWorldTicks)
                 && (settings == null || settings.UseLocalServer)

@@ -5,9 +5,9 @@ using Newtonsoft.Json.Linq;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.Core;
-using static ReignBeta.Court.Campaign.ReignCourtCampaignBehavior;
+using static Reign.Client.Court.Campaign.ReignCourtCampaignBehavior;
 
-namespace ReignBeta.Court.Campaign
+namespace Reign.Client.Court.Campaign
 {
     internal static partial class ReignCourtTestControls
     {

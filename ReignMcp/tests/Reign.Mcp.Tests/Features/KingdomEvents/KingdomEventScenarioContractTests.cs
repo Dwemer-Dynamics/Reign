@@ -154,12 +154,12 @@ public sealed class KingdomEventScenarioContractTests
         Assert.DoesNotContain("SyncData(\"_economyProbe", campaignBehavior, StringComparison.Ordinal);
 
         string clientRoot = Path.Combine(workspace, "Reign");
-        XDocument product = XDocument.Load(Path.Combine(clientRoot, "ReignBeta.csproj"));
-        XDocument testing = XDocument.Load(Path.Combine(clientRoot, "Testing", "ReignBeta.Testing.csproj"));
-        XDocument sources = XDocument.Load(Path.Combine(clientRoot, "Testing", "ReignBeta.Testing.Sources.props"));
+        XDocument product = XDocument.Load(Path.Combine(clientRoot, "Reign.csproj"));
+        XDocument testing = XDocument.Load(Path.Combine(clientRoot, "Testing", "Reign.Testing.csproj"));
+        XDocument sources = XDocument.Load(Path.Combine(clientRoot, "Testing", "Reign.Testing.Sources.props"));
         Assert.Contains(product.Descendants("Compile"), x => (string?)x.Attribute("Remove") == "@(ReignTestingSource)");
         Assert.Contains(testing.Descendants("Compile"), x => (string?)x.Attribute("Include") == "@(ReignTestingSource)");
-        Assert.Contains(product.Descendants("InternalsVisibleTo"), x => (string?)x.Attribute("Include") == "ReignBeta.Testing");
+        Assert.Contains(product.Descendants("InternalsVisibleTo"), x => (string?)x.Attribute("Include") == "Reign.Testing");
         Assert.Contains(sources.Descendants("ReignTestingSource"), x => ((string?)x.Attribute("Include"))
             ?.EndsWith("\\ReignKingdomEventInGameTests.cs", StringComparison.Ordinal) == true);
         Assert.DoesNotContain(sources.Descendants("ReignTestingSource"), x => ((string?)x.Attribute("Include"))

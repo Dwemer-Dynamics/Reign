@@ -6,7 +6,7 @@ using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
 using TaleWorlds.Library;
 
-namespace ReignBeta.Diplomacy.UI
+namespace Reign.Client.Diplomacy.UI
 {
     // Presentation boundary: callers supply committed active agreements only.
     public sealed class ReignClanAccordsScreenData

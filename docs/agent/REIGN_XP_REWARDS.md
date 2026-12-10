@@ -59,8 +59,8 @@ Eight installed runtime/debug files were replaced from validated artifacts after
 
 | Installed runtime artifact | SHA-256 |
 |---|---|
-| ReignBeta.dll | `C0CDCE989C1D63D6778C53FF5FF04C5E73F831C4A0CB948E8458770AE76C7D61` |
-| ReignBetaServer.exe | `5E05CFD3C5C7B87408FAE04E3460FFF64B2A6607AF2EF76ED616836C57AE7847` |
+| Reign.dll | `C0CDCE989C1D63D6778C53FF5FF04C5E73F831C4A0CB948E8458770AE76C7D61` |
+| ReignServer.exe | `5E05CFD3C5C7B87408FAE04E3460FFF64B2A6607AF2EF76ED616836C57AE7847` |
 | Reign.Core.Contracts.dll, both components | `9A3B32E5212A6F8BCAF7CF089821BE4DBDF9C61FE622EE4B68C796D490CC955D` |
 
 The supported installed visible shortcut started the server and its dedicated Control Center. Health confirms the unified lifetime group; the Control Center has a visible application window. The running executable path matches the installed target, all eight installed hashes match, and the real Options HTML and `/api/gameplay-options` return the expected controls and On/1x defaults. Four invalid settings submissions were rejected with the settings file unchanged. Existing settings were preserved during deployment. Exact evidence: `.codex-build/xp-rewards-20260915/deployment-receipt.json` and `runtime-proof.json`. No game or campaign was started.

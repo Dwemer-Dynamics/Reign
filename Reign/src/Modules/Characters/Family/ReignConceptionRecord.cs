@@ -1,6 +1,6 @@
 using TaleWorlds.SaveSystem;
 
-namespace ReignBeta.Family
+namespace Reign.Client.Family
 {
     public sealed class ReignConceptionRecord
     {

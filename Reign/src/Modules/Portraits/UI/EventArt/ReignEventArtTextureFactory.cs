@@ -6,9 +6,9 @@ using System.Reflection;
 using AIPortraits;
 using TaleWorlds.Library;
 using TaleWorlds.TwoDimension;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.Portraits.UI
+namespace Reign.Client.Portraits.UI
 {
     public static class ReignEventArtTextureFactory
     {
@@ -202,7 +202,7 @@ namespace ReignBeta.Portraits.UI
                     default: return null;
                 }
                 string path = Path.Combine(moduleRoot, "GUI", "SpriteParts",
-                    "ui_reignbeta_war_council", file);
+                    "ui_reign_war_council", file);
                 return File.Exists(path) ? path : null;
             }
 
@@ -211,10 +211,10 @@ namespace ReignBeta.Portraits.UI
                 string moduleRoot = GetModuleRoot();
                 string culture = CleanPart(phaseId);
                 string map = string.IsNullOrWhiteSpace(moduleRoot) ? null : Path.Combine(moduleRoot, "GUI", "SpriteParts",
-                    "ui_reignbeta_castle_layout", "reign_castle_map_" + culture + ".png");
+                    "ui_reign_castle_layout", "reign_castle_map_" + culture + ".png");
                 if (!string.IsNullOrWhiteSpace(map) && File.Exists(map)) return map;
                 string generic = string.IsNullOrWhiteSpace(moduleRoot) ? null : Path.Combine(moduleRoot, "GUI", "SpriteParts",
-                    "ui_reignbeta_castle_layout", "reign_castle_layout_generic.png");
+                    "ui_reign_castle_layout", "reign_castle_layout_generic.png");
                 return !string.IsNullOrWhiteSpace(generic) && File.Exists(generic) ? generic : null;
             }
 
@@ -245,7 +245,7 @@ namespace ReignBeta.Portraits.UI
                         moduleRoot,
                         "GUI",
                         "SpriteParts",
-                        "ui_reignbeta_main_menu",
+                        "ui_reign_main_menu",
                         "reign_main_menu_logo.png");
                 return !string.IsNullOrWhiteSpace(logo) && File.Exists(logo) ? logo : null;
             }
@@ -254,7 +254,7 @@ namespace ReignBeta.Portraits.UI
                 && string.Equals(phaseId, "background", StringComparison.Ordinal))
             {
                 string moduleRoot = GetModuleRoot();
-                string background = string.IsNullOrWhiteSpace(moduleRoot) ? null : Path.Combine(moduleRoot, "GUI", "SpriteParts", "ui_reignbeta_event", "reign_wilderness_event_background.png");
+                string background = string.IsNullOrWhiteSpace(moduleRoot) ? null : Path.Combine(moduleRoot, "GUI", "SpriteParts", "ui_reign_event", "reign_wilderness_event_background.png");
                 return !string.IsNullOrWhiteSpace(background) && File.Exists(background) ? background : null;
             }
 

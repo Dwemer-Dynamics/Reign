@@ -2,7 +2,7 @@ using System;
 using System.Text;
 using TaleWorlds.Library;
 
-namespace ReignBeta.UI.ViewModels
+namespace Reign.Client.UI.ViewModels
 {
     public sealed class ReignChatLineVM : ViewModel
     {
@@ -118,7 +118,7 @@ namespace ReignBeta.UI.ViewModels
         }
 
         [DataSourceProperty]
-        public string RichText => ReignBeta.Dialogue.ReignActionText.ToRichText(_rawText, IsNpcLine);
+        public string RichText => Reign.Client.Dialogue.ReignActionText.ToRichText(_rawText, IsNpcLine);
 
         internal static string SanitizeDisplayText(string value)
         {

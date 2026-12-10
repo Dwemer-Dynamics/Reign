@@ -1,9 +1,9 @@
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.World;
-using static ReignBeta.Platform.Integration.ReignServerClient;
-using ReignBeta.Platform.Runtime;
+using static Reign.Client.Platform.Integration.ReignServerClient;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.News
+namespace Reign.Client.WorldSimulation.News
 {
     internal static class ReignNewsClient
     {

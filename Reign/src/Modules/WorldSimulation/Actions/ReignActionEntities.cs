@@ -4,9 +4,9 @@ using System.Linq;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Actions;
 using Reign.Core.Contracts.Government;
-using ReignBeta.Government;
-using ReignBeta.World;
-using ReignBeta.Campaign;
+using Reign.Client.Government;
+using Reign.Client.World;
+using Reign.Client.Campaign;
 using SandBox.Objects.Usables;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.CampaignSystem;
@@ -14,17 +14,17 @@ using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.ObjectSystem;
-using ReignBeta.Actions;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Government.Campaign;
-using ReignBeta.Rebellion.Campaign;
-using ReignBeta.WorldSimulation.Arrests;
-using ReignBeta.WorldSimulation.CampaignCommands;
-using ReignBeta.WorldSimulation.Rulers;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Actions;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Government.Campaign;
+using Reign.Client.Rebellion.Campaign;
+using Reign.Client.WorldSimulation.Arrests;
+using Reign.Client.WorldSimulation.CampaignCommands;
+using Reign.Client.WorldSimulation.Rulers;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Actions
+namespace Reign.Client.WorldSimulation.Actions
 {
     public sealed class ReignActionOption
     {

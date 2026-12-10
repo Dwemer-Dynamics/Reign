@@ -6,11 +6,11 @@ using Bannerlord.UIExtenderEx.Attributes;
 using Bannerlord.UIExtenderEx.Prefabs2;
 using Bannerlord.UIExtenderEx.ViewModels;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Actions;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.Shared.Characters;
+using Reign.Client.Actions;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
+using Reign.Shared.Characters;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameState;
 using TaleWorlds.CampaignSystem.LogEntries;
@@ -20,7 +20,7 @@ using TaleWorlds.Library;
 using TaleWorlds.Localization;
 using NativeCampaign = TaleWorlds.CampaignSystem.Campaign;
 
-namespace ReignBeta.Characters.UI
+namespace Reign.Client.Characters.UI
 {
     [ViewModelMixin("RefreshValues")]
     internal sealed class ReignPersonalStoryQuestsMixin : BaseViewModelMixin<QuestsVM>

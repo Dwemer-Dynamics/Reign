@@ -11,7 +11,7 @@ using TaleWorlds.Engine;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
 
-namespace ReignBeta.Characters.Campaign
+namespace Reign.Client.Characters.Campaign
 {
     internal static class ReignDuelCombatPatches
     {

@@ -14,20 +14,20 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
 
-namespace ReignBeta.Platform.Settings
+namespace Reign.Client.Platform.Settings
 {
     // Each fixture runs outside the game, with a task-owned endpoint setting.
-    internal sealed class ReignBetaSettings
+    internal sealed class ReignSettings
     {
-        internal static ReignBetaSettings Instance { get; } = new ReignBetaSettings();
+        internal static ReignSettings Instance { get; } = new ReignSettings();
         internal string LocalServerUrl { get; set; }
     }
 }
 
-namespace ReignBeta.Platform.Integration
+namespace Reign.Client.Platform.Integration
 {
     internal static class ReignLog { internal static void Info(string message) { } }
 
@@ -155,7 +155,7 @@ public static class ReignClientTransportProbe
             using (var client = Client(wire))
             {
                 await ReignHttpTransport.GetJsonAsync("/api/gameplay-options", client);
-                ReignBetaSettings.Instance.LocalServerUrl = Default;
+                ReignSettings.Instance.LocalServerUrl = Default;
                 await Post(client, "/actions/report");
                 wire.Expect("GET " + OtherBackend + "/api/gameplay-options", "POST " + Default + "/actions/report");
             }
@@ -323,7 +323,7 @@ public static class ReignClientTransportProbe
 
     private static void Configure(string configured, string cached)
     {
-        ReignBetaSettings.Instance.LocalServerUrl = configured;
+        ReignSettings.Instance.LocalServerUrl = configured;
         ReignServerEndpoint.ReportSuccess(cached, 0);
     }
 

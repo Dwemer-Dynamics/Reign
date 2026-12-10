@@ -1,6 +1,6 @@
 using System;
 
-namespace ReignBeta.Diplomacy.World
+namespace Reign.Client.Diplomacy.World
 {
     public sealed class ReignDiplomacyAnnouncement
     {

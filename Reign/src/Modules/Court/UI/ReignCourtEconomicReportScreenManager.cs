@@ -1,17 +1,17 @@
 using System;
-using ReignBeta.Court;
-using ReignBeta.UI.ViewModels;
+using Reign.Client.Court;
+using Reign.Client.UI.ViewModels;
 using TaleWorlds.Core;
 using TaleWorlds.Engine;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
-using ReignBeta.Court.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.UI;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.UI;
 
-namespace ReignBeta.Court.UI
+namespace Reign.Client.Court.UI
 {
     public static class ReignCourtEconomicReportScreenManager
     {
@@ -28,7 +28,7 @@ namespace ReignBeta.Court.UI
         {
             if (court == null || !court.IsRuleModeActive) return;
             if (IsOpen) Close(false);
-            if (!ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reignbeta_economic_report") || !ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reignbeta_clan_accords"))
+            if (!ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reign_economic_report") || !ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reign_clan_accords"))
             {
                 InformationManager.DisplayMessage(new InformationMessage(
                     "[Bannerlord Reign] Economic Report graphics could not be loaded. See the Reign log for details."));

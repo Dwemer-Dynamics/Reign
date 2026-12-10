@@ -5,17 +5,17 @@ using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.ClanAccords;
-using ReignBeta.Campaign;
-using ReignBeta.World;
+using Reign.Client.Campaign;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
-using ReignBeta.Diplomacy.Integration;
-using ReignBeta.Platform.Integration;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Diplomacy.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Diplomacy.ClanAccords
+namespace Reign.Client.Diplomacy.ClanAccords
 {
     /// <summary>Native-save authority. Server projections own memory and relationship consequences.</summary>
     public sealed class ReignClanAccordsCampaignBehavior : CampaignBehaviorBase

@@ -4,9 +4,9 @@ using SandBox.Missions.MissionLogics.Arena;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.Characters.Campaign
+namespace Reign.Client.Characters.Campaign
 {
     // Native arena duels use personal battle equipment, which civilians may lack.
     // Borrow a native arena weapon on the spawned agent only; never alter the hero.

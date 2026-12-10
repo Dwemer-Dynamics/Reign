@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
-namespace ReignBeta.Platform.Integration
+namespace Reign.Client.Platform.Integration
 {
     /// <summary>
     /// Serializes JSON once into small pooled UTF-8 segments, then sends those

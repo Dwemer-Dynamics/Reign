@@ -20,14 +20,14 @@ export const ASSETS = {
   adalindis: portrait("Adalindis (lord_4_28_1)"),
   lucon: portrait("Lucon (lord_1_1)"),
   eventArt: "../../EventArt/feast_empire/toasts_and_table_talk.png",
-  castleMapEmpire: "../../GUI/SpriteParts/ui_reignbeta_castle_layout/reign_castle_map_empire.png",
+  castleMapEmpire: "../../GUI/SpriteParts/ui_reign_castle_layout/reign_castle_map_empire.png",
   wildernessForest: "../../EventArt/generated_wilderness/forest/generic.png",
-  wildernessBackground: "../../GUI/SpriteParts/ui_reignbeta_event/reign_wilderness_event_background.png",
-  courtBackground: "../../GUI/SpriteParts/ui_reignbeta_court/reign_court_throne_background.png",
+  wildernessBackground: "../../GUI/SpriteParts/ui_reign_event/reign_wilderness_event_background.png",
+  courtBackground: "../../GUI/SpriteParts/ui_reign_court/reign_court_throne_background.png",
   rulerPetitionCourt: "../../GUI/UiCalibration/reference-scenes/ruler-petition-throne-viewpoint-vlandia.png",
   courtPlayerBanner: "assets/court-player-banner.svg",
-  individualChatBackground: "../../GUI/SpriteParts/ui_reignbeta_individual/reign_individual_chat_background.png",
-  partyChatBackground: "../../GUI/SpriteParts/ui_reignbeta_party/reign_party_chat_background.png"
+  individualChatBackground: "../../GUI/SpriteParts/ui_reign_individual/reign_individual_chat_background.png",
+  partyChatBackground: "../../GUI/SpriteParts/ui_reign_party/reign_party_chat_background.png"
 };
 
 const portraitFields = (id, asset, status = "Available") => ({
@@ -411,12 +411,12 @@ export const ASSET_BY_IMAGE_ID = {
   generated_wilderness_forest: ASSETS.wildernessForest,
   generated_wilderness_background: ASSETS.wildernessBackground,
   "reigneventart|castle_map|empire": ASSETS.castleMapEmpire,
-  "reigneventart|war_council|map": "../../GUI/SpriteParts/ui_reignbeta_war_council/reign_war_council_calradia.png",
-  "reigneventart|war_council|outer_frame": "../../GUI/SpriteParts/ui_reignbeta_war_council/reign_war_council_outer_frame.png",
-  "reigneventart|war_council|raven_scroll": "../../GUI/SpriteParts/ui_reignbeta_war_council/reign_war_council_raven_scroll.png",
-  "reigneventart|war_council|panel_frame": "../../GUI/SpriteParts/ui_reignbeta_war_council/reign_war_council_panel_frame.png",
-  "reigneventart|war_council|panel_frame_tall": "../../GUI/SpriteParts/ui_reignbeta_war_council/reign_war_council_panel_frame_tall.png",
-  "reigneventart|war_council|panel_frame_overlay": "../../GUI/SpriteParts/ui_reignbeta_war_council/reign_war_council_panel_frame_overlay.png"
+  "reigneventart|war_council|map": "../../GUI/SpriteParts/ui_reign_war_council/reign_war_council_calradia.png",
+  "reigneventart|war_council|outer_frame": "../../GUI/SpriteParts/ui_reign_war_council/reign_war_council_outer_frame.png",
+  "reigneventart|war_council|raven_scroll": "../../GUI/SpriteParts/ui_reign_war_council/reign_war_council_raven_scroll.png",
+  "reigneventart|war_council|panel_frame": "../../GUI/SpriteParts/ui_reign_war_council/reign_war_council_panel_frame.png",
+  "reigneventart|war_council|panel_frame_tall": "../../GUI/SpriteParts/ui_reign_war_council/reign_war_council_panel_frame_tall.png",
+  "reigneventart|war_council|panel_frame_overlay": "../../GUI/SpriteParts/ui_reign_war_council/reign_war_council_panel_frame_overlay.png"
 };
 
 // Bannerlord replaces these TextureWidget images by widget identity at runtime
@@ -425,7 +425,7 @@ export const ASSET_BY_IMAGE_ID = {
 // visible portrait asset in the browser.
 export const ASSET_BY_WIDGET_ID = {
   ReignIndividualChatBackground: ASSETS.individualChatBackground,
-  WarCouncilMap: "../../GUI/SpriteParts/ui_reignbeta_war_council/reign_war_council_calradia.png"
+  WarCouncilMap: "../../GUI/SpriteParts/ui_reign_war_council/reign_war_council_calradia.png"
 };
 
 const peaceForceOptions = selected => [null, ...Array.from({ length: 11 }, (_, i) => 40 + 5 * i)].map(percent => ({

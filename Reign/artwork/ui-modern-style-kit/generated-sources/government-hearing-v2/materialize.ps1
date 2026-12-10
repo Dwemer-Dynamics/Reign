@@ -111,7 +111,7 @@ public static class GovernmentArtwork {
  }
 }
 '@
-$outputRoot=Join-Path $WorkspaceRoot 'Reign/GUI/SpriteParts/ui_reignbeta_government'
+$outputRoot=Join-Path $WorkspaceRoot 'Reign/GUI/SpriteParts/ui_reign_government'
 $approved=Join-Path $PSScriptRoot 'approved-concept.png'
 [GovernmentArtwork]::Shell($approved,(Join-Path $PSScriptRoot 'shell-imagegen.png'),(Join-Path $outputRoot 'reign_government_hearing_shell.png'))
 $cards=@(

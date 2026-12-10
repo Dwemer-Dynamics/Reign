@@ -3,7 +3,7 @@ using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.InputSystem;
 
-namespace ReignBeta.UI
+namespace Reign.Client.UI
 {
     /// <summary>Four complete cards; wheel and resting drag positions never leave a half card.</summary>
     public sealed class ReignClanAccordsSnapScrollPanel : ScrollablePanel

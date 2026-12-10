@@ -11,14 +11,14 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.Siege;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
-using ReignBeta.Persistence.Save;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Reputation.Domain;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.Integration;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Persistence.Save;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Reputation.Domain;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.Integration;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Reputation.Campaign
+namespace Reign.Client.Reputation.Campaign
 {
     public sealed class ReignRulerReputationCampaignBehavior : CampaignBehaviorBase
     {

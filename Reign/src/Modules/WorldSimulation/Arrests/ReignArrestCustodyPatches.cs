@@ -6,14 +6,14 @@ using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Arrests
+namespace Reign.Client.WorldSimulation.Arrests
 {
     internal static class ReignArrestCustodyPatches
     {
-        private const string HarmonyId = "com.bannerlordreign.reignbeta.arrest_custody";
+        private const string HarmonyId = "com.bannerlordreign.reign.arrest_custody";
         private static Harmony _harmony;
         private static readonly Dictionary<string, PendingSettlementRelease> PendingSettlementReleases
             = new Dictionary<string, PendingSettlementRelease>(StringComparer.OrdinalIgnoreCase);

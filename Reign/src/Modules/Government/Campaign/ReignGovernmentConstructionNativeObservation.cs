@@ -3,19 +3,19 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using HarmonyLib;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.Settlements.Buildings;
 using NativeCampaign = TaleWorlds.CampaignSystem.Campaign;
 
-namespace ReignBeta.Government.Campaign
+namespace Reign.Client.Government.Campaign
 {
     internal static class ReignGovernmentConstructionNativeObservation
     {
-        private const string HarmonyId = "com.bannerlordreign.reignbeta.government.construction-observation";
+        private const string HarmonyId = "com.bannerlordreign.reign.government.construction-observation";
         private static readonly Guid VerifiedStockModule = new Guid("aa6e6095-4606-4c71-a5a8-2f29566591af");
         private static Harmony _harmony;
         private static Hook[] _hooks;

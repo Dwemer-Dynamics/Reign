@@ -5,7 +5,7 @@ using TaleWorlds.CampaignSystem.ViewModelCollection;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
 using TaleWorlds.Library;
-using ReignBeta.Characters.Integration;
+using Reign.Client.Characters.Integration;
 
 namespace AIPortraits;
 

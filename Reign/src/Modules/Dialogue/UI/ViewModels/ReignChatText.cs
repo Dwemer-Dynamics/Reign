@@ -1,6 +1,6 @@
 using System;
 
-namespace ReignBeta.Dialogue.UI
+namespace Reign.Client.Dialogue.UI
 {
     internal static class ReignChatText
     {

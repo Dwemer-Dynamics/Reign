@@ -33,7 +33,7 @@
     {
       "id": "portrait-circle",
       "preparationMode": "verify-existing-aperture-plate",
-      "path": "Reign/GUI/SpriteParts/ui_reignbeta_shared/reign_modern_portrait_circle_overlay.png",
+      "path": "Reign/GUI/SpriteParts/ui_reign_shared/reign_modern_portrait_circle_overlay.png",
       "width": 512,
       "height": 512,
       "aperture": {
@@ -53,7 +53,7 @@
     {
       "id": "portrait-oval",
       "preparationMode": "verify-existing-aperture-plate",
-      "path": "Reign/GUI/SpriteParts/ui_reignbeta_shared/reign_modern_portrait_oval_overlay.png",
+      "path": "Reign/GUI/SpriteParts/ui_reign_shared/reign_modern_portrait_oval_overlay.png",
       "width": 512,
       "height": 768,
       "aperture": {
@@ -73,7 +73,7 @@
     {
       "id": "portrait-oval-thin-frame",
       "preparationMode": "verify-existing-aperture-plate",
-      "path": "Reign/GUI/SpriteParts/ui_reignbeta_shared/reign_modern_portrait_oval_thin_frame.png",
+      "path": "Reign/GUI/SpriteParts/ui_reign_shared/reign_modern_portrait_oval_thin_frame.png",
       "width": 512,
       "height": 832,
       "aperture": {
@@ -93,7 +93,7 @@
     {
       "id": "portrait-rectangle",
       "preparationMode": "verify-existing-aperture-plate",
-      "path": "Reign/GUI/SpriteParts/ui_reignbeta_shared/reign_modern_portrait_rectangle_overlay.png",
+      "path": "Reign/GUI/SpriteParts/ui_reign_shared/reign_modern_portrait_rectangle_overlay.png",
       "shape": "rectangle",
       "width": 512,
       "height": 768,
@@ -114,18 +114,18 @@
     },
     {
       "id": "family-chambers-portrait",
-      "path": "Reign/GUI/SpriteParts/ui_reignbeta_family_chambers/reign_family_chambers_portrait_mask.png",
+      "path": "Reign/GUI/SpriteParts/ui_reign_family_chambers/reign_family_chambers_portrait_mask.png",
       "width": 108,
       "height": 108,
       "createIfMissing": true,
       "recomposeExistingAperturePlate": true,
       "frameSource": {
-        "path": "Reign/GUI/SpriteParts/ui_reignbeta_shared/reign_modern_portrait_circle_overlay.png",
+        "path": "Reign/GUI/SpriteParts/ui_reign_shared/reign_modern_portrait_circle_overlay.png",
         "sha256": "23e64158bddd30152c196be8ddb35bb16e7d14537782a86554c6dae410ff3a63",
         "fitToCanvas": true
       },
       "materialSource": {
-        "path": "Reign/GUI/SpriteParts/ui_reignbeta_family_chambers/reign_family_chambers_person_card.png",
+        "path": "Reign/GUI/SpriteParts/ui_reign_family_chambers/reign_family_chambers_person_card.png",
         "sha256": "03529020763d7ae3e86e1fb889921c22cae532877bf9625085d3fa2191f811fe",
         "crop": {
           "x": 8,
@@ -150,18 +150,18 @@
     },
     {
       "id": "correspondence-contact-portrait",
-      "path": "Reign/GUI/SpriteParts/ui_reignbeta_correspondence/reign_correspondence_contact_portrait_mask.png",
+      "path": "Reign/GUI/SpriteParts/ui_reign_correspondence/reign_correspondence_contact_portrait_mask.png",
       "width": 79,
       "height": 79,
       "createIfMissing": true,
       "recomposeExistingAperturePlate": true,
       "frameSource": {
-        "path": "Reign/GUI/SpriteParts/ui_reignbeta_shared/reign_modern_portrait_circle_overlay.png",
+        "path": "Reign/GUI/SpriteParts/ui_reign_shared/reign_modern_portrait_circle_overlay.png",
         "sha256": "23e64158bddd30152c196be8ddb35bb16e7d14537782a86554c6dae410ff3a63",
         "fitToCanvas": true
       },
       "materialSource": {
-        "path": "Reign/GUI/SpriteParts/ui_reignbeta_correspondence/reign_correspondence_modern_shell.png",
+        "path": "Reign/GUI/SpriteParts/ui_reign_correspondence/reign_correspondence_modern_shell.png",
         "sha256": "9220763e3fda2d22192ae3ad2eb8fc05c870dd6c16845266fe38494e734e37ee",
         "crop": {
           "x": 98,
@@ -186,11 +186,11 @@
     },
     {
       "id": "diplomacy-actor-portrait",
-      "path": "Reign/GUI/SpriteParts/ui_reignbeta_diplomacy/reign_diplomacy_actor_portrait_mask.png",
+      "path": "Reign/GUI/SpriteParts/ui_reign_diplomacy/reign_diplomacy_actor_portrait_mask.png",
       "width": 162,
       "height": 263,
       "frameSource": {
-        "path": "Reign/GUI/SpriteParts/ui_reignbeta_shared/reign_modern_portrait_oval_thin_frame.png",
+        "path": "Reign/GUI/SpriteParts/ui_reign_shared/reign_modern_portrait_oval_thin_frame.png",
         "sha256": "1a47eb07a8181a29ff64ae413685109259ba31a83760bd024af011b0ce4dd1b6",
         "fitToCanvas": true
       },
@@ -201,7 +201,7 @@
         "height": 240
       },
       "materialSource": {
-        "path": "Reign/GUI/SpriteParts/ui_reignbeta_diplomacy/reign_diplomacy_modern_shell.png",
+        "path": "Reign/GUI/SpriteParts/ui_reign_diplomacy/reign_diplomacy_modern_shell.png",
         "sha256": "921e90b7105724b169c0e4994ac15f65d0016a34cad3d8cbb3fe1ba40d1ad82a",
         "crop": {
           "x": 179,
@@ -224,11 +224,11 @@
     },
     {
       "id": "diplomacy-target-portrait",
-      "path": "Reign/GUI/SpriteParts/ui_reignbeta_diplomacy/reign_diplomacy_target_portrait_mask.png",
+      "path": "Reign/GUI/SpriteParts/ui_reign_diplomacy/reign_diplomacy_target_portrait_mask.png",
       "width": 162,
       "height": 263,
       "frameSource": {
-        "path": "Reign/GUI/SpriteParts/ui_reignbeta_shared/reign_modern_portrait_oval_thin_frame.png",
+        "path": "Reign/GUI/SpriteParts/ui_reign_shared/reign_modern_portrait_oval_thin_frame.png",
         "sha256": "1a47eb07a8181a29ff64ae413685109259ba31a83760bd024af011b0ce4dd1b6",
         "fitToCanvas": true
       },
@@ -239,7 +239,7 @@
         "height": 240
       },
       "materialSource": {
-        "path": "Reign/GUI/SpriteParts/ui_reignbeta_diplomacy/reign_diplomacy_modern_shell.png",
+        "path": "Reign/GUI/SpriteParts/ui_reign_diplomacy/reign_diplomacy_modern_shell.png",
         "sha256": "921e90b7105724b169c0e4994ac15f65d0016a34cad3d8cbb3fe1ba40d1ad82a",
         "crop": {
           "x": 1329,
@@ -263,7 +263,7 @@
     {
       "id": "individual-player-portrait",
       "preparationMode": "verify-existing-aperture-plate",
-      "path": "Reign/GUI/SpriteParts/ui_reignbeta_individual/reign_individual_chat_player_portrait_mask.png",
+      "path": "Reign/GUI/SpriteParts/ui_reign_individual/reign_individual_chat_player_portrait_mask.png",
       "width": 230,
       "height": 330,
       "recomposeExistingAperturePlate": false,
@@ -290,7 +290,7 @@
     {
       "id": "individual-npc-portrait",
       "preparationMode": "verify-existing-aperture-plate",
-      "path": "Reign/GUI/SpriteParts/ui_reignbeta_individual/reign_individual_chat_npc_portrait_mask.png",
+      "path": "Reign/GUI/SpriteParts/ui_reign_individual/reign_individual_chat_npc_portrait_mask.png",
       "width": 230,
       "height": 330,
       "recomposeExistingAperturePlate": false,
@@ -316,7 +316,7 @@
     },
     {
       "id": "individual-zoom-portrait",
-      "path": "Reign/GUI/SpriteParts/ui_reignbeta_individual/reign_individual_chat_zoom_oval_mask.png",
+      "path": "Reign/GUI/SpriteParts/ui_reign_individual/reign_individual_chat_zoom_oval_mask.png",
       "width": 512,
       "height": 768,
       "aperture": {
@@ -337,11 +337,11 @@
     },
     {
       "id": "party-chat-active-portrait",
-      "path": "Reign/GUI/SpriteParts/ui_reignbeta_party_chat/reign_party_chat_portrait_mask_active.png",
+      "path": "Reign/GUI/SpriteParts/ui_reign_party_chat/reign_party_chat_portrait_mask_active.png",
       "width": 130,
       "height": 132,
       "frameSource": {
-        "path": "Reign/GUI/SpriteParts/ui_reignbeta_shared/reign_modern_portrait_circle_overlay.png",
+        "path": "Reign/GUI/SpriteParts/ui_reign_shared/reign_modern_portrait_circle_overlay.png",
         "sha256": "23e64158bddd30152c196be8ddb35bb16e7d14537782a86554c6dae410ff3a63",
         "fitToCanvas": true
       },
@@ -367,11 +367,11 @@
     },
     {
       "id": "party-chat-inactive-portrait",
-      "path": "Reign/GUI/SpriteParts/ui_reignbeta_party_chat/reign_party_chat_portrait_mask_inactive.png",
+      "path": "Reign/GUI/SpriteParts/ui_reign_party_chat/reign_party_chat_portrait_mask_inactive.png",
       "width": 130,
       "height": 132,
       "frameSource": {
-        "path": "Reign/GUI/SpriteParts/ui_reignbeta_shared/reign_modern_portrait_circle_overlay.png",
+        "path": "Reign/GUI/SpriteParts/ui_reign_shared/reign_modern_portrait_circle_overlay.png",
         "sha256": "23e64158bddd30152c196be8ddb35bb16e7d14537782a86554c6dae410ff3a63",
         "fitToCanvas": true
       },
@@ -382,7 +382,7 @@
         "height": 124
       },
       "materialSource": {
-        "path": "Reign/GUI/SpriteParts/ui_reignbeta_party_chat/reign_party_chat_modern_shell.png",
+        "path": "Reign/GUI/SpriteParts/ui_reign_party_chat/reign_party_chat_modern_shell.png",
         "sha256": "e8e5cb2101720eb182ff19f2973fe5227839148fd9b2b71cca449d2ddf1753b9",
         "crop": {
           "x": 108,
@@ -406,7 +406,7 @@
     },
     {
       "id": "party-chat-preview-portrait",
-      "path": "Reign/GUI/SpriteParts/ui_reignbeta_party_chat/reign_party_chat_preview_oval_mask.png",
+      "path": "Reign/GUI/SpriteParts/ui_reign_party_chat/reign_party_chat_preview_oval_mask.png",
       "width": 512,
       "height": 768,
       "aperture": {
@@ -427,11 +427,11 @@
     },
     {
       "id": "social-event-active-portrait",
-      "path": "Reign/GUI/SpriteParts/ui_reignbeta_social_event/reign_social_event_active_portrait_mask.png",
+      "path": "Reign/GUI/SpriteParts/ui_reign_social_event/reign_social_event_active_portrait_mask.png",
       "width": 112,
       "height": 112,
       "frameSource": {
-        "path": "Reign/GUI/SpriteParts/ui_reignbeta_shared/reign_modern_portrait_circle_overlay.png",
+        "path": "Reign/GUI/SpriteParts/ui_reign_shared/reign_modern_portrait_circle_overlay.png",
         "sha256": "23e64158bddd30152c196be8ddb35bb16e7d14537782a86554c6dae410ff3a63",
         "fitToCanvas": true
       },
@@ -457,11 +457,11 @@
     },
     {
       "id": "social-event-available-portrait",
-      "path": "Reign/GUI/SpriteParts/ui_reignbeta_social_event/reign_social_event_available_portrait_mask.png",
+      "path": "Reign/GUI/SpriteParts/ui_reign_social_event/reign_social_event_available_portrait_mask.png",
       "width": 112,
       "height": 112,
       "frameSource": {
-        "path": "Reign/GUI/SpriteParts/ui_reignbeta_shared/reign_modern_portrait_circle_overlay.png",
+        "path": "Reign/GUI/SpriteParts/ui_reign_shared/reign_modern_portrait_circle_overlay.png",
         "sha256": "23e64158bddd30152c196be8ddb35bb16e7d14537782a86554c6dae410ff3a63",
         "fitToCanvas": true
       },
@@ -487,7 +487,7 @@
     },
     {
       "id": "social-event-preview-portrait",
-      "path": "Reign/GUI/SpriteParts/ui_reignbeta_social_event/reign_social_event_preview_oval_mask.png",
+      "path": "Reign/GUI/SpriteParts/ui_reign_social_event/reign_social_event_preview_oval_mask.png",
       "width": 512,
       "height": 768,
       "aperture": {
@@ -508,11 +508,11 @@
     },
     {
       "id": "war-council-lord-portrait",
-      "path": "Reign/GUI/SpriteParts/ui_reignbeta_war_council/reign_war_council_lord_portrait_mask.png",
+      "path": "Reign/GUI/SpriteParts/ui_reign_war_council/reign_war_council_lord_portrait_mask.png",
       "width": 113,
       "height": 127,
       "frameSource": {
-        "path": "Reign/GUI/SpriteParts/ui_reignbeta_shared/reign_modern_portrait_circle_overlay.png",
+        "path": "Reign/GUI/SpriteParts/ui_reign_shared/reign_modern_portrait_circle_overlay.png",
         "sha256": "23e64158bddd30152c196be8ddb35bb16e7d14537782a86554c6dae410ff3a63",
         "fitToCanvas": true
       },
@@ -523,7 +523,7 @@
         "height": 119
       },
       "materialSource": {
-        "path": "Reign/GUI/SpriteParts/ui_reignbeta_war_council/reign_war_council_modern_shell.png",
+        "path": "Reign/GUI/SpriteParts/ui_reign_war_council/reign_war_council_modern_shell.png",
         "sha256": "7d4bdfcc7604983045a81b31618bc16c0bdcf9b5fe6a3bffc99e6933f80d2d76",
         "crop": {
           "x": 1263,
@@ -547,13 +547,13 @@
     },
     {
       "id": "war-council-lord-portrait-active",
-      "path": "Reign/GUI/SpriteParts/ui_reignbeta_war_council/reign_war_council_lord_portrait_mask_active.png",
+      "path": "Reign/GUI/SpriteParts/ui_reign_war_council/reign_war_council_lord_portrait_mask_active.png",
       "width": 113,
       "height": 127,
       "createIfMissing": true,
       "recomposeExistingAperturePlate": true,
       "frameSource": {
-        "path": "Reign/GUI/SpriteParts/ui_reignbeta_shared/reign_modern_portrait_circle_overlay.png",
+        "path": "Reign/GUI/SpriteParts/ui_reign_shared/reign_modern_portrait_circle_overlay.png",
         "sha256": "23e64158bddd30152c196be8ddb35bb16e7d14537782a86554c6dae410ff3a63",
         "fitToCanvas": true
       },
@@ -574,11 +574,11 @@
     },
     {
       "id": "war-council-assigned-portrait",
-      "path": "Reign/GUI/SpriteParts/ui_reignbeta_war_council/reign_war_council_assigned_portrait_mask.png",
+      "path": "Reign/GUI/SpriteParts/ui_reign_war_council/reign_war_council_assigned_portrait_mask.png",
       "width": 122,
       "height": 207,
       "frameSource": {
-        "path": "Reign/GUI/SpriteParts/ui_reignbeta_shared/reign_modern_portrait_oval_thin_frame.png",
+        "path": "Reign/GUI/SpriteParts/ui_reign_shared/reign_modern_portrait_oval_thin_frame.png",
         "sha256": "1a47eb07a8181a29ff64ae413685109259ba31a83760bd024af011b0ce4dd1b6",
         "fitToCanvas": true
       },
@@ -589,7 +589,7 @@
         "height": 195
       },
       "materialSource": {
-        "path": "Reign/GUI/SpriteParts/ui_reignbeta_war_council/reign_war_council_modern_shell.png",
+        "path": "Reign/GUI/SpriteParts/ui_reign_war_council/reign_war_council_modern_shell.png",
         "sha256": "7d4bdfcc7604983045a81b31618bc16c0bdcf9b5fe6a3bffc99e6933f80d2d76",
         "crop": {
           "x": 1257,
@@ -615,11 +615,11 @@
     },
     {
       "id": "war-council-candidate-portrait",
-      "path": "Reign/GUI/SpriteParts/ui_reignbeta_war_council/reign_war_council_candidate_portrait_mask.png",
+      "path": "Reign/GUI/SpriteParts/ui_reign_war_council/reign_war_council_candidate_portrait_mask.png",
       "width": 54,
       "height": 54,
       "frameSource": {
-        "path": "Reign/GUI/SpriteParts/ui_reignbeta_shared/reign_modern_portrait_circle_overlay.png",
+        "path": "Reign/GUI/SpriteParts/ui_reign_shared/reign_modern_portrait_circle_overlay.png",
         "sha256": "23e64158bddd30152c196be8ddb35bb16e7d14537782a86554c6dae410ff3a63",
         "fitToCanvas": true
       },
@@ -646,7 +646,7 @@
     {
       "id": "royal-council-war-portrait",
       "preparationMode": "verify-existing-aperture-plate",
-      "path": "Reign/GUI/SpriteParts/ui_reignbeta_royal_council/reign_royal_council_war_portrait_mask.png",
+      "path": "Reign/GUI/SpriteParts/ui_reign_royal_council/reign_royal_council_war_portrait_mask.png",
       "width": 258,
       "height": 320,
       "aperture": {
@@ -674,7 +674,7 @@
     {
       "id": "royal-council-spymaster-portrait",
       "preparationMode": "verify-existing-aperture-plate",
-      "path": "Reign/GUI/SpriteParts/ui_reignbeta_royal_council/reign_royal_council_spymaster_portrait_mask.png",
+      "path": "Reign/GUI/SpriteParts/ui_reign_royal_council/reign_royal_council_spymaster_portrait_mask.png",
       "width": 257,
       "height": 307,
       "aperture": {
@@ -702,7 +702,7 @@
     {
       "id": "royal-council-economic-portrait",
       "preparationMode": "verify-existing-aperture-plate",
-      "path": "Reign/GUI/SpriteParts/ui_reignbeta_royal_council/reign_royal_council_economic_portrait_mask.png",
+      "path": "Reign/GUI/SpriteParts/ui_reign_royal_council/reign_royal_council_economic_portrait_mask.png",
       "width": 256,
       "height": 318,
       "aperture": {
@@ -724,7 +724,7 @@
     {
       "id": "royal-council-foreign-portrait",
       "preparationMode": "verify-existing-aperture-plate",
-      "path": "Reign/GUI/SpriteParts/ui_reignbeta_royal_council/reign_royal_council_foreign_portrait_mask.png",
+      "path": "Reign/GUI/SpriteParts/ui_reign_royal_council/reign_royal_council_foreign_portrait_mask.png",
       "width": 255,
       "height": 305,
       "aperture": {

@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using System.Reflection;
 using HarmonyLib;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Runtime;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.LogEntries;
 using TaleWorlds.CampaignSystem.ViewModelCollection;
@@ -19,13 +19,13 @@ using TaleWorlds.Core.ViewModelCollection.Generic;
 using TaleWorlds.Core.ViewModelCollection.Information;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.UI.HiddenInformation
+namespace Reign.Client.UI.HiddenInformation
 {
     internal static class ReignHiddenInformationPatches
     {
-        private const string HarmonyId = "com.bannerlordreign.reignbeta.hidden_information";
+        private const string HarmonyId = "com.bannerlordreign.reign.hidden_information";
         private static Harmony _harmony;
         private static readonly FieldInfo PregnancyLogMother = AccessTools.Field(typeof(PregnancyLogEntry), "Mother");
 

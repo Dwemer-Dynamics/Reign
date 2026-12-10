@@ -1,8 +1,8 @@
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using static ReignBeta.Platform.Integration.ReignServerClient;
+using static Reign.Client.Platform.Integration.ReignServerClient;
 
-namespace ReignBeta.Court.Integration
+namespace Reign.Client.Court.Integration
 {
     internal static class ReignFamilyVisitClient
     {

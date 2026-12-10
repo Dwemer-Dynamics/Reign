@@ -1,8 +1,8 @@
 using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
-using ReignBeta.Dialogue.UI;
+using Reign.Client.Dialogue.UI;
 
-namespace ReignBeta.UI.Widgets
+namespace Reign.Client.UI.Widgets
 {
     public sealed class ReignBanterWindowWidget : Widget
     {

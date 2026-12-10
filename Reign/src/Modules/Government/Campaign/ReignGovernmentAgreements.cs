@@ -4,13 +4,13 @@ using System.Linq;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Actions;
 using Reign.Core.Contracts.Government;
-using ReignBeta.Actions;
+using Reign.Client.Actions;
 using TaleWorlds.CampaignSystem;
-using ReignBeta.Government.Domain;
-using ReignBeta.WorldSimulation.Actions;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Government.Domain;
+using Reign.Client.WorldSimulation.Actions;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Government.Campaign
+namespace Reign.Client.Government.Campaign
 {
     public sealed partial class ReignGovernmentCampaignBehavior
     {
@@ -28,7 +28,7 @@ namespace ReignBeta.Government.Campaign
                 {
                     var caucus = _participation.Caucuses.FirstOrDefault(c => GovernmentParticipationRules.CaucusId(c) == ReignActionService.Arg(clause, "caucusId"));
                     if (caucus == null) continue; // Ordinary eligibility reports the missing selection.
-                    if (caucus.TargetInterval < 0 || !ReignBeta.WorldSimulation.Runtime.ReignCalendarService.TryFromAbsoluteCalendarDay(
+                    if (caucus.TargetInterval < 0 || !Reign.Client.WorldSimulation.Runtime.ReignCalendarService.TryFromAbsoluteCalendarDay(
                         GovernmentSessionRules.SessionCalendarDay(caucus.TargetInterval), out CampaignTime time))
                     { errors.Add("The party selection date is unavailable; no vote bargain can be reserved."); continue; }
                     deadline = time.ToDays;

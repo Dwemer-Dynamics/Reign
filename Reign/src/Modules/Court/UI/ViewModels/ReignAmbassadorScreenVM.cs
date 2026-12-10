@@ -1,17 +1,17 @@
 using System;
 using System.Linq;
 using AIPortraits;
-using ReignBeta.Court;
+using Reign.Client.Court;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.ViewModelCollection;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection;
 using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
 using TaleWorlds.Library;
-using ReignBeta.Court.Campaign;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.Court.UI
+namespace Reign.Client.Court.UI
 {
     public sealed class ReignAmbassadorScreenVM : ViewModel
     {

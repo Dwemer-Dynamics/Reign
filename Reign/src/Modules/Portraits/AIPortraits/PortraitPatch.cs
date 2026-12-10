@@ -6,15 +6,15 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using HarmonyLib;
-using ReignBeta.Campaign;
+using Reign.Client.Campaign;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade.GauntletUI.Widgets;
 using TaleWorlds.MountAndBlade.GauntletUI.Widgets.Encyclopedia;
 using TaleWorlds.ScreenSystem;
 using TaleWorlds.TwoDimension;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Platform.Runtime;
 
 namespace AIPortraits;
 
@@ -325,12 +325,12 @@ public static class PortraitPatch
 		if (widget.Id == IndividualChatBackgroundId)
 		{
 			cacheKey = "individual_chat_background";
-			relativePath = Path.Combine("GUI", "SpriteParts", "ui_reignbeta_individual", "reign_individual_chat_background.png");
+			relativePath = Path.Combine("GUI", "SpriteParts", "ui_reign_individual", "reign_individual_chat_background.png");
 		}
 		else if (widget.Id == PartyChatBackgroundId)
 		{
 			cacheKey = "party_chat_background";
-			relativePath = Path.Combine("GUI", "SpriteParts", "ui_reignbeta_party", "reign_party_chat_background.png");
+			relativePath = Path.Combine("GUI", "SpriteParts", "ui_reign_party", "reign_party_chat_background.png");
 		}
 		else
 		{
@@ -632,7 +632,7 @@ public static class PortraitPatch
 
 	private static void ShowMsg(string text, uint color)
 	{
-		_ = ReignBeta.Platform.Integration.ReignMainThread.InvokeAsync(delegate
+		_ = Reign.Client.Platform.Integration.ReignMainThread.InvokeAsync(delegate
 		{
 			InformationManager.DisplayMessage(new InformationMessage(text, Color.FromUint(color)));
 		});

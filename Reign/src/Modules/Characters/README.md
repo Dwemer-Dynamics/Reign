@@ -17,7 +17,7 @@ Hero identity and character life. Hero profiles and identity sync, family, chara
 | `Knowledge` | 1 |
 | `World` | 1 |
 
-Namespaces in use: `ReignBeta.Characters.Campaign (39)`, `ReignBeta.Characters.Integration (7)`, `ReignBeta.WorldSimulation.Campaign (4)`, `ReignBeta.Characters.Family (3)`, `ReignBeta.Characters.UI (2)`, `ReignBeta.Characters.Actions (1)`, `ReignBeta.Characters.Domain (1)`, `ReignBeta.Characters.World (1)`, `ReignBeta.Family (1)`, `ReignBeta.Knowledge (1)`, `ReignBeta.UI (1)`.
+Namespaces in use: `Reign.Client.Characters.Campaign (39)`, `Reign.Client.Characters.Integration (7)`, `Reign.Client.WorldSimulation.Campaign (4)`, `Reign.Client.Characters.Family (3)`, `Reign.Client.Characters.UI (2)`, `Reign.Client.Characters.Actions (1)`, `Reign.Client.Characters.Domain (1)`, `Reign.Client.Characters.World (1)`, `Reign.Client.Family (1)`, `Reign.Client.Knowledge (1)`, `Reign.Client.UI (1)`.
 
 ## Public surface
 

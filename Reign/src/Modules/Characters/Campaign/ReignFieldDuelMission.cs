@@ -17,10 +17,10 @@ using TaleWorlds.MountAndBlade.Missions.Handlers;
 using TaleWorlds.MountAndBlade.Source.Missions;
 using TaleWorlds.MountAndBlade.View;
 using TaleWorlds.MountAndBlade.View.MissionViews;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 using NativeCampaign = TaleWorlds.CampaignSystem.Campaign;
 
-namespace ReignBeta.Characters.Campaign
+namespace Reign.Client.Characters.Campaign
 {
     internal sealed class ReignFieldDuelMission : MissionLogic
     {

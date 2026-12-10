@@ -14,7 +14,7 @@
                 <!-- Court scenes are normalized to 16:9. Render at that authored
                      aspect and center-crop behind the fixed panoramic aperture;
                      never stretch the petitioner or architecture to the opening. -->
-                <ReignEventArtWidget Type="ReignBeta.UI.Widgets.ReignEventArtWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1264" SuggestedHeight="711" HorizontalAlignment="Center" VerticalAlignment="Center" EventImageId="@EventImageId" />
+                <ReignEventArtWidget Type="Reign.Client.UI.Widgets.ReignEventArtWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1264" SuggestedHeight="711" HorizontalAlignment="Center" VerticalAlignment="Center" EventImageId="@EventImageId" />
               </Children>
             </Widget>
 
@@ -42,7 +42,7 @@
                                 <Widget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="80" SuggestedHeight="80" MarginLeft="14" MarginTop="11" ClipContents="true">
                                   <Children>
                                     <ImageIdentifierWidget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="84" SuggestedHeight="84" HorizontalAlignment="Center" VerticalAlignment="Center" ImageId="@PortraitId" AdditionalArgs="@PortraitAdditionalArgs" TextureProviderName="@PortraitTextureProviderName" />
-                                    <ReignPortraitWidget Type="ReignBeta.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="84" SuggestedHeight="84" HorizontalAlignment="Center" VerticalAlignment="Center" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" />
+                                    <ReignPortraitWidget Type="Reign.Client.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="84" SuggestedHeight="84" HorizontalAlignment="Center" VerticalAlignment="Center" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" />
                                   </Children>
                                 </Widget>
                                 <ImageWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="reign_court_petition_attendee_card_modern" />
@@ -67,7 +67,7 @@
                                 <Widget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="80" SuggestedHeight="80" MarginLeft="14" MarginTop="11" ClipContents="true">
                                   <Children>
                                     <ImageIdentifierWidget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="84" SuggestedHeight="84" HorizontalAlignment="Center" VerticalAlignment="Center" ImageId="@PortraitId" AdditionalArgs="@PortraitAdditionalArgs" TextureProviderName="@PortraitTextureProviderName" />
-                                    <ReignPortraitWidget Type="ReignBeta.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="84" SuggestedHeight="84" HorizontalAlignment="Center" VerticalAlignment="Center" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" />
+                                    <ReignPortraitWidget Type="Reign.Client.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="84" SuggestedHeight="84" HorizontalAlignment="Center" VerticalAlignment="Center" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" />
                                   </Children>
                                 </Widget>
                                 <ImageWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="reign_court_petition_attendee_card_modern" />
@@ -107,7 +107,7 @@
 
             <!-- Conversation never applies mechanical effects. The final petition
                  decision remains the explicit grant/fund/refuse control below. -->
-            <ReignAutoScrollPanel Type="ReignBeta.UI.Widgets.ReignAutoScrollPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1218" SuggestedHeight="64" MarginLeft="414" MarginTop="681" AutoHideScrollBars="false" MouseScrollAxis="Vertical" InnerPanel="CourtPetitionChatClip\CourtPetitionChatList" ClipRect="CourtPetitionChatClip" VerticalScrollbar="..\CourtPetitionChatScrollbar" ChatScrollVersion="@ChatScrollVersion">
+            <ReignAutoScrollPanel Type="Reign.Client.UI.Widgets.ReignAutoScrollPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1218" SuggestedHeight="64" MarginLeft="414" MarginTop="681" AutoHideScrollBars="false" MouseScrollAxis="Vertical" InnerPanel="CourtPetitionChatClip\CourtPetitionChatList" ClipRect="CourtPetitionChatClip" VerticalScrollbar="..\CourtPetitionChatScrollbar" ChatScrollVersion="@ChatScrollVersion">
               <Children>
                 <Widget Id="CourtPetitionChatClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
                   <Children>

@@ -36,7 +36,7 @@
                     <ImageWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="reign_modern_portrait_empty_fill" />
                     <Widget IsVisible="@HasChancellor" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
                       <Children>
-                        <ReignPortraitWidget Type="ReignBeta.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="80" SuggestedHeight="80" HorizontalAlignment="Center" VerticalAlignment="Center" PortraitCacheKey="@ChancellorPortraitCacheKey" UseZoomQuality="true" />
+                        <ReignPortraitWidget Type="Reign.Client.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="80" SuggestedHeight="80" HorizontalAlignment="Center" VerticalAlignment="Center" PortraitCacheKey="@ChancellorPortraitCacheKey" UseZoomQuality="true" />
                       </Children>
                     </Widget>
                   </Children>
@@ -68,7 +68,7 @@
               </Children>
             </Widget>
             <TextWidget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="286" SuggestedHeight="24" MarginLeft="60" MarginTop="254" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="13" Brush.FontColor="#A88A54FF" Brush.TextHorizontalAlignment="Center" Text="PETITIONS" />
-            <ReignDocketCardScrollPanel Type="ReignBeta.UI.ReignDocketCardScrollPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="286" SuggestedHeight="516" MarginLeft="58" MarginTop="281" ClipRect="CompactCourtDocketClip" InnerPanel="CompactCourtDocketClip\CompactCourtDocketList" VerticalScrollbar="..\CompactCourtDocketScrollbar" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical" ItemCount="@DocketItemCount">
+            <ReignDocketCardScrollPanel Type="Reign.Client.UI.ReignDocketCardScrollPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="286" SuggestedHeight="516" MarginLeft="58" MarginTop="281" ClipRect="CompactCourtDocketClip" InnerPanel="CompactCourtDocketClip\CompactCourtDocketList" VerticalScrollbar="..\CompactCourtDocketScrollbar" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical" ItemCount="@DocketItemCount">
               <Children>
                 <Widget Id="CompactCourtDocketClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
                   <Children>
@@ -167,7 +167,7 @@
                                 <Widget IsVisible="@HasPortrait" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="80" SuggestedHeight="80" MarginLeft="14" MarginTop="11" ClipContents="true">
                                   <Children>
                                     <ImageIdentifierWidget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="84" SuggestedHeight="84" HorizontalAlignment="Center" VerticalAlignment="Center" ImageId="@PortraitId" AdditionalArgs="@PortraitAdditionalArgs" TextureProviderName="@PortraitTextureProviderName" />
-                                    <ReignPortraitWidget Type="ReignBeta.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="84" SuggestedHeight="84" HorizontalAlignment="Center" VerticalAlignment="Center" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" />
+                                    <ReignPortraitWidget Type="Reign.Client.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="84" SuggestedHeight="84" HorizontalAlignment="Center" VerticalAlignment="Center" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" />
                                   </Children>
                                 </Widget>
                                 <!-- The moving card itself owns the visible portrait frame. -->

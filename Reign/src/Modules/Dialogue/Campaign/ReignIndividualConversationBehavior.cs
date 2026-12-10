@@ -1,4 +1,4 @@
-using ReignBeta.UI;
+using Reign.Client.UI;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Library;
 using TaleWorlds.CampaignSystem.Conversation;
@@ -9,18 +9,18 @@ using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Dialogue;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Dialogue.Campaign
+namespace Reign.Client.Dialogue.Campaign
 {
     public sealed class ReignIndividualConversationBehavior : CampaignBehaviorBase
     {
-        private const string OutputToken = "reignbeta_individual_chat_done";
+        private const string OutputToken = "reign_individual_chat_done";
         private static ConversationSentence _residentOption;
         private static ConversationSentence _residentLeave;
         private static ConversationSentence _residentReturn;
@@ -74,26 +74,26 @@ namespace ReignBeta.Dialogue.Campaign
         private void OnSessionLaunched(CampaignGameStarter starter)
         {
             _recovery = ReignServerClient.RecoverConversationSessionsAsync();
-            starter.AddPlayerLine("reignbeta_resume_conversation", "hero_main_options", OutputToken,
+            starter.AddPlayerLine("reign_resume_conversation", "hero_main_options", OutputToken,
                 "Continue our conversation.", () => CanSpeakWithThem() && CanResume(GetConversationHero()),
                 () => ResumeConversation(GetConversationHero()), 109);
             starter.AddPlayerLine(
-                "reignbeta_speak_with_them",
+                "reign_speak_with_them",
                 "hero_main_options",
                 OutputToken,
                 "Approach.",
                 CanSpeakWithThem,
                 SpeakWithThem,
                 108);
-            starter.AddDialogLine("reignbeta_speak_with_them_return", OutputToken, "hero_main_options", "{=*}...", null, null);
-            _residentOption = starter.AddPlayerLine("reignbeta_meet_resident", "reignbeta_resident_input",
-                "reignbeta_resident_chat_done", "Approach.", CanMeetResident, SpeakWithResident, 108);
-            _residentResume = starter.AddPlayerLine("reignbeta_resume_resident", "reignbeta_resident_input",
-                "reignbeta_resident_chat_done", "Continue our conversation.",
+            starter.AddDialogLine("reign_speak_with_them_return", OutputToken, "hero_main_options", "{=*}...", null, null);
+            _residentOption = starter.AddPlayerLine("reign_meet_resident", "reign_resident_input",
+                "reign_resident_chat_done", "Approach.", CanMeetResident, SpeakWithResident, 108);
+            _residentResume = starter.AddPlayerLine("reign_resume_resident", "reign_resident_input",
+                "reign_resident_chat_done", "Continue our conversation.",
                 () => CanMeetResident() && CanResume(GetConversationHero()), () => ResumeConversation(GetConversationHero()), 109);
-            _residentLeave = starter.AddPlayerLine("reignbeta_leave_resident", "reignbeta_resident_input",
+            _residentLeave = starter.AddPlayerLine("reign_leave_resident", "reign_resident_input",
                 "close_window", "{=1IJouNaM}Carry on, then. Farewell.", CanMeetResident, null, 1);
-            _residentReturn = starter.AddDialogLine("reignbeta_resident_chat_return", "reignbeta_resident_chat_done", "start", "{=*}...", null, null);
+            _residentReturn = starter.AddDialogLine("reign_resident_chat_return", "reign_resident_chat_done", "start", "{=*}...", null, null);
         }
 
         internal static void PrepareResidentConversationOption(int activeToken)
@@ -114,7 +114,7 @@ namespace ReignBeta.Dialogue.Campaign
 
         private static bool CanMeetResident()
         {
-            if (ReignCampaignInitializationGate.IsPending || ReignBetaSettings.Instance?.UseLocalServer == false) return false;
+            if (ReignCampaignInitializationGate.IsPending || ReignSettings.Instance?.UseLocalServer == false) return false;
             var agent = TaleWorlds.CampaignSystem.Campaign.Current?.ConversationManager.OneToOneConversationAgent as Agent;
             return ReignServices.EncounteredResidents?.CanMeet(agent) == true;
         }
@@ -137,7 +137,7 @@ namespace ReignBeta.Dialogue.Campaign
         private bool CanSpeakWithThem()
         {
             if (ReignCampaignInitializationGate.IsPending) return false;
-            ReignBetaSettings settings = ReignBetaSettings.Instance;
+            ReignSettings settings = ReignSettings.Instance;
             if (settings != null && !settings.UseLocalServer)
             {
                 return false;

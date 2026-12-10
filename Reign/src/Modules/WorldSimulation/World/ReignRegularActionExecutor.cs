@@ -1,9 +1,9 @@
 using System;
 using System.Linq;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Campaign;
-using ReignBeta.Government;
-using ReignBeta.PartyAgency;
+using Reign.Client.Campaign;
+using Reign.Client.Government;
+using Reign.Client.PartyAgency;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Encounters;
@@ -15,16 +15,16 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.Settlements.Workshops;
 using TaleWorlds.Core;
 using TaleWorlds.Localization;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Government.Integration;
-using ReignBeta.World;
-using ReignBeta.WorldSimulation.Arrests;
-using ReignBeta.WorldSimulation.CampaignCommands;
-using ReignBeta.WorldSimulation.PartyAgency;
-using ReignBeta.WorldSimulation.Rulers;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Government.Integration;
+using Reign.Client.World;
+using Reign.Client.WorldSimulation.Arrests;
+using Reign.Client.WorldSimulation.CampaignCommands;
+using Reign.Client.WorldSimulation.PartyAgency;
+using Reign.Client.WorldSimulation.Rulers;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.World
+namespace Reign.Client.WorldSimulation.World
 {
     public static class ReignRegularActionExecutor
     {

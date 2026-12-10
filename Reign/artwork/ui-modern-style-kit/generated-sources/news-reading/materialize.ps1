@@ -46,7 +46,7 @@ $previous = Join-Path $PSScriptRoot 'previous-runtime-shell.png'
 $priorReference = Join-Path $styleRoot 'approved-references\diplomacy-announcement.png'
 if ((Get-FileHash -LiteralPath $previous -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'b3dc408d3a2f97a8e06b1f387387b5af7be68b1a62e05807424c98848b00e70e') { throw 'Unexpected prior runtime shell.' }
 if ((Get-FileHash -LiteralPath $priorReference -Algorithm SHA256).Hash.ToLowerInvariant() -ne '6ee8dd4623033e226b50815b8fbd95b269673b908942edc7061728398674dd12') { throw 'Unexpected prior approved reference.' }
-$runtime = Join-Path $moduleRoot 'GUI\SpriteParts\ui_reignbeta_diplomacy\reign_diplomacy_modern_shell.png'
+$runtime = Join-Path $moduleRoot 'GUI\SpriteParts\ui_reign_diplomacy\reign_diplomacy_modern_shell.png'
 $reference = Join-Path $styleRoot 'approved-references\diplomacy-announcement-readable.png'
 $runtimeFixedPixels = [ReignNewsReadingArt]::Compose($previous, $source, $runtime)
 $referenceFixedPixels = [ReignNewsReadingArt]::Compose($priorReference, $source, $reference)

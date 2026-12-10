@@ -1,7 +1,7 @@
 using System;
 using TaleWorlds.SaveSystem;
 
-namespace ReignBeta.PartyAgency
+namespace Reign.Client.PartyAgency
 {
     public enum ReignTemporaryGuestPhase
     {

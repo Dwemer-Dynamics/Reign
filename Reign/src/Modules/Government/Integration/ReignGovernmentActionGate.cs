@@ -1,9 +1,9 @@
-using ReignBeta.World;
-using ReignBeta.Government.Campaign;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.World;
+using Reign.Client.Government.Campaign;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Government.Integration
+namespace Reign.Client.Government.Integration
 {
     public static class ReignGovernmentActionGate
     {

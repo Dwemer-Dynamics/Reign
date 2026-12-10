@@ -8,26 +8,26 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.UI;
+using Reign.Client.UI;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameMenus;
 using TaleWorlds.CampaignSystem.MapNotificationTypes;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Dialogue.Integration;
-using ReignBeta.Diplomacy.Campaign;
-using ReignBeta.Diplomacy.UI;
-using ReignBeta.KingdomEvents.Campaign;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Relationships.Campaign;
-using ReignBeta.WorldSimulation.Domain;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Dialogue.Integration;
+using Reign.Client.Diplomacy.Campaign;
+using Reign.Client.Diplomacy.UI;
+using Reign.Client.KingdomEvents.Campaign;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Relationships.Campaign;
+using Reign.Client.WorldSimulation.Domain;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Campaign
+namespace Reign.Client.WorldSimulation.Campaign
 {
     public static partial class ReignLiveInteractionTestHost
     {
@@ -138,7 +138,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                             return PassiveWorldSnapshot(command);
                         case "world_economy_test":
                         {
-                            var evidence = ReignBeta.WorldSimulation.Economy.ReignWarEconomyTestHost.Run(command, GameInstanceId);
+                            var evidence = Reign.Client.WorldSimulation.Economy.ReignWarEconomyTestHost.Run(command, GameInstanceId);
                             return evidence.Value<bool?>("ok") == true
                                 ? LiveCommandResult.Completed("Economy evidence captured.", evidence)
                                 : LiveCommandResult.Failed("Economy evidence did not satisfy the requested assertion.", evidence);
@@ -151,7 +151,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                 catch (Exception ex)
                 {
                     if (operation == "world_economy_test")
-                        ReignBeta.Platform.Integration.ReignLog.Exception("Native war economy observation", ex);
+                        Reign.Client.Platform.Integration.ReignLog.Exception("Native war economy observation", ex);
                     return LiveCommandResult.Failed(
                         "Passive-world native command failed: " + ex.Message);
                 }

@@ -7,17 +7,17 @@ using System.Text;
 using System.Threading.Tasks;
 using AIPortraits;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Campaign;
-using ReignBeta.UI.EventArt;
+using Reign.Client.Campaign;
+using Reign.Client.UI.EventArt;
 using TaleWorlds.CampaignSystem;
-using static ReignBeta.Platform.Integration.ReignServerClient;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Portraits.UI;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.Platform.Runtime;
+using static Reign.Client.Platform.Integration.ReignServerClient;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Portraits.UI;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Dialogue.Integration
+namespace Reign.Client.Dialogue.Integration
 {
     internal static class ReignChatViewClient
     {

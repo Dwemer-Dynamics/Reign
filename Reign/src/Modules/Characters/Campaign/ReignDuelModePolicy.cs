@@ -1,6 +1,6 @@
 using System;
 
-namespace ReignBeta.Characters.Campaign
+namespace Reign.Client.Characters.Campaign
 {
     internal static class ReignDuelModePolicy
     {

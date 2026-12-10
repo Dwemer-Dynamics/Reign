@@ -1,8 +1,8 @@
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Reputation.Campaign;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.Integration;
+using Reign.Client.Reputation.Campaign;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.Integration;
 
 namespace Reign.Mcp.Tests;
 

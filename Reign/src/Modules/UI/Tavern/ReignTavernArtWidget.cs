@@ -3,7 +3,7 @@ using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.TwoDimension;
 
-namespace ReignBeta.UI.Tavern
+namespace Reign.Client.UI.Tavern
 {
     public sealed class ReignTavernArtWidget : TextureWidget
     {

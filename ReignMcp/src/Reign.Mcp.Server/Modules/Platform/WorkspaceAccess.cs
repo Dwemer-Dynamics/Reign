@@ -37,7 +37,7 @@ public sealed partial class WorkspaceAccess
     {
         var components = new[]
         {
-            Component("Bannerlord client", Path.Combine("Reign", "ReignBeta.csproj")),
+            Component("Bannerlord client", Path.Combine("Reign", "Reign.csproj")),
             Component("Reign server", Path.Combine("ReignServer", "ReignServer.csproj")),
             Component("Verification runner", Path.Combine("ReignServer", "tests", "ReignVerification", "ReignVerification.csproj")),
             Component("Live-test controller", Path.Combine("ReignServer", "tests", "ReignLiveTest", "ReignLiveTest.csproj")),

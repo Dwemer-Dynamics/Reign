@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace ReignBeta.Dialogue.Integration
+namespace Reign.Client.Dialogue.Integration
 {
     // Also exercised under the game's .NET Framework file APIs by the offline probe.
     internal static class ReignChatViewCacheFile

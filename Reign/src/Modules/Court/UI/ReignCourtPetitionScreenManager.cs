@@ -1,6 +1,6 @@
 using System;
-using ReignBeta.Court;
-using ReignBeta.UI.ViewModels;
+using Reign.Client.Court;
+using Reign.Client.UI.ViewModels;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
 using TaleWorlds.Engine;
@@ -8,12 +8,12 @@ using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
-using ReignBeta.Court.Campaign;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Platform.Integration;
-using ReignBeta.UI;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Platform.Integration;
+using Reign.Client.UI;
 
-namespace ReignBeta.Court.UI
+namespace Reign.Client.Court.UI
 {
     public static class ReignCourtPetitionScreenManager
     {
@@ -78,7 +78,7 @@ namespace ReignBeta.Court.UI
                 returnToCourt?.Invoke();
                 return;
             }
-            if (!ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reignbeta_court"))
+            if (!ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reign_court"))
             {
                 InformationManager.DisplayMessage(new InformationMessage(
                     "[Bannerlord Reign] Court graphics could not be loaded. The matter remains pending."));
@@ -123,7 +123,7 @@ namespace ReignBeta.Court.UI
             if (court == null || matter == null || IsOpen) return;
             if (!court.TryActivateCourtLifeMatter(matter, out string error))
             { InformationManager.DisplayMessage(new InformationMessage(error)); returnToCourt?.Invoke(); return; }
-            if (!ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reignbeta_court") || ScreenManager.TopScreen == null)
+            if (!ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reign_court") || ScreenManager.TopScreen == null)
             { matter.TechnicalFailure = true; returnToCourt?.Invoke(); return; }
             try
             {
@@ -220,7 +220,7 @@ namespace ReignBeta.Court.UI
         {
             if (court == null || petition == null || !petition.IsPending) return;
             if (IsOpen) return;
-            if (!ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reignbeta_court"))
+            if (!ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reign_court"))
             {
                 InformationManager.DisplayMessage(new InformationMessage(
                     "[Bannerlord Reign] Petition graphics could not be loaded. The petition remains pending."));

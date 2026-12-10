@@ -1,6 +1,6 @@
 #if !REIGN_EXCLUDE_COURT
 using System;
-using ReignBeta.UI.ViewModels;
+using Reign.Client.UI.ViewModels;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameMenus;
 using TaleWorlds.CampaignSystem.Party;
@@ -10,10 +10,10 @@ using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
-using ReignBeta.Platform.Integration;
-using ReignBeta.UI;
+using Reign.Client.Platform.Integration;
+using Reign.Client.UI;
 
-namespace ReignBeta.Court.TrainingYard
+namespace Reign.Client.Court.TrainingYard
 {
     public static class ReignTrainingYardScreenManager
     {
@@ -42,8 +42,8 @@ namespace ReignBeta.Court.TrainingYard
         private static void OpenNow(Settlement settlement)
         {
             if (IsOpen) Close(false);
-            if (!ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reignbeta_training_yard")
-                || !ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reignbeta_family_chambers"))
+            if (!ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reign_training_yard")
+                || !ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reign_family_chambers"))
             {
                 InformationManager.DisplayMessage(new InformationMessage(
                     "[Bannerlord Reign] Training Yard graphics could not be loaded."));

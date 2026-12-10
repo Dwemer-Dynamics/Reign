@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace ReignBeta.WorldSimulation.Economy
+namespace Reign.Client.WorldSimulation.Economy
 {
     internal sealed class MedicalParty
     {

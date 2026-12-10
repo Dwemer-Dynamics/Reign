@@ -106,7 +106,7 @@ public sealed class PartyAgencyHarnessContractTests
             mutation == "other_approved_run" ? "other" : "certification",
             "campaign", "enrollment", "2026-11-24T06:00:00.0000000+00:00", hash, hash, hash, hash,
             hash, "client-report", hash, hash, "server-report", hash, hash,
-            new PartyAgencyApprovedModule("ReignBeta", expectedClient, hash),
+            new PartyAgencyApprovedModule("Reign", expectedClient, hash),
             new PartyAgencyApprovedModule("ReignServer", expectedServer, hash));
         var state = new PartyAgencyCertificationState
         {
@@ -149,7 +149,7 @@ public sealed class PartyAgencyHarnessContractTests
                     serverModuleId = (mutation == "server_mismatch" ? Guid.NewGuid() : expectedServer).ToString("D"),
                     clientModuleIds = new Dictionary<string, string>
                     {
-                        ["ReignBeta"] = mutation == "forged_result_mvid" ? ""
+                        ["Reign"] = mutation == "forged_result_mvid" ? ""
                             : (mutation == "client_mismatch" ? Guid.NewGuid() : expectedClient).ToString("D"),
                         ["TaleWorlds.CampaignSystem"] = (mutation == "licensed_mismatch" ? Guid.NewGuid() : expectedCampaign).ToString("D"),
                         ["TaleWorlds.Core"] = mutation == "missing_licensed_observation" ? "" : expectedCore.ToString("D")
@@ -162,7 +162,7 @@ public sealed class PartyAgencyHarnessContractTests
                 clientProcessInstanceId = clientProcess,
                 retryGeneration = 1
             },
-            result = new { clientModuleIds = new { ReignBeta = expectedClient }, installedAndLoadedArtifactsAttested = true }
+            result = new { clientModuleIds = new { Reign = expectedClient }, installedAndLoadedArtifactsAttested = true }
         };
         JsonElement report = JsonSerializer.SerializeToElement(new
         {
@@ -195,7 +195,7 @@ public sealed class PartyAgencyHarnessContractTests
         }
         var result = Assert.Single(rows);
         Assert.Equal(original, result["originalLeaseId"]);
-        Assert.Equal(clientMatch, result["reignBetaMvid"]);
+        Assert.Equal(clientMatch, result["ReignMvid"]);
         Assert.Equal(serverMatch, result["reignServerMvid"]);
         Assert.Equal(licensedObserved, result["licensedMvidsObserved"]);
 
@@ -223,7 +223,7 @@ public sealed class PartyAgencyHarnessContractTests
         }
         var comparisons = Assert.IsType<Dictionary<string, string>>(installedRow["installedMvidComparisons"]);
         Assert.Equal(4, comparisons.Count);
-        Assert.Equal(clientMatch, comparisons["ReignBeta"]);
+        Assert.Equal(clientMatch, comparisons["Reign"]);
         Assert.Equal(serverMatch, comparisons["ReignServer"]);
         Assert.Equal(mutation == "licensed_mismatch" ? "differs" : "matches", comparisons["TaleWorlds.CampaignSystem"]);
         Assert.Equal(licensedObserved ? "matches" : "unavailable", comparisons["TaleWorlds.Core"]);
@@ -281,13 +281,13 @@ public sealed class PartyAgencyHarnessContractTests
             Schema = "reign-deployment-authority-content-v1",
             PriorAuthoritySha256 = priorSha,
             DiffSha256 = diffSha,
-            Diff = new[] { new { path = "client/ReignBeta.csproj" } }
+            Diff = new[] { new { path = "client/Reign.csproj" } }
         });
         string[] paths = mutation switch
         {
             "missing_path" => [],
-            "duplicate_path" => ["client/ReignBeta.csproj", "client/ReignBeta.csproj"],
-            _ => ["client/ReignBeta.csproj"]
+            "duplicate_path" => ["client/Reign.csproj", "client/Reign.csproj"],
+            _ => ["client/Reign.csproj"]
         };
         JsonElement review = JsonSerializer.SerializeToElement(new
         {
@@ -313,7 +313,7 @@ public sealed class PartyAgencyHarnessContractTests
             PartyAgencyApprovedArtifactWitness.WitnessSchema, "run", "campaign", "enrollment",
             "2026-11-24T15:00:00.0000000+00:00", sha, sha, sha, sha, sha,
             "20261124-150000-12345678", sha, sha, "20261124-150001-12345678", sha, sha,
-            new("ReignBeta", Guid.NewGuid(), sha), new("ReignServer", Guid.NewGuid(), sha));
+            new("Reign", Guid.NewGuid(), sha), new("ReignServer", Guid.NewGuid(), sha));
         var restored = JsonSerializer.Deserialize<PartyAgencyCertificationState>(
             JsonSerializer.Serialize(new PartyAgencyCertificationState { ApprovedArtifactWitness = witness }))!;
         Assert.Equal(witness, restored.ApprovedArtifactWitness);
@@ -414,7 +414,7 @@ public sealed class PartyAgencyHarnessContractTests
             Assert.Equal("exact-agreement", observed.Agreement.AgreementId);
             Assert.Equal(3, observed.Agreement.AgreementRevision);
             string hash = new('a', 64);
-            var client = new PartyAgencyApprovedModule("ReignBeta", Guid.NewGuid(), hash);
+            var client = new PartyAgencyApprovedModule("Reign", Guid.NewGuid(), hash);
             var server = new PartyAgencyApprovedModule("ReignServer", Guid.NewGuid(), hash);
             var campaign = new PartyAgencyApprovedModule("TaleWorlds.CampaignSystem", Guid.NewGuid(), hash);
             var core = new PartyAgencyApprovedModule("TaleWorlds.Core", Guid.NewGuid(), hash);
@@ -447,7 +447,7 @@ public sealed class PartyAgencyHarnessContractTests
     public void GuestReleaseUsesNativeCustodyAuthority(bool prisoner, bool playerAvailable, int count,
         bool mainParty, bool clanDungeon, bool expected)
     {
-        Assert.Equal(expected, ReignBeta.WorldSimulation.PartyAgency.ReignTemporaryGuestCustodyPolicy.CanRelease(
+        Assert.Equal(expected, Reign.Client.WorldSimulation.PartyAgency.ReignTemporaryGuestCustodyPolicy.CanRelease(
             prisoner, playerAvailable, count, mainParty, clanDungeon));
     }
 
@@ -668,7 +668,7 @@ public sealed class PartyAgencyHarnessContractTests
                     PartyAgencyApprovedArtifactWitness.WitnessSchema, runId, campaignId, guardId,
                     "2026-01-01T00:00:00.0000000Z", fixtureHash, fixtureHash, fixtureHash, fixtureHash,
                     fixtureHash, "windows-run", fixtureHash, fixtureHash, "linux-run", fixtureHash, fixtureHash,
-                    new PartyAgencyApprovedModule("ReignBeta", Guid.NewGuid(), fixtureHash),
+                    new PartyAgencyApprovedModule("Reign", Guid.NewGuid(), fixtureHash),
                     new PartyAgencyApprovedModule("ReignServer", Guid.NewGuid(), fixtureHash))
             };
             state.Executions.Add(new PartyAgencyExecution { CaseId = caseId, LiveRunId = liveRun, StartAccepted = true });

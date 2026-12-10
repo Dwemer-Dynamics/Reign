@@ -52,10 +52,10 @@ public sealed class GovernmentVerifiedForkProbe
 
     public GovernmentVerifiedForkProbe(Assembly client)
     {
-        governmentType = client.GetType("ReignBeta.Government.Campaign.ReignGovernmentCampaignBehavior", true);
-        recordType = client.GetType("ReignBeta.Government.ReignGovernmentResolutionRecord", true);
-        verifiedLoadType = client.GetType("ReignBeta.Persistence.Integration.ReignSaveSyncCoordinator+VerifiedLoad", true);
-        forkType = client.GetType("ReignBeta.WorldSimulation.Integration.ReignWorldHistoryVerifiedFork", true);
+        governmentType = client.GetType("Reign.Client.Government.Campaign.ReignGovernmentCampaignBehavior", true);
+        recordType = client.GetType("Reign.Client.Government.ReignGovernmentResolutionRecord", true);
+        verifiedLoadType = client.GetType("Reign.Client.Persistence.Integration.ReignSaveSyncCoordinator+VerifiedLoad", true);
+        forkType = client.GetType("Reign.Client.WorldSimulation.Integration.ReignWorldHistoryVerifiedFork", true);
         government = Activator.CreateInstance(governmentType);
         rows = (IList)governmentType.GetField("_resolutions", Members).GetValue(government);
     }

@@ -4,9 +4,9 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.World;
-using ReignBeta.Government;
-using ReignBeta.Platform;
+using Reign.Client.World;
+using Reign.Client.Government;
+using Reign.Client.Platform;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.Party;
@@ -14,22 +14,22 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TerminalActionReportProtocol = Reign.Core.Contracts.Actions.TerminalActionReportProtocol;
-using ReignBeta.Dialogue.Integration;
-using ReignBeta.Diplomacy.World;
-using ReignBeta.Government.Campaign;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Domain;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.Platform.Settings;
-using ReignBeta.Relationships.Campaign;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.CampaignCommands;
-using ReignBeta.WorldSimulation.Runtime;
-using ReignBeta.WorldSimulation.World;
+using Reign.Client.Dialogue.Integration;
+using Reign.Client.Diplomacy.World;
+using Reign.Client.Government.Campaign;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Domain;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.Platform.Settings;
+using Reign.Client.Relationships.Campaign;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.CampaignCommands;
+using Reign.Client.WorldSimulation.Runtime;
+using Reign.Client.WorldSimulation.World;
 
-namespace ReignBeta.Platform.Campaign
+namespace Reign.Client.Platform.Campaign
 {
     public sealed partial class ReignAICampaignBehavior
     {
@@ -287,7 +287,7 @@ namespace ReignBeta.Platform.Campaign
             if (now < _nextTerminalReportScanUtcTicks) return;
             _nextTerminalReportScanUtcTicks = now + TerminalReportScanTicks;
             string generation = ReignServices.WorldHistory?.SharedActivityGeneration ?? string.Empty;
-            if (ReignBetaSettings.Instance?.UseLocalServer == false || generation.Length == 0) return;
+            if (ReignSettings.Instance?.UseLocalServer == false || generation.Length == 0) return;
             // Backoff and the in-flight slot belong to one loaded owner; a new owner starts clean.
             if (_terminalReportFence == null || !_terminalReportFence.IsCurrent() || _terminalReportFence.SharedActivityGeneration != generation)
             {

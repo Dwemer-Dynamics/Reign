@@ -21,14 +21,14 @@ using TaleWorlds.CampaignSystem.ViewModelCollection;
 using TaleWorlds.CampaignSystem.ViewModelCollection.Party;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Economy
+namespace Reign.Client.WorldSimulation.Economy
 {
     internal static partial class ReignEconomyPatches
     {
-        private const string HarmonyId = "com.bannerlordreign.reignbeta.economy";
+        private const string HarmonyId = "com.bannerlordreign.reign.economy";
         private const int MinimumPatrolSize = 5;
         private static Harmony _harmony;
         private static readonly HashSet<string> PatchedHooks = new HashSet<string>(StringComparer.Ordinal);
@@ -392,8 +392,8 @@ namespace ReignBeta.WorldSimulation.Economy
             owner("loyalty", models?.SettlementLoyaltyModel, typeof(ReignSettlementLoyaltyModel), null);
             owner("prosperityAndHearth", models?.SettlementProsperityModel, typeof(ReignSettlementProsperityModel), "NavalDLCSettlementProsperityModel");
             owner("construction", models?.BuildingConstructionModel, typeof(ReignBuildingConstructionModel), "NavalDLCBuildingConstructionModel");
-            owner("wages", models?.PartyWageModel, typeof(ReignBeta.Diplomacy.ClanAccords.ReignClanAccordsWageModel), "NavalDLCPartyWageModel");
-            owner("finance", models?.ClanFinanceModel, typeof(ReignBeta.Diplomacy.ClanAccords.ReignClanAccordsFinanceModel), "NavalDLCClanFinanceModel");
+            owner("wages", models?.PartyWageModel, typeof(Reign.Client.Diplomacy.ClanAccords.ReignClanAccordsWageModel), "NavalDLCPartyWageModel");
+            owner("finance", models?.ClanFinanceModel, typeof(Reign.Client.Diplomacy.ClanAccords.ReignClanAccordsFinanceModel), "NavalDLCClanFinanceModel");
             return new JObject
             {
                 ["raidFood"] = ReignRaidFoodDisruption.Diagnostics(),

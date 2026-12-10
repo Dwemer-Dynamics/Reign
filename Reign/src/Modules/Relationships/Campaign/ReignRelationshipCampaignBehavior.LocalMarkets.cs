@@ -4,15 +4,15 @@ using System.Linq;
 using HarmonyLib;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Relationships;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Integration;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameComponents;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 
-namespace ReignBeta.Relationships.Campaign
+namespace Reign.Client.Relationships.Campaign
 {
     public sealed partial class ReignRelationshipCampaignBehavior
     {

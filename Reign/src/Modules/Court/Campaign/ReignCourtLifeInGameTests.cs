@@ -4,21 +4,21 @@ using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Court;
-using ReignBeta.UI;
-using ReignBeta.UI.Calibration;
+using Reign.Client.UI;
+using Reign.Client.UI.Calibration;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Settlements;
-using static ReignBeta.Court.Campaign.ReignCourtCampaignBehavior;
-using ReignBeta.Court.UI;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
+using static Reign.Client.Court.Campaign.ReignCourtCampaignBehavior;
+using Reign.Client.Court.UI;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
 using TaleWorlds.Core;
 
-namespace ReignBeta.Court.Campaign
+namespace Reign.Client.Court.Campaign
 {
     internal static partial class ReignCourtTestControls
     {
@@ -49,7 +49,7 @@ namespace ReignBeta.Court.Campaign
             string owner = grant.Value<string>("campaignTestRunId");
             string checkpoint = grant.Value<string>("checkpointAttemptId");
             JObject loadOwner = (JObject)grant["owner"];
-            string processHash = ReignBeta.WorldSimulation.Campaign.ReignRelationshipNativePullWire.LoadIdentitySha256(
+            string processHash = Reign.Client.WorldSimulation.Campaign.ReignRelationshipNativePullWire.LoadIdentitySha256(
                 loadOwner.Value<string>("clientProcessInstanceId"));
             int processId = loadOwner.Value<int>("nativeProcessId");
             var source = court.CurrentCapital;
@@ -85,7 +85,7 @@ namespace ReignBeta.Court.Campaign
                 || !Guid.TryParseExact(marker.Value<string>("checkpointAttemptId"), "N", out _)
                 || marker.Value<string>("checkpointAttemptId") == checkpoint
                 || !Guid.TryParseExact(marker.Value<string>("savePointId"), "N", out _) || marker.Value<string>("savePointId") == point
-                || !ReignBeta.WorldSimulation.Campaign.ReignRelationshipNativePullWire.IsPaidCourtIdentifier(marker.Value<string>("dispatchRunId"))
+                || !Reign.Client.WorldSimulation.Campaign.ReignRelationshipNativePullWire.IsPaidCourtIdentifier(marker.Value<string>("dispatchRunId"))
                 || marker.Value<string>("clientProcessInstanceSha256")?.Length != 64
                 || marker.Value<string>("clientProcessInstanceSha256") == processHash))
                 return PaidSupplyFailure(result, "Verification requires the post-transfer registered checkpoint in a different native process and game instance.");

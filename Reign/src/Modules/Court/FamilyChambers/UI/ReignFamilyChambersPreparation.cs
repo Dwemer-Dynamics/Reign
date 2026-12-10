@@ -1,13 +1,13 @@
 using System;
 using System.Threading.Tasks;
-using ReignBeta.Court;
-using ReignBeta.UI.EventArt;
-using ReignBeta.Court.Integration;
-using ReignBeta.Court.UI;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Court;
+using Reign.Client.UI.EventArt;
+using Reign.Client.Court.Integration;
+using Reign.Client.Court.UI;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.Court.FamilyChambers
+namespace Reign.Client.Court.FamilyChambers
 {
     internal static class ReignFamilyChambersPreparation
     {

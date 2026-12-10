@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using ReignBeta.Actions;
-using ReignBeta.Characters.UI;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Relationships.UI;
-using ReignBeta.Shared.Characters;
-using ReignBeta.UI;
-using ReignBeta.WorldSimulation.UI;
+using Reign.Client.Actions;
+using Reign.Client.Characters.UI;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Relationships.UI;
+using Reign.Shared.Characters;
+using Reign.Client.UI;
+using Reign.Client.WorldSimulation.UI;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameState;
 using TaleWorlds.CampaignSystem.Party;
@@ -18,7 +18,7 @@ using TaleWorlds.Localization;
 using TaleWorlds.MountAndBlade;
 using NativeCampaign = TaleWorlds.CampaignSystem.Campaign;
 
-namespace ReignBeta.Characters.Campaign
+namespace Reign.Client.Characters.Campaign
 {
     public sealed partial class ReignNpcLivesBehavior
     {

@@ -2,13 +2,13 @@ using System;
 using HarmonyLib;
 using TaleWorlds.Core;
 using TaleWorlds.SaveSystem;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.Persistence.Integration
+namespace Reign.Client.Persistence.Integration
 {
     internal static class ReignSaveSyncDeletionPatch
     {
-        private const string HarmonyId = "com.bannerlordreign.reignbeta.save_sync_deletion";
+        private const string HarmonyId = "com.bannerlordreign.reign.save_sync_deletion";
         private static Harmony _harmony;
 
         internal static void Apply()

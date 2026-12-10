@@ -1,4 +1,4 @@
-namespace ReignBeta.WorldSimulation.Events
+namespace Reign.Client.WorldSimulation.Events
 {
     public enum SocialEventStatus
     {

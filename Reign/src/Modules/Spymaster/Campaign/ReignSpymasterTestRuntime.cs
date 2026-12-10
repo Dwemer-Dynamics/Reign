@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Court.Campaign;
+using Reign.Client.Court.Campaign;
 
-namespace ReignBeta.Spymaster.Campaign
+namespace Reign.Client.Spymaster.Campaign
 {
     /// <summary>
     /// Non-serialized, command-scoped deterministic hooks used only by the armed

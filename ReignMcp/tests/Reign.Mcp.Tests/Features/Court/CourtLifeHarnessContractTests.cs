@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Newtonsoft.Json.Linq;
-using ReignBeta.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.Campaign;
 using Reign.Core.Contracts.Court;
 using Reign.Mcp.Server;
 

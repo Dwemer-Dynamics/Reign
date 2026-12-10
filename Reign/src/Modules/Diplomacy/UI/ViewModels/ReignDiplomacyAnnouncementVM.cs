@@ -2,16 +2,16 @@ using System;
 using System.Linq;
 using Reign.Core.Contracts.Government;
 using AIPortraits;
-using ReignBeta.World;
+using Reign.Client.World;
 using Reign.Core.Contracts.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
 using TaleWorlds.Library;
-using ReignBeta.Diplomacy.World;
-using ReignBeta.WorldSimulation.World;
+using Reign.Client.Diplomacy.World;
+using Reign.Client.WorldSimulation.World;
 
-namespace ReignBeta.Diplomacy.UI
+namespace Reign.Client.Diplomacy.UI
 {
     public sealed class ReignDiplomacyAnnouncementVM : ViewModel
     {

@@ -1714,7 +1714,7 @@
         {
           "id": "bannerlord",
           "ownership": [
-            "Reign/ReignBeta.csproj",
+            "Reign/Reign.csproj",
             "Reign/Core/**",
             "Reign/Testing/**",
             "Reign/src/Modules/Platform/**",

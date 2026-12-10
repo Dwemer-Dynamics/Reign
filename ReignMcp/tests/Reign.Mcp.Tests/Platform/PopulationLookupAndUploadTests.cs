@@ -1,4 +1,4 @@
-using ReignBeta.Shared.Characters;
+using Reign.Shared.Characters;
 using Reign.Core.Contracts.Relationships;
 using Newtonsoft.Json.Linq;
 

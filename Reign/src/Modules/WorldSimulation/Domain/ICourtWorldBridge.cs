@@ -1,11 +1,11 @@
 using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Actions;
-using ReignBeta.WorldSimulation.Actions;
+using Reign.Client.WorldSimulation.Actions;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
 
-namespace ReignBeta.WorldSimulation.Domain
+namespace Reign.Client.WorldSimulation.Domain
 {
     /// <summary>
     /// What World Simulation needs from the Court module, so that World Simulation never names a Court type.

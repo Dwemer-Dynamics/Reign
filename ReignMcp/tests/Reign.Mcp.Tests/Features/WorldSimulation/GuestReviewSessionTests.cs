@@ -1,5 +1,5 @@
-using ReignBeta.WorldSimulation.PartyAgency;
-using ReignBeta.Dialogue.UI;
+using Reign.Client.WorldSimulation.PartyAgency;
+using Reign.Client.Dialogue.UI;
 
 namespace Reign.Mcp.Tests;
 

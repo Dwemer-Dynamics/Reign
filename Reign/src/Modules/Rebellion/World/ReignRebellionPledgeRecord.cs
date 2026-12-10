@@ -1,6 +1,6 @@
 using TaleWorlds.SaveSystem;
 
-namespace ReignBeta.World
+namespace Reign.Client.World
 {
     /// <summary>
     /// One lord's durable answer to a request for support before declaration.

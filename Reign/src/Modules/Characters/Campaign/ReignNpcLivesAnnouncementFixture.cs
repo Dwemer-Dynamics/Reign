@@ -2,20 +2,20 @@ using System;
 using System.Diagnostics;
 using System.Linq;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Actions;
+using Reign.Client.Actions;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.MountAndBlade;
 using NativeCampaign = TaleWorlds.CampaignSystem.Campaign;
-using static ReignBeta.Characters.Campaign.ReignNpcLivesBehavior;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.WorldSimulation.Actions;
-using ReignBeta.Platform.Runtime;
+using static Reign.Client.Characters.Campaign.ReignNpcLivesBehavior;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.WorldSimulation.Actions;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Campaign
+namespace Reign.Client.WorldSimulation.Campaign
 {
     public static partial class ReignLiveInteractionTestHost
     {

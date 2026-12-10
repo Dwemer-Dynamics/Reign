@@ -2,7 +2,7 @@ using AIPortraits;
 using TaleWorlds.GauntletUI;
 using TaleWorlds.TwoDimension;
 
-namespace ReignBeta.Portraits.UI
+namespace Reign.Client.Portraits.UI
 {
     public sealed class ReignPortraitTextureProvider : TextureProvider
     {

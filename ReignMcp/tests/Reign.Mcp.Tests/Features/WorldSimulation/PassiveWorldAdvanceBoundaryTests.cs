@@ -1,4 +1,4 @@
-using ReignBeta.WorldSimulation.Domain;
+using Reign.Client.WorldSimulation.Domain;
 using System.Text.Json;
 
 namespace Reign.Mcp.Tests;

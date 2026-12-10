@@ -525,12 +525,12 @@ export class GauntletRenderer {
       }
     } else if (lowerSprite.includes("reign_court_throne_background")) {
       element.classList.add("has-asset", "sprite-decoration");
-      element.style.backgroundImage = cssUrl("../../GUI/SpriteParts/ui_reignbeta_court/reign_court_throne_background.png");
+      element.style.backgroundImage = cssUrl("../../GUI/SpriteParts/ui_reign_court/reign_court_throne_background.png");
       element.style.backgroundPosition = "center";
       element.style.backgroundSize = "cover";
     } else if (lowerSprite.startsWith("reign_social_event_")) {
       element.classList.add("has-asset", "sprite-decoration");
-      element.style.backgroundImage = cssUrl(`../../GUI/SpriteParts/ui_reignbeta_social_event/${sprite}.png`);
+      element.style.backgroundImage = cssUrl(`../../GUI/SpriteParts/ui_reign_social_event/${sprite}.png`);
       element.style.backgroundPosition = "center";
       element.style.backgroundRepeat = "no-repeat";
       element.style.backgroundSize = "100% 100%";

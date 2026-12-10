@@ -1,5 +1,5 @@
 using ReignLiveTest;
-using ReignBeta.Shared.Characters;
+using Reign.Shared.Characters;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 

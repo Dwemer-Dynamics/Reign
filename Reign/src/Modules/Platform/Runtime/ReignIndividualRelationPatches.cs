@@ -1,7 +1,7 @@
 using System;
 using HarmonyLib;
 using Helpers;
-using ReignBeta.UI.HiddenInformation;
+using Reign.Client.UI.HiddenInformation;
 using SandBox.CampaignBehaviors;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
@@ -9,9 +9,9 @@ using TaleWorlds.CampaignSystem.GameComponents;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.Platform.Runtime
+namespace Reign.Client.Platform.Runtime
 {
     /// <summary>
     /// Makes a Reign-era opinion belong to the people involved in the exchange.
@@ -20,7 +20,7 @@ namespace ReignBeta.Platform.Runtime
     /// </summary>
     internal static class ReignIndividualRelationPatches
     {
-        private const string HarmonyId = "com.bannerlordreign.reignbeta.individual_relations";
+        private const string HarmonyId = "com.bannerlordreign.reign.individual_relations";
         private static Harmony _harmony;
 
         public static void Apply()
@@ -33,7 +33,7 @@ namespace ReignBeta.Platform.Runtime
             try
             {
                 _harmony = new Harmony(HarmonyId);
-                ReignBeta.Relationships.Campaign.ReignNativePlayerRelation.Install(_harmony);
+                Reign.Client.Relationships.Campaign.ReignNativePlayerRelation.Install(_harmony);
                 _harmony.Patch(
                     AccessTools.Method(typeof(DefaultDiplomacyModel), "GetHeroesForEffectiveRelation"),
                     prefix: new HarmonyMethod(typeof(ReignIndividualRelationPatches), nameof(PreserveParticipantPairPrefix)));

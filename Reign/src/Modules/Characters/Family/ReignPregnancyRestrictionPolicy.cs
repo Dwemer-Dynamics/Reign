@@ -1,9 +1,9 @@
-using ReignBeta.World;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
-using ReignBeta.Platform.Settings;
-using ReignBeta.WorldSimulation.World;
+using Reign.Client.Platform.Settings;
+using Reign.Client.WorldSimulation.World;
 
-namespace ReignBeta.Characters.Family
+namespace Reign.Client.Characters.Family
 {
     internal static class ReignPregnancyRestrictionPolicy
     {
@@ -13,7 +13,7 @@ namespace ReignBeta.Characters.Family
         {
             get
             {
-                ReignBetaSettings settings = ReignBetaSettings.Instance;
+                ReignSettings settings = ReignSettings.Instance;
                 return settings == null || (settings.Enabled && settings.PregnancyCombatRestrictionsEnabled);
             }
         }

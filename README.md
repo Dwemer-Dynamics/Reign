@@ -1,6 +1,6 @@
 # Reign
 
-Reign is the Bannerlord game module. Its local companion server and shared contracts are maintained in [ReignServer](https://github.com/Dwemer-Dynamics/ReignServer). The module ID and folder are `Reign`. Internal `ReignBeta` assembly, namespace, save-definer and settings names remain for save and settings compatibility.
+Reign is the Bannerlord game module. Its local companion server and shared contracts are maintained in [ReignServer](https://github.com/Dwemer-Dynamics/ReignServer). The module ID, folder and assembly are `Reign`; client code uses the `Reign.Client` namespace.
 
 Both source repositories are public. The latest development channel is **unstable**; **dev** is the beta channel and **reign** is the production/default branch. See the [illustrated player guide](docs/user-guide/README.md) for gameplay documentation.
 

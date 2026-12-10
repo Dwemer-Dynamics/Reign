@@ -60,9 +60,9 @@ public sealed class PartyChatApproachTests
         using System.Threading.Tasks;
         public sealed class Hero { public static Hero MainHero = new Hero { StringId = "player", Name = "Player" }; public string StringId; public string Name; }
         public sealed class Draft { public string NpcId; }
-        namespace ReignBeta.Actions { public static class ReignActionService { public static Draft Copy(Draft draft) => new Draft { NpcId = draft.NpcId }; } }
-        namespace ReignBeta.WorldSimulation.Campaign { public sealed class ReignWorldHistoryCampaignBehavior { public static ReignWorldHistoryCampaignBehavior Instance; public string TimelineId; } }
-        public static class ReignServices { public static ReignBeta.WorldSimulation.Campaign.ReignWorldHistoryCampaignBehavior WorldHistory; }
+        namespace Reign.Client.Actions { public static class ReignActionService { public static Draft Copy(Draft draft) => new Draft { NpcId = draft.NpcId }; } }
+        namespace Reign.Client.WorldSimulation.Campaign { public sealed class ReignWorldHistoryCampaignBehavior { public static ReignWorldHistoryCampaignBehavior Instance; public string TimelineId; } }
+        public static class ReignServices { public static Reign.Client.WorldSimulation.Campaign.ReignWorldHistoryCampaignBehavior WorldHistory; }
         public sealed class Options { public bool Enabled = true; public bool Allows(string key) => Enabled; }
         public static class ReignNpcLivesClient { public static Options NpcLivesOptions = new Options(); }
         public static class ReignServerClient {

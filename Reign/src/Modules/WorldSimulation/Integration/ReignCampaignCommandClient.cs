@@ -1,15 +1,15 @@
 using System;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.World;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
-using static ReignBeta.Platform.Integration.ReignServerClient;
-using ReignBeta.Platform.Integration;
-using ReignBeta.WorldSimulation.CampaignCommands;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
+using static Reign.Client.Platform.Integration.ReignServerClient;
+using Reign.Client.Platform.Integration;
+using Reign.Client.WorldSimulation.CampaignCommands;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Integration
+namespace Reign.Client.WorldSimulation.Integration
 {
     internal static class ReignCampaignCommandClient
     {

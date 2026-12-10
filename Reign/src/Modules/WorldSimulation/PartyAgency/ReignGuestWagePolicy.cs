@@ -1,7 +1,7 @@
 using System;
-using static ReignBeta.Platform.Domain.ReignNumeric;
+using static Reign.Client.Platform.Domain.ReignNumeric;
 
-namespace ReignBeta.WorldSimulation.PartyAgency
+namespace Reign.Client.WorldSimulation.PartyAgency
 {
     internal static class ReignGuestWagePolicy
     {

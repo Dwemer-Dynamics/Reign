@@ -4,15 +4,15 @@ using System.Security.Cryptography;
 using System.Threading.Tasks;
 using AIPortraits;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Campaign;
+using Reign.Client.Campaign;
 using TaleWorlds.CampaignSystem;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Portraits.Integration
+namespace Reign.Client.Portraits.Integration
 {
     internal sealed class ReignOutfitAttempt
     {

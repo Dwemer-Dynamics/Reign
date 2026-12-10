@@ -6,7 +6,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 
-namespace ReignBeta.Rebellion.Campaign
+namespace Reign.Client.Rebellion.Campaign
 {
     internal static class WeeklyRebellionSchedule
     {

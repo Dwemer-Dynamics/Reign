@@ -12,9 +12,9 @@ using TaleWorlds.TwoDimension;
 using EngineTexture = TaleWorlds.Engine.Texture;
 using Stopwatch = System.Diagnostics.Stopwatch;
 using TwoDimensionTexture = TaleWorlds.TwoDimension.Texture;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.UI
+namespace Reign.Client.UI
 {
     /// <summary>
     /// Loads Reign's generated PNG sprite sheets when the game cannot resolve the
@@ -23,7 +23,7 @@ namespace ReignBeta.UI
     /// </summary>
     internal static class ReignRuntimeSpriteSheets
     {
-        private const string CategoryPrefix = "ui_reignbeta_";
+        private const string CategoryPrefix = "ui_reign_";
         private static readonly object Sync = new object();
         private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(2);
         private static readonly TimeSpan HealthyInspectionInterval = TimeSpan.FromMilliseconds(500);
@@ -282,7 +282,7 @@ namespace ReignBeta.UI
 
         private static void ValidateSpriteDataHash(string moduleRoot, JObject manifest)
         {
-            string relativePath = ((string)manifest["spriteDataPath"] ?? "GUI/ReignBetaSpriteData.xml")
+            string relativePath = ((string)manifest["spriteDataPath"] ?? "GUI/ReignSpriteData.xml")
                 .Replace('/', Path.DirectorySeparatorChar);
             string spriteDataPath = ResolveInsideModule(moduleRoot, relativePath);
             if (!File.Exists(spriteDataPath)) throw new FileNotFoundException("Reign sprite data is missing.", spriteDataPath);
@@ -291,7 +291,7 @@ namespace ReignBeta.UI
             string actualHash = Sha256(File.ReadAllBytes(spriteDataPath));
             if (!actualHash.Equals(expectedHash, StringComparison.OrdinalIgnoreCase))
             {
-                throw new InvalidDataException("ReignBetaSpriteData.xml changed after the runtime sprite sheets were built.");
+                throw new InvalidDataException("ReignSpriteData.xml changed after the runtime sprite sheets were built.");
             }
         }
 

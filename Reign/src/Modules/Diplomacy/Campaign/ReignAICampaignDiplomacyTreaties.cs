@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using ReignBeta.World;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 
-namespace ReignBeta.Platform.Campaign
+namespace Reign.Client.Platform.Campaign
 {
     public sealed partial class ReignAICampaignBehavior
     {
@@ -151,7 +151,7 @@ namespace ReignBeta.Platform.Campaign
         private static void RecordHonoredDefense(ReignTreatyObligationRecord obligation, Kingdom ally, Kingdom defender, bool publicTreaty)
         {
             if (ally?.Leader == null || defender?.Leader == null || string.IsNullOrEmpty(obligation.ObligationId)) return;
-            ReignBeta.Platform.Runtime.ReignServices.WorldHistory?.RecordSocialOutcome("witness_defense",ally.Leader,"defending_ally",
+            Reign.Client.Platform.Runtime.ReignServices.WorldHistory?.RecordSocialOutcome("witness_defense",ally.Leader,"defending_ally",
                 "obligation|" + obligation.ObligationId, ally.Leader.Name + " honored the defensive obligation to " + defender.Name + ".",
                 witnessHeroes:new[] { defender.Leader },witnessAccess:publicTreaty ? "official_result" : "firsthand");
         }

@@ -7,9 +7,9 @@ using System.Text;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Campaign;
-using ReignBeta.PartyAgency;
-using ReignBeta.Shared.WarCouncil;
+using Reign.Client.Campaign;
+using Reign.Client.PartyAgency;
+using Reign.Shared.WarCouncil;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
@@ -20,17 +20,17 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.Siege;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
-using ReignBeta.Persistence.Save;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
-using ReignBeta.World;
-using ReignBeta.WorldSimulation.Integration;
-using ReignBeta.WorldSimulation.Economy;
-using ReignBeta.WorldSimulation.PartyAgency;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Persistence.Save;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
+using Reign.Client.World;
+using Reign.Client.WorldSimulation.Integration;
+using Reign.Client.WorldSimulation.Economy;
+using Reign.Client.WorldSimulation.PartyAgency;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.CampaignCommands
+namespace Reign.Client.WorldSimulation.CampaignCommands
 {
     public sealed partial class ReignCampaignCommandBehavior : CampaignBehaviorBase
     {
@@ -144,7 +144,7 @@ namespace ReignBeta.WorldSimulation.CampaignCommands
                 reason = "Campaign command action is missing.";
                 return false;
             }
-            if (ReignBetaSettings.Instance?.CampaignCommandEngineEnabled == false)
+            if (ReignSettings.Instance?.CampaignCommandEngineEnabled == false)
             {
                 reason = "The Campaign Command Engine is disabled in Reign settings.";
                 return false;
@@ -390,7 +390,7 @@ namespace ReignBeta.WorldSimulation.CampaignCommands
         {
             foreach (ReignCampaignOrderRecord order in _orders.Where(x => x != null))
                 SyncNativeDecisionLock(order);
-            if (ReignBetaSettings.Instance?.CampaignCommandEngineEnabled == false) return;
+            if (ReignSettings.Instance?.CampaignCommandEngineEnabled == false) return;
             double now = CurrentDay();
             foreach (ReignCampaignOrderRecord order in _orders.Where(x => x != null && !x.IsTerminal).ToList())
             {
@@ -1156,7 +1156,7 @@ namespace ReignBeta.WorldSimulation.CampaignCommands
             MobileParty party = ReignObjectResolver.FindHeroParty(order.CommanderHeroStringId);
             bool owns = ReignTimedHoldPolicy.OwnsNativeDecisions(order.Objective, order.AuthorityMode,
                 order.Status, order.AwaitingGuidance,
-                ReignBetaSettings.Instance?.CampaignCommandEngineEnabled != false,
+                ReignSettings.Instance?.CampaignCommandEngineEnabled != false,
                 party != null && party.IsActive && !party.IsMainParty
                     && party.LeaderHero?.StringId == order.CommanderHeroStringId && party.Army == null);
             if (!string.IsNullOrEmpty(order.NativeDecisionLockPartyId)

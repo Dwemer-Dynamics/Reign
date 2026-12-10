@@ -20,7 +20,7 @@
   "policy": "Every fixed pixel outside the declared runtime portrait, selector values, report content, and genuinely dynamic text masks is copied byte-for-byte from the approved reference. Fixed headings, captions, marble, frame geometry, panels, ornaments, dividers, and interaction backgrounds remain exact approved artwork.",
   "runtimePrefab": {"path": "../../../GUI/Prefabs/ReignSpymasterScreen.xml", "sha256": "647cf7fd00be16cf6764b69e299334870f7f4df4f62697c895fc459f358071ab"},
   "productionSprites": [
-    {"id": "reign_spymaster_modern_shell", "sourcePath": "../../../GUI/SpriteParts/ui_reignbeta_spymaster/reign_spymaster_modern_shell.png", "sha256": "7ed898760443987aae9d086cf805f18ed189891de640ead72d6079ede3be1fee", "mode": "composite"}
+    {"id": "reign_spymaster_modern_shell", "sourcePath": "../../../GUI/SpriteParts/ui_reign_spymaster/reign_spymaster_modern_shell.png", "sha256": "7ed898760443987aae9d086cf805f18ed189891de640ead72d6079ede3be1fee", "mode": "composite"}
   ],
   "rectangularFillMode": {
     "type": "median-border color-matched image-to-image patch",

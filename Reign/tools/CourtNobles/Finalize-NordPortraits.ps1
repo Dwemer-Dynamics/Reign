@@ -28,7 +28,7 @@ try {
     $rgba = $assembly.GetType('AIPortraits.PngReencode',$true).GetMethod('DecodeToRgba').Invoke($null,$decodeArgs)
     $width = [int]$decodeArgs[1]; $height = [int]$decodeArgs[2]
     if ($width -lt 768 -or $height -lt 1024 -or $width/$height -lt (2/3) -or $width/$height -gt (3/4)) { throw 'Final master requires a full-size approved 2:3 through 3:4 portrait canvas.' }
-    $program = $assembly.GetType('ReignBetaServer.Program',$true)
+    $program = $assembly.GetType('ReignServer.Program',$true)
     $flags = [Reflection.BindingFlags]'NonPublic,Static'
     $focusField = $program.GetField('PortraitFocusSession',$flags)
     $modelPath = Join-Path $artifactRoot 'portrait_models/version-RFB-320.onnx'

@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using ReignBeta.UI.ViewModels;
-using ReignBeta.UI.Widgets;
-using ReignBeta.Court;
-using ReignBeta.PartyAgency;
+using Reign.Client.UI.ViewModels;
+using Reign.Client.UI.Widgets;
+using Reign.Client.Court;
+using Reign.Client.PartyAgency;
 using Newtonsoft.Json.Linq;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
@@ -13,13 +13,13 @@ using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
-using ReignBeta.Characters.UI;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
-using ReignBeta.Portraits.Integration;
-using ReignBeta.WorldSimulation.PartyAgency;
+using Reign.Client.Characters.UI;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
+using Reign.Client.Portraits.Integration;
+using Reign.Client.WorldSimulation.PartyAgency;
 
-namespace ReignBeta.Dialogue.UI
+namespace Reign.Client.Dialogue.UI
 {
     public static class ReignPartyChatScreenManager
     {
@@ -360,7 +360,7 @@ namespace ReignBeta.Dialogue.UI
 
         internal static bool CanHandleCampaignShortcut()
         {
-            if (ReignBetaSettings.Instance?.PartyChatEnabled == false || ReignTavernHouseScreenManager.IsOpen)
+            if (ReignSettings.Instance?.PartyChatEnabled == false || ReignTavernHouseScreenManager.IsOpen)
                 return false;
             if (IsOpen)
             {

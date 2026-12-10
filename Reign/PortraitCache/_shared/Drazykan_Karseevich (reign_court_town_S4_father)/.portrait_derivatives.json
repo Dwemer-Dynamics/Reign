@@ -97,7 +97,7 @@
     },
     "originalGenerationReceipt": {
       "path": "C:\\ReignPortraitRebuild\\2026-10-07-01a11741-culture-v2\\_shared\\Drazykan_Karseevich (reign_court_town_S4_father)\\.ai_generation.json",
-      "sha256": "2d29764b94b454041965023f5c66363a7f394f56d3ac1171d5efa1c3ae227354"
+      "sha256": "d2ecaa138d5710c94f0d543363cf90bc1180052e3a8baae64d9f41f65c61c691"
     },
     "legacyCropFieldRole": "Retained fullbody reference windows; NOT new chest pixel derivation.",
     "originalFullbodyTicksExactDecimal": "639270916624905936",
@@ -179,7 +179,7 @@
       "sha256": "90c444d9eb77b6839588ec85e33f2a6fbde0fc0bd1acb4f15dc1be64292c7a51"
     },
     "nativeCodecAssembly": {
-      "path": "D:\\Projects\\Reign\\.codex-build\\reign-mcp\\validation\\20261007-181216-5bee7061\\client\\out\\ReignBeta.dll",
+      "path": "D:\\Projects\\Reign\\.codex-build\\reign-mcp\\validation\\20261007-181216-5bee7061\\client\\out\\Reign.dll",
       "sha256": "498c5d8e7af24226dbf5b9d37147fd562cf0e42b6477b6f4607f6011905ac5b8"
     },
     "candidateRootRelease": {

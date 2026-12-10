@@ -1,7 +1,7 @@
 using System.Collections.Generic;
-using ReignBeta.World;
+using Reign.Client.World;
 
-namespace ReignBeta.WorldSimulation.World
+namespace Reign.Client.WorldSimulation.World
 {
     public sealed class ReignActionResult
     {

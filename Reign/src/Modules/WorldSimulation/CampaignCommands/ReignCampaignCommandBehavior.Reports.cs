@@ -7,9 +7,9 @@ using System.Text;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Campaign;
-using ReignBeta.PartyAgency;
-using ReignBeta.Shared.WarCouncil;
+using Reign.Client.Campaign;
+using Reign.Client.PartyAgency;
+using Reign.Shared.WarCouncil;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
@@ -20,16 +20,16 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.Siege;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
-using ReignBeta.Persistence.Save;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
-using ReignBeta.World;
-using ReignBeta.WorldSimulation.Integration;
-using ReignBeta.WorldSimulation.PartyAgency;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Persistence.Save;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
+using Reign.Client.World;
+using Reign.Client.WorldSimulation.Integration;
+using Reign.Client.WorldSimulation.PartyAgency;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.CampaignCommands
+namespace Reign.Client.WorldSimulation.CampaignCommands
 {
     public sealed partial class ReignCampaignCommandBehavior
     {

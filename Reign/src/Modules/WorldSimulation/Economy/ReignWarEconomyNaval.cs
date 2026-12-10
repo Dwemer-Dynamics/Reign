@@ -15,10 +15,10 @@ using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Naval;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Economy
+namespace Reign.Client.WorldSimulation.Economy
 {
     // These hooks change ship funding only. Native ship damage, capture, sibling transfers,
     // production, quests and ownership events continue to use their existing adapters.
@@ -26,7 +26,7 @@ namespace ReignBeta.WorldSimulation.Economy
     {
         internal const int Version = 1;
         internal const float NpcMarketFactor = .01f;
-        private const string HarmonyId = "com.bannerlordreign.reignbeta.economy.naval";
+        private const string HarmonyId = "com.bannerlordreign.reign.economy.naval";
         private static readonly Dictionary<string, MethodBase> Bound = new Dictionary<string, MethodBase>();
         private static readonly HashSet<string> AcquisitionKinds = new HashSet<string>(StringComparer.Ordinal) {
             "npc_purchase", "player_purchase", "market_stock", "captured", "legacy_player_unknown",

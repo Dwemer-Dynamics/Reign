@@ -9,7 +9,7 @@ public sealed class MapBarInputSafetyTests
     {
         var testOutput = new DirectoryInfo(AppContext.BaseDirectory);
         if (testOutput.Name != "out" || testOutput.Parent?.Name != "mcp-tests") return null;
-        string path = Path.Combine(testOutput.Parent.Parent!.FullName, "client", "out", "ReignBeta.dll");
+        string path = Path.Combine(testOutput.Parent.Parent!.FullName, "client", "out", "Reign.dll");
         return File.Exists(path) ? path : null;
     }
 

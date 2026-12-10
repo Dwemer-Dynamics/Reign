@@ -4,10 +4,10 @@ using System.Globalization;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Actions;
-using ReignBeta.Actions;
+using Reign.Client.Actions;
 using TaleWorlds.Core;
-using ReignBeta.Campaign;
-using ReignBeta.Government;
+using Reign.Client.Campaign;
+using Reign.Client.Government;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
@@ -15,21 +15,21 @@ using TaleWorlds.CampaignSystem.Naval;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Roster;
 using TaleWorlds.CampaignSystem.Settlements;
-using ReignBeta.Characters.World;
-using ReignBeta.Government.Integration;
-using ReignBeta.Platform.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Rebellion.Campaign;
-using ReignBeta.Relationships.Campaign;
-using ReignBeta.World;
-using ReignBeta.Shared.Dialogue;
-using ReignBeta.WorldSimulation.Actions;
-using ReignBeta.WorldSimulation.Economy;
-using ReignBeta.WorldSimulation.Rulers;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.World;
+using Reign.Client.Government.Integration;
+using Reign.Client.Platform.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Rebellion.Campaign;
+using Reign.Client.Relationships.Campaign;
+using Reign.Client.World;
+using Reign.Shared.Dialogue;
+using Reign.Client.WorldSimulation.Actions;
+using Reign.Client.WorldSimulation.Economy;
+using Reign.Client.WorldSimulation.Rulers;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Diplomacy.World
+namespace Reign.Client.Diplomacy.World
 {
     public static class ReignDiplomacyExecutor
     {
@@ -458,7 +458,7 @@ namespace ReignBeta.Diplomacy.World
                     throw new System.InvalidOperationException("An existing native alliance has a different duration; the proposed renewal has not been executed.");
                 return;
             }
-            ReignBeta.Diplomacy.Runtime.ReignDiplomacyPatches.StartAcceptedAlliance(behavior, actor, target, days);
+            Reign.Client.Diplomacy.Runtime.ReignDiplomacyPatches.StartAcceptedAlliance(behavior, actor, target, days);
             if (!behavior.IsAllyWithKingdom(actor, target))
                 throw new System.InvalidOperationException("The native alliance action did not establish the accepted alliance.");
             if (System.Math.Abs(behavior.GetAllianceEndDate(actor, target).ToDays - CampaignTime.Now.ToDays - days) > 0.001d)

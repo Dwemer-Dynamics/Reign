@@ -3,7 +3,7 @@ using AIPortraits;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Library;
 
-namespace ReignBeta.Dialogue.UI
+namespace Reign.Client.Dialogue.UI
 {
     public sealed class ReignCorrespondenceContactVM : ViewModel
     {

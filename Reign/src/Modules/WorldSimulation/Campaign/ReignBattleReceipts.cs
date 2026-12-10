@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 
-namespace ReignBeta.WorldSimulation.Campaign
+namespace Reign.Client.WorldSimulation.Campaign
 {
     // Objects in the native MapEventManager are serialized by Bannerlord. Bind a receipt to
     // that exact reference at capture and to the restored reference when loading the save.

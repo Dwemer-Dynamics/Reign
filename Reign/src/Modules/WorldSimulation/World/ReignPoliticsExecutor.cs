@@ -1,21 +1,21 @@
 using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Campaign;
-using ReignBeta.Government;
+using Reign.Client.Campaign;
+using Reign.Client.Government;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
-using static ReignBeta.WorldSimulation.World.ReignWorldParsing;
-using ReignBeta.Characters.World;
-using ReignBeta.Government.Campaign;
-using ReignBeta.Government.Integration;
-using ReignBeta.Platform.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Rebellion.Campaign;
-using ReignBeta.World;
-using ReignBeta.Platform.Runtime;
+using static Reign.Client.WorldSimulation.World.ReignWorldParsing;
+using Reign.Client.Characters.World;
+using Reign.Client.Government.Campaign;
+using Reign.Client.Government.Integration;
+using Reign.Client.Platform.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Rebellion.Campaign;
+using Reign.Client.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.World
+namespace Reign.Client.WorldSimulation.World
 {
     public static class ReignPoliticsExecutor
     {

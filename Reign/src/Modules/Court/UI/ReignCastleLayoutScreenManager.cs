@@ -1,7 +1,7 @@
 #if !REIGN_EXCLUDE_COURT
 using System;
-using ReignBeta.Court;
-using ReignBeta.UI.ViewModels;
+using Reign.Client.Court;
+using Reign.Client.UI.ViewModels;
 using TaleWorlds.Core;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameMenus;
@@ -10,14 +10,14 @@ using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
-using static ReignBeta.UI.ReignScreenLayers;
-using ReignBeta.Court.Campaign;
-using ReignBeta.Court.FamilyChambers;
-using ReignBeta.Government.UI;
-using ReignBeta.Platform.Integration;
-using ReignBeta.UI;
+using static Reign.Client.UI.ReignScreenLayers;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Court.FamilyChambers;
+using Reign.Client.Government.UI;
+using Reign.Client.Platform.Integration;
+using Reign.Client.UI;
 
-namespace ReignBeta.Court.UI
+namespace Reign.Client.Court.UI
 {
     public static class ReignCastleLayoutScreenManager
     {
@@ -60,7 +60,7 @@ namespace ReignBeta.Court.UI
             if (court == null || (fromKeep ? CurrentKeepMenuId == null : !court.IsRuleModeActive)) return;
             if (IsOpen) Close(false);
 
-            if (!ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reignbeta_castle_layout"))
+            if (!ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reign_castle_layout"))
             {
                 InformationManager.DisplayMessage(new InformationMessage(
                     "[Bannerlord Reign] Castle Layout graphics could not be loaded. See the Reign log for details."));

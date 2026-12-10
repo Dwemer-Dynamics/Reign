@@ -11,14 +11,14 @@ using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.Spymaster.Campaign;
-using ReignBeta.Spymaster.Integration;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.Spymaster.Campaign;
+using Reign.Client.Spymaster.Integration;
 
-namespace ReignBeta.Court.Campaign
+namespace Reign.Client.Court.Campaign
 {
     public sealed partial class ReignCourtCampaignBehavior
     {

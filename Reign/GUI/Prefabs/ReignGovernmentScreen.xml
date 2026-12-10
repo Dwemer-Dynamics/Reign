@@ -19,7 +19,7 @@
                     <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="170" SuggestedHeight="170" ClipContents="true" DoNotAcceptEvents="true">
                       <Children>
                         <ImageIdentifierWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ImageId="@PortraitId" AdditionalArgs="@PortraitAdditionalArgs" TextureProviderName="@PortraitTextureProviderName" DoNotAcceptEvents="true" IsVisible="@HasPortrait" />
-                        <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="ReignBeta.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="1.0" />
+                        <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="Reign.Client.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="1.0" />
                       </Children>
                     </Widget>
                   </Children>
@@ -28,7 +28,7 @@
             </Widget>
             <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@IsAgendaView" DoNotAcceptEvents="true">
               <Children>
-                <ReignEventArtWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="323" SuggestedHeight="298" MarginLeft="950" MarginTop="104" Type="ReignBeta.UI.Widgets.ReignEventArtWidget" EventImageId="@GovernmentSceneId" DoNotAcceptEvents="true" />
+                <ReignEventArtWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="323" SuggestedHeight="298" MarginLeft="950" MarginTop="104" Type="Reign.Client.UI.Widgets.ReignEventArtWidget" EventImageId="@GovernmentSceneId" DoNotAcceptEvents="true" />
               </Children>
             </Widget>
             <ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1672" SuggestedHeight="941" Sprite="@ShellSprite" DoNotAcceptEvents="true" />
@@ -40,7 +40,7 @@
               <Children>
                 <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="330" SuggestedHeight="30" MarginLeft="35" MarginTop="124" Text="SESSION AGENDA" DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="22" Brush.FontColor="#A88A54FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
                 <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="330" SuggestedHeight="25" MarginLeft="35" MarginTop="174" Text="@DecisionScheduleText" DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="17" Brush.FontColor="#A88A54FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
-                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="172" MarginLeft="29" MarginTop="202" Id="AgendaBusinessPanel" Type="ReignBeta.UI.ReignGovernmentMemberScrollPanel" ItemCount="@BusinessCount" VisibleRows="2" VerticalScrollbar="..\AgendaBusinessScroll" InnerPanel="AgendaBusinessClip\AgendaBusinessList" ClipRect="AgendaBusinessClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
+                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="172" MarginLeft="29" MarginTop="202" Id="AgendaBusinessPanel" Type="Reign.Client.UI.ReignGovernmentMemberScrollPanel" ItemCount="@BusinessCount" VisibleRows="2" VerticalScrollbar="..\AgendaBusinessScroll" InnerPanel="AgendaBusinessClip\AgendaBusinessList" ClipRect="AgendaBusinessClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
                   <Children>
                     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Id="AgendaBusinessClip" ClipContents="true" DoNotAcceptEvents="true">
                       <Children>
@@ -65,7 +65,7 @@
                   </Children>
                 </ScrollbarWidget>
                 <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="330" SuggestedHeight="26" MarginLeft="35" MarginTop="399" Text="NEW PROPOSALS" DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="19" Brush.FontColor="#A88A54FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
-                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="282" MarginLeft="30" MarginTop="429" Id="ProposalSlotsPanel" Type="ReignBeta.UI.ReignGovernmentMemberScrollPanel" ItemCount="@ProposalSlotCount" VisibleRows="3" VerticalScrollbar="..\ProposalSlotsScroll" InnerPanel="ProposalSlotsClip\ProposalSlotsList" ClipRect="ProposalSlotsClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
+                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="282" MarginLeft="30" MarginTop="429" Id="ProposalSlotsPanel" Type="Reign.Client.UI.ReignGovernmentMemberScrollPanel" ItemCount="@ProposalSlotCount" VisibleRows="3" VerticalScrollbar="..\ProposalSlotsScroll" InnerPanel="ProposalSlotsClip\ProposalSlotsList" ClipRect="ProposalSlotsClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
                   <Children>
                     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Id="ProposalSlotsClip" ClipContents="true" DoNotAcceptEvents="true">
                       <Children>
@@ -128,7 +128,7 @@
                         <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="88" SuggestedHeight="88" MarginLeft="18" MarginTop="11" ClipContents="true" DoNotAcceptEvents="true">
                           <Children>
                             <ImageIdentifierWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ImageId="@PortraitId" AdditionalArgs="@PortraitAdditionalArgs" TextureProviderName="@PortraitTextureProviderName" DoNotAcceptEvents="true" IsVisible="@HasPortrait" />
-                            <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="ReignBeta.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="1.0" />
+                            <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="Reign.Client.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="1.0" />
                           </Children>
                         </Widget>
                         <ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="356" SuggestedHeight="105" Sprite="reign_government_v3_issue" DoNotAcceptEvents="true" />
@@ -145,7 +145,7 @@
                         <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="88" SuggestedHeight="88" MarginLeft="15" MarginTop="11" ClipContents="true" DoNotAcceptEvents="true">
                           <Children>
                             <ImageIdentifierWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ImageId="@PortraitId" AdditionalArgs="@PortraitAdditionalArgs" TextureProviderName="@PortraitTextureProviderName" DoNotAcceptEvents="true" IsVisible="@HasPortrait" />
-                            <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="ReignBeta.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="1.0" />
+                            <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="Reign.Client.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="1.0" />
                           </Children>
                         </Widget>
                         <ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="298" SuggestedHeight="105" Sprite="reign_government_v3_sponsor" DoNotAcceptEvents="true" />
@@ -172,7 +172,7 @@
                 </ButtonWidget>
                 <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="834" SuggestedHeight="25" MarginLeft="419" MarginTop="518" Text="@AttendanceText" DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="16" Brush.FontColor="#C5BDAFFF" Brush.TextHorizontalAlignment="Center" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
                 <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="835" SuggestedHeight="24" MarginLeft="417" MarginTop="558" Text="@PositionHeading" DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="17" Brush.FontColor="#A88A54FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
-                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="847" SuggestedHeight="64" MarginLeft="417" MarginTop="581" Id="AgendaOptionsPanel" Type="ReignBeta.UI.ReignGovernmentMemberScrollPanel" ItemCount="@OptionRowCount" VisibleRows="1" VerticalScrollbar="..\AgendaOptionsScroll" InnerPanel="AgendaOptionsClip\AgendaOptionsList" ClipRect="AgendaOptionsClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
+                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="847" SuggestedHeight="64" MarginLeft="417" MarginTop="581" Id="AgendaOptionsPanel" Type="Reign.Client.UI.ReignGovernmentMemberScrollPanel" ItemCount="@OptionRowCount" VisibleRows="1" VerticalScrollbar="..\AgendaOptionsScroll" InnerPanel="AgendaOptionsClip\AgendaOptionsList" ClipRect="AgendaOptionsClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
                   <Children>
                     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Id="AgendaOptionsClip" ClipContents="true" DoNotAcceptEvents="true">
                       <Children>
@@ -234,7 +234,7 @@
                     </Widget>
                   </Children>
                 </ScrollablePanel>
-                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="847" SuggestedHeight="148" MarginLeft="412" MarginTop="679" Id="AgendaDiscussionPanel" VerticalScrollbar="..\AgendaDiscussionScroll" InnerPanel="AgendaDiscussionClip\AgendaTranscriptList" ClipRect="AgendaDiscussionClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical" Type="ReignBeta.UI.ReignGovernmentMemberScrollPanel" ItemCount="@TranscriptCount" VisibleRows="2" IsVisible="@ShowPublicDiscussion" OpenAtEndRevision="@TranscriptOpenVersion">
+                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="847" SuggestedHeight="148" MarginLeft="412" MarginTop="679" Id="AgendaDiscussionPanel" VerticalScrollbar="..\AgendaDiscussionScroll" InnerPanel="AgendaDiscussionClip\AgendaTranscriptList" ClipRect="AgendaDiscussionClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical" Type="Reign.Client.UI.ReignGovernmentMemberScrollPanel" ItemCount="@TranscriptCount" VisibleRows="2" IsVisible="@ShowPublicDiscussion" OpenAtEndRevision="@TranscriptOpenVersion">
                   <Children>
                     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Id="AgendaDiscussionClip" ClipContents="true" DoNotAcceptEvents="true">
                       <Children>
@@ -245,7 +245,7 @@
                                 <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="60" SuggestedHeight="60" MarginLeft="17" MarginTop="5" ClipContents="true" DoNotAcceptEvents="true">
                                   <Children>
                                     <ImageIdentifierWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ImageId="@PortraitId" AdditionalArgs="@PortraitAdditionalArgs" TextureProviderName="@PortraitTextureProviderName" DoNotAcceptEvents="true" IsVisible="@HasPortrait" />
-                                    <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="ReignBeta.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="1.0" />
+                                    <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="Reign.Client.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="1.0" />
                                   </Children>
                                 </Widget>
                                 <ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="847" SuggestedHeight="72" Sprite="reign_government_v3_transcript" DoNotAcceptEvents="true" />
@@ -274,7 +274,7 @@
                 <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="373" SuggestedHeight="34" MarginLeft="871" MarginTop="870" Text="@DecisionScheduleText" DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="21" Brush.FontColor="#A88A54FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
                 <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="337" SuggestedHeight="30" MarginLeft="1303" MarginTop="120" Text="MEMBERS ON THIS MATTER" DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="19" Brush.FontColor="#A88A54FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
                 <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="337" SuggestedHeight="25" MarginLeft="1303" MarginTop="162" Text="@ForHeading" DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="17" Brush.FontColor="#A88A54FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
-                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="152" MarginLeft="1301" MarginTop="191" Id="ForRailPanel" Type="ReignBeta.UI.ReignGovernmentMemberScrollPanel" ItemCount="@ForCount" VisibleRows="2" VerticalScrollbar="..\ForRailScroll" InnerPanel="ForRailClip\ForRailList" ClipRect="ForRailClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
+                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="152" MarginLeft="1301" MarginTop="191" Id="ForRailPanel" Type="Reign.Client.UI.ReignGovernmentMemberScrollPanel" ItemCount="@ForCount" VisibleRows="2" VerticalScrollbar="..\ForRailScroll" InnerPanel="ForRailClip\ForRailList" ClipRect="ForRailClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
                   <Children>
                     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Id="ForRailClip" ClipContents="true" DoNotAcceptEvents="true">
                       <Children>
@@ -285,7 +285,7 @@
                                 <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="62" SuggestedHeight="62" MarginLeft="18" MarginTop="8" ClipContents="true" DoNotAcceptEvents="true">
                                   <Children>
                                     <ImageIdentifierWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ImageId="@PortraitId" AdditionalArgs="@PortraitAdditionalArgs" TextureProviderName="@PortraitTextureProviderName" DoNotAcceptEvents="true" IsVisible="@HasPortrait" />
-                                    <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="ReignBeta.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="1.0" />
+                                    <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="Reign.Client.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="1.0" />
                                   </Children>
                                 </Widget>
                                 <ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="76" Sprite="reign_government_v3_position" DoNotAcceptEvents="true" />
@@ -313,7 +313,7 @@
                   </Children>
                 </ButtonWidget>
                 <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="337" SuggestedHeight="25" MarginLeft="1303" MarginTop="397" Text="@AgainstHeading" DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="17" Brush.FontColor="#A88A54FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
-                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="152" MarginLeft="1301" MarginTop="426" Id="AgainstRailPanel" Type="ReignBeta.UI.ReignGovernmentMemberScrollPanel" ItemCount="@AgainstCount" VisibleRows="2" VerticalScrollbar="..\AgainstRailScroll" InnerPanel="AgainstRailClip\AgainstRailList" ClipRect="AgainstRailClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
+                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="152" MarginLeft="1301" MarginTop="426" Id="AgainstRailPanel" Type="Reign.Client.UI.ReignGovernmentMemberScrollPanel" ItemCount="@AgainstCount" VisibleRows="2" VerticalScrollbar="..\AgainstRailScroll" InnerPanel="AgainstRailClip\AgainstRailList" ClipRect="AgainstRailClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
                   <Children>
                     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Id="AgainstRailClip" ClipContents="true" DoNotAcceptEvents="true">
                       <Children>
@@ -324,7 +324,7 @@
                                 <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="62" SuggestedHeight="62" MarginLeft="18" MarginTop="8" ClipContents="true" DoNotAcceptEvents="true">
                                   <Children>
                                     <ImageIdentifierWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ImageId="@PortraitId" AdditionalArgs="@PortraitAdditionalArgs" TextureProviderName="@PortraitTextureProviderName" DoNotAcceptEvents="true" IsVisible="@HasPortrait" />
-                                    <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="ReignBeta.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="1.0" />
+                                    <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="Reign.Client.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="1.0" />
                                   </Children>
                                 </Widget>
                                 <ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="76" Sprite="reign_government_v3_position" DoNotAcceptEvents="true" />
@@ -352,7 +352,7 @@
                   </Children>
                 </ButtonWidget>
                 <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="337" SuggestedHeight="25" MarginLeft="1303" MarginTop="638" Text="@UndecidedHeading" DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="17" Brush.FontColor="#A88A54FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
-                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="152" MarginLeft="1301" MarginTop="667" Id="UndecidedRailPanel" Type="ReignBeta.UI.ReignGovernmentMemberScrollPanel" ItemCount="@UndecidedCount" VisibleRows="2" VerticalScrollbar="..\UndecidedRailScroll" InnerPanel="UndecidedRailClip\UndecidedRailList" ClipRect="UndecidedRailClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
+                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="152" MarginLeft="1301" MarginTop="667" Id="UndecidedRailPanel" Type="Reign.Client.UI.ReignGovernmentMemberScrollPanel" ItemCount="@UndecidedCount" VisibleRows="2" VerticalScrollbar="..\UndecidedRailScroll" InnerPanel="UndecidedRailClip\UndecidedRailList" ClipRect="UndecidedRailClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
                   <Children>
                     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Id="UndecidedRailClip" ClipContents="true" DoNotAcceptEvents="true">
                       <Children>
@@ -363,7 +363,7 @@
                                 <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="62" SuggestedHeight="62" MarginLeft="18" MarginTop="8" ClipContents="true" DoNotAcceptEvents="true">
                                   <Children>
                                     <ImageIdentifierWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ImageId="@PortraitId" AdditionalArgs="@PortraitAdditionalArgs" TextureProviderName="@PortraitTextureProviderName" DoNotAcceptEvents="true" IsVisible="@HasPortrait" />
-                                    <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="ReignBeta.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="1.0" />
+                                    <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="Reign.Client.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="1.0" />
                                   </Children>
                                 </Widget>
                                 <ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="76" Sprite="reign_government_v3_position" DoNotAcceptEvents="true" />
@@ -431,7 +431,7 @@
                   </Children>
                 </ButtonWidget>
                 <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="330" SuggestedHeight="30" MarginLeft="35" MarginTop="125" Text="THIS SESSION" DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="22" Brush.FontColor="#A88A54FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
-                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="184" MarginLeft="29" MarginTop="171" Id="HearingBusinessPanel" Type="ReignBeta.UI.ReignGovernmentMemberScrollPanel" ItemCount="@BusinessCount" VisibleRows="2" VerticalScrollbar="..\HearingBusinessScroll" InnerPanel="HearingBusinessClip\HearingBusinessList" ClipRect="HearingBusinessClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
+                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="184" MarginLeft="29" MarginTop="171" Id="HearingBusinessPanel" Type="Reign.Client.UI.ReignGovernmentMemberScrollPanel" ItemCount="@BusinessCount" VisibleRows="2" VerticalScrollbar="..\HearingBusinessScroll" InnerPanel="HearingBusinessClip\HearingBusinessList" ClipRect="HearingBusinessClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
                   <Children>
                     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Id="HearingBusinessClip" ClipContents="true" DoNotAcceptEvents="true">
                       <Children>
@@ -476,7 +476,7 @@
                     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="12" Id="HearingSummaryHandle" Sprite="BlankWhiteSquare" Color="#7E6A4DFF" DoNotAcceptEvents="false" />
                   </Children>
                 </ScrollbarWidget>
-                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="847" SuggestedHeight="316" MarginLeft="412" MarginTop="253" Id="CandidateChoicesPanel" Type="ReignBeta.UI.ReignGovernmentMemberScrollPanel" ItemCount="@OptionRowCount" VisibleRows="2" VerticalScrollbar="..\CandidateChoicesScroll" InnerPanel="CandidateChoicesClip\CandidateChoicesList" ClipRect="CandidateChoicesClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
+                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="847" SuggestedHeight="316" MarginLeft="412" MarginTop="253" Id="CandidateChoicesPanel" Type="Reign.Client.UI.ReignGovernmentMemberScrollPanel" ItemCount="@OptionRowCount" VisibleRows="2" VerticalScrollbar="..\CandidateChoicesScroll" InnerPanel="CandidateChoicesClip\CandidateChoicesList" ClipRect="CandidateChoicesClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
                   <Children>
                     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Id="CandidateChoicesClip" ClipContents="true" DoNotAcceptEvents="true">
                       <Children>
@@ -491,7 +491,7 @@
                                         <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="140" SuggestedHeight="130" MarginLeft="12" MarginTop="10" ClipContents="true" DoNotAcceptEvents="true">
                                           <Children>
                                             <ImageIdentifierWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ImageId="@PortraitId" AdditionalArgs="@PortraitAdditionalArgs" TextureProviderName="@PortraitTextureProviderName" DoNotAcceptEvents="true" IsVisible="@HasPortrait" />
-                                            <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="ReignBeta.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="1.0769231" />
+                                            <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="Reign.Client.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="1.0769231" />
                                           </Children>
                                         </Widget>
                                         <ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="418" SuggestedHeight="150" Sprite="@CardSprite" DoNotAcceptEvents="true" />
@@ -512,7 +512,7 @@
                                             <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="140" SuggestedHeight="130" MarginLeft="12" MarginTop="10" ClipContents="true" DoNotAcceptEvents="true">
                                               <Children>
                                                 <ImageIdentifierWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ImageId="@PortraitId" AdditionalArgs="@PortraitAdditionalArgs" TextureProviderName="@PortraitTextureProviderName" DoNotAcceptEvents="true" IsVisible="@HasPortrait" />
-                                                <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="ReignBeta.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="1.0769231" />
+                                                <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="Reign.Client.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="1.0769231" />
                                               </Children>
                                             </Widget>
                                             <ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="418" SuggestedHeight="150" Sprite="@CardSprite" DoNotAcceptEvents="true" />
@@ -541,7 +541,7 @@
                 </ScrollbarWidget>
                 <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="830" SuggestedHeight="26" MarginLeft="420" MarginTop="570" Text="The largest total voting share wins. All candidates remain on the ballot." DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="17" Brush.FontColor="#C5BDAFFF" Brush.TextHorizontalAlignment="Center" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
                 <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="840" SuggestedHeight="25" MarginLeft="414" MarginTop="606" Text="PUBLIC DISCUSSION" DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="18" Brush.FontColor="#A88A54FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
-                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="847" SuggestedHeight="144" MarginLeft="412" MarginTop="631" Id="HearingTranscriptPanel" Type="ReignBeta.UI.ReignGovernmentMemberScrollPanel" ItemCount="@TranscriptCount" VisibleRows="2" VerticalScrollbar="..\HearingTranscriptScroll" InnerPanel="HearingTranscriptClip\HearingTranscriptList" ClipRect="HearingTranscriptClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical" OpenAtEndRevision="@TranscriptOpenVersion">
+                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="847" SuggestedHeight="144" MarginLeft="412" MarginTop="631" Id="HearingTranscriptPanel" Type="Reign.Client.UI.ReignGovernmentMemberScrollPanel" ItemCount="@TranscriptCount" VisibleRows="2" VerticalScrollbar="..\HearingTranscriptScroll" InnerPanel="HearingTranscriptClip\HearingTranscriptList" ClipRect="HearingTranscriptClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical" OpenAtEndRevision="@TranscriptOpenVersion">
                   <Children>
                     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Id="HearingTranscriptClip" ClipContents="true" DoNotAcceptEvents="true">
                       <Children>
@@ -552,7 +552,7 @@
                                 <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="60" SuggestedHeight="60" MarginLeft="17" MarginTop="5" ClipContents="true" DoNotAcceptEvents="true">
                                   <Children>
                                     <ImageIdentifierWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ImageId="@PortraitId" AdditionalArgs="@PortraitAdditionalArgs" TextureProviderName="@PortraitTextureProviderName" DoNotAcceptEvents="true" IsVisible="@HasPortrait" />
-                                    <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="ReignBeta.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="1.0" />
+                                    <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="Reign.Client.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="1.0" />
                                   </Children>
                                 </Widget>
                                 <ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="847" SuggestedHeight="72" Sprite="reign_government_v3_transcript" DoNotAcceptEvents="true" />
@@ -596,7 +596,7 @@
                   </Children>
                 </ButtonWidget>
                 <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="337" SuggestedHeight="30" MarginLeft="1303" MarginTop="120" Text="PARTICIPANTS" DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="20" Brush.FontColor="#A88A54FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
-                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="230" MarginLeft="1301" MarginTop="167" Id="HearingPeoplePanel" Type="ReignBeta.UI.ReignGovernmentMemberScrollPanel" ItemCount="@ParticipantCount" VisibleRows="2" VerticalScrollbar="..\HearingPeopleScroll" InnerPanel="HearingPeopleClip\HearingPeopleList" ClipRect="HearingPeopleClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
+                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="230" MarginLeft="1301" MarginTop="167" Id="HearingPeoplePanel" Type="Reign.Client.UI.ReignGovernmentMemberScrollPanel" ItemCount="@ParticipantCount" VisibleRows="2" VerticalScrollbar="..\HearingPeopleScroll" InnerPanel="HearingPeopleClip\HearingPeopleList" ClipRect="HearingPeopleClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
                   <Children>
                     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Id="HearingPeopleClip" ClipContents="true" DoNotAcceptEvents="true">
                       <Children>
@@ -607,7 +607,7 @@
                                 <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="88" SuggestedHeight="88" MarginLeft="10" MarginTop="11" ClipContents="true" DoNotAcceptEvents="true">
                                   <Children>
                                     <ImageIdentifierWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ImageId="@PortraitId" AdditionalArgs="@PortraitAdditionalArgs" TextureProviderName="@PortraitTextureProviderName" DoNotAcceptEvents="true" IsVisible="@HasPortrait" />
-                                    <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="ReignBeta.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="1.0" />
+                                    <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="Reign.Client.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="1.0" />
                                   </Children>
                                 </Widget>
                                 <ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="108" Sprite="reign_government_v3_participant" DoNotAcceptEvents="true" />
@@ -635,7 +635,7 @@
                         <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="100" SuggestedHeight="100" MarginLeft="13" MarginTop="12" ClipContents="true" DoNotAcceptEvents="true">
                           <Children>
                             <ImageIdentifierWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ImageId="@PortraitId" AdditionalArgs="@PortraitAdditionalArgs" TextureProviderName="@PortraitTextureProviderName" DoNotAcceptEvents="true" IsVisible="@HasPortrait" />
-                            <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="ReignBeta.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="1.0" />
+                            <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="Reign.Client.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="1.0" />
                           </Children>
                         </Widget>
                         <ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="202" Sprite="reign_government_v3_crown" DoNotAcceptEvents="true" />
@@ -686,7 +686,7 @@
             <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@IsMembersView" DoNotAcceptEvents="true">
               <Children>
                 <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="332" SuggestedHeight="30" MarginLeft="35" MarginTop="124" Text="POLITICAL PARTIES" DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="22" Brush.FontColor="#A88A54FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
-                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="339" SuggestedHeight="537" MarginLeft="30" MarginTop="180" Id="PartyDirectoryPanel" Type="ReignBeta.UI.ReignGovernmentMemberScrollPanel" ItemCount="@PartyCount" VisibleRows="3" VerticalScrollbar="..\PartyDirectoryScroll" InnerPanel="PartyDirectoryClip\PartyDirectoryList" ClipRect="PartyDirectoryClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
+                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="339" SuggestedHeight="537" MarginLeft="30" MarginTop="180" Id="PartyDirectoryPanel" Type="Reign.Client.UI.ReignGovernmentMemberScrollPanel" ItemCount="@PartyCount" VisibleRows="3" VerticalScrollbar="..\PartyDirectoryScroll" InnerPanel="PartyDirectoryClip\PartyDirectoryList" ClipRect="PartyDirectoryClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
                   <Children>
                     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Id="PartyDirectoryClip" ClipContents="true" DoNotAcceptEvents="true">
                       <Children>
@@ -728,7 +728,7 @@
                 <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="129" SuggestedHeight="25" MarginLeft="768" MarginTop="241" Text="VOTING SHARE" DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="15" Brush.FontColor="#A88A54FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
                 <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="114" SuggestedHeight="25" MarginLeft="906" MarginTop="241" Text="POSITION" DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="15" Brush.FontColor="#A88A54FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
                 <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="118" SuggestedHeight="25" MarginLeft="1030" MarginTop="241" Text="LOCATION" DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="15" Brush.FontColor="#A88A54FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
-                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="734" SuggestedHeight="595" MarginLeft="408" MarginTop="271" Id="MemberDirectoryPanel" Type="ReignBeta.UI.ReignGovernmentMemberScrollPanel" ItemCount="@MemberCount" VisibleRows="5" VerticalScrollbar="..\MemberDirectoryScroll" InnerPanel="MemberDirectoryClip\MemberDirectoryList" ClipRect="MemberDirectoryClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical" ResetRevision="@MemberListRevision">
+                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="734" SuggestedHeight="595" MarginLeft="408" MarginTop="271" Id="MemberDirectoryPanel" Type="Reign.Client.UI.ReignGovernmentMemberScrollPanel" ItemCount="@MemberCount" VisibleRows="5" VerticalScrollbar="..\MemberDirectoryScroll" InnerPanel="MemberDirectoryClip\MemberDirectoryList" ClipRect="MemberDirectoryClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical" ResetRevision="@MemberListRevision">
                   <Children>
                     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Id="MemberDirectoryClip" ClipContents="true" DoNotAcceptEvents="true">
                       <Children>
@@ -739,7 +739,7 @@
                                 <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="88" SuggestedHeight="88" MarginLeft="16" MarginTop="14" ClipContents="true" DoNotAcceptEvents="true">
                                   <Children>
                                     <ImageIdentifierWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ImageId="@PortraitId" AdditionalArgs="@PortraitAdditionalArgs" TextureProviderName="@PortraitTextureProviderName" DoNotAcceptEvents="true" IsVisible="@HasPortrait" />
-                                    <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="ReignBeta.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="1.0" />
+                                    <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="Reign.Client.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="1.0" />
                                   </Children>
                                 </Widget>
                                 <ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="734" SuggestedHeight="112" Sprite="reign_government_v3_member" DoNotAcceptEvents="true" />
@@ -863,7 +863,7 @@
                   </Children>
                 </ButtonWidget>
                 <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="338" SuggestedHeight="29" MarginLeft="31" MarginTop="149" Text="RECORDED DECISIONS" DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="20" Brush.FontColor="#A88A54FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
-                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="530" MarginLeft="29" MarginTop="258" Id="DecisionArchivePanel" Type="ReignBeta.UI.ReignGovernmentMemberScrollPanel" ItemCount="@ArchiveCount" VisibleRows="5" VerticalScrollbar="..\DecisionArchiveScroll" InnerPanel="DecisionArchiveClip\DecisionArchiveList" ClipRect="DecisionArchiveClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
+                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="530" MarginLeft="29" MarginTop="258" Id="DecisionArchivePanel" Type="Reign.Client.UI.ReignGovernmentMemberScrollPanel" ItemCount="@ArchiveCount" VisibleRows="5" VerticalScrollbar="..\DecisionArchiveScroll" InnerPanel="DecisionArchiveClip\DecisionArchiveList" ClipRect="DecisionArchiveClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
                   <Children>
                     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Id="DecisionArchiveClip" ClipContents="true" DoNotAcceptEvents="true">
                       <Children>
@@ -895,7 +895,7 @@
                         <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="124" SuggestedHeight="140" MarginLeft="16" MarginTop="15" ClipContents="true" DoNotAcceptEvents="true">
                           <Children>
                             <ImageIdentifierWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ImageId="@PortraitId" AdditionalArgs="@PortraitAdditionalArgs" TextureProviderName="@PortraitTextureProviderName" DoNotAcceptEvents="true" IsVisible="@HasPortrait" />
-                            <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="ReignBeta.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="0.8857143" />
+                            <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="Reign.Client.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="0.8857143" />
                           </Children>
                         </Widget>
                         <ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="352" SuggestedHeight="168" Sprite="reign_government_v3_record_crown" DoNotAcceptEvents="true" />
@@ -906,7 +906,7 @@
                   </Children>
                 </Widget>
                 <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="343" SuggestedHeight="31" MarginLeft="1297" MarginTop="149" Text="DECISION RECORD" DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="20" Brush.FontColor="#A88A54FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
-                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="242" MarginLeft="1291" MarginTop="453" Id="RecordedPeoplePanel" Type="ReignBeta.UI.ReignGovernmentMemberScrollPanel" ItemCount="@ParticipantCount" VisibleRows="2" VerticalScrollbar="..\RecordedPeopleScroll" InnerPanel="RecordedPeopleClip\RecordedPeopleList" ClipRect="RecordedPeopleClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
+                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="242" MarginLeft="1291" MarginTop="453" Id="RecordedPeoplePanel" Type="Reign.Client.UI.ReignGovernmentMemberScrollPanel" ItemCount="@ParticipantCount" VisibleRows="2" VerticalScrollbar="..\RecordedPeopleScroll" InnerPanel="RecordedPeopleClip\RecordedPeopleList" ClipRect="RecordedPeopleClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
                   <Children>
                     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Id="RecordedPeopleClip" ClipContents="true" DoNotAcceptEvents="true">
                       <Children>
@@ -917,7 +917,7 @@
                                 <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="88" SuggestedHeight="88" MarginLeft="10" MarginTop="11" ClipContents="true" DoNotAcceptEvents="true">
                                   <Children>
                                     <ImageIdentifierWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ImageId="@PortraitId" AdditionalArgs="@PortraitAdditionalArgs" TextureProviderName="@PortraitTextureProviderName" DoNotAcceptEvents="true" IsVisible="@HasPortrait" />
-                                    <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="ReignBeta.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="1.0" />
+                                    <ReignPortraitWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Type="Reign.Client.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" IsVisible="@HasPortrait" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" TargetAspect="1.0" />
                                   </Children>
                                 </Widget>
                                 <ImageWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="340" SuggestedHeight="108" Sprite="reign_government_v3_participant" DoNotAcceptEvents="true" />
@@ -984,7 +984,7 @@
                       </Children>
                     </ScrollbarWidget>
                     <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="827" SuggestedHeight="26" MarginLeft="417" MarginTop="467" Text="FULFILMENT" DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="19" Brush.FontColor="#A88A54FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
-                    <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="827" SuggestedHeight="198" MarginLeft="415" MarginTop="494" Id="DecisionObligationPanel" Type="ReignBeta.UI.ReignGovernmentMemberScrollPanel" ItemCount="@DecisionObligationCount" VisibleRows="1" VerticalScrollbar="..\DecisionObligationScroll" InnerPanel="DecisionObligationClip\DecisionObligationList" ClipRect="DecisionObligationClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
+                    <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="827" SuggestedHeight="198" MarginLeft="415" MarginTop="494" Id="DecisionObligationPanel" Type="Reign.Client.UI.ReignGovernmentMemberScrollPanel" ItemCount="@DecisionObligationCount" VisibleRows="1" VerticalScrollbar="..\DecisionObligationScroll" InnerPanel="DecisionObligationClip\DecisionObligationList" ClipRect="DecisionObligationClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
                       <Children>
                         <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Id="DecisionObligationClip" ClipContents="true" DoNotAcceptEvents="true">
                           <Children>
@@ -1016,7 +1016,7 @@
                     </ScrollbarWidget>
                     <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="780" SuggestedHeight="55" MarginLeft="435" MarginTop="550" Text="No outstanding deliveries for this record." DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="21" Brush.FontColor="#C5BDAFFF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" IsVisible="@HasNoDecisionObligations" />
                     <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="827" SuggestedHeight="28" MarginLeft="417" MarginTop="714" Text="PUBLIC RECORD" DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="19" Brush.FontColor="#A88A54FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
-                    <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="827" SuggestedHeight="104" MarginLeft="415" MarginTop="746" Id="DecisionTranscriptPanel" Type="ReignBeta.UI.ReignGovernmentMemberScrollPanel" ItemCount="@TranscriptCount" VisibleRows="2" VerticalScrollbar="..\DecisionTranscriptScroll" InnerPanel="DecisionTranscriptClip\DecisionTranscriptList" ClipRect="DecisionTranscriptClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
+                    <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="827" SuggestedHeight="104" MarginLeft="415" MarginTop="746" Id="DecisionTranscriptPanel" Type="Reign.Client.UI.ReignGovernmentMemberScrollPanel" ItemCount="@TranscriptCount" VisibleRows="2" VerticalScrollbar="..\DecisionTranscriptScroll" InnerPanel="DecisionTranscriptClip\DecisionTranscriptList" ClipRect="DecisionTranscriptClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
                       <Children>
                         <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Id="DecisionTranscriptClip" ClipContents="true" DoNotAcceptEvents="true">
                           <Children>
@@ -1045,7 +1045,7 @@
                 <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@IsLawsView" DoNotAcceptEvents="true">
                   <Children>
                     <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="829" SuggestedHeight="40" MarginLeft="417" MarginTop="151" Text="ACTIVE LAWS &amp; EDICTS" DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="29" Brush.FontColor="#A88A54FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
-                    <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="827" SuggestedHeight="618" MarginLeft="415" MarginTop="214" Id="ActiveLawsPanel" Type="ReignBeta.UI.ReignGovernmentMemberScrollPanel" ItemCount="@ActiveLawCount" VisibleRows="3" VerticalScrollbar="..\ActiveLawsScroll" InnerPanel="ActiveLawsClip\ActiveLawsList" ClipRect="ActiveLawsClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
+                    <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="827" SuggestedHeight="618" MarginLeft="415" MarginTop="214" Id="ActiveLawsPanel" Type="Reign.Client.UI.ReignGovernmentMemberScrollPanel" ItemCount="@ActiveLawCount" VisibleRows="3" VerticalScrollbar="..\ActiveLawsScroll" InnerPanel="ActiveLawsClip\ActiveLawsList" ClipRect="ActiveLawsClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
                       <Children>
                         <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Id="ActiveLawsClip" ClipContents="true" DoNotAcceptEvents="true">
                           <Children>
@@ -1110,7 +1110,7 @@
                 <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@IsObligationsView" DoNotAcceptEvents="true">
                   <Children>
                     <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="829" SuggestedHeight="40" MarginLeft="417" MarginTop="151" Text="ACTIVE OBLIGATIONS" DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="29" Brush.FontColor="#A88A54FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
-                    <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="827" SuggestedHeight="408" MarginLeft="415" MarginTop="214" Id="ObligationLedgerPanel" Type="ReignBeta.UI.ReignGovernmentMemberScrollPanel" ItemCount="@ObligationCount" VisibleRows="2" VerticalScrollbar="..\ObligationLedgerScroll" InnerPanel="ObligationLedgerClip\ObligationLedgerList" ClipRect="ObligationLedgerClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
+                    <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="827" SuggestedHeight="408" MarginLeft="415" MarginTop="214" Id="ObligationLedgerPanel" Type="Reign.Client.UI.ReignGovernmentMemberScrollPanel" ItemCount="@ObligationCount" VisibleRows="2" VerticalScrollbar="..\ObligationLedgerScroll" InnerPanel="ObligationLedgerClip\ObligationLedgerList" ClipRect="ObligationLedgerClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
                       <Children>
                         <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Id="ObligationLedgerClip" ClipContents="true" DoNotAcceptEvents="true">
                           <Children>
@@ -1144,7 +1144,7 @@
                     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@IsInteractive" DoNotAcceptEvents="true">
                       <Children>
                         <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="829" SuggestedHeight="29" MarginLeft="417" MarginTop="636" Text="YOUR RECORDED AGREEMENTS" DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="20" Brush.FontColor="#A88A54FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
-                        <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="827" SuggestedHeight="198" MarginLeft="415" MarginTop="670" Id="PrivateCommitmentsPanel" Type="ReignBeta.UI.ReignGovernmentMemberScrollPanel" ItemCount="@CommitmentCount" VisibleRows="1" VerticalScrollbar="..\PrivateCommitmentsScroll" InnerPanel="PrivateCommitmentsClip\PrivateCommitmentsList" ClipRect="PrivateCommitmentsClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
+                        <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="827" SuggestedHeight="198" MarginLeft="415" MarginTop="670" Id="PrivateCommitmentsPanel" Type="Reign.Client.UI.ReignGovernmentMemberScrollPanel" ItemCount="@CommitmentCount" VisibleRows="1" VerticalScrollbar="..\PrivateCommitmentsScroll" InnerPanel="PrivateCommitmentsClip\PrivateCommitmentsList" ClipRect="PrivateCommitmentsClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
                           <Children>
                             <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Id="PrivateCommitmentsClip" ClipContents="true" DoNotAcceptEvents="true">
                               <Children>
@@ -1194,7 +1194,7 @@
                 <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" IsVisible="@IsNewsView" DoNotAcceptEvents="true">
                   <Children>
                     <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="829" SuggestedHeight="40" MarginLeft="417" MarginTop="151" Text="GOVERNMENT NEWS" DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="29" Brush.FontColor="#A88A54FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
-                    <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="827" SuggestedHeight="618" MarginLeft="415" MarginTop="214" Id="GovernmentNewsPanel" Type="ReignBeta.UI.ReignGovernmentMemberScrollPanel" ItemCount="@NewsCount" VisibleRows="3" VerticalScrollbar="..\GovernmentNewsScroll" InnerPanel="GovernmentNewsClip\GovernmentNewsList" ClipRect="GovernmentNewsClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
+                    <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="827" SuggestedHeight="618" MarginLeft="415" MarginTop="214" Id="GovernmentNewsPanel" Type="Reign.Client.UI.ReignGovernmentMemberScrollPanel" ItemCount="@NewsCount" VisibleRows="3" VerticalScrollbar="..\GovernmentNewsScroll" InnerPanel="GovernmentNewsClip\GovernmentNewsList" ClipRect="GovernmentNewsClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical">
                       <Children>
                         <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Id="GovernmentNewsClip" ClipContents="true" DoNotAcceptEvents="true">
                           <Children>
@@ -1347,7 +1347,7 @@
                 <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="330" SuggestedHeight="32" MarginLeft="35" MarginTop="124" Text="@ParticipationHeading" DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="21" Brush.FontColor="#A88A54FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
                 <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="320" SuggestedHeight="210" MarginLeft="43" MarginTop="170" Text="@ParticipationExplanation" DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="22" Brush.FontColor="#C5BDAFFF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
                 <TextWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="835" SuggestedHeight="46" MarginLeft="417" MarginTop="124" Text="@ParticipationListHeading" DoNotAcceptEvents="true" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="29" Brush.FontColor="#A88A54FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Top" Brush.TextOutlineAmount="0" Brush.TextGlowRadius="0" Brush.TextBlur="0" />
-                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="827" SuggestedHeight="615" MarginLeft="415" MarginTop="185" Id="ProposalPickerPanel" Type="ReignBeta.UI.ReignGovernmentMemberScrollPanel" ItemCount="@PolicyChoiceCount" VisibleRows="3" VerticalScrollbar="..\ProposalPickerScroll" InnerPanel="ProposalPickerClip\ProposalPickerList" ClipRect="ProposalPickerClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical" ResetRevision="@PolicyListRevision">
+                <ReignGovernmentMemberScrollPanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="827" SuggestedHeight="615" MarginLeft="415" MarginTop="185" Id="ProposalPickerPanel" Type="Reign.Client.UI.ReignGovernmentMemberScrollPanel" ItemCount="@PolicyChoiceCount" VisibleRows="3" VerticalScrollbar="..\ProposalPickerScroll" InnerPanel="ProposalPickerClip\ProposalPickerList" ClipRect="ProposalPickerClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical" ResetRevision="@PolicyListRevision">
                   <Children>
                     <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Id="ProposalPickerClip" ClipContents="true" DoNotAcceptEvents="true">
                       <Children>

@@ -3,8 +3,8 @@ using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Government;
-using ReignBeta.Actions;
-using ReignBeta.UI;
+using Reign.Client.Actions;
+using Reign.Client.UI;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Encounters;
@@ -13,13 +13,13 @@ using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.ScreenSystem;
-using static ReignBeta.Government.Campaign.ReignGovernmentCampaignBehavior;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Government.Campaign;
-using ReignBeta.WorldSimulation.Actions;
-using ReignBeta.Platform.Runtime;
+using static Reign.Client.Government.Campaign.ReignGovernmentCampaignBehavior;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Government.Campaign;
+using Reign.Client.WorldSimulation.Actions;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Government.Testing
+namespace Reign.Client.Government.Testing
 {
     internal static partial class ReignGovernmentTestControls
     {

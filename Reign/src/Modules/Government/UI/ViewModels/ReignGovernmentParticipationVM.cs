@@ -2,13 +2,13 @@ using System;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Government;
-using ReignBeta.Government;
+using Reign.Client.Government;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
-using ReignBeta.Government.Campaign;
+using Reign.Client.Government.Campaign;
 
-namespace ReignBeta.Government.UI
+namespace Reign.Client.Government.UI
 {
     public sealed partial class ReignGovernmentScreenVM
     {

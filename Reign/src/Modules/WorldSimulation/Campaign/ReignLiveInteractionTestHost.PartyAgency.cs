@@ -3,12 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Court;
-using ReignBeta.Events;
-using ReignBeta.PartyAgency;
-using ReignBeta.UI;
-using ReignBeta.UI.ViewModels;
-using ReignBeta.World;
+using Reign.Client.Court;
+using Reign.Client.Events;
+using Reign.Client.PartyAgency;
+using Reign.Client.UI;
+using Reign.Client.UI.ViewModels;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
@@ -17,30 +17,30 @@ using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Engine;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Dialogue.Integration;
-using ReignBeta.Dialogue.Runtime;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Diplomacy.Campaign;
-using ReignBeta.Diplomacy.UI;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
-using ReignBeta.Reputation.Campaign;
-using ReignBeta.WorldSimulation.Integration;
-using ReignBeta.WorldSimulation.PartyAgency;
-using ReignBeta.WorldSimulation.Runtime;
-using ReignBeta.WorldSimulation.UI;
-using ReignBeta.WorldSimulation.World;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Dialogue.Integration;
+using Reign.Client.Dialogue.Runtime;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Diplomacy.Campaign;
+using Reign.Client.Diplomacy.UI;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
+using Reign.Client.Reputation.Campaign;
+using Reign.Client.WorldSimulation.Integration;
+using Reign.Client.WorldSimulation.PartyAgency;
+using Reign.Client.WorldSimulation.Runtime;
+using Reign.Client.WorldSimulation.UI;
+using Reign.Client.WorldSimulation.World;
 #if !REIGN_EXCLUDE_COURT
-using ReignBeta.Court.Campaign;
-using ReignBeta.Court.UI;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Court.UI;
 #endif
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Campaign
+namespace Reign.Client.WorldSimulation.Campaign
 {
     public static partial class ReignLiveInteractionTestHost
     {

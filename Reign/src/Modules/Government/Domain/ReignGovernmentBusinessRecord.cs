@@ -1,6 +1,6 @@
 using System;
 
-namespace ReignBeta.Government.Domain
+namespace Reign.Client.Government.Domain
 {
     /// <summary>Saved in bounded compressed JSON chunks, not a new native save type.</summary>
     public sealed class ReignGovernmentBusinessRecord

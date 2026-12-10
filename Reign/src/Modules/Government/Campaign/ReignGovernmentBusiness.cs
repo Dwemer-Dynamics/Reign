@@ -7,11 +7,11 @@ using Reign.Core.Contracts.Government;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
 using TaleWorlds.CampaignSystem.Election;
-using ReignBeta.Government.Domain;
-using ReignBeta.Persistence.Save;
-using ReignBeta.WorldSimulation.Economy;
+using Reign.Client.Government.Domain;
+using Reign.Client.Persistence.Save;
+using Reign.Client.WorldSimulation.Economy;
 
-namespace ReignBeta.Government.Campaign
+namespace Reign.Client.Government.Campaign
 {
     public sealed partial class ReignGovernmentCampaignBehavior
     {

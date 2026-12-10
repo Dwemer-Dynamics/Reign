@@ -5,18 +5,18 @@ using System.Linq;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Actions;
 using Reign.Relationships;
-using ReignBeta.Actions;
-using ReignBeta.Campaign;
+using Reign.Client.Actions;
+using Reign.Client.Campaign;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
-using ReignBeta.Relationships.Campaign;
-using ReignBeta.Relationships.Integration;
-using ReignBeta.World;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Relationships.Campaign;
+using Reign.Client.Relationships.Integration;
+using Reign.Client.World;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Characters.World
+namespace Reign.Client.Characters.World
 {
     internal static class ReignMarriageService
     {

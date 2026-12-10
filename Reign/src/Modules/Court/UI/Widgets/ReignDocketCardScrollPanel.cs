@@ -3,7 +3,7 @@ using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.InputSystem;
 
-namespace ReignBeta.UI
+namespace Reign.Client.UI
 {
     /// <summary>
     /// Scrolls the ruler docket by one complete petition card and clamps the

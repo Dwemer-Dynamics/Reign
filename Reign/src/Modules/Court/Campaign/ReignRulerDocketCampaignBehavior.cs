@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Court;
-using ReignBeta.Campaign;
+using Reign.Client.Campaign;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Party;
@@ -15,15 +15,15 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.ObjectSystem;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Dialogue.Integration;
-using ReignBeta.Persistence.Save;
-using ReignBeta.Platform.Integration;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.Economy;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Dialogue.Integration;
+using Reign.Client.Persistence.Save;
+using Reign.Client.Platform.Integration;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.Economy;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Court.Campaign
+namespace Reign.Client.Court.Campaign
 {
     public sealed partial class ReignCourtCampaignBehavior
     {
@@ -424,7 +424,7 @@ namespace ReignBeta.Court.Campaign
 
         internal void TryProcessPendingDocketWorldHistoryJobs()
         {
-            ReignBeta.WorldSimulation.Campaign.ReignWorldHistoryCampaignBehavior history =
+            Reign.Client.WorldSimulation.Campaign.ReignWorldHistoryCampaignBehavior history =
                 ReignServices.WorldHistory;
             if (history == null || !history.TimelineReady) return;
             foreach (ReignDocketWorldHistoryJob job in EnsureRulerDocketState().PendingWorldHistoryJobs
@@ -726,7 +726,7 @@ namespace ReignBeta.Court.Campaign
                 RefusePetitionWithoutEffects(petition, CurrentDay(), "explicit_refusal");
                 QueuePetitionRelationChanges(petition, false);
                 receipt = "Petition refused.";
-                ReignBeta.Dialogue.Campaign.ReignXpCampaignBehavior.Instance?.Award("petition:" + petitionId, ReignXpSkill.Leadership, ReignXpRules.PetitionXp, xpOptions, ReignXpReason.PetitionDecision);
+                Reign.Client.Dialogue.Campaign.ReignXpCampaignBehavior.Instance?.Award("petition:" + petitionId, ReignXpSkill.Leadership, ReignXpRules.PetitionXp, xpOptions, ReignXpReason.PetitionDecision);
                 StateChanged?.Invoke();
                 return true;
             }
@@ -784,7 +784,7 @@ namespace ReignBeta.Court.Campaign
             AddPetitionHistory(petition, "granted", method == ReignDocketGrantMethod.GoldSubstitute
                 ? "The ruler funded the validated gold substitute." : "The ruler granted the requested aid directly.");
             receipt = "Petition granted. The commitment is now active.";
-            ReignBeta.Dialogue.Campaign.ReignXpCampaignBehavior.Instance?.Award("petition:" + petitionId, ReignXpSkill.Leadership, ReignXpRules.PetitionXp, xpOptions, ReignXpReason.PetitionDecision);
+            Reign.Client.Dialogue.Campaign.ReignXpCampaignBehavior.Instance?.Award("petition:" + petitionId, ReignXpSkill.Leadership, ReignXpRules.PetitionXp, xpOptions, ReignXpReason.PetitionDecision);
             StateChanged?.Invoke();
             return true;
         }
@@ -881,7 +881,7 @@ namespace ReignBeta.Court.Campaign
                 int recruit = (int)Math.Ceiling(Math.Max(0f, TaleWorlds.CampaignSystem.Campaign.Current.Models.PartyWageModel
                     .GetTroopRecruitmentCost(element.Character, Hero.MainHero, false).ResultNumber));
                 replacementValue = SaturatingAdd(replacementValue, recruit * count);
-                fullTermWages = SaturatingAdd(fullTermWages, ReignBeta.WorldSimulation.Economy.ReignWarEconomyOptions.BaseTroopWage(element.Character) * count * petition.DurationDays);
+                fullTermWages = SaturatingAdd(fullTermWages, Reign.Client.WorldSimulation.Economy.ReignWarEconomyOptions.BaseTroopWage(element.Character) * count * petition.DurationDays);
                 remaining -= count;
                 if (remaining == 0) break;
             }
@@ -990,7 +990,7 @@ namespace ReignBeta.Court.Campaign
                     if (target.Village != null) {
                         float beforeHearth = target.Village.Hearth;
                         target.Village.Hearth = MathF.Max(0f, target.Village.Hearth + (float)commitment.DailyEffect);
-                        ReignBeta.WorldSimulation.Economy.ReignWarEconomyTransactions.RecordHearthGrant("paid_petition", target.Village, beforeHearth);
+                        Reign.Client.WorldSimulation.Economy.ReignWarEconomyTransactions.RecordHearthGrant("paid_petition", target.Village, beforeHearth);
                     }
                     break;
                 case ReignPetitionKind.TownGold:

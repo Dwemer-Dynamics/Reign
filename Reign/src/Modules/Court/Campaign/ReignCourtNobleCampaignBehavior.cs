@@ -11,10 +11,10 @@ using TaleWorlds.Core;
 using TaleWorlds.Localization;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.ObjectSystem;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.WorldSimulation.Domain;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.WorldSimulation.Domain;
 
-namespace ReignBeta.Court.Campaign
+namespace Reign.Client.Court.Campaign
 {
     internal sealed class ReignCourtNobleCampaignBehavior : CampaignBehaviorBase
     {
@@ -109,7 +109,7 @@ namespace ReignBeta.Court.Campaign
             }
             catch (Exception ex)
             {
-                ReignBeta.Platform.Integration.ReignLog.Warn(
+                Reign.Client.Platform.Integration.ReignLog.Warn(
                     "Could not restore court-house clan for "
                     + hero.StringId + ": " + ex.Message);
                 return false;
@@ -232,7 +232,7 @@ namespace ReignBeta.Court.Campaign
                 }
                 ApplyAuthoredNames(roster);
                 _householdClanMigrationVersion = HouseholdClanMigrationVersion;
-                ReignBeta.Platform.Integration.ReignLog.Info(
+                Reign.Client.Platform.Integration.ReignLog.Info(
                     "Established " + AuthoredCourtNobleCount + " court nobles in " + AuthoredHouseholdCount + " independent landless clans.");
             }
             catch
@@ -380,7 +380,7 @@ namespace ReignBeta.Court.Campaign
                 catch (ArmorCatalogGapException ex)
                 {
                     deferredNobles++;
-                    ReignBeta.Platform.Integration.ReignLog.Warn("Court noble equipment migration deferred for "
+                    Reign.Client.Platform.Integration.ReignLog.Warn("Court noble equipment migration deferred for "
                         + hero.StringId + "; previous equipment preserved: " + ex.Message);
                     continue;
                 }
@@ -410,7 +410,7 @@ namespace ReignBeta.Court.Campaign
                 int lowerTierFallbacks = coverageFallbacks.Values.Sum();
                 string coverage = string.Join(", ", coverageFallbacks.OrderBy(pair => pair.Key, StringComparer.Ordinal)
                     .Select(pair => pair.Key + "=" + pair.Value));
-                ReignBeta.Platform.Integration.ReignLog.Info("Assigned culture-valid clan-tier equipment to "
+                Reign.Client.Platform.Integration.ReignLog.Info("Assigned culture-valid clan-tier equipment to "
                     + nobles.Count + " Reign court nobles (" + changes.Count + " equipment slots; "
                     + tierCounts + "; cleared uncovered slots=" + clearedSlots
                     + "; lower-tier slot fallbacks=" + lowerTierFallbacks
@@ -696,7 +696,7 @@ namespace ReignBeta.Court.Campaign
                     hero.StaticBodyProperties = appearance.BodyProperties.StaticProperties;
                     if (!appearance.Unique)
                     {
-                        ReignBeta.Platform.Integration.ReignLog.Warn(
+                        Reign.Client.Platform.Integration.ReignLog.Warn(
                             "Using a non-unique constrained face fallback for court noble " + hero.StringId + ".");
                     }
                 }
@@ -797,7 +797,7 @@ namespace ReignBeta.Court.Campaign
 
             if (choices.Count == 0)
             {
-                ReignBeta.Platform.Integration.ReignLog.Warn("No culture-valid non-bald hairstyle found for " + hero.StringId + "; using hairstyle 1.");
+                Reign.Client.Platform.Integration.ReignLog.Warn("No culture-valid non-bald hairstyle found for " + hero.StringId + "; using hairstyle 1.");
                 return 1;
             }
 
@@ -919,7 +919,7 @@ namespace ReignBeta.Court.Campaign
     internal static class ReignCourtNobleSafetyPatches
     {
         private const string HarmonyId =
-            "com.bannerlordreign.reignbeta.court-noble-safety";
+            "com.bannerlordreign.reign.court-noble-safety";
         private static Harmony _harmony;
 
         internal static void Apply()
@@ -952,7 +952,7 @@ namespace ReignBeta.Court.Campaign
             _harmony = new Harmony(HarmonyId);
             _harmony.Patch(target, prefix: new HarmonyMethod(prefix));
             _harmony.Patch(hourlyTick, finalizer: new HarmonyMethod(hourlyFinalizer));
-            ReignBeta.Platform.Integration.ReignLog.Info(
+            Reign.Client.Platform.Integration.ReignLog.Info(
                 "Court-noble and native teleport iteration safety patches loaded.");
         }
 
@@ -970,13 +970,13 @@ namespace ReignBeta.Court.Campaign
 
             if (ReignCourtNobleCampaignBehavior.TryRestoreHouseholdClan(hero))
             {
-                ReignBeta.Platform.Integration.ReignLog.Warn(
+                Reign.Client.Platform.Integration.ReignLog.Warn(
                     "Restored missing court-house clan before native coming-of-age handling for "
                     + hero.StringId + ".");
                 return true;
             }
 
-            ReignBeta.Platform.Integration.ReignLog.Warn(
+            Reign.Client.Platform.Integration.ReignLog.Warn(
                 "Skipped native coming-of-age teleport handling for clanless hero "
                 + (hero.StringId ?? "unknown") + ".");
             return false;
@@ -992,7 +992,7 @@ namespace ReignBeta.Court.Campaign
             // is already consistent at this point, so deferring its remaining
             // entries until the next hourly tick preserves native behavior while
             // preventing a recoverable bookkeeping race from ending the campaign.
-            ReignBeta.Platform.Integration.ReignLog.Warn(
+            Reign.Client.Platform.Integration.ReignLog.Warn(
                 "Recovered Bannerlord's delayed-teleport list after it changed size during HourlyTick; remaining teleports were deferred by one hour.");
             return null;
         }

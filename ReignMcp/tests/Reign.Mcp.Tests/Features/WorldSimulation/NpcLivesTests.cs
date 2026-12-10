@@ -1,4 +1,4 @@
-using ReignBeta.Shared.Characters;
+using Reign.Shared.Characters;
 using Reign.Core.Contracts.Actions;
 using System.Text.Json;
 using System.Text.RegularExpressions;

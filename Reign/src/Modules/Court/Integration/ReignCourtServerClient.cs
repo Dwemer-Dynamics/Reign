@@ -6,25 +6,25 @@ using System.Text;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Campaign;
-using ReignBeta.Court;
-using ReignBeta.Government;
-using ReignBeta.World;
+using Reign.Client.Campaign;
+using Reign.Client.Court;
+using Reign.Client.Government;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Court.Campaign;
-using ReignBeta.Dialogue.Integration;
-using ReignBeta.Diplomacy.Integration;
-using ReignBeta.Government.Campaign;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Integration;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Dialogue.Integration;
+using Reign.Client.Diplomacy.Integration;
+using Reign.Client.Government.Campaign;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Court.Integration
+namespace Reign.Client.Court.Integration
 {
     public sealed class ReignCourtServerResponse
     {

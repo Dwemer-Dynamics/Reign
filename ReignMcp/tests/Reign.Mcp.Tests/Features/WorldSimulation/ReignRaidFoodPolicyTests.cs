@@ -1,5 +1,5 @@
 using Newtonsoft.Json;
-using ReignBeta.WorldSimulation.Economy;
+using Reign.Client.WorldSimulation.Economy;
 using Reign.Core.Contracts.Economy;
 
 namespace Reign.Mcp.Tests;

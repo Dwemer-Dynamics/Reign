@@ -5,9 +5,9 @@ using TaleWorlds.Core;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.UI
+namespace Reign.Client.UI
 {
     public static class ReignNotableGenerationPopupManager
     {

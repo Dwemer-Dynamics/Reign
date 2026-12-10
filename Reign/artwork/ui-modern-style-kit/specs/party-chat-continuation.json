@@ -3,9 +3,9 @@
   "date": "2026-10-30",
   "authority": "User requested Continue below ALL and View identical to Clear centered below Clear.",
   "sprite": "reign_party_chat_compact_button",
-  "asset": "../../../GUI/SpriteParts/ui_reignbeta_party_chat/reign_party_chat_compact_button.png",
+  "asset": "../../../GUI/SpriteParts/ui_reign_party_chat/reign_party_chat_compact_button.png",
   "sha256": "d00d8903b5abf8be6637948cb046d06dee95ceda10d7729072fc49278bb87f88",
-  "source": "../../../GUI/SpriteParts/ui_reignbeta_party_chat/reign_party_chat_announcement_shell.png",
+  "source": "../../../GUI/SpriteParts/ui_reign_party_chat/reign_party_chat_announcement_shell.png",
   "sourceSha256": "87cb30da7dd2c6bdeb871c436f0d4a7d6186394a56572d632d925d7f64665ad0",
   "sourceCrop": [
     1354,

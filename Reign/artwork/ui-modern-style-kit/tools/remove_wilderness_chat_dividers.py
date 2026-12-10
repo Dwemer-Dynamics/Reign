@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[3]
 FILES = {
     ROOT / "artwork/ui-modern-style-kit/generated-sources/screen-shells/wilderness-event-modern-shell-exact-fixed-source.png":
         "60fe9cc17450c4fa623c69357efc22ac1b9ff0ec15d11c441292cff92c58c7ae",
-    ROOT / "GUI/SpriteParts/ui_reignbeta_social_event/reign_wilderness_event_modern_shell.png":
+    ROOT / "GUI/SpriteParts/ui_reign_social_event/reign_wilderness_event_modern_shell.png":
         "6c26d1f677db92ae97b866f9366f68a5f0fee8b87935cb96867c014df268b42a",
 }
 

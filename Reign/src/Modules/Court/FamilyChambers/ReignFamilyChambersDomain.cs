@@ -1,20 +1,20 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using ReignBeta.Campaign;
+using Reign.Client.Campaign;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.SaveSystem;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Court.Campaign;
-using ReignBeta.Court.FamilyChambers;
-using ReignBeta.Dialogue.Runtime;
-using ReignBeta.Platform.Integration;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Court.FamilyChambers;
+using Reign.Client.Dialogue.Runtime;
+using Reign.Client.Platform.Integration;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Court
+namespace Reign.Client.Court
 {
     public sealed class FamilyChambersSessionRecord
     {

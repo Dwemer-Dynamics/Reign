@@ -13,8 +13,8 @@
     "exec-cb385244-04dc-4c7a-b399-d5777ee69fad.png"
   ],
   "runtimeAssets": [
-    "GUI/SpriteParts/ui_reignbeta_war_standing/reign_war_standing_tabs.png",
-    "GUI/SpriteParts/ui_reignbeta_war_standing/reign_war_standing_popup.png"
+    "GUI/SpriteParts/ui_reign_war_standing/reign_war_standing_tabs.png",
+    "GUI/SpriteParts/ui_reign_war_standing/reign_war_standing_popup.png"
   ],
   "acceptance": "Candidate: user rejected v1 boxes. New integrated art not yet natively or human accepted. Atlas builder preserves complete generated source pixels; source bytes and original map/shell unchanged."
 }

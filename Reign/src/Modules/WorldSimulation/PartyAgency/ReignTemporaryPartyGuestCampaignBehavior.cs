@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Campaign;
-using ReignBeta.UI;
-using ReignBeta.World;
+using Reign.Client.Campaign;
+using Reign.Client.UI;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Encounters;
@@ -16,19 +16,19 @@ using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
 using TaleWorlds.MountAndBlade;
-using static ReignBeta.WorldSimulation.World.ReignWorldParsing;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Dialogue.Runtime;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.PartyAgency;
-using ReignBeta.Platform.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.WorldSimulation.Rulers;
-using ReignBeta.WorldSimulation.Runtime;
-using ReignBeta.WorldSimulation.World;
+using static Reign.Client.WorldSimulation.World.ReignWorldParsing;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Dialogue.Runtime;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.PartyAgency;
+using Reign.Client.Platform.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.WorldSimulation.Rulers;
+using Reign.Client.WorldSimulation.Runtime;
+using Reign.Client.WorldSimulation.World;
 
-namespace ReignBeta.WorldSimulation.PartyAgency
+namespace Reign.Client.WorldSimulation.PartyAgency
 {
     public sealed partial class ReignTemporaryPartyGuestCampaignBehavior : CampaignBehaviorBase
     {

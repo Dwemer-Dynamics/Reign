@@ -180,7 +180,7 @@
                     <Widget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="176" SuggestedHeight="219" MarginLeft="61" MarginTop="38">
                       <Children>
                         <ImageIdentifierWidget IsVisible="@HasPortrait" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ImageId="@PortraitId" AdditionalArgs="@PortraitAdditionalArgs" TextureProviderName="@PortraitTextureProviderName" />
-                        <ReignPortraitWidget Type="ReignBeta.UI.Widgets.ReignPortraitWidget" IsVisible="@HasPortrait" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" PortraitCacheKey="@PortraitCacheKey" TargetAspect="0.8037" UseZoomQuality="true" />
+                        <ReignPortraitWidget Type="Reign.Client.UI.Widgets.ReignPortraitWidget" IsVisible="@HasPortrait" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" PortraitCacheKey="@PortraitCacheKey" TargetAspect="0.8037" UseZoomQuality="true" />
                       </Children>
                     </Widget>
                     <ImageWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="reign_economic_advisor_portrait_mask" />

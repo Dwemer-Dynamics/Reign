@@ -1,16 +1,16 @@
 using System;
-using ReignBeta.UI.ViewModels;
-using ReignBeta.World;
+using Reign.Client.UI.ViewModels;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
-using ReignBeta.Diplomacy.World;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Diplomacy.World;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.Diplomacy.UI
+namespace Reign.Client.Diplomacy.UI
 {
     public static class ReignDiplomacyAnnouncementScreenManager
     {

@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using ReignBeta.PartyAgency;
+using Reign.Client.PartyAgency;
 using TaleWorlds.CampaignSystem;
-using ReignBeta.Platform.Integration;
-using ReignBeta.WorldSimulation.PartyAgency;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Integration;
+using Reign.Client.WorldSimulation.PartyAgency;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Characters.Campaign
+namespace Reign.Client.Characters.Campaign
 {
     public sealed partial class ReignRecruitedNotableCampaignBehavior : CampaignBehaviorBase
     {

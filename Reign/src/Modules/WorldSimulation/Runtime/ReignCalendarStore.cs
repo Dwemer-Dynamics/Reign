@@ -9,7 +9,7 @@ using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
-namespace ReignBeta.WorldSimulation.Runtime
+namespace Reign.Client.WorldSimulation.Runtime
 {
     internal sealed class ReignCalendarStore
     {

@@ -3,12 +3,12 @@ using System.Threading.Tasks;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
 
-namespace ReignBeta.Characters.Campaign
+namespace Reign.Client.Characters.Campaign
 {
     public sealed partial class ReignCharacterEditorCampaignBehavior
     {
@@ -42,7 +42,7 @@ namespace ReignBeta.Characters.Campaign
             }
             if (!IsCurrentCampaign || town?.IsTown != true || _townProfilesSent || _townProfilesSending
                 || DateTime.UtcNow < _townProfilesRetryUtc || ReignCampaignInitializationGate.IsPending
-                || ReignSaveSyncCoordinator.IsAlignmentPending || ReignBetaSettings.Instance?.UseLocalServer == false) return;
+                || ReignSaveSyncCoordinator.IsAlignmentPending || ReignSettings.Instance?.UseLocalServer == false) return;
             _townProfilesSending = true;
             // Snapshot construction runs now on the application thread. The async
             // transport never dereferences Hero/Settlement after leaving it.

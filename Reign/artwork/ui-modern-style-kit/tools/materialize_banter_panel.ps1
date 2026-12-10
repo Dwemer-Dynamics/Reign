@@ -3,7 +3,7 @@
 param([string]$ModuleRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
-$banterAssetDirectory = Join-Path $ModuleRoot 'GUI\SpriteParts\ui_reignbeta_banter'
+$banterAssetDirectory = Join-Path $ModuleRoot 'GUI\SpriteParts\ui_reign_banter'
 New-Item -ItemType Directory -Force -Path $banterAssetDirectory | Out-Null
 foreach ($banterAssetHeight in @(220,42)) {
     $banterBitmap = New-Object System.Drawing.Bitmap(420,$banterAssetHeight)

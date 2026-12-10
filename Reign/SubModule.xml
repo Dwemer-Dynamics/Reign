@@ -21,8 +21,8 @@
   <SubModules>
     <SubModule>
       <Name value="ReignSubModule"/>
-      <DLLName value="ReignBeta.dll"/>
-      <SubModuleClassType value="ReignBeta.SubModule"/>
+      <DLLName value="Reign.dll"/>
+      <SubModuleClassType value="Reign.Client.SubModule"/>
       <Tags/>
     </SubModule>
     <SubModule>

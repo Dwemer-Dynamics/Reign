@@ -1,18 +1,18 @@
 using System;
-using ReignBeta.Court;
-using ReignBeta.UI.ViewModels;
+using Reign.Client.Court;
+using Reign.Client.UI.ViewModels;
 using TaleWorlds.Core;
 using TaleWorlds.Engine;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
-using ReignBeta.Court.Campaign;
-using ReignBeta.Court.UI;
-using ReignBeta.Platform.Integration;
-using ReignBeta.UI;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Court.UI;
+using Reign.Client.Platform.Integration;
+using Reign.Client.UI;
 
-namespace ReignBeta.Spymaster.UI
+namespace Reign.Client.Spymaster.UI
 {
     public static class ReignSpymasterScreenManager
     {
@@ -94,7 +94,7 @@ namespace ReignBeta.Spymaster.UI
             if (court == null || !court.IsRuleModeActive) return;
             court.EnsureServerSessionAligned();
             if (IsOpen) Close(false);
-            if (!ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reignbeta_spymaster"))
+            if (!ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reign_spymaster"))
             {
                 InformationManager.DisplayMessage(new InformationMessage(
                     "[Bannerlord Reign] Spymaster graphics could not be loaded. See the Reign log for details."));

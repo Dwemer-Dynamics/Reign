@@ -5,61 +5,61 @@ using System.Reflection;
 using AIPortraits;
 using Bannerlord.UIExtenderEx;
 using HarmonyLib;
-using ReignBeta.Campaign;
+using Reign.Client.Campaign;
 #if !REIGN_EXCLUDE_COURT
-using ReignBeta.Court;
-using ReignBeta.Court.TrainingYard;
-using ReignBeta.Court.WarCouncil;
+using Reign.Client.Court;
+using Reign.Client.Court.TrainingYard;
+using Reign.Client.Court.WarCouncil;
 #endif
-using ReignBeta.Family;
-using ReignBeta.Government;
-using ReignBeta.PartyAgency;
-using ReignBeta.UI;
-using ReignBeta.UI.HiddenInformation;
-using ReignBeta.World;
+using Reign.Client.Family;
+using Reign.Client.Government;
+using Reign.Client.PartyAgency;
+using Reign.Client.UI;
+using Reign.Client.UI.HiddenInformation;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Characters.Family;
-using ReignBeta.Characters.UI;
-using ReignBeta.Dialogue.Campaign;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Diplomacy.Campaign;
-using ReignBeta.Diplomacy.Runtime;
-using ReignBeta.Diplomacy.UI;
-using ReignBeta.Government.Campaign;
-using ReignBeta.Government.UI;
-using ReignBeta.KingdomEvents.Campaign;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.Portraits.Integration;
-using ReignBeta.Rebellion.Campaign;
-using ReignBeta.Relationships.Campaign;
-using ReignBeta.Relationships.Integration;
-using ReignBeta.Reputation.Campaign;
-using ReignBeta.WorldSimulation.Arrests;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.CampaignCommands;
-using ReignBeta.WorldSimulation.Economy;
-using ReignBeta.WorldSimulation.News;
-using ReignBeta.WorldSimulation.PartyAgency;
-using ReignBeta.WorldSimulation.Rulers;
-using ReignBeta.WorldSimulation.Runtime;
-using ReignBeta.WorldSimulation.UI;
-using ReignBeta.WorldSimulation.World;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Characters.Family;
+using Reign.Client.Characters.UI;
+using Reign.Client.Dialogue.Campaign;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Diplomacy.Campaign;
+using Reign.Client.Diplomacy.Runtime;
+using Reign.Client.Diplomacy.UI;
+using Reign.Client.Government.Campaign;
+using Reign.Client.Government.UI;
+using Reign.Client.KingdomEvents.Campaign;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.Portraits.Integration;
+using Reign.Client.Rebellion.Campaign;
+using Reign.Client.Relationships.Campaign;
+using Reign.Client.Relationships.Integration;
+using Reign.Client.Reputation.Campaign;
+using Reign.Client.WorldSimulation.Arrests;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.CampaignCommands;
+using Reign.Client.WorldSimulation.Economy;
+using Reign.Client.WorldSimulation.News;
+using Reign.Client.WorldSimulation.PartyAgency;
+using Reign.Client.WorldSimulation.Rulers;
+using Reign.Client.WorldSimulation.Runtime;
+using Reign.Client.WorldSimulation.UI;
+using Reign.Client.WorldSimulation.World;
 #if !REIGN_EXCLUDE_COURT
-using ReignBeta.Court.Campaign;
-using ReignBeta.Court.FamilyChambers;
-using ReignBeta.Court.UI;
-using ReignBeta.Spymaster.UI;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Court.FamilyChambers;
+using Reign.Client.Court.UI;
+using Reign.Client.Spymaster.UI;
 #endif
 
-namespace ReignBeta
+namespace Reign.Client
 {
     public sealed class SubModule : MBSubModuleBase
     {
@@ -72,7 +72,7 @@ namespace ReignBeta
 
         public SubModule()
         {
-            ReignBeta.Platform.Compatibility.ReignRbmCompatibility.Bootstrap();
+            Reign.Client.Platform.Compatibility.ReignRbmCompatibility.Bootstrap();
         }
 
         protected override void OnSubModuleLoad()
@@ -81,10 +81,10 @@ namespace ReignBeta
             // Admit scoped main-thread work for campaign games started from now on.
             ReignMainThread.OpenScopedIngress();
             EnsureManagedRuntimeDependencies();
-            // The in-game test harness (optional ReignBeta.Testing.dll) reaches product code only through this seam.
+            // The in-game test harness (optional Reign.Testing.dll) reaches product code only through this seam.
             ReignTestHarness.InstallFromOptionalAssembly(typeof(SubModule).Assembly);
             ReignBloodFeudPatches.Apply();
-            ReignBeta.Platform.Compatibility.ReignRbmCompatibility.VerifyEarlyStartup();
+            Reign.Client.Platform.Compatibility.ReignRbmCompatibility.VerifyEarlyStartup();
             ReignEncyclopediaSafetyPatch.Apply();
             ReignMapBarInputSafetyPatch.Apply();
             ReignPregnancyPatches.Apply();
@@ -96,7 +96,7 @@ namespace ReignBeta
             ReignArrestCustodyPatches.Apply();
             ReignHiddenInformationPatches.Apply();
             ReignSaveSyncDeletionPatch.Apply();
-            ReignBeta.WorldSimulation.Rulers.ReignRulerNativePatches.Apply();
+            Reign.Client.WorldSimulation.Rulers.ReignRulerNativePatches.Apply();
             ReignTemporaryPartyGuestPatches.Apply();
             ReignNpcLivesPatches.Apply();
             ReignRescueConversationBehavior.Install();
@@ -117,7 +117,7 @@ namespace ReignBeta
             base.OnBeforeInitialModuleScreenSetAsRoot();
             // Harmony can run Agent's static initializer, which reads the native
             // action cache. Module discovery precedes loading the action table.
-            ReignBeta.WorldSimulation.Combat.ReignPlayerGodModeHealthPatch.TryApply();
+            Reign.Client.WorldSimulation.Combat.ReignPlayerGodModeHealthPatch.TryApply();
         }
 
         private static void EnsureManagedRuntimeDependencies()
@@ -183,7 +183,7 @@ namespace ReignBeta
                 if (Game.Current?.GameTextManager == null)
                     throw new InvalidOperationException("The native game text manager must be ready before economy hooks.");
                 ReignEconomyPatches.Apply();
-                ReignBeta.Platform.Compatibility.ReignCraftingOrderLoadPatches.Apply();
+                Reign.Client.Platform.Compatibility.ReignCraftingOrderLoadPatches.Apply();
                 // Open this game's scoped dispatch before any campaign behavior
                 // can capture it.
                 ReignMainThread.BeginGameScope(game);
@@ -195,9 +195,9 @@ namespace ReignBeta
                 campaignStarter.AddModel(new ReignSettlementLoyaltyModel());
                 campaignStarter.AddModel(new ReignSettlementProsperityModel());
                 campaignStarter.AddModel(new ReignBuildingConstructionModel());
-                campaignStarter.AddModel(new ReignBeta.Diplomacy.ClanAccords.ReignClanAccordsFinanceModel());
-                campaignStarter.AddModel(new ReignBeta.Diplomacy.ClanAccords.ReignClanAccordsWageModel());
-                campaignStarter.AddBehavior(new ReignBeta.Diplomacy.ClanAccords.ReignClanAccordsCampaignBehavior());
+                campaignStarter.AddModel(new Reign.Client.Diplomacy.ClanAccords.ReignClanAccordsFinanceModel());
+                campaignStarter.AddModel(new Reign.Client.Diplomacy.ClanAccords.ReignClanAccordsWageModel());
+                campaignStarter.AddBehavior(new Reign.Client.Diplomacy.ClanAccords.ReignClanAccordsCampaignBehavior());
                 campaignStarter.AddBehavior(new ReignEconomyCampaignBehavior());
                 campaignStarter.AddBehavior(new ReignRulerCampaignBehavior());
                 campaignStarter.AddBehavior(new ReignNewsCampaignBehavior());
@@ -209,7 +209,7 @@ namespace ReignBeta
                 campaignStarter.AddBehavior(new ReignCharacterEditorCampaignBehavior());
                 campaignStarter.AddBehavior(new ReignCharacterKnowledgeCampaignBehavior());
                 campaignStarter.AddBehavior(new ReignAICampaignBehavior());
-                campaignStarter.AddBehavior(new ReignBeta.WorldSimulation.Actions.ReignAgreementBehavior());
+                campaignStarter.AddBehavior(new Reign.Client.WorldSimulation.Actions.ReignAgreementBehavior());
                 campaignStarter.AddBehavior(new ReignPersonalItemService());
                 campaignStarter.AddBehavior(new ReignGoldTransferService());
                 campaignStarter.AddBehavior(new ReignCampaignCommandBehavior());
@@ -320,7 +320,7 @@ namespace ReignBeta
             RunTickStage("individual chat overlay", () => ReignIndividualChatScreenManager.ApplicationTick(dt));
             RunTickStage("social event overlay", () => ReignSocialEventScreenManager.ApplicationTick(dt));
             RunTickStage("party chat overlay", () => ReignPartyChatScreenManager.ApplicationTick(dt));
-            RunTickStage("rumors and reputations log", ReignBeta.Reputation.UI.ReignReputationLog.Tick);
+            RunTickStage("rumors and reputations log", Reign.Client.Reputation.UI.ReignReputationLog.Tick);
             RunTickStage("party banter", () => ReignServices.Banter?.ApplicationTick(dt));
             RunTickStage("tavern house overlay", () => ReignTavernHouseScreenManager.ApplicationTick(dt));
             RunTickStage("temporary noble guests", () => ReignServices.TemporaryPartyGuest?.ApplicationTick());
@@ -370,12 +370,12 @@ namespace ReignBeta
         public override void OnMissionBehaviorInitialize(Mission mission)
         {
             base.OnMissionBehaviorInitialize(mission);
-            ReignBeta.WorldSimulation.Combat.ReignPlayerGodMode.Attach(mission);
+            Reign.Client.WorldSimulation.Combat.ReignPlayerGodMode.Attach(mission);
             mission.AddMissionBehavior(new ReignDuelMissionBehavior());
             mission.AddMissionBehavior(new ReignSceneActionMissionBehavior());
             mission.AddMissionBehavior(new ReignEncounteredResidentMissionBehavior());
-            mission.AddMissionBehavior(new ReignBeta.WorldSimulation.Campaign.ReignSharedActivityMissionBehavior());
-            mission.AddMissionBehavior(new ReignBeta.Characters.Campaign.NpcStoryMissionWitness());
+            mission.AddMissionBehavior(new Reign.Client.WorldSimulation.Campaign.ReignSharedActivityMissionBehavior());
+            mission.AddMissionBehavior(new Reign.Client.Characters.Campaign.NpcStoryMissionWitness());
         }
 
         protected override void OnSubModuleUnloaded()
@@ -384,10 +384,10 @@ namespace ReignBeta
             // before patch cleanup. Legacy queued work is unchanged.
             ReignMainThread.CloseScopedIngress();
             base.OnSubModuleUnloaded();
-            ReignBeta.Platform.Compatibility.ReignRbmCompatibility.Unload();
-            ReignBeta.Platform.Compatibility.ReignCraftingOrderLoadPatches.Unapply();
+            Reign.Client.Platform.Compatibility.ReignRbmCompatibility.Unload();
+            Reign.Client.Platform.Compatibility.ReignCraftingOrderLoadPatches.Unapply();
             ReignDuelCombatPatches.Unapply();
-            ReignBeta.WorldSimulation.Combat.ReignPlayerGodModeHealthPatch.Unapply();
+            Reign.Client.WorldSimulation.Combat.ReignPlayerGodModeHealthPatch.Unapply();
             _portraitHarmony?.UnpatchAll(_portraitHarmony.Id);
             ReignPregnancyPatches.Unapply();
             ReignNpcLivesPatches.Unapply();
@@ -401,7 +401,7 @@ namespace ReignBeta
             ReignHiddenInformationPatches.Unapply();
             ReignSaveSyncDeletionPatch.Unapply();
             ReignEconomyPatches.Unapply();
-            ReignBeta.WorldSimulation.Rulers.ReignRulerNativePatches.Unapply();
+            Reign.Client.WorldSimulation.Rulers.ReignRulerNativePatches.Unapply();
             ReignCaravanFormationNewsPatch.Unapply();
             ReignWorkshopDialoguePatches.Unapply();
             ReignMainMenuVideoPatches.Unapply();
@@ -416,7 +416,7 @@ namespace ReignBeta
         public override void OnGameInitializationFinished(Game game)
         {
             base.OnGameInitializationFinished(game);
-            ReignBeta.Platform.Compatibility.ReignRbmCompatibility.AfterGameLoad(game);
+            Reign.Client.Platform.Compatibility.ReignRbmCompatibility.AfterGameLoad(game);
             ReignLog.Info("Bannerlord Reign initialized through Reign module id.");
             InformationManager.DisplayMessage(new InformationMessage("Bannerlord Reign AI world foundation loaded.", Color.FromUint(0xFFFFD36A)));
         }
@@ -427,7 +427,7 @@ namespace ReignBeta
             {
                 PortraitCache.EnsureRootDirectory();
 				PortraitDerivativeService.StartBackgroundSharedValidation();
-                _portraitHarmony = new Harmony("com.bannerlordreign.reignbeta.portraits");
+                _portraitHarmony = new Harmony("com.bannerlordreign.reign.portraits");
                 PatchPortraitHarmony(typeof(NativePortraitIdentityPatch.CampaignCodePatch), true);
                 PatchPortraitHarmony(typeof(NativePortraitIdentityPatch.CharacterCodePatch), true);
                 PatchPortraitHarmony(typeof(NativePortraitIdentityPatch.ImageIdentifierPatch), true);
@@ -445,7 +445,7 @@ namespace ReignBeta
 
             try
             {
-                _uiExtender = UIExtender.Create("ReignBeta");
+                _uiExtender = UIExtender.Create("Reign");
                 _uiExtender.Register(typeof(SubModule).Assembly);
                 _uiExtender.Enable();
             }

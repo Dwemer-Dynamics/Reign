@@ -1,6 +1,6 @@
 using Newtonsoft.Json.Linq;
-using ReignBeta.Court.Campaign;
-using ReignBeta.WorldSimulation.Arrests;
+using Reign.Client.Court.Campaign;
+using Reign.Client.WorldSimulation.Arrests;
 using Reign.Mcp.Server;
 
 namespace Reign.Mcp.Tests;

@@ -4,11 +4,11 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 
-namespace ReignBeta.Persistence.Integration
+namespace Reign.Client.Persistence.Integration
 {
     internal static class ReignWitnessRollbackCopy
     {

@@ -145,7 +145,7 @@ public static class ReignWarCouncilPanelFrameComposer
 '@
 
 $sourcePath = Join-Path $ModuleRoot 'artwork\war-council-map-sources\reign-war-council-panel-frame-v1-imagegen.png'
-$runtimeRoot = Join-Path $ModuleRoot 'GUI\SpriteParts\ui_reignbeta_war_council'
+$runtimeRoot = Join-Path $ModuleRoot 'GUI\SpriteParts\ui_reign_war_council'
 $framePath = Join-Path $runtimeRoot 'reign_war_council_panel_frame.png'
 $tallFramePath = Join-Path $runtimeRoot 'reign_war_council_panel_frame_tall.png'
 $overlayPath = Join-Path $runtimeRoot 'reign_war_council_panel_frame_overlay.png'

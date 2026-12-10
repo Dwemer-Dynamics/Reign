@@ -11,7 +11,7 @@ Reign/GUI/UiCalibration/modern-style-contract.json -text !eol
 *.cmd text eol=crlf
 *.xml text eol=lf
 # The generated runtime manifest hashes the sprite XML producer's exact CRLF bytes.
-Reign/GUI/ReignBetaSpriteData.xml text eol=crlf
+Reign/GUI/ReignSpriteData.xml text eol=crlf
 *.fnt text eol=lf
 Reign/artwork/ui-modern-style-kit/font-sources/*.txt text eol=lf
 Reign/GUI/Fonts/**/*.txt text eol=lf

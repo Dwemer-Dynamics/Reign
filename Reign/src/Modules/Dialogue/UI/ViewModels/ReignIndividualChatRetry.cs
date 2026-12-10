@@ -2,15 +2,15 @@ using System;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Actions;
 using Reign.Core.Contracts.Dialogue;
-using ReignBeta.Campaign;
+using Reign.Client.Campaign;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Library;
-using ReignBeta.Dialogue.Runtime;
-using ReignBeta.Platform.Integration;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Dialogue.Runtime;
+using Reign.Client.Platform.Integration;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Dialogue.UI
+namespace Reign.Client.Dialogue.UI
 {
     public sealed partial class ReignIndividualChatScreenVM
     {
@@ -65,7 +65,7 @@ namespace ReignBeta.Dialogue.UI
             if (_isFinalized || campaign != TaleWorlds.CampaignSystem.Campaign.Current || scope != ConversationRetryScope)
             { ClearFailedConversationTurn(); return; }
             _failedTurn.Failed(new ConversationRetryTurn(scope, text, correlation, sceneTurn));
-            _failedActionDraft = draft == null ? null : ReignBeta.Actions.ReignActionService.Copy(draft);
+            _failedActionDraft = draft == null ? null : Reign.Client.Actions.ReignActionService.Copy(draft);
             _failedRecoveredInput = recoveredInput == null ? null : (JObject)recoveredInput.DeepClone();
             _failedCampaignInstance = campaign;
             string reason = FriendlyServerError(error);

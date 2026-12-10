@@ -4,22 +4,22 @@ using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Actions;
-using ReignBeta.Campaign;
-using ReignBeta.Government;
-using ReignBeta.World;
+using Reign.Client.Campaign;
+using Reign.Client.Government;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
-using ReignBeta.Actions;
-using ReignBeta.Characters.Actions;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Government.Campaign;
-using ReignBeta.Persistence.Save;
-using ReignBeta.Platform.Campaign;
-using ReignBeta.WorldSimulation.CampaignCommands;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Actions;
+using Reign.Client.Characters.Actions;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Government.Campaign;
+using Reign.Client.Persistence.Save;
+using Reign.Client.Platform.Campaign;
+using Reign.Client.WorldSimulation.CampaignCommands;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Actions
+namespace Reign.Client.WorldSimulation.Actions
 {
     public sealed class ReignAgreementBehavior : CampaignBehaviorBase, IAgreementBackend
     {
@@ -617,7 +617,7 @@ namespace ReignBeta.WorldSimulation.Actions
             var first = ReignActionService.HeroById(a.PlayerId); var second = ReignActionService.HeroById(a.NpcId);
             if (first?.PartyBelongedTo != null && first.PartyBelongedTo == second?.PartyBelongedTo || first?.CurrentSettlement != null && first.CurrentSettlement == second?.CurrentSettlement) return 0;
             if (!a.Clauses.Any(c => c.ActionId.StartsWith("give.", StringComparison.Ordinal))) return 0;
-            return ReignBeta.Dialogue.Integration.ReignCorrespondenceClient.ActionDeliveryDays(first, second, ReignActionService.Now);
+            return Reign.Client.Dialogue.Integration.ReignCorrespondenceClient.ActionDeliveryDays(first, second, ReignActionService.Now);
         }
         public void SaveJournal(AgreementJournal journal) { _agreements[journal.Agreement.Id] = journal; }
     }

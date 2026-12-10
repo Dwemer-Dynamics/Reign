@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using ReignBeta.Shared.Characters;
+using Reign.Shared.Characters;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
 
-namespace ReignBeta.Characters.Campaign
+namespace Reign.Client.Characters.Campaign
 {
     internal static class ReignWandererAppearance
     {
@@ -19,7 +19,7 @@ namespace ReignBeta.Characters.Campaign
             long mismatches = SchemaCache.Mismatches;
             var indices = SchemaCache.Get(key, ReadFaceIndices);
             if (SchemaCache.Mismatches != mismatches)
-                ReignBeta.Platform.Integration.ReignLog.Warn("Native face schema changed; schema memoization disabled for this session.");
+                Reign.Client.Platform.Integration.ReignLog.Warn("Native face schema changed; schema memoization disabled for this session.");
             return indices;
         }
         private static int[] ReadFaceIndices(PopulationFaceSchemaKey key)

@@ -5,16 +5,16 @@ using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Court;
-using ReignBeta.Campaign;
-using ReignBeta.World;
+using Reign.Client.Campaign;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Settlements;
-using ReignBeta.Court.Integration;
-using ReignBeta.Diplomacy.Integration;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Court.Integration;
+using Reign.Client.Diplomacy.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.Court.Campaign
+namespace Reign.Client.Court.Campaign
 {
     public sealed partial class ReignRulerDocketState
     {

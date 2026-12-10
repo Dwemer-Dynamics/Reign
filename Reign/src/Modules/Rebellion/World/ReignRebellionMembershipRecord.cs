@@ -1,6 +1,6 @@
 using TaleWorlds.SaveSystem;
 
-namespace ReignBeta.World
+namespace Reign.Client.World
 {
     public sealed class ReignRebellionMembershipRecord
     {

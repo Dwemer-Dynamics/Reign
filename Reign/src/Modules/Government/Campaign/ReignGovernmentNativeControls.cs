@@ -10,9 +10,9 @@ using TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Clans;
 using TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Diplomacy;
 using TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Decisions;
 using TaleWorlds.Localization;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Government.Campaign
+namespace Reign.Client.Government.Campaign
 {
     internal static class ReignGovernmentNativeControlAuthority
     {
@@ -63,7 +63,7 @@ namespace ReignBeta.Government.Campaign
         private static bool Prefix()
         {
             if (!ReignGovernmentNativeControlAuthority.Active) return true;
-            ReignBeta.Government.UI.ReignGovernmentScreenManager.Open(Clan.PlayerClan.Kingdom,
+            Reign.Client.Government.UI.ReignGovernmentScreenManager.Open(Clan.PlayerClan.Kingdom,
                 Clan.PlayerClan.Kingdom.Leader == Hero.MainHero, null);
             return false;
         }

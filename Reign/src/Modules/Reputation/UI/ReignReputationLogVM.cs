@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Library;
 
-namespace ReignBeta.Reputation.UI
+namespace Reign.Client.Reputation.UI
 {
     public sealed class ReignReputationLogVM : ViewModel
     {

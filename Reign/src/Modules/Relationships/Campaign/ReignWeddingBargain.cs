@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Actions;
-using ReignBeta.Actions;
+using Reign.Client.Actions;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Settlements;
-using ReignBeta.WorldSimulation.Actions;
+using Reign.Client.WorldSimulation.Actions;
 
-namespace ReignBeta.Relationships.Campaign
+namespace Reign.Client.Relationships.Campaign
 {
     internal static class ReignWeddingBargain
     {

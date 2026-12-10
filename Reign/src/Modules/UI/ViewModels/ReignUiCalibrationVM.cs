@@ -1,7 +1,7 @@
-using ReignBeta.UI.Calibration;
+using Reign.Client.UI.Calibration;
 using TaleWorlds.Library;
 
-namespace ReignBeta.UI.ViewModels
+namespace Reign.Client.UI.ViewModels
 {
     public sealed class ReignUiCalibrationVM : ViewModel
     {

@@ -3,9 +3,9 @@ using System.Runtime.CompilerServices;
 using HarmonyLib;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.ViewModelCollection.Map.MapBar;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.WorldSimulation.Runtime
+namespace Reign.Client.WorldSimulation.Runtime
 {
     public static class ReignCalendarPatches
     {
@@ -20,7 +20,7 @@ namespace ReignBeta.WorldSimulation.Runtime
 
             try
             {
-                Harmony harmony = new Harmony("com.bannerlordreign.reignbeta.calendar");
+                Harmony harmony = new Harmony("com.bannerlordreign.reign.calendar");
                 Type[] patches =
                 {
                     typeof(HeroAgePatch),

@@ -8,16 +8,16 @@ using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ReignBeta.UI.ViewModels;
+using Reign.Client.UI.ViewModels;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.Library;
 using Vector2 = NumericsVectors::System.Numerics.Vector2;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
 
-namespace ReignBeta.UI.Calibration
+namespace Reign.Client.UI.Calibration
 {
     public static class ReignUiCalibrationService
     {
@@ -96,7 +96,7 @@ namespace ReignBeta.UI.Calibration
             if (layer?.UIContext == null || targetRoot == null
                 || !IsCalibratableMovie(movieName)
                 || string.Equals(movieName, OverlayMovieName, StringComparison.Ordinal)
-                || (!AutomationEnabled && ReignBetaSettings.Instance?.McmTestModeEnabled != true))
+                || (!AutomationEnabled && ReignSettings.Instance?.McmTestModeEnabled != true))
             {
                 return;
             }

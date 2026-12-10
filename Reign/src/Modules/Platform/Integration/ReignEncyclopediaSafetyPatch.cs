@@ -2,11 +2,11 @@ using System;
 using System.Reflection;
 using HarmonyLib;
 
-namespace ReignBeta.Platform.Integration
+namespace Reign.Client.Platform.Integration
 {
     public static class ReignEncyclopediaSafetyPatch
     {
-        private const string HarmonyId = "com.bannerlordreign.reignbeta.encyclopedia.safety";
+        private const string HarmonyId = "com.bannerlordreign.reign.encyclopedia.safety";
         private static bool _patched;
         private static FieldInfo _activeLayerField;
 

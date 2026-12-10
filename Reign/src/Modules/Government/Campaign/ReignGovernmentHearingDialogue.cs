@@ -7,11 +7,11 @@ using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Government;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
-using ReignBeta.Government.Domain;
-using ReignBeta.Government.Integration;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Government.Domain;
+using Reign.Client.Government.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.Government.Campaign
+namespace Reign.Client.Government.Campaign
 {
     public sealed class ReignGovernmentCommitmentRecord
     {

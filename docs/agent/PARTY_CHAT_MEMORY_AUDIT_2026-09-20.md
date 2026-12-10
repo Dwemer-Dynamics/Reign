@@ -17,7 +17,7 @@ The user confirms Michael, Temurtai and Ulagara won the latest team tournament t
 - `...058154_627c1c7d`: “Temurtai failed to win a tournament in which the player also competed.”
 - `...058155_bd634573`: the equivalent Ulagara loss record.
 
-This follows directly from `ReignBeta/src/Modules/Reputation/Campaign/ReignCombatReputationCampaignBehavior.cs:207–221`: every hero other than the callback's winner becomes a `CounterOnly` loss against `champion_of_the_pit`. The world-history listener at `ReignWorldHistoryCampaignBehavior.cs:394–399` likewise captures no team identifiers, teammates or team outcome.
+This follows directly from `Reign/src/Modules/Reputation/Campaign/ReignCombatReputationCampaignBehavior.cs:207–221`: every hero other than the callback's winner becomes a `CounterOnly` loss against `champion_of_the_pit`. The world-history listener at `ReignWorldHistoryCampaignBehavior.cs:394–399` likewise captures no team identifiers, teammates or team outcome.
 
 Those erroneous reputation records are a separate confirmed data defect. They were **not** present in the inspected Ulagara prompt, so they are not established as the immediate cause of her wording.
 

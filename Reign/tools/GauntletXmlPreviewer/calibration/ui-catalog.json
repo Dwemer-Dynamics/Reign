@@ -79,7 +79,7 @@
   "nativeAugmentations": {
     "targetCount": 7,
     "patchApplicationCount": 10,
-    "contract": "Every PrefabExtension application in ReignBeta client source is cataloged by native target and authoritative installed base-prefab path. These are Reign additions to native Bannerlord interfaces rather than standalone Reign movies; their source attributes, XPath targets, patch classes, and inserted XML remain source-discovered and are audited separately from the 18 standalone prefab files.",
+    "contract": "Every PrefabExtension application in Reign client source is cataloged by native target and authoritative installed base-prefab path. These are Reign additions to native Bannerlord interfaces rather than standalone Reign movies; their source attributes, XPath targets, patch classes, and inserted XML remain source-discovered and are audited separately from the 18 standalone prefab files.",
     "targets": [
       {
         "id": "native-initial-screen",

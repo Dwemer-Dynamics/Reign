@@ -2,11 +2,11 @@ using System;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Dialogue;
-using ReignBeta.Campaign;
-using static ReignBeta.Platform.Integration.ReignServerClient;
-using ReignBeta.Dialogue.Campaign;
+using Reign.Client.Campaign;
+using static Reign.Client.Platform.Integration.ReignServerClient;
+using Reign.Client.Dialogue.Campaign;
 
-namespace ReignBeta.Platform.Integration
+namespace Reign.Client.Platform.Integration
 {
     internal sealed class ReignXpInteraction
     {

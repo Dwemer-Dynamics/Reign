@@ -1,6 +1,6 @@
 using TaleWorlds.MountAndBlade;
 
-namespace ReignBeta.WorldSimulation.World
+namespace Reign.Client.WorldSimulation.World
 {
     internal static class ReignSceneTeamSafety
     {

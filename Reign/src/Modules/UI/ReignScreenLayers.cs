@@ -1,7 +1,7 @@
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.ScreenSystem;
 
-namespace ReignBeta.UI
+namespace Reign.Client.UI
 {
     internal static class ReignScreenLayers
     {

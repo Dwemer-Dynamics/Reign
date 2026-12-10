@@ -1,7 +1,7 @@
 using Newtonsoft.Json.Linq;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Spymaster.Campaign
+namespace Reign.Client.Spymaster.Campaign
 {
     // Test-harness side of IReignSpymasterTestControls: forwards to ReignSpymasterTestRuntime.
     // Lives with the spymaster module so ExcludeCourt builds compile it out together.

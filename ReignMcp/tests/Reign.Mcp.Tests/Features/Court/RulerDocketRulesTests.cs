@@ -1,6 +1,6 @@
 using Reign.Core.Contracts.Court;
 using Reign.Core.Contracts.Relationships;
-using ReignBeta.Court.Campaign;
+using Reign.Client.Court.Campaign;
 
 namespace Reign.Mcp.Tests.Features.Court;
 

@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
-using ReignBeta.Platform.Settings;
+using Reign.Client.Platform.Settings;
 
-namespace ReignBeta.Platform.Integration
+namespace Reign.Client.Platform.Integration
 {
     internal static class ReignServerEndpoint
     {
@@ -142,7 +142,7 @@ namespace ReignBeta.Platform.Integration
 
         internal static string ConfiguredBaseUrl()
         {
-            return NormalizeBaseUrl(ReignBetaSettings.Instance?.LocalServerUrl);
+            return NormalizeBaseUrl(ReignSettings.Instance?.LocalServerUrl);
         }
 
         private static string NormalizeBaseUrl(string value)

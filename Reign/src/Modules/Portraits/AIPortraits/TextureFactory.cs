@@ -8,7 +8,7 @@ using TaleWorlds.Engine;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.Library;
 using TaleWorlds.TwoDimension;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
 namespace AIPortraits;
 
@@ -391,7 +391,7 @@ public static class TextureFactory
 			byte[] rgba = PngReencode.DecodeToRgba(File.ReadAllBytes(path), out int width, out int height);
 			if (rgba == null || width <= 0 || height <= 0) return null;
 			bool validFocus = focus != null && focus.FaceCandidateCount == 1 && focus.FocusConfidence > 0;
-			var crop = ReignBeta.Portraits.UI.ReignPortraitBustFraming.Calculate(width, height, targetAspect,
+			var crop = Reign.Client.Portraits.UI.ReignPortraitBustFraming.Calculate(width, height, targetAspect,
 				validFocus ? focus.FaceX : -1, validFocus ? focus.FaceY : -1,
 				validFocus ? focus.FaceWidth : 0, validFocus ? focus.FaceHeight : 0);
 			byte[] pixels = new byte[crop.Width * crop.Height * 4];

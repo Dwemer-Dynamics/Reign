@@ -14,7 +14,7 @@ Cultural governments and political parties. Government state, political parties,
 | `Integration` | 5 |
 | `UI` | 5 |
 
-Namespaces in use: `ReignBeta.Government.Campaign (31)`, `ReignBeta.Government.Testing (6)`, `ReignBeta.Government.Domain (5)`, `ReignBeta.Government.Integration (4)`, `ReignBeta.Government.UI (4)`, `ReignBeta.Court.Campaign (1)`, `ReignBeta.Government (1)`, `ReignBeta.UI (1)`, `ReignBeta.WorldSimulation.Campaign (1)`.
+Namespaces in use: `Reign.Client.Government.Campaign (31)`, `Reign.Client.Government.Testing (6)`, `Reign.Client.Government.Domain (5)`, `Reign.Client.Government.Integration (4)`, `Reign.Client.Government.UI (4)`, `Reign.Client.Court.Campaign (1)`, `Reign.Client.Government (1)`, `Reign.Client.UI (1)`, `Reign.Client.WorldSimulation.Campaign (1)`.
 
 ## Public surface
 

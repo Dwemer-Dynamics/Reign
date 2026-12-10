@@ -1,6 +1,6 @@
 using System;
-using ReignBeta.UI.ViewModels;
-using ReignBeta.UI.Widgets;
+using Reign.Client.UI.ViewModels;
+using Reign.Client.UI.Widgets;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.Core;
@@ -9,10 +9,10 @@ using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
 
-namespace ReignBeta.Dialogue.UI
+namespace Reign.Client.Dialogue.UI
 {
     public static class ReignCorrespondenceScreenManager
     {
@@ -185,7 +185,7 @@ namespace ReignBeta.Dialogue.UI
         }
 
         internal static bool CanHandleCampaignShortcut() =>
-            !IsOpen && !_pending && ReignBetaSettings.Instance?.CorrespondenceEnabled != false
+            !IsOpen && !_pending && ReignSettings.Instance?.CorrespondenceEnabled != false
             && ReignPartyChatScreenManager.CanUseCampaignShortcut() && CanAttach(ScreenManager.TopScreen);
 
         private static bool CanAttach(ScreenBase screen)

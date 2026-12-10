@@ -5,7 +5,7 @@ using System.Linq;
 using Reign.Core.Contracts.Court;
 using Reign.Core.Contracts.Relationships;
 
-namespace ReignBeta.Court.Campaign
+namespace Reign.Client.Court.Campaign
 {
     public enum ReignDocketPetitionState
     {

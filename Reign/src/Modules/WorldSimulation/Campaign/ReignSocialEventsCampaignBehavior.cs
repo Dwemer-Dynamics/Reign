@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using ArenaOverhaul.TeamTournament;
-using ReignBeta.Events;
-using ReignBeta.UI;
+using Reign.Client.Events;
+using Reign.Client.UI;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameState;
 using TaleWorlds.CampaignSystem.GameMenus;
@@ -17,19 +17,19 @@ using TaleWorlds.Engine.Screens;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
 using TaleWorlds.ScreenSystem;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Dialogue.Integration;
-using ReignBeta.Dialogue.Runtime;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
-using ReignBeta.Relationships.Campaign;
-using ReignBeta.WorldSimulation.Events;
-using ReignBeta.WorldSimulation.Runtime;
-using ReignBeta.WorldSimulation.UI;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Dialogue.Integration;
+using Reign.Client.Dialogue.Runtime;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
+using Reign.Client.Relationships.Campaign;
+using Reign.Client.WorldSimulation.Events;
+using Reign.Client.WorldSimulation.Runtime;
+using Reign.Client.WorldSimulation.UI;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Campaign
+namespace Reign.Client.WorldSimulation.Campaign
 {
     public sealed class ReignSocialEventsCampaignBehavior : CampaignBehaviorBase
     {
@@ -237,7 +237,7 @@ namespace ReignBeta.WorldSimulation.Campaign
             ExpireOldEvents(now);
             PruneClosedEvents();
 
-            if (ReignBetaSettings.Instance?.TournamentCelebrationsEnabled != false)
+            if (ReignSettings.Instance?.TournamentCelebrationsEnabled != false)
             {
                 TryScheduleTournamentCelebrations(now);
             }
@@ -274,7 +274,7 @@ namespace ReignBeta.WorldSimulation.Campaign
         private void OnHourlyTick()
         {
             if (ReignCampaignInitializationGate.IsPending) return;
-            ReignBetaSettings settings = ReignBetaSettings.Instance;
+            ReignSettings settings = ReignSettings.Instance;
             if (settings != null && (!settings.Enabled || !settings.EventsEnabled || !settings.GeneratedWildernessEventsEnabled))
             {
                 return;
@@ -309,7 +309,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                 return;
             }
 
-            if (ReignBetaSettings.Instance != null && !ReignBetaSettings.Instance.GeneratedWildernessEventsEnabled)
+            if (ReignSettings.Instance != null && !ReignSettings.Instance.GeneratedWildernessEventsEnabled)
             {
                 Show("Generated wilderness events are disabled in MCM.");
                 return;
@@ -560,7 +560,7 @@ namespace ReignBeta.WorldSimulation.Campaign
         {
             SocialEventRecord record = _events.FirstOrDefault(candidate => candidate.IsDeferredWildernessEvent);
             if (record == null || ReignCampaignInitializationGate.IsPending || !SettingsAllowEvents()
-                || ReignBetaSettings.Instance?.GeneratedWildernessEventsEnabled == false
+                || ReignSettings.Instance?.GeneratedWildernessEventsEnabled == false
                 || !CanStartGeneratedWildernessEvent(out _)) return;
 
             // Keep temporary absences pending, but a dead/missing participant
@@ -1045,7 +1045,7 @@ namespace ReignBeta.WorldSimulation.Campaign
 
         private void OnTournamentStarted(Town town)
         {
-            if (!SettingsAllowEvents() || ReignBetaSettings.Instance?.TournamentCelebrationsEnabled == false)
+            if (!SettingsAllowEvents() || ReignSettings.Instance?.TournamentCelebrationsEnabled == false)
             {
                 return;
             }
@@ -1486,7 +1486,7 @@ namespace ReignBeta.WorldSimulation.Campaign
 
         private static bool SettingsAllowEvents()
         {
-            ReignBetaSettings settings = ReignBetaSettings.Instance;
+            ReignSettings settings = ReignSettings.Instance;
             return settings == null || (settings.Enabled && settings.EventsEnabled);
         }
 

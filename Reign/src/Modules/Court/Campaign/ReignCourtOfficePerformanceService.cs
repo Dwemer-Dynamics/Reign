@@ -1,10 +1,10 @@
 using System;
-using ReignBeta.UI.HiddenInformation;
+using Reign.Client.UI.HiddenInformation;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
 using TaleWorlds.Core;
 
-namespace ReignBeta.Court.Campaign
+namespace Reign.Client.Court.Campaign
 {
     public sealed class ReignCourtOfficePerformance
     {

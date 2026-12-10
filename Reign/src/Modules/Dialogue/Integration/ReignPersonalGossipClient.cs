@@ -13,13 +13,13 @@ using System.Text;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
-using ReignBeta.Shared;
-using static ReignBeta.Platform.Integration.ReignServerClient;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
+using Reign.Shared;
+using static Reign.Client.Platform.Integration.ReignServerClient;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Dialogue.Integration
+namespace Reign.Client.Dialogue.Integration
 {
     internal static class ReignPersonalGossipClient
     {
@@ -433,7 +433,7 @@ namespace ReignBeta.Dialogue.Integration
         private static PersonalGossipPump CurrentGossipPump()
         {
             if (TaleWorlds.CampaignSystem.Campaign.Current == null || ReignCampaignInitializationGate.IsPending
-                || ReignSaveSyncCoordinator.IsAlignmentPending || ReignBeta.Persistence.Campaign.ReignSaveSyncCampaignBehavior.IsNativeSaveInProgress) return null;
+                || ReignSaveSyncCoordinator.IsAlignmentPending || Reign.Client.Persistence.Campaign.ReignSaveSyncCampaignBehavior.IsNativeSaveInProgress) return null;
             if (!GossipPumpCurrent(_personalGossipPump))
                 _personalGossipPump = new PersonalGossipPump { Campaign = TaleWorlds.CampaignSystem.Campaign.Current,
                     CampaignId = GetCampaignId(), Timeline = ReignServices.WorldHistory?.TimelineId ?? "main",

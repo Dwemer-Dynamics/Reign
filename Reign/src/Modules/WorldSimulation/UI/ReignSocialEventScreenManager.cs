@@ -1,15 +1,15 @@
 using System;
-using ReignBeta.UI.ViewModels;
+using Reign.Client.UI.ViewModels;
 using TaleWorlds.Core;
 using TaleWorlds.Engine;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.WorldSimulation.Runtime;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.WorldSimulation.Runtime;
 
-namespace ReignBeta.WorldSimulation.UI
+namespace Reign.Client.WorldSimulation.UI
 {
     public static class ReignSocialEventScreenManager
     {
@@ -131,7 +131,7 @@ namespace ReignBeta.WorldSimulation.UI
                 ScreenManager.TrySetFocus(_gauntletLayer);
                 RegisterActiveStateDisableRequest();
                 MouseVisible = true;
-                if (!_calibrationMode) ReignBeta.Characters.Campaign.ReignHeroKnowledge.MarkMet(_session.Record.GetAttendees());
+                if (!_calibrationMode) Reign.Client.Characters.Campaign.ReignHeroKnowledge.MarkMet(_session.Record.GetAttendees());
                 Platform.Integration.ReignLog.Info("Opened social event screen eventId=" + _session.Record.EventId + ".");
             }
             catch (Exception ex)

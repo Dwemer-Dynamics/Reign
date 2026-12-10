@@ -1,5 +1,5 @@
 using System.Xml.Linq;
-using ReignBeta.Court.UI;
+using Reign.Client.Court.UI;
 
 namespace Reign.Mcp.Tests.Features.Court;
 
@@ -75,7 +75,7 @@ public sealed class ScenePreparationTests
     {
         string root = TestOptions.FindWorkspace();
         string gui = Path.Combine(root, "Reign", "GUI");
-        XDocument sprites = XDocument.Load(Path.Combine(gui, "ReignBetaSpriteData.xml"));
+        XDocument sprites = XDocument.Load(Path.Combine(gui, "ReignSpriteData.xml"));
         var names = sprites.Descendants("SpritePart").Select(x => x.Element("Name")?.Value).ToHashSet();
         foreach (string descriptor in Directory.GetFiles(Path.Combine(gui, "Fonts"), "*.fnt", SearchOption.AllDirectories))
         {

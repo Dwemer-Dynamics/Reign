@@ -74,7 +74,7 @@ public static class ReignRuntimeAtlasBitmap
 }
 '@
 
-$spriteDataPath = Join-Path $ModuleRoot 'GUI\ReignBetaSpriteData.xml'
+$spriteDataPath = Join-Path $ModuleRoot 'GUI\ReignSpriteData.xml'
 $spritePartsRoot = Join-Path $ModuleRoot 'GUI\SpriteParts'
 $outputRoot = Join-Path $ModuleRoot 'GUI\RuntimeSpriteSheets'
 
@@ -84,12 +84,12 @@ if (-not (Test-Path -LiteralPath $spriteDataPath)) {
 
 [xml]$spriteData = Get-Content -LiteralPath $spriteDataPath -Raw
 $categoryNodes = @($spriteData.SpriteData.SpriteCategories.SpriteCategory | Where-Object {
-    [string]$_.Name -like 'ui_reignbeta_*' -and (-not $Categories.Count -or [string]$_.Name -in $Categories)
+    [string]$_.Name -like 'ui_reign_*' -and (-not $Categories.Count -or [string]$_.Name -in $Categories)
 })
 $partNodes = @($spriteData.SpriteData.SpriteParts.SpritePart)
 
 if (-not $categoryNodes.Count) {
-    throw "No ui_reignbeta_* sprite categories were found in $spriteDataPath"
+    throw "No ui_reign_* sprite categories were found in $spriteDataPath"
 }
 
 New-Item -ItemType Directory -Path $outputRoot -Force | Out-Null
@@ -220,7 +220,7 @@ foreach ($categoryNode in $categoryNodes) {
 $manifest = [ordered]@{
     version = 1
     generatedUtc = [DateTime]::UtcNow.ToString('o')
-    spriteDataPath = 'GUI/ReignBetaSpriteData.xml'
+    spriteDataPath = 'GUI/ReignSpriteData.xml'
     spriteDataSha256 = (Get-FileHash -LiteralPath $spriteDataPath -Algorithm SHA256).Hash.ToLowerInvariant()
     categories = $manifestCategories
 }

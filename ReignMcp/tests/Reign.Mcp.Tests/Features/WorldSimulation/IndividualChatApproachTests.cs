@@ -102,7 +102,7 @@ public sealed class IndividualChatApproachTests
         using System.Diagnostics;
         using System.Threading.Tasks;
         public sealed class Draft { }
-        namespace ReignBeta.Actions { public static class ReignActionService { public static Draft Copy(Draft draft) => new Draft(); } }
+        namespace Reign.Client.Actions { public static class ReignActionService { public static Draft Copy(Draft draft) => new Draft(); } }
         public static class ReignLog { public static void Warn(string text) { } public static void Info(string text) { } }
         public static class ReignMainThread {
             public static Task InvokeAsync(Action run) { run(); return Task.CompletedTask; }
@@ -418,8 +418,8 @@ public sealed class IndividualChatApproachTests
                 return session.Response.Task;
             }
         }
-        public sealed class ReignBetaSettings {
-            public static ReignBetaSettings Instance { get; } = new ReignBetaSettings();
+        public sealed class ReignSettings {
+            public static ReignSettings Instance { get; } = new ReignSettings();
             public bool UseLocalServer = true;
         }
         public sealed class EventOpeningProbe {
@@ -581,11 +581,11 @@ public sealed class IndividualChatApproachTests
                     };
                     blocked._session.Record.Present.Add(first);
                     blocked._session.RegisterTavernInvitationProgress();
-                    ReignBetaSettings.Instance.UseLocalServer = mode != "server disabled";
+                    ReignSettings.Instance.UseLocalServer = mode != "server disabled";
                     Check(blocked.ReserveTavernInvitation(blocked.CaptureSocialOwner(), false) == null && MBRandom.Rolls == 3,
                         "An unavailable event view attempted an invitation: " + mode);
                 }
-                ReignBetaSettings.Instance.UseLocalServer = true;
+                ReignSettings.Instance.UseLocalServer = true;
 
                 var stale = new EventOpeningProbe(new EventSession());
                 stale._session.Record.Present.Add(first);

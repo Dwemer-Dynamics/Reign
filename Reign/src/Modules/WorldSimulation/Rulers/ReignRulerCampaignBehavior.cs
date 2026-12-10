@@ -4,7 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Shared.Rulers;
+using Reign.Shared.Rulers;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Party;
@@ -12,15 +12,15 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using NativeCampaign = TaleWorlds.CampaignSystem.Campaign;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Persistence.Save;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.Rebellion.Campaign;
-using ReignBeta.WorldSimulation.News;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Persistence.Save;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.Rebellion.Campaign;
+using Reign.Client.WorldSimulation.News;
 
-namespace ReignBeta.WorldSimulation.Rulers
+namespace Reign.Client.WorldSimulation.Rulers
 {
     public sealed partial class ReignRulerCampaignBehavior : CampaignBehaviorBase
     {
@@ -390,7 +390,7 @@ namespace ReignBeta.WorldSimulation.Rulers
         internal RulerModifiers Modifiers(Town town) => !Enabled(RulerOptions.Effects) || town?.Settlement?.OwnerClan?.Kingdom == null ? new RulerModifiers()
             : ReignRulerPolicy.Modifiers(State.Effects, town.Settlement.StringId, town.Settlement.OwnerClan.Kingdom.StringId, Day);
         internal JObject RuntimeStatus() => new JObject { ["schema"] = "reign-ruler-runtime-v1",
-            ["available"] = ReignBeta.WorldSimulation.Rulers.ReignRulerNativePatches.HookCount > 0 && ReignBeta.WorldSimulation.Rulers.ReignRulerNativePatches.Error.Length == 0,
+            ["available"] = Reign.Client.WorldSimulation.Rulers.ReignRulerNativePatches.HookCount > 0 && Reign.Client.WorldSimulation.Rulers.ReignRulerNativePatches.Error.Length == 0,
             ["pending"] = _networkBusy || _relationOutbox.Count > 0 || State.Judgments.Any(j => j.Stage == RulerJudgmentStage.Applying && j.Failure.Length == 0),
             ["failures"] = State.Judgments.Count(j => j.Failure.Length > 0), ["pendingRelationships"] = _relationOutbox.Count,
             ["activeJudgments"] = State.Judgments.Count(j => j.Stage != RulerJudgmentStage.Completed && j.Stage != RulerJudgmentStage.Cancelled),
@@ -401,7 +401,7 @@ namespace ReignBeta.WorldSimulation.Rulers
             ["recentTerminalJudgments"] = new JArray(State.Judgments.Where(j => j.Stage == RulerJudgmentStage.Completed || j.Stage == RulerJudgmentStage.Cancelled)
                 .OrderByDescending(j => j.ResolvedDay >= 0 ? j.ResolvedDay : Math.Max(j.SentencedDay, j.CapturedDay)).ThenBy(j => j.Id, StringComparer.Ordinal)
                 .Take(20).Select(j => JObject.FromObject(ReignRulerPolicy.TimingObservation(j, Day)))),
-            ["nativeHooks"] = ReignBeta.WorldSimulation.Rulers.ReignRulerNativePatches.HookCount, ["nativeHookError"] = ReignBeta.WorldSimulation.Rulers.ReignRulerNativePatches.Error };
+            ["nativeHooks"] = Reign.Client.WorldSimulation.Rulers.ReignRulerNativePatches.HookCount, ["nativeHookError"] = Reign.Client.WorldSimulation.Rulers.ReignRulerNativePatches.Error };
         internal JObject Diagnostics() => JObject.FromObject(new { state = State, pendingNetwork = _networkBusy, pendingRelationships = _relationOutbox.Count,
             failures = State.Judgments.Where(j => j.Failure.Length > 0).Select(j => new { j.Id, j.Failure }), optionsConfirmed = ReignRulerClient.RulerOptionsConfirmed,
             options = RulerOptions.Switches.Keys.ToDictionary(key => key, key => ReignRulerClient.RulerOptions.Preference(key)),

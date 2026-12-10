@@ -1,6 +1,6 @@
 using TaleWorlds.SaveSystem;
 
-namespace ReignBeta.World
+namespace Reign.Client.World
 {
     /// <summary>
     /// Save-authoritative state for a player conspiracy before it becomes a civil war.

@@ -3,11 +3,11 @@ using Newtonsoft.Json.Linq;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.Library;
-using ReignBeta.PartyAgency;
-using ReignBeta.Platform.Integration;
-using ReignBeta.WorldSimulation.Runtime;
+using Reign.Client.PartyAgency;
+using Reign.Client.Platform.Integration;
+using Reign.Client.WorldSimulation.Runtime;
 
-namespace ReignBeta.WorldSimulation.PartyAgency
+namespace Reign.Client.WorldSimulation.PartyAgency
 {
     public sealed partial class ReignTemporaryPartyGuestCampaignBehavior
     {

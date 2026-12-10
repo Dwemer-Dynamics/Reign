@@ -4,17 +4,17 @@ using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Government;
-using ReignBeta.Campaign;
+using Reign.Client.Campaign;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Election;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Government.Domain;
-using ReignBeta.Government.Integration;
-using ReignBeta.Platform.Integration;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Government.Domain;
+using Reign.Client.Government.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Government.Campaign
+namespace Reign.Client.Government.Campaign
 {
     public sealed partial class ReignGovernmentCampaignBehavior
     {
@@ -52,7 +52,7 @@ namespace ReignBeta.Government.Campaign
                 living.Contains(id) && profiles.TryGetValue(id, out var profile) && !profile.SeenEvidence.Contains(x.Id)));
             return new JObject {
                 ["schema"] = "reign-government-runtime-v1", ["available"] = true,
-                ["calendarReady"] = ReignBeta.WorldSimulation.Runtime.ReignCalendarService.IsReady,
+                ["calendarReady"] = Reign.Client.WorldSimulation.Runtime.ReignCalendarService.IsReady,
                 ["syncInFlight"] = _politicalSyncInFlight, ["missingProfiles"] = missing,
                 ["pendingEvidence"] = evidence, ["syncError"] = _politicalSyncError,
                 ["refreshActive"] = _politicalRefreshCycle.Active,

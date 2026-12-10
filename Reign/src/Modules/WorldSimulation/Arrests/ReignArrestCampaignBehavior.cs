@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.World;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Encounters;
@@ -13,16 +13,16 @@ using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
-using static ReignBeta.WorldSimulation.World.ReignWorldParsing;
-using ReignBeta.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.Domain;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.Persistence.Integration;
+using static Reign.Client.WorldSimulation.World.ReignWorldParsing;
+using Reign.Client.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.Domain;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.Persistence.Integration;
 
-namespace ReignBeta.WorldSimulation.Arrests
+namespace Reign.Client.WorldSimulation.Arrests
 {
     public sealed partial class ReignArrestCampaignBehavior : CampaignBehaviorBase
     {

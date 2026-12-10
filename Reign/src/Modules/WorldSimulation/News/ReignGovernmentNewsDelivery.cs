@@ -1,10 +1,10 @@
 using Reign.Core.Contracts.Government;
 using Reign.Core.Contracts.World;
-using ReignBeta.UI;
-using ReignBeta.Diplomacy.UI;
-using ReignBeta.WorldSimulation.Runtime;
+using Reign.Client.UI;
+using Reign.Client.Diplomacy.UI;
+using Reign.Client.WorldSimulation.Runtime;
 
-namespace ReignBeta.WorldSimulation.News
+namespace Reign.Client.WorldSimulation.News
 {
     public sealed partial class ReignNewsCampaignBehavior
     {

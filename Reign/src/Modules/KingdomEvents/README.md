@@ -11,7 +11,7 @@ Kingdom events. Kingdom-wide events raised from campaign state.
 | `Campaign` | 3 |
 | `Events` | 1 |
 
-Namespaces in use: `ReignBeta.KingdomEvents.Campaign (2)`, `ReignBeta.Events (1)`, `ReignBeta.WorldSimulation.Campaign (1)`.
+Namespaces in use: `Reign.Client.KingdomEvents.Campaign (2)`, `Reign.Client.Events (1)`, `Reign.Client.WorldSimulation.Campaign (1)`.
 
 ## Public surface
 

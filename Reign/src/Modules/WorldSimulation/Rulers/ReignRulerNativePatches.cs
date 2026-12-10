@@ -5,8 +5,8 @@ using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
-using ReignBeta.Campaign;
-using ReignBeta.Shared.Rulers;
+using Reign.Client.Campaign;
+using Reign.Shared.Rulers;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
@@ -18,14 +18,14 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Library;
 using TaleWorlds.Core;
 using TaleWorlds.Localization;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Rulers
+namespace Reign.Client.WorldSimulation.Rulers
 {
     internal static class ReignRulerNativePatches
     {
-        private const string Id = "com.bannerlordreign.reignbeta.rulers";
+        private const string Id = "com.bannerlordreign.reign.rulers";
         private static Harmony _harmony;
         private static MapEvent _battle;
         private static bool _siegeResidents;

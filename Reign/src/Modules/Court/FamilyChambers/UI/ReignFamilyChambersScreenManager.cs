@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
-using ReignBeta.Court;
-using ReignBeta.UI.ViewModels;
+using Reign.Client.Court;
+using Reign.Client.UI.ViewModels;
 using TaleWorlds.Core;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
@@ -9,14 +9,14 @@ using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
-using static ReignBeta.UI.ReignScreenLayers;
-using ReignBeta.Court.Campaign;
-using ReignBeta.Court.UI;
-using ReignBeta.Platform.Integration;
-using ReignBeta.UI;
-using ReignBeta.Platform.Runtime;
+using static Reign.Client.UI.ReignScreenLayers;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Court.UI;
+using Reign.Client.Platform.Integration;
+using Reign.Client.UI;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Court.FamilyChambers
+namespace Reign.Client.Court.FamilyChambers
 {
     public static class ReignFamilyChambersScreenManager
     {
@@ -86,7 +86,7 @@ namespace ReignBeta.Court.FamilyChambers
             if (court == null || (allowOutsideRuleMode
                 ? ReignCastleLayoutScreenManager.CurrentKeepMenuId == null : !court.IsRuleModeActive)) return;
             if (IsOpen) Close(false);
-            if (!ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reignbeta_party_chat"))
+            if (!ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reign_party_chat"))
             {
                 InformationManager.DisplayMessage(new InformationMessage("[Bannerlord Reign] Family Chambers graphics could not be loaded."));
                 return;

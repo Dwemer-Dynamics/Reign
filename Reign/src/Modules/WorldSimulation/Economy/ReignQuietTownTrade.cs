@@ -16,11 +16,11 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using NativeCampaign = TaleWorlds.CampaignSystem.Campaign;
 
-namespace ReignBeta.WorldSimulation.Economy
+namespace Reign.Client.WorldSimulation.Economy
 {
     internal static class ReignQuietTownTrade
     {
-        private const string HookOwner = "com.bannerlordreign.reignbeta.quiettowntrade";
+        private const string HookOwner = "com.bannerlordreign.reign.quiettowntrade";
         private const int CalibrationDays = 14, MaxCalibrationStays = 32768;
         private const double BonusCeiling = WarEconomyOptions.QuietTradeMaxBonusPercent / 100d;
         private const int FirstCeilingPreset = 3;
@@ -375,7 +375,7 @@ namespace ReignBeta.WorldSimulation.Economy
             catch (Exception ex)
             {
                 state.FreightFailures++;
-                ReignBeta.Platform.Integration.ReignLog.Warn("Quiet-town route kept the native destination after a freight forecast error: " + ex.GetType().Name);
+                Reign.Client.Platform.Integration.ReignLog.Warn("Quiet-town route kept the native destination after a freight forecast error: " + ex.GetType().Name);
             }
             if (route != null)
             {

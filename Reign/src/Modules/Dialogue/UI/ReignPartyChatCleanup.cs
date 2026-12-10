@@ -1,6 +1,6 @@
 using System;
 
-namespace ReignBeta.Dialogue.UI
+namespace Reign.Client.Dialogue.UI
 {
     // Engine-independent cleanup orchestration; each delegate closes over only the resource it owns.
     internal static class ReignPartyChatCleanup

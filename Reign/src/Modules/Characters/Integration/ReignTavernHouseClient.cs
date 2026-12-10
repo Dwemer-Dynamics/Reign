@@ -3,19 +3,19 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Campaign;
+using Reign.Client.Campaign;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
-using static ReignBeta.Platform.Integration.ReignServerClient;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Dialogue.Integration;
-using ReignBeta.Dialogue.Runtime;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.Platform.Runtime;
+using static Reign.Client.Platform.Integration.ReignServerClient;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Dialogue.Integration;
+using Reign.Client.Dialogue.Runtime;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Characters.Integration
+namespace Reign.Client.Characters.Integration
 {
     internal static class ReignTavernHouseClient
     {
@@ -53,7 +53,7 @@ namespace ReignBeta.Characters.Integration
                 if (!new[] { "respond", "confirm", "scene", "close" }.Contains(operation, StringComparer.Ordinal))
                     throw new InvalidOperationException("Unknown tavern operation.");
                 if (payload == null) throw new ArgumentNullException(nameof(payload));
-                if (ReignBetaSettings.Instance != null && !ReignBetaSettings.Instance.UseLocalServer)
+                if (ReignSettings.Instance != null && !ReignSettings.Instance.UseLocalServer)
                     return new JObject { ["ok"] = false, ["error"] = "Local server is disabled." };
                 var request = (JObject)payload.DeepClone();
                 Hero speaker = null; var participants = new List<Hero>();
@@ -104,7 +104,7 @@ namespace ReignBeta.Characters.Integration
                 }
                 JObject response = await PostJsonAsync("/tavern-house/" + operation, request).ConfigureAwait(false);
                 if (completeAction != null) await ReignMainThread.InvokeAsync(() => {
-                    ReignBeta.Characters.Actions.ReignTavernHouseAction.RegisterPrepared(response);
+                    Reign.Client.Characters.Actions.ReignTavernHouseAction.RegisterPrepared(response);
                     completeAction(response);
                 }).ConfigureAwait(false);
                 if (operation == "respond" && response?.Value<bool?>("ok") == true)

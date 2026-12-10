@@ -2,19 +2,19 @@ using System;
 using System.Threading.Tasks;
 using System.Linq;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Campaign;
-using ReignBeta.World;
+using Reign.Client.Campaign;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
-using static ReignBeta.Platform.Integration.ReignServerClient;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Dialogue.Integration;
-using ReignBeta.Platform.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
+using static Reign.Client.Platform.Integration.ReignServerClient;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Dialogue.Integration;
+using Reign.Client.Platform.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Characters.Integration
+namespace Reign.Client.Characters.Integration
 {
     internal static class ReignWandererClient
     {
@@ -92,7 +92,7 @@ namespace ReignBeta.Characters.Integration
                         {
                             var result = behavior?.GetLastActionResult(action.ActionId);
                             string status = result == null ? "pending"
-                                : result.ResultCode == "payment_unknown" || result.ResultCode == ReignBeta.WorldSimulation.Actions.ReignCompletedOrderPolicy.UncertainExecutionResultCode ? "unknown"
+                                : result.ResultCode == "payment_unknown" || result.ResultCode == Reign.Client.WorldSimulation.Actions.ReignCompletedOrderPolicy.UncertainExecutionResultCode ? "unknown"
                                 : result.Success && result.Completed ? "applied" : result.Success ? "pending" : "failed";
                             string message = result?.Message ?? "Native execution is pending.";
                             results.Add(new JObject { ["actionId"] = action.ActionId, ["status"] = status, ["message"] = message });
@@ -103,7 +103,7 @@ namespace ReignBeta.Characters.Integration
                         // Only the exact row whose native execution was interrupted is labelled;
                         // conflicting replays and unattempted neighbors claim no result.
                         results.Add(new JObject { ["actionId"] = heldActionId, ["status"] = "unknown",
-                            ["message"] = ReignBeta.WorldSimulation.Actions.ReignCompletedOrderPolicy.UncertainExecutionMarker });
+                            ["message"] = Reign.Client.WorldSimulation.Actions.ReignCompletedOrderPolicy.UncertainExecutionMarker });
                     }
                     response["nativeActionOutcomes"] = results;
                 }).ConfigureAwait(false);

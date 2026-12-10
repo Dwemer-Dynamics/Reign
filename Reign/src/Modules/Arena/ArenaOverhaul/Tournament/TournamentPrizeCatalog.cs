@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using ArenaOverhaul.ModSettings;
-using ReignBeta.Shared.Arena;
+using Reign.Shared.Arena;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Extensions;
 using TaleWorlds.CampaignSystem.Settlements;

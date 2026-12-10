@@ -6,8 +6,8 @@ using System.Linq;
 using AIPortraits;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Shared.Characters;
-using ReignBeta.UI;
+using Reign.Shared.Characters;
+using Reign.Client.UI;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
@@ -18,17 +18,17 @@ using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
 using TaleWorlds.MountAndBlade;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Characters.UI;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Persistence.Save;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Portraits.Integration;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Characters.UI;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Persistence.Save;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Portraits.Integration;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Characters.Campaign
+namespace Reign.Client.Characters.Campaign
 {
     /// <summary>Saved native identities own the house. The server negotiates; this behavior alone transfers gold and companions.</summary>
     public sealed partial class ReignTavernHouseCampaignBehavior : CampaignBehaviorBase

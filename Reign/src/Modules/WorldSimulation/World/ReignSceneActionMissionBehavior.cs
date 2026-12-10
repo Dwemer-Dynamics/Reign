@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Campaign;
-using ReignBeta.UI;
+using Reign.Client.Campaign;
+using Reign.Client.UI;
 using SandBox;
 using SandBox.Missions.AgentBehaviors;
 using SandBox.Objects.Usables;
@@ -13,14 +13,14 @@ using TaleWorlds.Core;
 using TaleWorlds.Engine;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Platform.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.World;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Platform.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.World
+namespace Reign.Client.WorldSimulation.World
 {
         // Production scene orders own one NPC's movement, never player controls.
     // A scene Follow completes after its native behavior binds to the actual

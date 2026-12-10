@@ -6,9 +6,9 @@ using HarmonyLib;
 using TaleWorlds.Core;
 using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.UI
+namespace Reign.Client.UI
 {
     /// <summary>
     /// Gives Reign-owned native inquiries predictable physical keyboard behavior.
@@ -18,7 +18,7 @@ namespace ReignBeta.UI
     /// </summary>
     internal static class ReignPopupKeyboardPatches
     {
-        private const string HarmonyId = "com.bannerlordreign.reignbeta.popup_keyboard";
+        private const string HarmonyId = "com.bannerlordreign.reign.popup_keyboard";
         private static readonly object Sync = new object();
         private static readonly HashSet<object> ReignInquiries = new HashSet<object>();
         private static readonly Assembly ReignAssembly = typeof(ReignPopupKeyboardPatches).Assembly;

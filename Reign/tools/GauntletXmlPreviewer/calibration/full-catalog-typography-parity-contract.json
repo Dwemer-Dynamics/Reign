@@ -12,7 +12,7 @@
     "paletteVersion": "2026.08.28.2",
     "liveFontAssets": {
       "alias": "ReignSerifDynamic",
-      "category": "ui_reignbeta_fonts",
+      "category": "ui_reign_fonts",
       "fnt": {
         "path": "GUI/Fonts/ReignSerifDynamic/ReignSerifDynamic.fnt",
         "sha256": "912adb6bebb58856f2e1c82b82b1946db32481ffa2a4b1a8388c5ef5bcad4753",
@@ -22,14 +22,14 @@
         "glyphCount": 589
       },
       "atlas": {
-        "path": "GUI/SpriteParts/ui_reignbeta_fonts/ReignSerifDynamic.png",
+        "path": "GUI/SpriteParts/ui_reign_fonts/ReignSerifDynamic.png",
         "sha256": "2c16ac0300950b365c4bd9241ae752790f8e6f78ee8536a9db6157a8130cd6e7",
         "width": 2048,
         "height": 2048
       },
       "provenance": {
         "path": "artwork/ui-modern-style-kit/font-sources/provenance.json",
-        "sha256": "21185fd26f6ffab1ed53686a038b885952fd87895f49394e432afa862621fe8b"
+        "sha256": "74357a3d691acd00214cf287e0fca4144e13bc7e55f5d6332f38a23c565d8036"
       },
       "licenses": {
         "sourcePath": "artwork/ui-modern-style-kit/font-sources/Cormorant-v4.002-OFL.txt",
@@ -38,9 +38,9 @@
         "packagedSha256": "60700d351cac4650c51f3f9db318d2a420f8b45052dba2715eb5fec41f0f6956"
       },
       "spriteRegistration": {
-        "spriteDataPath": "GUI/ReignBetaSpriteData.xml",
+        "spriteDataPath": "GUI/ReignSpriteData.xml",
         "category": {
-          "name": "ui_reignbeta_fonts",
+          "name": "ui_reign_fonts",
           "alwaysLoad": true,
           "spriteSheetCount": 1,
           "sheet": {
@@ -51,7 +51,7 @@
         },
         "part": {
           "name": "ReignSerifDynamic",
-          "categoryName": "ui_reignbeta_fonts",
+          "categoryName": "ui_reign_fonts",
           "sheetId": 1,
           "x": 4,
           "y": 4,
@@ -65,8 +65,8 @@
       },
       "runtimeAtlas": {
         "manifestPath": "GUI/RuntimeSpriteSheets/manifest.json",
-        "sourcePath": "GUI/SpriteParts/ui_reignbeta_fonts/ReignSerifDynamic.png",
-        "sheetPath": "GUI/RuntimeSpriteSheets/ui_reignbeta_fonts/ui_reignbeta_fonts_1.png",
+        "sourcePath": "GUI/SpriteParts/ui_reign_fonts/ReignSerifDynamic.png",
+        "sheetPath": "GUI/RuntimeSpriteSheets/ui_reign_fonts/ui_reign_fonts_1.png",
         "sheetSha256": "0467cf9da57e952965d501a0c297e2d94ba01ccaa0b8dabc1db7700844afa9e1"
       },
       "assetFingerprintSha256": "3ca3a116405811b9e5d3c01dd9b83d89948bdcb6327abb3d0db957879307ce9c"
@@ -548,7 +548,7 @@
         }
       ],
       "prefab": "GUI/Prefabs/ReignReputationLog.xml",
-      "sourceSha256": "9be4943e786cdf6ecb37285629800ad64358d40337faa5bfc939d85d923caf32",
+      "sourceSha256": "b2d25a492eeb1af672bab85b42cdd84e2dfdae24945ad4e076cdb8351bd7503f",
       "widgetCount": 9,
       "fixedLiteralTextCount": 4,
       "dynamicBoundTextCount": 5,
@@ -1163,7 +1163,7 @@
         }
       ],
       "prefab": "GUI/Prefabs/AIPortraitsMemoriesBook.xml",
-      "sourceSha256": "39046a17b917d17bfc0c26e9ab18dc397c30a3c1ddd9f0456081912d546fa700",
+      "sourceSha256": "c02b7373f5a095b876135efa881d14d1a799675c35e79fa717c87eabf1df37f9",
       "widgetCount": 3,
       "fixedLiteralTextCount": 0,
       "dynamicBoundTextCount": 3,
@@ -1382,7 +1382,7 @@
         }
       ],
       "prefab": "GUI/Prefabs/ReignAmbassadorScreen.xml",
-      "sourceSha256": "55c2612a34748c8e932e292bfe2bb6aff8a9a8a819bfbc66d546439892d98a90",
+      "sourceSha256": "80bedacbe78b213174f0032e16c12aa4e29064655c5c9d5bfb5d1d1358ca8e24",
       "widgetCount": 13,
       "fixedLiteralTextCount": 7,
       "dynamicBoundTextCount": 6,
@@ -3008,7 +3008,7 @@
         }
       ],
       "prefab": "GUI/Prefabs/ReignCastleLayoutScreen.xml",
-      "sourceSha256": "5af66c195f88fd3639e6d15faf052fc10b0eb6526d22b1d5f816ea14d6c30d95",
+      "sourceSha256": "7f9478fc2c13885646ddc83ea138fa33674b2e35f6b13beb270179eb59eaa768",
       "widgetCount": 2,
       "fixedLiteralTextCount": 1,
       "dynamicBoundTextCount": 1,
@@ -12332,7 +12332,7 @@
         }
       ],
       "prefab": "GUI/Prefabs/ReignCourtScreen.xml",
-      "sourceSha256": "7ac53a49e3dcbe07b9e808876e24f508ab88ddd89ac3162602c720453036ee6a",
+      "sourceSha256": "06558486481085d9e93efc00bbebb65f74eca74097480103d509d9121241a6aa",
       "widgetCount": 38,
       "fixedLiteralTextCount": 19,
       "dynamicBoundTextCount": 19,
@@ -14861,7 +14861,7 @@
         }
       ],
       "prefab": "GUI/Prefabs/ReignDiplomacyAnnouncementScreen.xml",
-      "sourceSha256": "a6b833b9a198f147a8ca07b173523e401dde10247cfc76bbcd2524845170fbd3",
+      "sourceSha256": "d61a804ba1f373a864e9f841d069646a1e36927bccab7191f402e9b5af2465a9",
       "widgetCount": 20,
       "fixedLiteralTextCount": 5,
       "dynamicBoundTextCount": 15,
@@ -16202,7 +16202,7 @@
         }
       ],
       "prefab": "GUI/Prefabs/ReignFamilyChambersScreen.xml",
-      "sourceSha256": "ad49bc9d52e9c172bc794ef4db9566e0566723684a27280c5dd5619b2e8ba77a",
+      "sourceSha256": "4a3d3fdc95d9b0e7441a4d1a3b3b384709e8c1a2b3fab6ebc140a1f182794ebf",
       "widgetCount": 9,
       "fixedLiteralTextCount": 1,
       "dynamicBoundTextCount": 8,
@@ -23529,7 +23529,7 @@
         }
       ],
       "prefab": "GUI/Prefabs/ReignSpymasterScreen.xml",
-      "sourceSha256": "3b6618d9c095a653203b072c7b07e8a91e1cdcda9b2a51dfebaa3283b6f45ea2",
+      "sourceSha256": "15db70fde9ee694d8c9b3b66503388368ad3b41d1946296607a2a53c0d5b39c2",
       "widgetCount": 33,
       "fixedLiteralTextCount": 13,
       "dynamicBoundTextCount": 20,
@@ -25728,7 +25728,7 @@
         }
       ],
       "prefab": "GUI/Prefabs/ReignTrainingYardScreen.xml",
-      "sourceSha256": "387f76367a54cf03ea1c85898e46833c8454fd678a53e0477519c4e4b7edb7c1",
+      "sourceSha256": "88ff8bbe6a07da1849baf4ee1bb542f3e55510e0a500d09149abec2fd9cec8e4",
       "widgetCount": 16,
       "fixedLiteralTextCount": 0,
       "dynamicBoundTextCount": 16,
@@ -26805,7 +26805,7 @@
         }
       ],
       "prefab": "GUI/Prefabs/ReignUiCalibrationOverlay.xml",
-      "sourceSha256": "d894c3138a89ec5a7d3ef8e981dfe313a831a44ff56ac95c5d38194bc6539eb2",
+      "sourceSha256": "de37da0eb5f5d55e78648e2b87f3971915e5416c7bb17dcbbe7b6174b86d83fa",
       "widgetCount": 5,
       "fixedLiteralTextCount": 0,
       "dynamicBoundTextCount": 5,
@@ -27156,7 +27156,7 @@
         }
       ],
       "prefab": "GUI/Prefabs/ReignWarCouncilScreen.xml",
-      "sourceSha256": "5d76043d866fff9abfa8bcc4ae1f50adac044415258603050acab29413f04437",
+      "sourceSha256": "20a420bc0100072c349687144f963415632adb5498837a49656822dd5a1979fc",
       "widgetCount": 52,
       "fixedLiteralTextCount": 24,
       "dynamicBoundTextCount": 28,
@@ -46557,7 +46557,7 @@
         }
       ],
       "prefab": "GUI/Prefabs/ReignTavernHouseScreen.xml",
-      "sourceSha256": "728ceaca81856c8350a5a661e04478f8b057ecf8a1cec395636872d0444f7c60",
+      "sourceSha256": "9450f7624008ecf781b5a40175a70e97b2e70acad34f360fbc92f226ec848584",
       "widgetCount": 17,
       "fixedLiteralTextCount": 0,
       "dynamicBoundTextCount": 17,

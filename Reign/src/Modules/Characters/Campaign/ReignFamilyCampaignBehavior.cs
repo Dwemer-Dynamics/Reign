@@ -7,8 +7,8 @@ using System.Security.Cryptography;
 using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Family;
-using ReignBeta.World;
+using Reign.Client.Family;
+using Reign.Client.World;
 using Helpers;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
@@ -18,14 +18,14 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
-using ReignBeta.Characters.Family;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Relationships.Integration;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Family;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Relationships.Integration;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Characters.Campaign
+namespace Reign.Client.Characters.Campaign
 {
     public sealed partial class ReignFamilyCampaignBehavior : CampaignBehaviorBase
     {

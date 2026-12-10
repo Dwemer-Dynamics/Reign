@@ -1,8 +1,8 @@
 using TaleWorlds.GauntletUI;
 using TaleWorlds.TwoDimension;
-using ReignBeta.Portraits.UI;
+using Reign.Client.Portraits.UI;
 
-namespace ReignBeta.UI.Tavern
+namespace Reign.Client.UI.Tavern
 {
     public sealed class ReignTavernArtTextureProvider : TextureProvider
     {

@@ -1,6 +1,6 @@
 using System;
 
-namespace ReignBeta.Dialogue.UI
+namespace Reign.Client.Dialogue.UI
 {
     // Logical Gauntlet coordinates; no game, provider or campaign state.
     internal sealed class ReignBanterWindowState

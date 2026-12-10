@@ -8,7 +8,7 @@ $ErrorActionPreference = "Stop"
 $python = "C:\Users\speed\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe"
 $keyHelper = "C:\Users\speed\.codex\skills\.system\imagegen\scripts\remove_chroma_key.py"
 $assembleScript = Join-Path $PSScriptRoot "prepare-party-chat-standalone-assets.py"
-$outputDir = Join-Path $ModuleRoot "GUI\SpriteParts\ui_reignbeta_party_chat"
+$outputDir = Join-Path $ModuleRoot "GUI\SpriteParts\ui_reign_party_chat"
 $workDir = Join-Path $env:TEMP "reign-party-chat-standalone"
 
 $sources = [ordered]@{

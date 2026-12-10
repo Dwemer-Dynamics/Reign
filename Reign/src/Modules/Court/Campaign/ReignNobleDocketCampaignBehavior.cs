@@ -5,18 +5,18 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Court;
 using Reign.Core.Contracts.Relationships;
-using ReignBeta.Campaign;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Persistence.Integration;
+using Reign.Client.Campaign;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Persistence.Integration;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
-using ReignBeta.Relationships.Campaign;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Relationships.Campaign;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Court.Campaign
+namespace Reign.Client.Court.Campaign
 {
     public sealed partial class ReignCourtCampaignBehavior
     {

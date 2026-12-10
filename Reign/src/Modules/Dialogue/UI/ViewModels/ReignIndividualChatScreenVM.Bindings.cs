@@ -5,8 +5,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using AIPortraits;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Campaign;
-using ReignBeta.Court;
+using Reign.Client.Campaign;
+using Reign.Client.Court;
 using Reign.Core.Contracts.Dialogue;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
@@ -14,25 +14,25 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
 using TaleWorlds.Library;
-using static ReignBeta.Dialogue.UI.ReignChatText;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Dialogue.Campaign;
-using ReignBeta.Dialogue.Integration;
-using ReignBeta.Dialogue.Runtime;
-using ReignBeta.Platform.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
-using ReignBeta.Portraits.Integration;
-using ReignBeta.Relationships.Integration;
-using ReignBeta.UI.ViewModels;
-using ReignBeta.WorldSimulation.Campaign;
+using static Reign.Client.Dialogue.UI.ReignChatText;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Dialogue.Campaign;
+using Reign.Client.Dialogue.Integration;
+using Reign.Client.Dialogue.Runtime;
+using Reign.Client.Platform.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
+using Reign.Client.Portraits.Integration;
+using Reign.Client.Relationships.Integration;
+using Reign.Client.UI.ViewModels;
+using Reign.Client.WorldSimulation.Campaign;
 #if !REIGN_EXCLUDE_COURT
-using ReignBeta.Court.Campaign;
+using Reign.Client.Court.Campaign;
 #endif
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Dialogue.UI
+namespace Reign.Client.Dialogue.UI
 {
     public sealed partial class ReignIndividualChatScreenVM
     {

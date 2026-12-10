@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using TaleWorlds.SaveSystem;
-using ReignBeta.Persistence.Save;
+using Reign.Client.Persistence.Save;
 
-namespace ReignBeta.Court
+namespace Reign.Client.Court
 {
     public enum ReignCourtAuthority
     {

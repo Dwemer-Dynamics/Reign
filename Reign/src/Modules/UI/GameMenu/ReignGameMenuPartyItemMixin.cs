@@ -5,7 +5,7 @@ using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.Overlay;
 using TaleWorlds.Library;
 
-namespace ReignBeta.UI.GameMenu
+namespace Reign.Client.UI.GameMenu
 {
     [ViewModelMixin("RefreshValues")]
     internal sealed class ReignGameMenuPartyItemMixin : BaseViewModelMixin<GameMenuPartyItemVM>

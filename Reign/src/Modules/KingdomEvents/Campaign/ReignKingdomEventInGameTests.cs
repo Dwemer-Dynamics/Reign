@@ -6,19 +6,19 @@ using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Reign.Shared;
-using ReignBeta.Events;
+using Reign.Client.Events;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
-using static ReignBeta.KingdomEvents.Campaign.ReignKingdomEventsCampaignBehavior;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.WorldSimulation.Economy;
+using static Reign.Client.KingdomEvents.Campaign.ReignKingdomEventsCampaignBehavior;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.WorldSimulation.Economy;
 
-namespace ReignBeta.KingdomEvents.Campaign
+namespace Reign.Client.KingdomEvents.Campaign
 {
     // Harness-owned kingdom-event acceptance controls. Saved test ledgers and the one-tick organic trigger stay on ReignKingdomEventsCampaignBehavior.
     internal static partial class ReignKingdomEventTestControls

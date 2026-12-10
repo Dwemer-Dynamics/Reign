@@ -51,9 +51,9 @@ public sealed class DeploymentAuthorityPromotionTests
                 Reject {Assert-ReignSelectedReportHashes $selection} 'report changed';$checks++
                 $stage=Join-Path $Root 'stage';$helper=Join-Path $Root 'helper'
                 [IO.Directory]::CreateDirectory((Join-Path $stage 'bin/Win64_Shipping_Client'))|Out-Null;[IO.Directory]::CreateDirectory($helper)|Out-Null
-                $dll=Join-Path $stage 'bin/Win64_Shipping_Client/ReignBeta.dll';[IO.File]::WriteAllText($dll,'qualified DLL')
+                $dll=Join-Path $stage 'bin/Win64_Shipping_Client/Reign.dll';[IO.File]::WriteAllText($dll,'qualified DLL')
                 $exe=Join-Path $helper 'helper.exe';[IO.File]::WriteAllText($exe,'qualified helper')
-                $authority=@{ClientArtifacts=@(@{path='ReignBeta.dll';sha256=Get-ReignFileSha $dll},@{path='native-portrait-generator\helper.exe';sha256=Get-ReignFileSha $exe})}
+                $authority=@{ClientArtifacts=@(@{path='Reign.dll';sha256=Get-ReignFileSha $dll},@{path='native-portrait-generator\helper.exe';sha256=Get-ReignFileSha $exe})}
                 Assert-ReignStagedClient $authority $stage $helper;$checks++
                 [IO.File]::WriteAllText((Join-Path $helper 'unreviewed.json'),'extra')
                 Reject {Assert-ReignStagedClient $authority $stage $helper} 'portrait-helper inventory';$checks++
@@ -160,7 +160,7 @@ public sealed class DeploymentAuthorityPromotionTests
                 $dll=Join-Path $out 'Reign.Mcp.Server.dll'
                 [IO.File]::WriteAllText($dll,'verifier fixture only')
                 $clientReport=[pscustomobject]@{ArtifactRoot=$Root;DeploymentArtifactHashes=[pscustomobject]@{
-                    'mcp/out/Reign.Mcp.Server.dll'=Get-ReignFileSha $dll;'client/out/ReignBeta.dll'='fixture'}}
+                    'mcp/out/Reign.Mcp.Server.dll'=Get-ReignFileSha $dll;'client/out/Reign.dll'='fixture'}}
                 $qualified=Get-ReignReportVerifier $clientReport -MigrateRoots
                 if($qualified.files[0].sha256 -ne (Get-ReignFileSha $dll)){throw 'Incorrect verifier artifact binding.'}
                 [IO.File]::WriteAllText((Join-Path $out 'extra.json'),'extra')

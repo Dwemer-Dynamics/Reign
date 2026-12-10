@@ -91,7 +91,7 @@ def main() -> None:
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=Path(__file__).resolve().parents[2] / "GUI" / "SpriteParts" / "ui_reignbeta_court",
+        default=Path(__file__).resolve().parents[2] / "GUI" / "SpriteParts" / "ui_reign_court",
     )
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)

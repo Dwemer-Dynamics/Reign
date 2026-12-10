@@ -8,13 +8,13 @@ using HarmonyLib;
 using TaleWorlds.Engine;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.UI
+namespace Reign.Client.UI
 {
     internal static class ReignMainMenuVideoPatches
     {
-        private const string HarmonyId = "com.bannerlordreign.reignbeta.main_menu_video";
+        private const string HarmonyId = "com.bannerlordreign.reign.main_menu_video";
         private const string ModuleId = "Reign";
         private const string VideoFileName = "1440p_pc.ivf";
 

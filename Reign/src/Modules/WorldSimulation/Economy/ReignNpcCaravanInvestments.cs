@@ -7,8 +7,8 @@ using Helpers;
 using Newtonsoft.Json.Linq;
 using Reign.Shared;
 using Reign.Core.Contracts.Economy;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Platform.Integration;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
@@ -19,11 +19,11 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using NativeCampaign = TaleWorlds.CampaignSystem.Campaign;
 
-namespace ReignBeta.WorldSimulation.Economy
+namespace Reign.Client.WorldSimulation.Economy
 {
     internal static class ReignNpcCaravanInvestments
     {
-        private const string HookOwner = "com.bannerlordreign.reignbeta.npccaravaninvestment";
+        private const string HookOwner = "com.bannerlordreign.reign.npccaravaninvestment";
         private static bool _bound;
         private static string _bindingError = "";
         [ThreadStatic] private static LaunchScope _launch;

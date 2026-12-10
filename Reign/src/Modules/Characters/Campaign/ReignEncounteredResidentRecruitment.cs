@@ -1,21 +1,21 @@
 using System;
 using System.Linq;
 using Newtonsoft.Json.Linq;
-using ReignBeta.World;
-using ReignBeta.PartyAgency;
+using Reign.Client.World;
+using Reign.Client.PartyAgency;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
-using ReignBeta.Platform.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.WorldSimulation.PartyAgency;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.WorldSimulation.PartyAgency;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Characters.Campaign
+namespace Reign.Client.Characters.Campaign
 {
     internal sealed partial class ReignEncounteredResidentsCampaignBehavior
     {
@@ -125,7 +125,7 @@ namespace ReignBeta.Characters.Campaign
             reason = string.Empty;
             // Only the guest path may admit a captive, and native custody remains authoritative.
             bool releasablePrisoner = releaseIntoGuestService
-                && ReignBeta.WorldSimulation.PartyAgency.ReignTemporaryPartyGuestCampaignBehavior.CanReleasePrisonerForGuest(hero);
+                && Reign.Client.WorldSimulation.PartyAgency.ReignTemporaryPartyGuestCampaignBehavior.CanReleasePrisonerForGuest(hero);
             var resident = Find(hero);
             if (resident == null || hero?.IsNotable == true)
             {

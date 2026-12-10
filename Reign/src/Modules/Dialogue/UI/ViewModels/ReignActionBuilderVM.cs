@@ -4,24 +4,24 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Reign.Core.Contracts.Actions;
-using ReignBeta.Shared.Rulers;
-using ReignBeta.Actions;
-using ReignBeta.Campaign;
+using Reign.Shared.Rulers;
+using Reign.Client.Actions;
+using Reign.Client.Campaign;
 using TaleWorlds.CampaignSystem.Settlements;
 #if !REIGN_EXCLUDE_COURT
-using ReignBeta.Court;
+using Reign.Client.Court;
 #endif
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Library;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Relationships.Campaign;
-using ReignBeta.WorldSimulation.Actions;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Relationships.Campaign;
+using Reign.Client.WorldSimulation.Actions;
 #if !REIGN_EXCLUDE_COURT
-using ReignBeta.Court.Campaign;
+using Reign.Client.Court.Campaign;
 #endif
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Dialogue.UI
+namespace Reign.Client.Dialogue.UI
 {
     public sealed class ReignActionChoiceVM : ViewModel
     {

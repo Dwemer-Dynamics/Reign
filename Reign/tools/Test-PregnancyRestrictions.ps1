@@ -11,12 +11,12 @@ function Add-Check {
     $checks.Add([pscustomobject]@{ Name = $Name; Passed = $Passed; Detail = $Detail })
 }
 
-$settingsPath = Join-Path $WorkspaceRoot 'Reign\src\Settings\ReignBetaSettings.cs'
+$settingsPath = Join-Path $WorkspaceRoot 'Reign\src\Settings\ReignSettings.cs'
 $policyPath = Join-Path $WorkspaceRoot 'Reign\src\Family\ReignPregnancyRestrictionPolicy.cs'
 $behaviorPath = Join-Path $WorkspaceRoot 'Reign\src\Campaign\ReignFamilyCampaignBehavior.cs'
 $patchPath = Join-Path $WorkspaceRoot 'Reign\src\Family\ReignPregnancyPatches.cs'
 $editorPath = Join-Path $WorkspaceRoot 'Reign\src\Campaign\ReignCharacterEditorCampaignBehavior.cs'
-$dllPath = Join-Path $WorkspaceRoot 'Reign\bin\Win64_Shipping_Client\ReignBeta.dll'
+$dllPath = Join-Path $WorkspaceRoot 'Reign\bin\Win64_Shipping_Client\Reign.dll'
 
 $settings = Get-Content -LiteralPath $settingsPath -Raw
 $policy = Get-Content -LiteralPath $policyPath -Raw

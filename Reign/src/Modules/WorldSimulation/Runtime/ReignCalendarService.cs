@@ -4,12 +4,12 @@ using System.IO;
 using Reign.Core.Contracts.Platform;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Library;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.WorldSimulation.Runtime
+namespace Reign.Client.WorldSimulation.Runtime
 {
     public static class ReignCalendarService
     {

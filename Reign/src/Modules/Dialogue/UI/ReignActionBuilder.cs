@@ -2,17 +2,17 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Reign.Core.Contracts.Actions;
-using ReignBeta.UI.ViewModels;
+using Reign.Client.UI.ViewModels;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
-using ReignBeta.Platform.Integration;
-using ReignBeta.WorldSimulation.UI;
+using Reign.Client.Platform.Integration;
+using Reign.Client.WorldSimulation.UI;
 
-namespace ReignBeta.Dialogue.UI
+namespace Reign.Client.Dialogue.UI
 {
     public interface IReignActionHost
     {

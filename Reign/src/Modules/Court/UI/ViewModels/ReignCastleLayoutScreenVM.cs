@@ -2,15 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AIPortraits;
-using ReignBeta.CastleChat;
-using ReignBeta.Court;
-using ReignBeta.UI.EventArt;
+using Reign.Client.CastleChat;
+using Reign.Client.Court;
+using Reign.Client.UI.EventArt;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Library;
-using ReignBeta.Court.Campaign;
-using ReignBeta.Portraits.UI;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Portraits.UI;
 
-namespace ReignBeta.Court.UI
+namespace Reign.Client.Court.UI
 {
     public sealed class ReignCastleLayoutScreenVM : ViewModel
     {

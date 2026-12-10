@@ -1,6 +1,6 @@
 using System;
-using ReignBeta.Campaign;
-using ReignBeta.UI.ViewModels;
+using Reign.Client.Campaign;
+using Reign.Client.UI.ViewModels;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
@@ -8,10 +8,10 @@ using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.Characters.UI
+namespace Reign.Client.Characters.UI
 {
     public static class ReignTavernHouseScreenManager
     {

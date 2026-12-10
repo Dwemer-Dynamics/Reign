@@ -81,7 +81,7 @@
     },
     "originalGenerationReceipt": {
       "path": "C:\\ReignPortraitRebuild\\2026-10-07-01a11741-culture-v2\\_shared\\Lashonek (lord_2_22)\\.ai_generation.json",
-      "sha256": "e8443a899bcae7093198683c7b4d7a6601098408e60bdb587cf0f14b5ab43acc"
+      "sha256": "c5c00f664cc2f753321549e6aea9d46116d90219ef07e80a634ae970a7cc4662"
     },
     "legacyCropFieldRole": "Retained fullbody reference windows; NOT new chest pixel derivation.",
     "originalFullbodyTicksExactDecimal": "639270905434598483",
@@ -163,7 +163,7 @@
       "sha256": "94853695c0fa9b86bdb890c0827c7bf259009ff351b747bf50ee3aa817e98506"
     },
     "nativeCodecAssembly": {
-      "path": "D:\\Projects\\Reign\\.codex-build\\reign-mcp\\validation\\20261007-181216-5bee7061\\client\\out\\ReignBeta.dll",
+      "path": "D:\\Projects\\Reign\\.codex-build\\reign-mcp\\validation\\20261007-181216-5bee7061\\client\\out\\Reign.dll",
       "sha256": "498c5d8e7af24226dbf5b9d37147fd562cf0e42b6477b6f4607f6011905ac5b8"
     },
     "candidateRootRelease": {

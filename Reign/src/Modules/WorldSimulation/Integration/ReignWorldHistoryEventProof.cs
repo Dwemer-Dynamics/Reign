@@ -5,7 +5,7 @@ using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
-namespace ReignBeta.WorldSimulation.Integration
+namespace Reign.Client.WorldSimulation.Integration
 {
     // A proof is one immutable native event. Transport success or a stored event ID alone is insufficient.
     internal sealed class ReignWorldHistoryEventProof

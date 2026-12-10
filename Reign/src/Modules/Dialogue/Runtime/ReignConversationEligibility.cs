@@ -1,7 +1,7 @@
 using System;
 using TaleWorlds.CampaignSystem;
 
-namespace ReignBeta.Dialogue.Runtime
+namespace Reign.Client.Dialogue.Runtime
 {
     /// <summary>
     /// Shared eligibility rules for every player-facing Reign conversation surface.

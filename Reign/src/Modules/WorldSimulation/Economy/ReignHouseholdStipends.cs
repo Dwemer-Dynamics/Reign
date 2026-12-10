@@ -5,9 +5,9 @@ using Newtonsoft.Json.Linq;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
 using NativeCampaign = TaleWorlds.CampaignSystem.Campaign;
-using ReignBeta.Platform.Settings;
+using Reign.Client.Platform.Settings;
 
-namespace ReignBeta.WorldSimulation.Economy
+namespace Reign.Client.WorldSimulation.Economy
 {
     internal static class ReignHouseholdStipends
     {
@@ -49,7 +49,7 @@ namespace ReignBeta.WorldSimulation.Economy
         {
             if (host == recipient || host.IsEliminated || host.Fiefs.Count == 0 || home.OwnerClan != host
                 || host.Kingdom != recipient.Kingdom || !IsAvailableLeader(host) || !IsAvailableLeader(recipient)
-                || (host == Clan.PlayerClan && ReignBetaSettings.Instance?.FundLocalHouseholdStipends != true)
+                || (host == Clan.PlayerClan && ReignSettings.Instance?.FundLocalHouseholdStipends != true)
                 || !state.ObserveOwner(home.StringId, host.StringId, day).HasFullWeek(day))
                 return 0;
 

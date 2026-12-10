@@ -8,9 +8,9 @@ using System.Reflection.Emit;
 using System.Security.Cryptography;
 using System.Xml;
 using HarmonyLib;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.Platform.Compatibility
+namespace Reign.Client.Platform.Compatibility
 {
     // Optional, process-scoped policy. No compile-time reference to an RBM assembly.
     // Pricing is deliberately separate: native formulas on RBM stats are not native prices.

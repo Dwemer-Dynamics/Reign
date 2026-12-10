@@ -6,21 +6,21 @@ using System.Reflection;
 using HarmonyLib;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Economy;
-using ReignBeta.Campaign;
+using Reign.Client.Campaign;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.Settlements;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.Rebellion.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.Rebellion.Campaign;
 
-namespace ReignBeta.WorldSimulation.Economy
+namespace Reign.Client.WorldSimulation.Economy
 {
     // Ephemeral diagnostic isolation. Never serialized or enabled by ordinary campaign code.
     internal static class ReignWarEconomyCohortControl
     {
-        private const string Owner = "com.bannerlordreign.reignbeta.economy.cohortfixture";
+        private const string Owner = "com.bannerlordreign.reign.economy.cohortfixture";
         private static readonly Dictionary<string, MethodBase> Targets = new Dictionary<string, MethodBase>();
         private static readonly HashSet<string> Peace = new HashSet<string>(StringComparer.Ordinal);
         private static readonly HashSet<string> Activations = new HashSet<string>(StringComparer.Ordinal);
@@ -144,7 +144,7 @@ namespace ReignBeta.WorldSimulation.Economy
             BindOne("town_rebellion", AccessTools.Method(typeof(RebellionsCampaignBehavior), "StartRebellionEvent", new[] { typeof(Settlement) }), nameof(RebellionPrefix));
             BindOne("reign_weekly_rebellion", AccessTools.Method(typeof(ReignRebellionCampaignBehavior), "TryStartWeeklyRelationshipEvaluation", new[] { typeof(float) }), nameof(RebellionPrefix));
             BindOne("reign_civil_war", AccessTools.Method(typeof(ReignRebellionCampaignBehavior), "StartCivilWar",
-                new[] { typeof(ReignBeta.World.ReignRebellionMovementRecord) }), nameof(RebellionPrefix));
+                new[] { typeof(Reign.Client.World.ReignRebellionMovementRecord) }), nameof(RebellionPrefix));
         }
         private static void BindOne(string key, MethodInfo target, string prefix)
         {

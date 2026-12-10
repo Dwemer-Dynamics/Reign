@@ -17,7 +17,7 @@ Spymaster. The spymaster court office: missions, reports and their UI. Compiled 
 | `UI` | 2 |
 | `Integration` | 1 |
 
-Namespaces in use: `ReignBeta.Spymaster.Campaign (6)`, `ReignBeta.Court.Campaign (2)`, `ReignBeta.Spymaster.UI (2)`, `ReignBeta.Spymaster.Integration (1)`, `ReignBeta.WorldSimulation.Campaign (1)`.
+Namespaces in use: `Reign.Client.Spymaster.Campaign (6)`, `Reign.Client.Court.Campaign (2)`, `Reign.Client.Spymaster.UI (2)`, `Reign.Client.Spymaster.Integration (1)`, `Reign.Client.WorldSimulation.Campaign (1)`.
 
 ## Public surface
 

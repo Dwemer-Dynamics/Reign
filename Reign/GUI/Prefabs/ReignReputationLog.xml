@@ -16,7 +16,7 @@
                                 Brush.TextHorizontalAlignment="Center" Brush.TextVerticalAlignment="Center" DoNotAcceptEvents="true" />
                     <Widget Id="EntriesPane" IsVisible="@ShowsEntries" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
                       <Children>
-                        <ReignDocketCardScrollPanel Type="ReignBeta.UI.ReignDocketCardScrollPanel" Id="EntriesViewport"
+                        <ReignDocketCardScrollPanel Type="Reign.Client.UI.ReignDocketCardScrollPanel" Id="EntriesViewport"
                             WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="591" SuggestedHeight="480" MarginTop="32"
                             ItemCount="@EntryCount" ClipRect="EntriesClip" InnerPanel="EntriesClip\EntriesList"
                             VerticalScrollbar="..\EntriesScrollbar" MouseScrollAxis="Vertical" OnlyAcceptScrollEventIfCanScroll="true" AutoHideScrollBars="true">

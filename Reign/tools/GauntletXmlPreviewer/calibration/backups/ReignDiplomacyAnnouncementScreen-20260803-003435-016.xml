@@ -21,7 +21,7 @@
                 <Widget Id="ActorPortraitClip" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="143" SuggestedHeight="132" MarginLeft="35" MarginTop="65" ClipContents="true">
                   <Children>
                     <ImageIdentifierWidget Id="ActorNativePortrait" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ImageId="@ActorPortraitId" AdditionalArgs="@ActorPortraitArgs" TextureProviderName="@ActorPortraitProvider" />
-                    <ReignPortraitWidget Id="ActorAIPortrait" Type="ReignBeta.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" PortraitCacheKey="@ActorPortraitCacheKey" TargetAspect="1.0833" />
+                    <ReignPortraitWidget Id="ActorAIPortrait" Type="Reign.Client.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" PortraitCacheKey="@ActorPortraitCacheKey" TargetAspect="1.0833" />
                   </Children>
                 </Widget>
                 <Widget Id="ActorPortraitFrame" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="reign_diplomacy_portrait_overlay_v2" />
@@ -44,7 +44,7 @@
                     <Widget Id="TargetPortraitClip" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="143" SuggestedHeight="132" MarginLeft="32" MarginTop="65" ClipContents="true">
                       <Children>
                         <ImageIdentifierWidget Id="TargetNativePortrait" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ImageId="@TargetPortraitId" AdditionalArgs="@TargetPortraitArgs" TextureProviderName="@TargetPortraitProvider" />
-                        <ReignPortraitWidget Id="TargetAIPortrait" Type="ReignBeta.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" PortraitCacheKey="@TargetPortraitCacheKey" TargetAspect="1.0833" />
+                        <ReignPortraitWidget Id="TargetAIPortrait" Type="Reign.Client.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" PortraitCacheKey="@TargetPortraitCacheKey" TargetAspect="1.0833" />
                       </Children>
                     </Widget>
                     <Widget Id="TargetPortraitFrame" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="reign_diplomacy_portrait_overlay_v2" />

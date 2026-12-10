@@ -1,4 +1,4 @@
-using ReignBeta.Shared.Arena;
+using Reign.Shared.Arena;
 
 namespace Reign.Mcp.Tests;
 

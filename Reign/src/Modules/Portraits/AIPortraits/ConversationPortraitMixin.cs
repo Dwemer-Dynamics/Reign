@@ -8,7 +8,7 @@ using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection;
 using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
 using TaleWorlds.Library;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Runtime;
 
 namespace AIPortraits;
 

@@ -26,7 +26,7 @@
     <ProjectReference Include="..\..\..\ReignServer\shared\Reign.Core.Contracts\Reign.Core.Contracts.csproj" />
     <!-- Resolve Core's Contracts reference through the same path as the references above, so a single
          Reign.Core.Contracts project instance is built (two paths raced on its obj folder: CS2012). -->
-    <ProjectReference Include="..\..\..\Reign\Core\ReignBeta.Core.csproj"
+    <ProjectReference Include="..\..\..\Reign\Core\Reign.Core.csproj"
                       AdditionalProperties="ReignServerRoot=$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\..\ReignServer'))" />
     <Compile Include="..\..\..\ReignServer\tests\ReignLiveTest\Features\WorldSimulation\PassiveWorldCheckpointPolicy.cs"
              Link="Shared\PassiveWorldCheckpointPolicy.cs" />

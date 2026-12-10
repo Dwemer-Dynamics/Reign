@@ -1,7 +1,7 @@
 using System;
 using Newtonsoft.Json.Linq;
 
-namespace ReignBeta.Government.Campaign
+namespace Reign.Client.Government.Campaign
 {
     // Accepted terms are native-save facts. The transient load owner belongs to
     // the observer, not to this durable receipt.

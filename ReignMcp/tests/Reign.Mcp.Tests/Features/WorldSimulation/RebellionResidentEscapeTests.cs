@@ -1,4 +1,4 @@
-using EscapePolicy = ReignBeta.Rebellion.Campaign.ReignRebellionResidentEscape;
+using EscapePolicy = Reign.Client.Rebellion.Campaign.ReignRebellionResidentEscape;
 
 namespace Reign.Mcp.Tests;
 

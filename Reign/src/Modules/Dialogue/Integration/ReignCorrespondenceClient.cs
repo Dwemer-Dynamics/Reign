@@ -4,20 +4,20 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Court;
-using ReignBeta.World;
+using Reign.Client.Court;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
-using static ReignBeta.Platform.Integration.ReignServerClient;
-using ReignBeta.Dialogue.Runtime;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
+using static Reign.Client.Platform.Integration.ReignServerClient;
+using Reign.Client.Dialogue.Runtime;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Dialogue.Integration
+namespace Reign.Client.Dialogue.Integration
 {
     internal static class ReignCorrespondenceClient
     {
@@ -96,7 +96,7 @@ namespace ReignBeta.Dialogue.Integration
 
             IEnumerable<Hero> contacts = Hero.AllAliveHeroes
                 .Where(hero => ReignConversationEligibility.IsAdultLivingNpc(hero) && IsLegitimateContact(player, hero));
-            return (ReignBeta.UI.HiddenInformation.ReignHiddenInformationPolicy.IsCheatRevealEnabled
+            return (Reign.Client.UI.HiddenInformation.ReignHiddenInformationPolicy.IsCheatRevealEnabled
                     ? contacts.OrderByDescending(hero => hero.GetRelation(player))
                         .ThenBy(hero => hero.Name?.ToString() ?? hero.StringId)
                     : contacts.OrderBy(hero => hero.Name?.ToString())
@@ -236,7 +236,7 @@ namespace ReignBeta.Dialogue.Integration
         }
 
         // Game thread only, after the caller confirmed result.ImportFence and its owner.
-        internal static List<ReignBeta.World.ReignWorldActionRecord> ParseLetterActionRows(ReignLetterSendResult result)
+        internal static List<Reign.Client.World.ReignWorldActionRecord> ParseLetterActionRows(ReignLetterSendResult result)
             => ParseQueuedActionRows(result?.QueuedActionRows, result?.ImportFence);
 
         public static async Task<ReignLetterSendResult> SendEconomicShipmentLetterAsync(
@@ -510,7 +510,7 @@ namespace ReignBeta.Dialogue.Integration
             int nativeDelta = response.Value<int?>("nativeRelationDelta") ?? 0;
             if (response.Value<bool?>("ok") == true && nativeDelta != 0)
             {
-                await ReignMainThread.InvokeAsync(() => ReignBeta.Relationships.Campaign.ReignNativePlayerRelation.ApplySettled(subject, target, nativeDelta, true)).ConfigureAwait(false);
+                await ReignMainThread.InvokeAsync(() => Reign.Client.Relationships.Campaign.ReignNativePlayerRelation.ApplySettled(subject, target, nativeDelta, true)).ConfigureAwait(false);
             }
         }
 
@@ -602,14 +602,14 @@ namespace ReignBeta.Dialogue.Integration
             List<Hero> heroes = null;
             JObject payload = null;
             TaleWorlds.CampaignSystem.Campaign relationCampaign = null;
-            ReignBeta.Relationships.Campaign.ReignRelationshipCampaignBehavior relationBehavior = null;
+            Reign.Client.Relationships.Campaign.ReignRelationshipCampaignBehavior relationBehavior = null;
             string relationTimeline = "";
             Dictionary<string, Hero> heroById = null;
             // Provider completion resumes on a worker thread. Capture the whole
             // native input together before political sync can replace its lists.
             await ReignMainThread.InvokeAsync(() =>
             {
-                if (ReignBetaSettings.Instance?.EventRelationshipChangesEnabled == false || Hero.MainHero == null
+                if (ReignSettings.Instance?.EventRelationshipChangesEnabled == false || Hero.MainHero == null
                     || !RequestOwnerCurrent(requestOwner))
                     return;
 
@@ -906,7 +906,7 @@ namespace ReignBeta.Dialogue.Integration
         public List<ReignLetter> DeliveredLetters { get; set; } = new List<ReignLetter>();
         public List<ReignLetter> QueuedReplies { get; set; } = new List<ReignLetter>();
         public List<ReignNativeRelationChange> NativeRelationChanges { get; set; } = new List<ReignNativeRelationChange>();
-        public List<ReignBeta.World.ReignWorldActionRecord> QueuedActions { get; set; } = new List<ReignBeta.World.ReignWorldActionRecord>();
+        public List<Reign.Client.World.ReignWorldActionRecord> QueuedActions { get; set; } = new List<Reign.Client.World.ReignWorldActionRecord>();
     }
 
     public sealed class ReignNativeRelationChange
@@ -926,7 +926,7 @@ namespace ReignBeta.Dialogue.Integration
         public string CorrelationId { get; set; } = string.Empty;
         public double DispatchDay { get; set; }
         public double DeliveryDay { get; set; }
-        public List<ReignBeta.World.ReignWorldActionRecord> QueuedActions { get; set; } = new List<ReignBeta.World.ReignWorldActionRecord>();
+        public List<Reign.Client.World.ReignWorldActionRecord> QueuedActions { get; set; } = new List<Reign.Client.World.ReignWorldActionRecord>();
         // Raw accepted rows and the request's original load fence; imported only on the
         // game thread for a still-current owner. A stale owner leaves them to the outbox.
         internal JToken QueuedActionRows { get; set; }

@@ -1,12 +1,12 @@
 using System.Collections.Generic;
 using System.Linq;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Platform.Integration;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
 using NativeCampaign = TaleWorlds.CampaignSystem.Campaign;
 
-namespace ReignBeta.WorldSimulation.Economy
+namespace Reign.Client.WorldSimulation.Economy
 {
     internal static class ReignWarDraft
     {

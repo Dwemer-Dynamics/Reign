@@ -8,12 +8,12 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.WorldSimulation.Runtime;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.WorldSimulation.Runtime;
 
-namespace ReignBeta.Persistence.Integration
+namespace Reign.Client.Persistence.Integration
 {
     internal static class ReignSaveSyncCoordinator
     {

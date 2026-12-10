@@ -5,7 +5,7 @@ using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
 
-namespace ReignBeta.Portraits.UI
+namespace Reign.Client.Portraits.UI
 {
     internal sealed class ReignPortraitRefreshPopup : ScreenBase
     {

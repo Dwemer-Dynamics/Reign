@@ -4,9 +4,9 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.World;
-using ReignBeta.Government;
-using ReignBeta.Platform;
+using Reign.Client.World;
+using Reign.Client.Government;
+using Reign.Client.Platform;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.Party;
@@ -14,22 +14,22 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TerminalActionReportProtocol = Reign.Core.Contracts.Actions.TerminalActionReportProtocol;
-using ReignBeta.Dialogue.Integration;
-using ReignBeta.Diplomacy.World;
-using ReignBeta.Government.Campaign;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Domain;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.Platform.Settings;
-using ReignBeta.Relationships.Campaign;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.CampaignCommands;
-using ReignBeta.WorldSimulation.Runtime;
-using ReignBeta.WorldSimulation.World;
+using Reign.Client.Dialogue.Integration;
+using Reign.Client.Diplomacy.World;
+using Reign.Client.Government.Campaign;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Domain;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.Platform.Settings;
+using Reign.Client.Relationships.Campaign;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.CampaignCommands;
+using Reign.Client.WorldSimulation.Runtime;
+using Reign.Client.WorldSimulation.World;
 
-namespace ReignBeta.Platform.Campaign
+namespace Reign.Client.Platform.Campaign
 {
     public sealed partial class ReignAICampaignBehavior
     {
@@ -93,8 +93,8 @@ namespace ReignBeta.Platform.Campaign
             bool recorded = _agreements.Any(t => t != null && t.Kind == kind && SameAgreementPair(t, action)
                 && t.Reason == action.Reason && t.TermsJson == action.TermsJson);
             if (ReignServices.Agreement?.ReconcileImpossibleTreaty(action, recorded) != true) return false;
-            var result = ReignActionResult.Obsolete(ReignBeta.WorldSimulation.Actions.ReignUnfulfilledTreatyPolicy.Message,
-                ReignBeta.WorldSimulation.Actions.ReignUnfulfilledTreatyPolicy.ResultCode);
+            var result = ReignActionResult.Obsolete(Reign.Client.WorldSimulation.Actions.ReignUnfulfilledTreatyPolicy.Message,
+                Reign.Client.WorldSimulation.Actions.ReignUnfulfilledTreatyPolicy.ResultCode);
             RememberActionResult(action, result);
             if (action.Status == ReignWorldActionStatus.Cancelled) return true;
             action.Status = ReignWorldActionStatus.Cancelled;
@@ -127,7 +127,7 @@ namespace ReignBeta.Platform.Campaign
         {
             if (action == null || action.Type != ReignWorldActionType.RegularIssueCampaignOrder
                 || (action.IsTerminal && !(action.Status == ReignWorldActionStatus.Failed
-                    && action.FailureReason == ReignBeta.WorldSimulation.Actions.ReignCompletedOrderPolicy.StaleAuthorizationFailure))) return false;
+                    && action.FailureReason == Reign.Client.WorldSimulation.Actions.ReignCompletedOrderPolicy.StaleAuthorizationFailure))) return false;
             JObject terms;
             try { terms = JObject.Parse(action.TermsJson ?? "{}"); }
             catch (Newtonsoft.Json.JsonException) { return false; }
@@ -377,7 +377,7 @@ namespace ReignBeta.Platform.Campaign
 
         private static bool CanExecuteFamily(ReignWorldActionRecord action)
         {
-            ReignBetaSettings settings = ReignBetaSettings.Instance;
+            ReignSettings settings = ReignSettings.Instance;
             if (settings == null)
             {
                 return true;

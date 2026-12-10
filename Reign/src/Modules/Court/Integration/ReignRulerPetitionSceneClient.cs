@@ -5,19 +5,19 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Portraits.Integration;
+using Reign.Client.Portraits.Integration;
 using AIPortraits;
-using ReignBeta.Court;
-using ReignBeta.UI.ViewModels;
+using Reign.Client.Court;
+using Reign.Client.UI.ViewModels;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Court.Campaign;
-using ReignBeta.Court.UI;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Court.UI;
 
-namespace ReignBeta.Court.Integration
+namespace Reign.Client.Court.Integration
 {
     internal static class ReignRulerPetitionSceneClient
     {

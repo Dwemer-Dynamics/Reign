@@ -1,7 +1,7 @@
 ﻿using ArenaOverhaul.CampaignBehaviors.BehaviorManagers;
 using ArenaOverhaul.Helpers;
 using ArenaOverhaul.ModSettings;
-using ReignBeta.Shared.Arena;
+using Reign.Shared.Arena;
 
 using ArenaOverhaul.TeamTournament;
 

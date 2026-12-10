@@ -4,8 +4,8 @@ using System.Diagnostics;
 using System.Linq;
 using Helpers;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.Relationships.Campaign;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.Relationships.Campaign;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
@@ -17,7 +17,7 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using NativeCampaign = TaleWorlds.CampaignSystem.Campaign;
 
-namespace ReignBeta.WorldSimulation.Economy
+namespace Reign.Client.WorldSimulation.Economy
 {
     internal static class ReignMarketOpinionTestHost
     {

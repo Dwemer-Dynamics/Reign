@@ -5,15 +5,15 @@ using Helpers;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Government;
-using ReignBeta.Government.Campaign;
-using ReignBeta.Government.Domain;
-using ReignBeta.Persistence.Campaign;
+using Reign.Client.Government.Campaign;
+using Reign.Client.Government.Domain;
+using Reign.Client.Persistence.Campaign;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements.Buildings;
 using TaleWorlds.MountAndBlade;
 
-namespace ReignBeta.Government.Testing
+namespace Reign.Client.Government.Testing
 {
     internal static partial class ReignGovernmentTestControls
     {

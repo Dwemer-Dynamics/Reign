@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using ReignShared.Spymaster;
 
-namespace ReignBeta.Spymaster.Campaign
+namespace Reign.Client.Spymaster.Campaign
 {
     public enum ReignSpymasterPage
     {

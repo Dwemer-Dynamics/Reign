@@ -5,8 +5,8 @@ using HarmonyLib;
 using Helpers;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Economy;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors.AiBehaviors;
 using TaleWorlds.CampaignSystem.MapEvents;
@@ -14,11 +14,11 @@ using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 
-namespace ReignBeta.WorldSimulation.Economy
+namespace Reign.Client.WorldSimulation.Economy
 {
     internal static class ReignFrontierRaids
     {
-        private const string HookOwner = "com.bannerlordreign.reignbeta.frontierraids";
+        private const string HookOwner = "com.bannerlordreign.reign.frontierraids";
         private const double FrontierTravelDays = 2;
         private const double RaidWorkDays = 1;
         private const double DispatchLifeDays = 4;

@@ -3,24 +3,24 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using ReignBeta.Campaign;
-using ReignBeta.World;
-using ReignBeta.Shared;
+using Reign.Client.Campaign;
+using Reign.Client.World;
+using Reign.Shared;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
-using ReignBeta.Dialogue.Integration;
-using ReignBeta.Dialogue.Runtime;
-using ReignBeta.Platform.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Relationships.Campaign;
-using ReignBeta.UI.ViewModels;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Dialogue.Integration;
+using Reign.Client.Dialogue.Runtime;
+using Reign.Client.Platform.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Relationships.Campaign;
+using Reign.Client.UI.ViewModels;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Dialogue.UI
+namespace Reign.Client.Dialogue.UI
 {
-    public sealed class ReignCorrespondenceScreenVM : ViewModel, ReignBeta.Dialogue.UI.IReignActionHost
+    public sealed class ReignCorrespondenceScreenVM : ViewModel, Reign.Client.Dialogue.UI.IReignActionHost
     {
         public IReadOnlyList<Hero> ActionParticipants => _selected?.Hero == null ? new Hero[0] : new[] { _selected.Hero };
         public bool ActionBusy => IsBusy || _calibrationMode;
@@ -145,7 +145,7 @@ namespace ReignBeta.Dialogue.UI
             ReignLetterSendResult result = await SendProductionLetterAsync(
                 _selected.Hero,
                 body,
-                string.Empty, ActionDraft == null ? null : ReignBeta.Actions.ReignActionService.Copy(ActionDraft), owner);
+                string.Empty, ActionDraft == null ? null : Reign.Client.Actions.ReignActionService.Copy(ActionDraft), owner);
             await ReignMainThread.InvokeAsync(() =>
             {
                 if (!owner()) return;
@@ -154,7 +154,7 @@ namespace ReignBeta.Dialogue.UI
                     InformationManager.DisplayMessage(new InformationMessage("[Bannerlord Reign] Letter dispatched to " + _selected.Name + "."));
                     if (result.HeldActionId != null)
                         InformationManager.DisplayMessage(new InformationMessage("[Bannerlord Reign] [unknown: "
-                            + ReignBeta.WorldSimulation.Actions.ReignCompletedOrderPolicy.UncertainExecutionMarker + "]"));
+                            + Reign.Client.WorldSimulation.Actions.ReignCompletedOrderPolicy.UncertainExecutionMarker + "]"));
                     _close?.Invoke();
                     return;
                 }

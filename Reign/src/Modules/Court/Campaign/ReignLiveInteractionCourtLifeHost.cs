@@ -8,16 +8,16 @@ using System.Text;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Court;
-using ReignBeta.UI;
-using ReignBeta.Court.Campaign;
-using ReignBeta.Court.UI;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Persistence.Integration;
+using Reign.Client.Court;
+using Reign.Client.UI;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Court.UI;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Persistence.Integration;
 
-namespace ReignBeta.WorldSimulation.Campaign
+namespace Reign.Client.WorldSimulation.Campaign
 {
     public static partial class ReignLiveInteractionTestHost
     {

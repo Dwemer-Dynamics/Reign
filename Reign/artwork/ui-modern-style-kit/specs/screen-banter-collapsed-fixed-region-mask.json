@@ -1,7 +1,7 @@
 {
   "schema": "reign-fixed-region-composite-v1",
   "assetId": "party-banter-candidate-collapsed-plate",
-  "approvedReference": { "path": "../../../GUI/SpriteParts/ui_reignbeta_banter/reign_banter_collapsed.png", "sha256": "e7a3d1b173d19f982880b4c10b2e744fbd0931c9a721b97018169ac750e6e2dd" },
+  "approvedReference": { "path": "../../../GUI/SpriteParts/ui_reign_banter/reign_banter_collapsed.png", "sha256": "e7a3d1b173d19f982880b4c10b2e744fbd0931c9a721b97018169ac750e6e2dd" },
   "approvalPending": true,
   "canvas": { "width": 420, "height": 42 },
   "policy": "Collapsed candidate retains the same frozen material and complete frame; human/native acceptance remains pending.",

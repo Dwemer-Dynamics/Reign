@@ -11,7 +11,7 @@ const xml = read('GUI/Prefabs/ReignWarCouncilScreen.xml');
 const contract = JSON.parse(read('GUI/UiCalibration/modern-style-contract.json')).warCouncilMilitaryStanding;
 const hash = relative => createHash('sha256').update(fs.readFileSync(path.join(root, relative))).digest('hex');
 for (const asset of contract.sourceAssets) assert.equal(hash(asset.path.replace(/^Reign\//, '')), asset.sha256);
-assert.equal(hash('GUI/SpriteParts/ui_reignbeta_war_council/reign_war_council_calradia.png'), 'e9aeb15807953280e596f189b05bc61e9812af434eafcac3c116af873d632887');
+assert.equal(hash('GUI/SpriteParts/ui_reign_war_council/reign_war_council_calradia.png'), 'e9aeb15807953280e596f189b05bc61e9812af434eafcac3c116af873d632887');
 for (const [id, bounds] of [['PeaceStandingButton', contract.peaceControl], ['WarStandingButton', contract.warControl], ['PeaceForceDropdownButton', contract.peacePercentageControl]]) {
   const attrs = xml.match(new RegExp(`<ButtonWidget Id="${id}"[^>]+>`))[0];
   for (const [attribute, value] of [['MarginLeft', bounds[0]], ['MarginTop', bounds[1]], ['SuggestedWidth', bounds[2]], ['SuggestedHeight', bounds[3]]])

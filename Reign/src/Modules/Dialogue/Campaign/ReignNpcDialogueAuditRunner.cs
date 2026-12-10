@@ -3,19 +3,19 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.UI;
-using ReignBeta.UI.ViewModels;
+using Reign.Client.UI;
+using Reign.Client.UI.ViewModels;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
-using ReignBeta.Dialogue.Integration;
-using ReignBeta.Dialogue.Runtime;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
+using Reign.Client.Dialogue.Integration;
+using Reign.Client.Dialogue.Runtime;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
 
-namespace ReignBeta.Dialogue.Campaign
+namespace Reign.Client.Dialogue.Campaign
 {
     public static class ReignNpcDialogueAuditRunner
     {
@@ -37,7 +37,7 @@ namespace ReignBeta.Dialogue.Campaign
         public static void ApplicationTick(float dt)
         {
             if (_remotePollInFlight || DateTime.UtcNow < _nextRemotePollUtc) return;
-            ReignBetaSettings settings = ReignBetaSettings.Instance;
+            ReignSettings settings = ReignSettings.Instance;
             TaleWorlds.CampaignSystem.Campaign campaign = TaleWorlds.CampaignSystem.Campaign.Current;
             if (settings == null
                 || !settings.McmTestModeEnabled
@@ -118,7 +118,7 @@ namespace ReignBeta.Dialogue.Campaign
 
         public static void StartFromMcm()
         {
-            ReignBetaSettings settings = ReignBetaSettings.Instance;
+            ReignSettings settings = ReignSettings.Instance;
             if (settings == null || !settings.McmTestModeEnabled)
             {
                 Show("Enable Debug Controls before starting an NPC dialogue audit.");
@@ -278,7 +278,7 @@ namespace ReignBeta.Dialogue.Campaign
             _stopRequested = false;
             int seed = requestedSeed ?? unchecked((int)DateTime.UtcNow.Ticks);
             _runId = "npc-dialogue-" + DateTime.UtcNow.ToString("yyyyMMddHHmmss") + "-" + unchecked((uint)seed).ToString("X8");
-            ReignBetaSettings settings = ReignBetaSettings.Instance;
+            ReignSettings settings = ReignSettings.Instance;
             bool oldDiplomacy = settings?.ExecuteDiplomacyActions ?? false;
             bool oldStrategy = settings?.ExecuteStrategyPlans ?? false;
             bool oldPolitics = settings?.ExecuteInternalPoliticsActions ?? false;

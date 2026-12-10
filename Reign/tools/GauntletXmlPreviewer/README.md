@@ -248,7 +248,7 @@ Pure positioning uses bounds and difference evidence. Image-to-image generation 
 
 ## Runtime sprite contract
 
-After adding or changing a `ui_reignbeta_*` sprite part or `GUI/ReignBetaSpriteData.xml`, rebuild the game-readable sheets:
+After adding or changing a `ui_reign_*` sprite part or `GUI/ReignSpriteData.xml`, rebuild the game-readable sheets:
 
 ```powershell
 tools\GauntletXmlPreviewer\build-runtime-sprite-sheets.ps1
@@ -285,7 +285,7 @@ The previewer also parses `GenericSprite` versus `NineRegionSprite` definitions 
 - `assets/event-*-button.svg` contains the supplied Social Event button reference artwork. Matching raster sprite parts are validated against the game atlas; baked-label XML children remain hidden so Bannerlord does not draw a second label over the artwork.
 - `assets/event-interface-background.png` is the supplied full-resolution Social Event surface texture, applied to the selected root overlay without changing its XML identity.
 
-New Reign interfaces should normally require fixture additions, a declared sprite part, or a small renderer capability instead of screen-specific preview code. Any new `ui_reignbeta_*` category is included by the generator automatically.
+New Reign interfaces should normally require fixture additions, a declared sprite part, or a small renderer capability instead of screen-specific preview code. Any new `ui_reign_*` category is included by the generator automatically.
 
 Frame apertures and layer ordering belong in `GUI/UiCalibration/frame-fit-contracts.json`. The diplomacy wreath contract records its measured transparent opening and requires the reusable order `clipped content viewport -> content texture -> decorative overlay`; browser-only decorations must not be used to conceal a missing runtime clipping layer.
 

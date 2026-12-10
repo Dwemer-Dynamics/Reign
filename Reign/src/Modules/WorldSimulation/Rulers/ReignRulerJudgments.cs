@@ -4,7 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using HarmonyLib;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Shared.Rulers;
+using Reign.Shared.Rulers;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Party;
@@ -14,14 +14,14 @@ using TaleWorlds.Library;
 using TaleWorlds.Localization;
 using TaleWorlds.MountAndBlade;
 using NativeCampaign = TaleWorlds.CampaignSystem.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Rebellion.Campaign;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.News;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.Persistence.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Rebellion.Campaign;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.News;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.Persistence.Campaign;
 
-namespace ReignBeta.WorldSimulation.Rulers
+namespace Reign.Client.WorldSimulation.Rulers
 {
     internal sealed class RulerAppealTarget
     {
@@ -212,7 +212,7 @@ namespace ReignBeta.WorldSimulation.Rulers
         {
             if (!ReignRulerPolicy.DecisionDue(j, Day) || !HeldForJudgment(j)) return;
             if (_presenting || Mission.Current != null || NativeCampaign.Current.ConversationManager.IsConversationInProgress || MobileParty.MainParty?.MapEvent != null
-                || ReignBeta.Diplomacy.UI.ReignDiplomacyAnnouncementScreenManager.IsOpen || InformationManager.IsAnyInquiryActive()) return;
+                || Reign.Client.Diplomacy.UI.ReignDiplomacyAnnouncementScreenManager.IsOpen || InformationManager.IsAnyInquiryActive()) return;
             var rows = Enum.GetValues(typeof(RulerVerdict)).Cast<RulerVerdict>().Where(v => Eligible(j, v)).Select(v => new InquiryElement(v, Label(v), null)).ToList();
             _presenting = true;
             MBInformationManager.ShowMultiSelectionInquiry(new MultiSelectionInquiryData("Captured ruler", "Decide the fate of " + (HeroById(j.PrisonerId)?.Name?.ToString() ?? "the captive") + ". Executions allow eight days for escape or rescue; ransom is forbidden after sentencing.",

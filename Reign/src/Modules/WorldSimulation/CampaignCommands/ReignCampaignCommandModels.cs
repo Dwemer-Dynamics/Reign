@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 
-namespace ReignBeta.WorldSimulation.CampaignCommands
+namespace Reign.Client.WorldSimulation.CampaignCommands
 {
     public sealed class ReignCampaignCommandCapability
     {

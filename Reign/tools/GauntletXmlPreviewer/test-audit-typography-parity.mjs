@@ -19,7 +19,7 @@ const packagedLicensePath = path.join(tempRoot, "GUI", "Fonts", liveFontAlias, "
 const provenanceRoot = path.join(tempRoot, "artwork", "ui-modern-style-kit", "font-sources");
 const provenancePath = path.join(provenanceRoot, "provenance.json");
 const sourceLicensePath = path.join(provenanceRoot, "Cormorant-v4.002-OFL.txt");
-const spriteDataPath = path.join(tempRoot, "GUI", "ReignBetaSpriteData.xml");
+const spriteDataPath = path.join(tempRoot, "GUI", "ReignSpriteData.xml");
 const manifestPath = path.join(tempRoot, "GUI", "RuntimeSpriteSheets", "manifest.json");
 const runtimeAtlasPath = path.join(tempRoot, "GUI", "RuntimeSpriteSheets", liveFontCategory, `${liveFontCategory}_1.png`);
 const cases = [];
@@ -284,7 +284,7 @@ ${chars}
   fs.writeFileSync(spriteDataPath, spriteData, "utf8");
   const manifest = {
     version: 1,
-    spriteDataPath: "GUI/ReignBetaSpriteData.xml",
+    spriteDataPath: "GUI/ReignSpriteData.xml",
     spriteDataSha256: sha256(Buffer.from(spriteData, "utf8")),
     categories: {
       [liveFontCategory]: {

@@ -33,7 +33,7 @@ if ($usesCanonicalValidator) {
 $isScopedMcpRepair =
     $command -match '(?i)REIGN_MCP_REPAIR\s*=\s*(?:1|true)' -and
     $command -match '(?i)ReignMcp' -and
-    $command -notmatch '(?i)ReignBeta(?:Server)?|BannerlordEditorMcp|NativeCharacterImageGenerator'
+    $command -notmatch '(?i)Reign[\\/]+(?:src|Core|Testing|GUI|tools)\b|Reign(?:\.Core|\.Testing)?\.csproj|ReignServer|BannerlordEditorMcp|NativeCharacterImageGenerator'
 if ($isScopedMcpRepair) {
     exit 0
 }
@@ -45,7 +45,7 @@ $directMsBuild =
 $directVstest =
     $command -match '(?i)(?:^|[\s;&|])(?:&\s*)?(?:"[^"]*[\\/]vstest\.console(?:\.exe)?"|vstest\.console(?:\.exe)?)\b'
 $directVerification =
-    $command -match '(?i)(?:ReignBetaServer|ReignVerification)(?:\.exe)?[^\r\n]*--run-verification'
+    $command -match '(?i)(?:ReignServer|ReignVerification)(?:\.exe)?[^\r\n]*--run-verification'
 # The paired deployment entry point only activates report-bound artifacts. Resolve
 # each literal path separately so mentioning it cannot exempt another legacy
 # script or a direct build elsewhere in the command.

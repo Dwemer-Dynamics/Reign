@@ -9,14 +9,14 @@ using Reign.Relationships;
 using Reign.Core.Contracts.Relationships;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Relationships.Integration;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Relationships.Integration;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Relationships.Campaign
+namespace Reign.Client.Relationships.Campaign
 {
     public sealed partial class ReignRelationshipCampaignBehavior
     {
@@ -73,13 +73,13 @@ namespace ReignBeta.Relationships.Campaign
         private void SyncMarriageOutbox(IDataStore dataStore)
         {
             if(dataStore.IsSaving)
-                _directorOutboxChunks=ReignBeta.Persistence.Save.ReignSavePayloadCodec.Encode(JsonConvert.SerializeObject(_directorOutbox));
+                _directorOutboxChunks=Reign.Client.Persistence.Save.ReignSavePayloadCodec.Encode(JsonConvert.SerializeObject(_directorOutbox));
             dataStore.SyncData("_reignMarriageOutboxChunksV1",ref _directorOutboxChunks);
             if(dataStore.IsLoading)
             {
                 _directorHeader.Clear();
                 _directorOutbox=_directorOutboxChunks?.Count>0
-                    ?JsonConvert.DeserializeObject<List<string>>(ReignBeta.Persistence.Save.ReignSavePayloadCodec.Decode(_directorOutboxChunks))
+                    ?JsonConvert.DeserializeObject<List<string>>(Reign.Client.Persistence.Save.ReignSavePayloadCodec.Decode(_directorOutboxChunks))
                         ??throw new InvalidOperationException("Marriage outbox save payload is null.")
                     :new List<string>();
             }

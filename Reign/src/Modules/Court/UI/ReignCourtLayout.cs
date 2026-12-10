@@ -1,6 +1,6 @@
 using System;
 
-namespace ReignBeta.Court.UI
+namespace Reign.Client.Court.UI
 {
     // Uniform authored-space fit; keep these constants in parity with court-layout.js.
     public static class ReignCourtLayout

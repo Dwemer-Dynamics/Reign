@@ -5,10 +5,10 @@ using Newtonsoft.Json;
 using Reign.Core.Contracts.Dialogue;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
-using ReignBeta.Persistence.Save;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Persistence.Save;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.Dialogue.Campaign
+namespace Reign.Client.Dialogue.Campaign
 {
     public sealed class ReignXpCampaignBehavior : CampaignBehaviorBase
     {

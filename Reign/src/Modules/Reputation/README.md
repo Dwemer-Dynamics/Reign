@@ -11,7 +11,7 @@ Reputation. Combat, ruler and court-personality reputation behaviours.
 | `Campaign` | 6 |
 | `Domain` | 1 |
 
-Namespaces in use: `ReignBeta.Reputation.Campaign (5)`, `ReignBeta.Reputation.Domain (1)`, `ReignBeta.WorldSimulation.Campaign (1)`.
+Namespaces in use: `Reign.Client.Reputation.Campaign (5)`, `Reign.Client.Reputation.Domain (1)`, `Reign.Client.WorldSimulation.Campaign (1)`.
 
 ## Public surface
 

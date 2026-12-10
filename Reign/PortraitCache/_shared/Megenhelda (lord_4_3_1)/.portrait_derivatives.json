@@ -70,7 +70,7 @@
       "sha256": "30db3ce5d439d350066f0fb0df4893267bb266ce78650dd61606bdcd3e856c4f"
     },
     "codecAssembly": {
-      "path": "D:/Projects/Reign/.codex-build/reign-mcp/validation/20261007-181216-5bee7061/client/out/ReignBeta.dll",
+      "path": "D:/Projects/Reign/.codex-build/reign-mcp/validation/20261007-181216-5bee7061/client/out/Reign.dll",
       "sha256": "498c5d8e7af24226dbf5b9d37147fd562cf0e42b6477b6f4607f6011905ac5b8"
     },
     "authorization": {

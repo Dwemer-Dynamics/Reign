@@ -5,32 +5,32 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Shared;
+using Reign.Shared;
 #if !REIGN_EXCLUDE_COURT
-using ReignBeta.Court;
+using Reign.Client.Court;
 #endif
-using ReignBeta.UI;
+using Reign.Client.UI;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Dialogue.Integration;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
-using ReignBeta.Relationships.Integration;
-using ReignBeta.WorldSimulation.Campaign;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Dialogue.Integration;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
+using Reign.Client.Relationships.Integration;
+using Reign.Client.WorldSimulation.Campaign;
 #if !REIGN_EXCLUDE_COURT
-using ReignBeta.Court.Campaign;
+using Reign.Client.Court.Campaign;
 #endif
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Relationships.Campaign
+namespace Reign.Client.Relationships.Campaign
 {
     public sealed partial class ReignRelationshipCampaignBehavior : CampaignBehaviorBase
     {
@@ -93,7 +93,7 @@ namespace ReignBeta.Relationships.Campaign
         public void ApplicationTick(float deltaTime)
         {
             TryScheduleRealtimeDirectorActionPoll();
-            if (ReignBetaSettings.Instance?.PassiveRelationshipDirectorEnabled != false) _ = UploadDirectorPeriodAsync();
+            if (ReignSettings.Instance?.PassiveRelationshipDirectorEnabled != false) _ = UploadDirectorPeriodAsync();
             OnTick(deltaTime);
         }
 
@@ -102,7 +102,7 @@ namespace ReignBeta.Relationships.Campaign
             if (ReignCampaignInitializationGate.IsPending
                 || TaleWorlds.CampaignSystem.Campaign.Current == null
                 || Hero.MainHero == null
-                || ReignBetaSettings.Instance?.PassiveRelationshipDirectorEnabled == false)
+                || ReignSettings.Instance?.PassiveRelationshipDirectorEnabled == false)
                 return;
             long now = DateTime.UtcNow.Ticks;
             long last = Interlocked.Read(ref _lastDirectorActionPollUtcTicks);
@@ -566,7 +566,7 @@ namespace ReignBeta.Relationships.Campaign
 
         private void TryScheduleAutonomousMail(float day)
         {
-            if (ReignBetaSettings.Instance?.CorrespondenceEnabled == false
+            if (ReignSettings.Instance?.CorrespondenceEnabled == false
                 || !ReignCampaignPreparationCampaignBehavior.AreAutonomousWorldSystemsUnlocked(day)
                 || ReignSaveSyncCoordinator.IsAlignmentPending
                 || _autonomousMailEvaluationInFlight) return;
@@ -681,7 +681,7 @@ namespace ReignBeta.Relationships.Campaign
         private void TrySchedulePassiveRelationshipSnapshots(float day)
         {
             if (ReignCampaignInitializationGate.IsPending) return;
-            if (ReignBetaSettings.Instance?.PassiveRelationshipDirectorEnabled == false) return;
+            if (ReignSettings.Instance?.PassiveRelationshipDirectorEnabled == false) return;
             if (!_ambientConfirmedCadenceInitialized)
             {
                 // Older builds persisted the attempt day before the server accepted
@@ -704,7 +704,7 @@ namespace ReignBeta.Relationships.Campaign
                 _lastAmbientCapturedDay = -1000;
                 _lastAmbientCapturedTimelineId = currentTimelineId;
             }
-            if (ReignBetaSettings.Instance?.AmbientRelationshipDriftEnabled != false
+            if (ReignSettings.Instance?.AmbientRelationshipDriftEnabled != false
                 && dayKey > _lastAmbientCapturedDay)
             {
                 try
@@ -719,7 +719,7 @@ namespace ReignBeta.Relationships.Campaign
             }
             // Capture observed weekly state independently of uploads and ambient processing.
             CaptureDirectorPeriod(CampaignTime.Now.ToDays);
-            bool ambientDue=ReignBetaSettings.Instance?.AmbientRelationshipDriftEnabled!=false && day-_lastAmbientSnapshotDay>=0.9f;
+            bool ambientDue=ReignSettings.Instance?.AmbientRelationshipDriftEnabled!=false && day-_lastAmbientSnapshotDay>=0.9f;
             if(!_ambientSnapshotInFlight&&ambientDue)
             {
                 _ambientSnapshotInFlight=true;

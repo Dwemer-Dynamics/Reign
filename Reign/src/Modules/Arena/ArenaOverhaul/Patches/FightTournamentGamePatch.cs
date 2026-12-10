@@ -225,7 +225,7 @@ namespace ArenaOverhaul.Patches
 
         private static MBList<ItemObject> GetCompatibleRegularRewardItems(TournamentModel model, Town town, int minValue, int maxValue)
         {
-            return new MBList<ItemObject>(ReignBeta.Shared.Arena.TournamentPrizeVariety.FreshPool(
+            return new MBList<ItemObject>(Reign.Shared.Arena.TournamentPrizeVariety.FreshPool(
                 model.GetRegularRewardItems(town, minValue, maxValue), item => item.StringId,
                 TournamentRewardManager.RecentTournamentPrizeItemIds));
         }
@@ -237,7 +237,7 @@ namespace ArenaOverhaul.Patches
             {
                 FilterByCulture(items, townCulture);
             }
-            return new MBList<ItemObject>(ReignBeta.Shared.Arena.TournamentPrizeVariety.FreshPool(items, item => item.StringId,
+            return new MBList<ItemObject>(Reign.Shared.Arena.TournamentPrizeVariety.FreshPool(items, item => item.StringId,
                 TournamentRewardManager.RecentTournamentPrizeItemIds));
         }
 
@@ -260,7 +260,7 @@ namespace ArenaOverhaul.Patches
         }
 
         internal static bool ShouldPrizeBeRerolled(int lastRecordedNobleCountForTournamentPrize, int participantingNoblesCount) =>
-            ReignBeta.Shared.Arena.TournamentPrizeVariety.ShouldReroll(Settings.Instance!.TournamentPrizeRerollCondition.SelectedIndex,
+            Reign.Shared.Arena.TournamentPrizeVariety.ShouldReroll(Settings.Instance!.TournamentPrizeRerollCondition.SelectedIndex,
                 lastRecordedNobleCountForTournamentPrize, participantingNoblesCount);
 
         internal static int GetRegularRewardItemMinValue()

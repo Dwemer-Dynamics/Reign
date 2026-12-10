@@ -3,9 +3,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using TaleWorlds.CampaignSystem.Settlements;
-using static ReignBeta.Platform.Integration.ReignServerClient;
+using static Reign.Client.Platform.Integration.ReignServerClient;
 
-namespace ReignBeta.Characters.Integration
+namespace Reign.Client.Characters.Integration
 {
     internal static class ReignTownNotableProfileClient
     {

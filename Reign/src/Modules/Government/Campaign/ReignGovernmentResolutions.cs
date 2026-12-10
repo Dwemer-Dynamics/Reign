@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Government;
 #if !REIGN_EXCLUDE_COURT
-using ReignBeta.Court;
+using Reign.Client.Court;
 #endif
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
@@ -16,15 +16,15 @@ using TaleWorlds.CampaignSystem.Settlements.Buildings;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.ObjectSystem;
-using ReignBeta.Government.Integration;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Government.Integration;
+using Reign.Client.Platform.Integration;
 #if !REIGN_EXCLUDE_COURT
-using ReignBeta.Court.Campaign;
-using ReignBeta.Spymaster.Campaign;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Spymaster.Campaign;
 #endif
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Government.Campaign
+namespace Reign.Client.Government.Campaign
 {
     public sealed partial class ReignGovernmentCampaignBehavior
     {
@@ -685,7 +685,7 @@ namespace ReignBeta.Government.Campaign
             {
                 float beforeHearth = settlement.Village.Hearth;
                 settlement.Village.Hearth = MathF.Max(0f, settlement.Village.Hearth + reward.HearthOrSecurity);
-                ReignBeta.WorldSimulation.Economy.ReignWarEconomyTransactions.RecordHearthGrant("government_resolution", settlement.Village, beforeHearth);
+                Reign.Client.WorldSimulation.Economy.ReignWarEconomyTransactions.RecordHearthGrant("government_resolution", settlement.Village, beforeHearth);
             }
             ApplyRelation(kingdom.Leader, FindHero(record.SpeakerHeroStringId), reward.SpeakerRelation);
             state.Revision++;
@@ -717,7 +717,7 @@ namespace ReignBeta.Government.Campaign
             {
                 float beforeHearth = settlement.Village.Hearth;
                 settlement.Village.Hearth = MathF.Max(0f, settlement.Village.Hearth + local);
-                ReignBeta.WorldSimulation.Economy.ReignWarEconomyTransactions.RecordHearthGrant("government_resolution", settlement.Village, beforeHearth);
+                Reign.Client.WorldSimulation.Economy.ReignWarEconomyTransactions.RecordHearthGrant("government_resolution", settlement.Village, beforeHearth);
             }
             ApplyRelation(kingdom.Leader, FindHero(record.SpeakerHeroStringId), relation);
             state.Revision++;
@@ -812,7 +812,7 @@ namespace ReignBeta.Government.Campaign
             {
                 float beforeHearth = settlement.Village.Hearth;
                 settlement.Village.Hearth = MathF.Max(0f, settlement.Village.Hearth + 0.5f);
-                ReignBeta.WorldSimulation.Economy.ReignWarEconomyTransactions.RecordHearthGrant("government_resolution", settlement.Village, beforeHearth);
+                Reign.Client.WorldSimulation.Economy.ReignWarEconomyTransactions.RecordHearthGrant("government_resolution", settlement.Village, beforeHearth);
             }
 
             record.CurrentValue += 1f;

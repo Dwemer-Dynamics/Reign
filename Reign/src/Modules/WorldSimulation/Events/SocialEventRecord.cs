@@ -4,10 +4,10 @@ using System.Linq;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.SaveSystem;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.Events;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.Events;
 
-namespace ReignBeta.Events
+namespace Reign.Client.Events
 {
     public class SocialEventRecord
     {

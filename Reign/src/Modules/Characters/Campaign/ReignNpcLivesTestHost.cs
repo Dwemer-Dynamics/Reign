@@ -3,9 +3,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Actions;
-using ReignBeta.World;
-using ReignBeta.Actions;
-using ReignBeta.Shared.Characters;
+using Reign.Client.World;
+using Reign.Client.Actions;
+using Reign.Shared.Characters;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
 using TaleWorlds.CampaignSystem.Encounters;
@@ -14,18 +14,18 @@ using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
-using static ReignBeta.Characters.Campaign.ReignNpcLivesBehavior;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Characters.UI;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Integration;
-using ReignBeta.WorldSimulation.Actions;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
+using static Reign.Client.Characters.Campaign.ReignNpcLivesBehavior;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Characters.UI;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.WorldSimulation.Actions;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Campaign
+namespace Reign.Client.WorldSimulation.Campaign
 {
     public static partial class ReignLiveInteractionTestHost
     {
@@ -394,7 +394,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                             ReignLiveInteractionTestHost.HoldNpcLivesEncounterCleanup(campaign);
                             TryAcknowledgeControlledRescueConversation(lives, encounterId, witnessedRescueCaptor);
                             string status = lives._storyEncounters.TryGetValue(encounterId, out var record) ? record.Value<string>("status") : "";
-                            if (!ReignBeta.Shared.Characters.NpcLivesPolicy.NativeEncounterSettled(Mission.Current != null,
+                            if (!Reign.Shared.Characters.NpcLivesPolicy.NativeEncounterSettled(Mission.Current != null,
                                 MobileParty.MainParty?.MapEvent != null, status) || lives._outbox.Count != 0 || lives._busy
                                 || lives.State.Effects.Any(e => e.StoryId == storyId && e.Kind == "skill_xp" && !lives._nativeEffects.Contains(e.Id))) return null;
                             return NativeLifeEvidence(lives, storyId);

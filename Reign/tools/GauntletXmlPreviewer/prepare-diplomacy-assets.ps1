@@ -111,7 +111,7 @@ public static class ReignDiplomacyAssetProcessor
 }
 '@
 
-$outputRoot = Join-Path $ModuleRoot 'GUI\SpriteParts\ui_reignbeta_diplomacy'
+$outputRoot = Join-Path $ModuleRoot 'GUI\SpriteParts\ui_reign_diplomacy'
 New-Item -ItemType Directory -Path $outputRoot -Force | Out-Null
 
 function Resolve-Artwork([string]$fileName) {

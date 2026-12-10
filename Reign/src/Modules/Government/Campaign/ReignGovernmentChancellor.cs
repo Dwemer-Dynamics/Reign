@@ -5,21 +5,21 @@ using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Government;
-using ReignBeta.Campaign;
+using Reign.Client.Campaign;
 #if !REIGN_EXCLUDE_COURT
-using ReignBeta.Court;
+using Reign.Client.Court;
 #endif
 using TaleWorlds.CampaignSystem;
-using ReignBeta.Government.Domain;
-using ReignBeta.Government.Integration;
-using ReignBeta.Platform.Integration;
-using ReignBeta.WorldSimulation.Campaign;
+using Reign.Client.Government.Domain;
+using Reign.Client.Government.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.WorldSimulation.Campaign;
 #if !REIGN_EXCLUDE_COURT
-using ReignBeta.Court.Campaign;
+using Reign.Client.Court.Campaign;
 #endif
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Government.Campaign
+namespace Reign.Client.Government.Campaign
 {
     public sealed partial class ReignGovernmentCampaignBehavior
     {

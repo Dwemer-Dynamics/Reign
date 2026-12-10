@@ -4,9 +4,9 @@ using TaleWorlds.Core;
 using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.WorldSimulation.Combat
+namespace Reign.Client.WorldSimulation.Combat
 {
     // Mission-local only: never persisted to a hero, campaign, save or RBM setting.
     internal sealed class ReignPlayerGodMode : MissionLogic

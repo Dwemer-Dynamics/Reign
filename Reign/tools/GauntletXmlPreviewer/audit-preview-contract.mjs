@@ -472,7 +472,7 @@ function auditToolContract() {
   if (previewServer.includes("if (Test-BannerlordRunning) { throw")) {
     contractErrors.push("Installed prefab replacement is still blocked while Bannerlord runs, preventing the intended edit-install-close-reopen workflow.");
   }
-  const notablePopup = path.join(moduleRoot, "GUI", "SpriteParts", "ui_reignbeta_generation", "reign_notable_generation_popup.png");
+  const notablePopup = path.join(moduleRoot, "GUI", "SpriteParts", "ui_reign_generation", "reign_notable_generation_popup.png");
   const cleanedPopupSha256 = "61234d4978beee9a0abd289433cfcb343646807b1a48d389122674ef0bc2c4a7";
   const actualPopupSha256 = fs.existsSync(notablePopup)
     ? createHash("sha256").update(fs.readFileSync(notablePopup)).digest("hex")

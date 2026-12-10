@@ -1,7 +1,7 @@
 {
   "schema": "reign-fixed-region-composite-v1",
   "assetId": "party-banter-candidate-plate",
-  "approvedReference": { "path": "../../../GUI/SpriteParts/ui_reignbeta_banter/reign_banter_panel.png", "sha256": "1d575d2e8b2d55815fbe729f993f5da6cf405a803044cf698ac6a019cbcd5a19" },
+  "approvedReference": { "path": "../../../GUI/SpriteParts/ui_reign_banter/reign_banter_panel.png", "sha256": "1d575d2e8b2d55815fbe729f993f5da6cf405a803044cf698ac6a019cbcd5a19" },
   "approvalPending": true,
   "canvas": { "width": 420, "height": 220 },
   "policy": "Deterministic candidate from frozen palette and one owning vector plate; retained reference fidelity does not certify human approval.",

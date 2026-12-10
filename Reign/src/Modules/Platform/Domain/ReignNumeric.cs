@@ -1,6 +1,6 @@
 using System;
 
-namespace ReignBeta.Platform.Domain
+namespace Reign.Client.Platform.Domain
 {
     // Shared numeric guards for game-free client policies.
     internal static class ReignNumeric

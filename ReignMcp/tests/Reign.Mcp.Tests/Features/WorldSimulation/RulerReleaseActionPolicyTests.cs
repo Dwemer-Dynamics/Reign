@@ -1,5 +1,5 @@
-using ReignBeta.WorldSimulation.Domain;
-using ReignBeta.WorldSimulation.World;
+using Reign.Client.WorldSimulation.Domain;
+using Reign.Client.WorldSimulation.World;
 using Xunit;
 
 namespace Reign.Mcp.Tests.Features.WorldSimulation;

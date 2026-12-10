@@ -7,11 +7,11 @@ using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Election;
 using TaleWorlds.CampaignSystem.Settlements;
-using static ReignBeta.Government.Campaign.ReignGovernmentCampaignBehavior;
-using ReignBeta.Government.Campaign;
-using ReignBeta.Government.Domain;
+using static Reign.Client.Government.Campaign.ReignGovernmentCampaignBehavior;
+using Reign.Client.Government.Campaign;
+using Reign.Client.Government.Domain;
 
-namespace ReignBeta.Government.Testing
+namespace Reign.Client.Government.Testing
 {
     internal static partial class ReignGovernmentTestControls
     {

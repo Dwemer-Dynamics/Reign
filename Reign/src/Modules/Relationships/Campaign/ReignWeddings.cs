@@ -5,9 +5,9 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Actions;
 using Reign.Relationships;
-using ReignBeta.Actions;
-using ReignBeta.Events;
-using ReignBeta.Family;
+using Reign.Client.Actions;
+using Reign.Client.Events;
+using Reign.Client.Family;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Party;
@@ -15,17 +15,17 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Characters.Family;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Persistence.Save;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Relationships.Integration;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Characters.Family;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Persistence.Save;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Relationships.Integration;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Relationships.Campaign
+namespace Reign.Client.Relationships.Campaign
 {
     internal enum WeddingState
     {
@@ -68,7 +68,7 @@ namespace ReignBeta.Relationships.Campaign
         private DateTime _weddingReportRetryUtc;
 
         internal static bool WeddingFeatureReady => ReignMarriagePatches.WeddingsReady
-            && ReignBeta.Platform.Settings.ReignBetaSettings.Instance?.Enabled != false && Instance != null;
+            && Reign.Client.Platform.Settings.ReignSettings.Instance?.Enabled != false && Instance != null;
 
         private void SyncWeddings(IDataStore store)
         {
@@ -244,7 +244,7 @@ namespace ReignBeta.Relationships.Campaign
                 return;
             }
             _openWeddingChoice = match.Id;
-            if (!ReignBeta.Dialogue.UI.ReignActionBuilder.OpenWeddingTownPicker(WeddingNames(match), towns, town =>
+            if (!Reign.Client.Dialogue.UI.ReignActionBuilder.OpenWeddingTownPicker(WeddingNames(match), towns, town =>
                 {
                     if (WeddingChoiceCurrent(match)) BookWedding(match, town);
                 }, () => _openWeddingChoice = ""))

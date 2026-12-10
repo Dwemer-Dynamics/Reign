@@ -1,6 +1,6 @@
 using System;
 
-namespace ReignBeta.Reputation.Campaign
+namespace Reign.Client.Reputation.Campaign
 {
     internal sealed class ReignSiegeOutcomeReceipt
     {

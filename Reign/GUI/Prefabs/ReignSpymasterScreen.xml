@@ -13,7 +13,7 @@
               <Children>
                 <Widget Id="SpymasterPortraitClip" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
                   <Children>
-                    <ReignPortraitWidget Type="ReignBeta.UI.Widgets.ReignPortraitWidget" IsVisible="@ShowSpymasterAiPortrait" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" PortraitCacheKey="@PortraitCacheKey" TargetAspect="0.5085" UseFullBody="true" />
+                    <ReignPortraitWidget Type="Reign.Client.UI.Widgets.ReignPortraitWidget" IsVisible="@ShowSpymasterAiPortrait" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" PortraitCacheKey="@PortraitCacheKey" TargetAspect="0.5085" UseFullBody="true" />
                     <Widget IsVisible="@ShowSpymasterTableauFallback" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
                       <Children>
                         <CharacterTableauWidget DataSource="{SpymasterModel}" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="329" SuggestedHeight="647" HorizontalAlignment="Center" VerticalAlignment="Bottom" PositionYOffset="0" BannerCodeText="@BannerCodeText" BodyProperties="@BodyProperties" CharStringId="@CharStringId" EquipmentCode="@EquipmentCode" IsFemale="@IsFemale" MountCreationKey="@MountCreationKey" StanceIndex="@StanceIndex" ArmorColor1="@ArmorColor1" ArmorColor2="@ArmorColor2" Race="@Race" IsTableauEnabled="@IsTableauEnabled" DoNotUseCustomScale="true" />

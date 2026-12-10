@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Newtonsoft.Json.Linq;
-using ReignBeta.PartyAgency;
-using ReignBeta.Characters.World;
+using Reign.Client.PartyAgency;
+using Reign.Client.Characters.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Naval;
 using TaleWorlds.CampaignSystem.Party;
@@ -13,11 +13,11 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.Settlements.Workshops;
 using TaleWorlds.Core;
 using TaleWorlds.ObjectSystem;
-using ReignBeta.World;
-using ReignBeta.WorldSimulation.PartyAgency;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.World;
+using Reign.Client.WorldSimulation.PartyAgency;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.World
+namespace Reign.Client.WorldSimulation.World
 {
     public sealed class ReignTradeTermQuote
     {

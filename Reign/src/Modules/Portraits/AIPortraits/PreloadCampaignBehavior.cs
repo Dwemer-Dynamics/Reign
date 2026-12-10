@@ -1,7 +1,7 @@
 using AIEventsAndIntrigue.Settings;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Library;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
 namespace AIPortraits;
 

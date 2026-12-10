@@ -21,7 +21,7 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using NativeCampaign = TaleWorlds.CampaignSystem.Campaign;
 
-namespace ReignBeta.WorldSimulation.Economy
+namespace Reign.Client.WorldSimulation.Economy
 {
     // Operator evidence only. Never changes production finance and never survives a process restart.
     internal static class ReignWarEconomyFundingAudit
@@ -246,7 +246,7 @@ namespace ReignBeta.WorldSimulation.Economy
                 string method = x.Key.EndsWith(":before", StringComparison.Ordinal) ? nameof(ComponentBefore)
                     : x.Key.EndsWith(":after", StringComparison.Ordinal) ? nameof(ComponentAfter) : x.Key;
                 return info != null && info.Prefixes.Concat(info.Postfixes).Concat(info.Finalizers)
-                    .Any(p => p.owner == "com.bannerlordreign.reignbeta.economy"
+                    .Any(p => p.owner == "com.bannerlordreign.reign.economy"
                         && p.PatchMethod == AccessTools.Method(typeof(ReignWarEconomyFundingAudit), method));
             });
             return new JObject { ["expected"] = 32 + 2 * Components.Length, ["bound"] = bound,

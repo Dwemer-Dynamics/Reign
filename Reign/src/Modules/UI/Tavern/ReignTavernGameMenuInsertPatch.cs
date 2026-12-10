@@ -2,7 +2,7 @@ using System.Xml;
 using Bannerlord.UIExtenderEx.Attributes;
 using Bannerlord.UIExtenderEx.Prefabs2;
 
-namespace ReignBeta.UI.Tavern
+namespace Reign.Client.UI.Tavern
 {
     [PrefabExtension("GameMenu", "descendant::Widget[@Id='Overlay']/..")]
     internal sealed class ReignTavernGameMenuInsertPatch : PrefabExtensionInsertPatch

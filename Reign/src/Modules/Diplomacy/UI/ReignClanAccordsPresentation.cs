@@ -1,14 +1,14 @@
 using System.Linq;
 using Reign.Core.Contracts.ClanAccords;
-using ReignBeta.UI.ViewModels;
-using ReignBeta.World;
+using Reign.Client.UI.ViewModels;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
-using ReignBeta.Diplomacy.ClanAccords;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Diplomacy.ClanAccords;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Diplomacy.UI
+namespace Reign.Client.Diplomacy.UI
 {
     internal static class ReignClanAccordsPresentation
     {

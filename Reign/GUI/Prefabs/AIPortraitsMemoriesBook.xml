@@ -104,7 +104,7 @@
                     DoNotAcceptEvents="true">
               <Children>
                 <ReignEventArtWidget Id="AIPortraitsMemoryBookScene"
-                        Type="ReignBeta.UI.Widgets.ReignEventArtWidget"
+                        Type="Reign.Client.UI.Widgets.ReignEventArtWidget"
                         WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent"
                         EventImageId="@MemoryBookImageId"
                         DoNotAcceptEvents="true" />

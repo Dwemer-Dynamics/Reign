@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text;
 using Newtonsoft.Json.Linq;
-using ReignBeta.WorldSimulation.Integration;
+using Reign.Client.WorldSimulation.Integration;
 
 namespace Reign.Mcp.Tests;
 

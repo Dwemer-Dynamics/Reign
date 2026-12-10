@@ -1,18 +1,18 @@
 using System;
-using ReignBeta.Court;
-using ReignBeta.UI.ViewModels;
+using Reign.Client.Court;
+using Reign.Client.UI.ViewModels;
 using TaleWorlds.Core;
 using TaleWorlds.Engine;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
-using ReignBeta.Court.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.UI;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.UI;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Court.UI
+namespace Reign.Client.Court.UI
 {
     public static class ReignCourtScreenManager
     {
@@ -28,7 +28,7 @@ namespace ReignBeta.Court.UI
             if (court == null || !court.IsRuleModeActive) return;
             court.EnsureServerSessionAligned();
             if (IsOpen) Close();
-            if (!ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reignbeta_court"))
+            if (!ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reign_court"))
             {
                 InformationManager.DisplayMessage(new InformationMessage(
                     "[Bannerlord Reign] Royal Court graphics could not be loaded. See the Reign log for details."));

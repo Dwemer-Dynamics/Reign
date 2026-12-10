@@ -19,7 +19,7 @@ public sealed class TavernHouseUiContractTests
         Assert.Equal(1, deployment.Split(new[] { mapping }, StringSplitOptions.None).Length - 1);
         Assert.Contains("$expectedUiAuthorityFileCount = 392", deployment, StringComparison.Ordinal);
         Assert.Contains("$validatedSupportMappings.Count +", deployment, StringComparison.Ordinal);
-        var project = XDocument.Load(Path.Combine(root, "Reign/ReignBeta.csproj"));
+        var project = XDocument.Load(Path.Combine(root, "Reign/Reign.csproj"));
         var content = project.Descendants().Single(item => item.Name.LocalName == "Content"
             && (string?)item.Attribute("Include") == "ModuleData\\reign_tavern_cast.json");
         Assert.Equal("ModuleData\\reign_tavern_cast.json", content.Elements().Single(item => item.Name.LocalName == "TargetPath").Value);
@@ -69,7 +69,7 @@ public sealed class TavernHouseUiContractTests
         Assert.DoesNotContain("PostTavernHouseAsync", fixture, StringComparison.Ordinal);
         Assert.DoesNotContain("GeneratePortrait", fixture, StringComparison.Ordinal);
         Assert.Contains("if (_fixture) return;", vm, StringComparison.Ordinal);
-        Assert.Contains("if (_fixture || ReignBetaSettings.Instance == null) return;", vm, StringComparison.Ordinal);
+        Assert.Contains("if (_fixture || ReignSettings.Instance == null) return;", vm, StringComparison.Ordinal);
         Assert.Contains("if (_fixture || _finalized || member?.Hero == null) return;", vm, StringComparison.Ordinal);
         Assert.Contains("new ReignPartyChatMemberVM(hero, false, PreviewPortrait, PreviewPortrait, PreviewPortrait, null)",
             fixture, StringComparison.Ordinal);

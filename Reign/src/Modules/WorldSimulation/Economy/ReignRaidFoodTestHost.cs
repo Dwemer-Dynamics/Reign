@@ -14,7 +14,7 @@ using TaleWorlds.CampaignSystem.Roster;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 
-namespace ReignBeta.WorldSimulation.Economy
+namespace Reign.Client.WorldSimulation.Economy
 {
     // Reachable only through the exact enrolled, paused disposable-save fixture dispatcher.
     internal static class ReignRaidFoodTestHost
@@ -97,7 +97,7 @@ private static object NativeBehavior(Type type) => typeof(TaleWorlds.CampaignSys
             double hpBeforeUpdate=hp,hpAfterUpdate=hp;
             int members=party.MemberRoster.TotalManCount; float militia=settlement.Militia;
             int goldBefore=party.LeaderHero?.Gold??0,marketUnitsBefore=settlement.ItemRoster.Sum(x=>x.Amount),cargoBefore=party.ItemRoster.Sum(x=>x.Amount);
-            var scope=new Harmony("com.bannerlordreign.reignbeta.raidfood.fixture");
+            var scope=new Harmony("com.bannerlordreign.reign.raidfood.fixture");
             RaidEventComponent raid=null;
             double bufferAfter=double.NaN;bool nativeFinish=false,finalized=false;
             try
@@ -242,7 +242,7 @@ private static object NativeBehavior(Type type) => typeof(TaleWorlds.CampaignSys
             var factory=AccessTools.Method(componentType,"CreateFishingParty",new[]{typeof(string),typeof(Village)});
             if(new[]{catchMethod,hourly,dropOff,roaming}.Any(m=>m==null || m.IsStatic || m.ReturnType!=typeof(void)))
                 throw new InvalidOperationException("Native fishing fixture callback signature changed.");
-            var scope=new Harmony("com.bannerlordreign.reignbeta.raidfood.catchfixture");
+            var scope=new Harmony("com.bannerlordreign.reign.raidfood.catchfixture");
             string fixtureId="reign_food_probe_"+Guid.NewGuid().ToString("N");
             var partiesBefore=new HashSet<MobileParty>(MobileParty.All,ReignWarEconomyReferenceComparer<MobileParty>.Instance);
             MobileParty party=null;

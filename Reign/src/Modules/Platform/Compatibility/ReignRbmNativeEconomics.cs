@@ -11,9 +11,9 @@ using TaleWorlds.Library;
 using TaleWorlds.Localization;
 using TaleWorlds.ModuleManager;
 using TaleWorlds.ObjectSystem;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.Platform.Compatibility
+namespace Reign.Client.Platform.Compatibility
 {
     internal static class ReignRbmNativeEconomics
     {

@@ -4,9 +4,9 @@ using System.Reflection;
 using HarmonyLib;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.TwoDimension;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.UI
+namespace Reign.Client.UI
 {
     /// <summary>
     /// Bannerlord 1.4.8's interpreted prefab loader does not convert Font values,
@@ -16,7 +16,7 @@ namespace ReignBeta.UI
     /// </summary>
     internal static class ReignDeclaredTypographyPatch
     {
-        private const string HarmonyId = "com.bannerlordreign.reignbeta.declared_typography";
+        private const string HarmonyId = "com.bannerlordreign.reign.declared_typography";
         private static readonly HashSet<string> ReportedFailures = new HashSet<string>(StringComparer.Ordinal);
         private static readonly HashSet<string> ReportedFonts = new HashSet<string>(StringComparer.Ordinal);
         private static Harmony _harmony;
@@ -59,7 +59,7 @@ namespace ReignBeta.UI
 
             try
             {
-                string category = value == "ReignSerifDynamic" ? "ui_reignbeta_fonts" : "ui_reignbeta_action_fonts";
+                string category = value == "ReignSerifDynamic" ? "ui_reign_fonts" : "ui_reign_action_fonts";
                 if (!ReignRuntimeSpriteSheets.EnsureCategoryLoaded(category))
                     throw new InvalidOperationException("The declared font's registered sprite category is unavailable.");
 

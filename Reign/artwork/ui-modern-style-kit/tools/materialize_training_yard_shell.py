@@ -8,10 +8,10 @@ ROOT = Path(__file__).resolve().parents[4]
 SOURCE = ROOT / "Reign/artwork/ui-modern-style-kit/generated-sources/screen-shells/training-yard-modern-shell-v1-imagegen.png"
 FONT = ROOT / "Reign/artwork/ui-modern-style-kit/font-sources/CormorantGaramond-Medium.ttf"
 OUTPUTS = (
-    ROOT / "Reign/GUI/SpriteParts/ui_reignbeta_training_yard/reign_training_yard_modern_shell.png",
+    ROOT / "Reign/GUI/SpriteParts/ui_reign_training_yard/reign_training_yard_modern_shell.png",
     ROOT / "Reign/artwork/ui-modern-style-kit/approved-references/training-yard.png",
 )
-RUNTIME_ATLAS = ROOT / "Reign/GUI/RuntimeSpriteSheets/ui_reignbeta_training_yard/ui_reignbeta_training_yard_1.png"
+RUNTIME_ATLAS = ROOT / "Reign/GUI/RuntimeSpriteSheets/ui_reign_training_yard/ui_reign_training_yard_1.png"
 
 
 def clipped_box(draw, bounds, clip, fill):

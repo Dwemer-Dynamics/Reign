@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Shared.Rulers;
+using Reign.Shared.Rulers;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 
-namespace ReignBeta.WorldSimulation.Rulers
+namespace Reign.Client.WorldSimulation.Rulers
 {
     public sealed partial class ReignRulerCampaignBehavior
     {

@@ -14,7 +14,7 @@ export const schema = "reign-ui-typography-parity-contract-v1";
 export const auditSchema = "reign-ui-typography-parity-audit-v1";
 export const fontAssetAuditSchema = "reign-ui-runtime-font-asset-audit-v1";
 export const liveFontAlias = "ReignSerifDynamic";
-export const liveFontCategory = "ui_reignbeta_fonts";
+export const liveFontCategory = "ui_reign_fonts";
 
 const requiredDynamicGlyphCodePoints = Object.freeze([
   ...Array.from({ length: 95 }, (_, index) => index + 32),
@@ -203,7 +203,7 @@ export function auditRuntimeFontAssets(options = {}) {
     }
   }
   if (manifest) {
-    if (spriteDataBytes && normalizeHash(manifest.spriteDataSha256) !== sha256(spriteDataBytes)) addError("runtime-manifest-sprite-data-hash-mismatch", "Runtime manifest SpriteData SHA-256 does not match ReignBetaSpriteData.xml.", paths.manifest);
+    if (spriteDataBytes && normalizeHash(manifest.spriteDataSha256) !== sha256(spriteDataBytes)) addError("runtime-manifest-sprite-data-hash-mismatch", "Runtime manifest SpriteData SHA-256 does not match ReignSpriteData.xml.", paths.manifest);
     const category = manifest.categories?.[liveFontCategory];
     if (!category) {
       addError("missing-runtime-font-category", `Runtime manifest has no '${liveFontCategory}' category.`, paths.manifest);
@@ -889,7 +889,7 @@ function resolveFontAssetPaths(moduleRoot, options) {
     provenance: path.resolve(options.fontProvenancePath || path.join(moduleRoot, "artwork", "ui-modern-style-kit", "font-sources", "provenance.json")),
     sourceLicense: path.resolve(options.sourceFontLicensePath || path.join(moduleRoot, "artwork", "ui-modern-style-kit", "font-sources", "Cormorant-v4.002-OFL.txt")),
     packagedLicense: path.resolve(options.packagedFontLicensePath || path.join(moduleRoot, "GUI", "Fonts", liveFontAlias, "OFL-Cormorant.txt")),
-    spriteData: path.resolve(options.spriteDataPath || path.join(moduleRoot, "GUI", "ReignBetaSpriteData.xml")),
+    spriteData: path.resolve(options.spriteDataPath || path.join(moduleRoot, "GUI", "ReignSpriteData.xml")),
     manifest: path.resolve(options.runtimeSpriteManifestPath || path.join(moduleRoot, "GUI", "RuntimeSpriteSheets", "manifest.json"))
   };
 }

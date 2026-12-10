@@ -15,13 +15,13 @@ using TaleWorlds.CampaignSystem.Roster;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Localization;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Economy
+namespace Reign.Client.WorldSimulation.Economy
 {
     internal static class ReignRaidFoodDisruption
     {
-        private const string Owner = "com.bannerlordreign.reignbeta.raidfood";
+        private const string Owner = "com.bannerlordreign.reign.raidfood";
         private static Harmony _harmony;
         private static readonly Dictionary<string, MethodBase> Hooks = new Dictionary<string, MethodBase>();
         private static string _hookError = "";
@@ -41,7 +41,7 @@ namespace ReignBeta.WorldSimulation.Economy
         private static void Unsupported(string error)
         {
             if (State != null) { State.Unsupported++; State.LastError = error; }
-            if(ReportedErrors.Count<256 && ReportedErrors.Add(error)) ReignBeta.Platform.Integration.ReignLog.Warn("Raid food: " + error);
+            if(ReportedErrors.Count<256 && ReportedErrors.Add(error)) Reign.Client.Platform.Integration.ReignLog.Warn("Raid food: " + error);
         }
         internal static void Install()
         {
@@ -386,11 +386,11 @@ namespace ReignBeta.WorldSimulation.Economy
             double recovery = ReignVillageProductionCalculatorModel.IsPotential ? 1
                 : village?.VillageState == Village.VillageStates.Normal ? Effective(village) : 0;
             result.LimitMin(0);
-            ReignBeta.Diplomacy.ClanAccords.ReignClanAccordModelMath.AddFinalDelta(ref result,
+            Reign.Client.Diplomacy.ClanAccords.ReignClanAccordModelMath.AddFinalDelta(ref result,
                 -(float)(Math.Max(0, result.ResultNumber) * (1 - recovery)), new TextObject("{=!}Food production recovery"));
             float sabotage = ReignNpcFoodSabotage.Factor(village);
             if (sabotage != 0f)
-                ReignBeta.Diplomacy.ClanAccords.ReignClanAccordModelMath.AddFinalDelta(ref result,
+                Reign.Client.Diplomacy.ClanAccords.ReignClanAccordModelMath.AddFinalDelta(ref result,
                     Math.Max(0f, result.ResultNumber) * sabotage, new TextObject("{=!}Covert supply disruption"));
             result.LimitMin(0);
         }

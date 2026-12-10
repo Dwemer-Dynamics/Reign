@@ -2,11 +2,11 @@ using System;
 using System.Globalization;
 using System.Linq;
 using Reign.Core.Contracts.Actions;
-using ReignBeta.Actions;
-using ReignBeta.Characters.Actions;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Actions;
+using Reign.Client.Characters.Actions;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Actions
+namespace Reign.Client.WorldSimulation.Actions
 {
     public static class ReignActionWording
     {

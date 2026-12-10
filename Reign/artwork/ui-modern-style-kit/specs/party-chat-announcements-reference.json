@@ -17,7 +17,7 @@
   "policy": "User requested Announce immediately right of Send on 2026-10-11. Imagegen edits the single owning composer artwork. Preserve every pixel outside the bounded composer region. Native labels, hitboxes and textbox follow the rendered artwork. Keep the original shell for Homes and special conversations.",
   "generation": {
     "tool": "built-in image_gen",
-    "source": "GUI/SpriteParts/ui_reignbeta_party_chat/reign_party_chat_modern_shell.png",
+    "source": "GUI/SpriteParts/ui_reign_party_chat/reign_party_chat_modern_shell.png",
     "prompt": "Preserve the exact 1672x941 black marble and antique gold Reign shell outside the bottom composer. Keep the crest. Shorten the input from the right; place two identical empty clipped-corner antique-gold buttons after it, for runtime Send and Announce. No words on the texture. Preserve all other frame, panel, material, ornament and line-weight details.",
     "acceptedGeometry": {
       "input": [

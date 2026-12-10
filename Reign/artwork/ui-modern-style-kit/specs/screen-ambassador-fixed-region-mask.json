@@ -20,11 +20,11 @@
   "policy": "Every fixed pixel outside the declared runtime portrait, banner, changing card-text, and scroll-position masks is copied byte-for-byte from the approved reference. Fixed marble, frame geometry, panels, ornaments, dividers, static labels, and interaction backgrounds remain exact. Visible runtime typography is excluded only where its content can change and remains governed by the frozen per-widget typography parity contract.",
   "runtimePrefab": {"path": "../../../GUI/Prefabs/ReignAmbassadorScreen.xml", "sha256": "713eea4281f1a7648dcfde2bdc2c9ee37880273e73f0a781e91fe2efbc3bbedc"},
   "productionSprites": [
-    {"id": "reign_ambassador_modern_shell", "sourcePath": "../../../GUI/SpriteParts/ui_reignbeta_ambassador/reign_ambassador_modern_shell.png", "sha256": "d3aacdd5b0bba6ff77db612e6afb2cc0664ac00ee4045f36a9764bb78f4d3e21", "mode": "composite"},
-    {"id": "reign_ambassador_modern_fixed_overlay", "sourcePath": "../../../GUI/SpriteParts/ui_reignbeta_ambassador/reign_ambassador_modern_fixed_overlay.png", "sha256": "9e44d880006f23d6ab2fc7310afe49a50b3a27ecdf9f1a8fe5912c7e07273dbb", "mode": "fixed-overlay", "layerOrder": "after runtime rail and scrollbar; before empty-state content"},
-    {"id": "reign_ambassador_modern_advisor_card_overlay", "sourcePath": "../../../GUI/SpriteParts/ui_reignbeta_ambassador/reign_ambassador_modern_advisor_card_overlay.png", "sha256": "4a7b0fec09abf54dec35d36db784b76f02e246a236a022372ed27dc7b4fdf9ab"},
-    {"id": "reign_ambassador_modern_envoy_card_overlay", "sourcePath": "../../../GUI/SpriteParts/ui_reignbeta_ambassador/reign_ambassador_modern_envoy_card_overlay.png", "sha256": "401130bea8d1d91e2d126b83439efdc6c135c8c05c6beedc9e6f936ca6673673"},
-    {"id": "reign_ambassador_modern_scroll_handle", "sourcePath": "../../../GUI/SpriteParts/ui_reignbeta_ambassador/reign_ambassador_modern_scroll_handle.png", "sha256": "aaa5ed56fa4e8b75fb54f8247b568241d6e21e0c9e05f522e88db103cef16e48"}
+    {"id": "reign_ambassador_modern_shell", "sourcePath": "../../../GUI/SpriteParts/ui_reign_ambassador/reign_ambassador_modern_shell.png", "sha256": "d3aacdd5b0bba6ff77db612e6afb2cc0664ac00ee4045f36a9764bb78f4d3e21", "mode": "composite"},
+    {"id": "reign_ambassador_modern_fixed_overlay", "sourcePath": "../../../GUI/SpriteParts/ui_reign_ambassador/reign_ambassador_modern_fixed_overlay.png", "sha256": "9e44d880006f23d6ab2fc7310afe49a50b3a27ecdf9f1a8fe5912c7e07273dbb", "mode": "fixed-overlay", "layerOrder": "after runtime rail and scrollbar; before empty-state content"},
+    {"id": "reign_ambassador_modern_advisor_card_overlay", "sourcePath": "../../../GUI/SpriteParts/ui_reign_ambassador/reign_ambassador_modern_advisor_card_overlay.png", "sha256": "4a7b0fec09abf54dec35d36db784b76f02e246a236a022372ed27dc7b4fdf9ab"},
+    {"id": "reign_ambassador_modern_envoy_card_overlay", "sourcePath": "../../../GUI/SpriteParts/ui_reign_ambassador/reign_ambassador_modern_envoy_card_overlay.png", "sha256": "401130bea8d1d91e2d126b83439efdc6c135c8c05c6beedc9e6f936ca6673673"},
+    {"id": "reign_ambassador_modern_scroll_handle", "sourcePath": "../../../GUI/SpriteParts/ui_reign_ambassador/reign_ambassador_modern_scroll_handle.png", "sha256": "aaa5ed56fa4e8b75fb54f8247b568241d6e21e0c9e05f522e88db103cef16e48"}
   ],
   "rectangularFillMode": {
     "type": "median-border color-matched image-to-image patch",

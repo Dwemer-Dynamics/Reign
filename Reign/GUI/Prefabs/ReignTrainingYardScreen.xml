@@ -10,12 +10,12 @@
             <Widget IsVisible="@HasSelectedTrainer" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="96" SuggestedHeight="96" MarginLeft="634" MarginTop="240" ClipContents="true">
               <Children>
                 <ImageIdentifierWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ImageId="@SelectedPortraitId" AdditionalArgs="@SelectedPortraitAdditionalArgs" TextureProviderName="@SelectedPortraitTextureProviderName" />
-                <ReignPortraitWidget Type="ReignBeta.UI.Widgets.ReignPortraitWidget" IsVisible="@HasSelectedGeneratedPortrait" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" PortraitCacheKey="@SelectedPortraitCacheKey" UseZoomQuality="true" />
+                <ReignPortraitWidget Type="Reign.Client.UI.Widgets.ReignPortraitWidget" IsVisible="@HasSelectedGeneratedPortrait" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" PortraitCacheKey="@SelectedPortraitCacheKey" UseZoomQuality="true" />
               </Children>
             </Widget>
             <ImageWidget Id="TrainingYardShell" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="reign_training_yard_modern_shell" />
 
-            <ReignTrainingYardSnapScrollPanel Type="ReignBeta.UI.ReignTrainingYardSnapScrollPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="324" SuggestedHeight="628" MarginLeft="70" MarginTop="132" VerticalScrollbar="..\TrainerScrollbar" InnerPanel="TrainerClip\TrainerList" ClipRect="TrainerClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical" ItemCount="@TrainerCount" VisibleItems="5">
+            <ReignTrainingYardSnapScrollPanel Type="Reign.Client.UI.ReignTrainingYardSnapScrollPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="324" SuggestedHeight="628" MarginLeft="70" MarginTop="132" VerticalScrollbar="..\TrainerScrollbar" InnerPanel="TrainerClip\TrainerList" ClipRect="TrainerClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical" ItemCount="@TrainerCount" VisibleItems="5">
               <Children>
                 <Widget Id="TrainerClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
                   <Children>
@@ -29,7 +29,7 @@
                                 <Widget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="96" SuggestedHeight="96" MarginLeft="6" MarginTop="6" ClipContents="true">
                                   <Children>
                                     <ImageIdentifierWidget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="96" SuggestedHeight="96" ImageId="@PortraitId" AdditionalArgs="@PortraitAdditionalArgs" TextureProviderName="@PortraitTextureProviderName" />
-                                    <ReignPortraitWidget Type="ReignBeta.UI.Widgets.ReignPortraitWidget" IsVisible="@HasGeneratedPortrait" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="96" SuggestedHeight="96" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" />
+                                    <ReignPortraitWidget Type="Reign.Client.UI.Widgets.ReignPortraitWidget" IsVisible="@HasGeneratedPortrait" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="96" SuggestedHeight="96" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" />
                                   </Children>
                                 </Widget>
                                 <ImageWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="reign_family_chambers_portrait_mask" />
@@ -62,7 +62,7 @@
             <TextWidget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="390" SuggestedHeight="28" MarginLeft="487" MarginTop="655" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="16" Brush.FontColor="#C5BDAFFF" Brush.TextHorizontalAlignment="Center" Text="@ElapsedText" />
             <TextWidget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="390" SuggestedHeight="28" MarginLeft="487" MarginTop="700" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="16" Brush.FontColor="#C5BDAFFF" Brush.TextHorizontalAlignment="Center" Text="@DeliveredText" />
 
-            <ReignTrainingYardSnapScrollPanel Type="ReignBeta.UI.ReignTrainingYardSnapScrollPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="620" SuggestedHeight="591" MarginLeft="973" MarginTop="132" VerticalScrollbar="..\TroopScrollbar" InnerPanel="TroopClip\TroopList" ClipRect="TroopClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical" ItemCount="@TroopCount" VisibleItems="8">
+            <ReignTrainingYardSnapScrollPanel Type="Reign.Client.UI.ReignTrainingYardSnapScrollPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="620" SuggestedHeight="591" MarginLeft="973" MarginTop="132" VerticalScrollbar="..\TroopScrollbar" InnerPanel="TroopClip\TroopList" ClipRect="TroopClip" AutoHideScrollBars="false" OnlyAcceptScrollEventIfCanScroll="true" MouseScrollAxis="Vertical" ItemCount="@TroopCount" VisibleItems="8">
               <Children>
                 <Widget Id="TroopClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
                   <Children>

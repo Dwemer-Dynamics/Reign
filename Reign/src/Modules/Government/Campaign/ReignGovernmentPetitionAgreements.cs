@@ -4,11 +4,11 @@ using System.Linq;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Actions;
 using Reign.Core.Contracts.Government;
-using ReignBeta.Actions;
+using Reign.Client.Actions;
 using TaleWorlds.CampaignSystem;
-using ReignBeta.WorldSimulation.Actions;
+using Reign.Client.WorldSimulation.Actions;
 
-namespace ReignBeta.Government.Campaign
+namespace Reign.Client.Government.Campaign
 {
     public sealed partial class ReignGovernmentCampaignBehavior
     {

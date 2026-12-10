@@ -11,11 +11,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Campaign;
-using ReignBeta.Court;
-using ReignBeta.Events;
-using ReignBeta.Government;
-using ReignBeta.World;
+using Reign.Client.Campaign;
+using Reign.Client.Court;
+using Reign.Client.Events;
+using Reign.Client.Government;
+using Reign.Client.World;
 using ReignPortraits;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
@@ -27,9 +27,9 @@ using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
 using TaleWorlds.MountAndBlade;
-using ReignBeta.Relationships.Integration;
+using Reign.Client.Relationships.Integration;
 
-namespace ReignBeta.Platform.Integration
+namespace Reign.Client.Platform.Integration
 {
     public sealed class ReignDialogueLine
     {

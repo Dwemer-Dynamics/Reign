@@ -5,9 +5,9 @@ using HarmonyLib;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.CraftingSystem;
 using TaleWorlds.Core;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.Platform.Compatibility
+namespace Reign.Client.Platform.Compatibility
 {
     // Extend the native load validator to cover the generator's later rejection.
     // The native consumer removes invalid pending orders; inventory is untouched.

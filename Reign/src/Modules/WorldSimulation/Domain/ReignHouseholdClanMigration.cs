@@ -1,4 +1,4 @@
-namespace ReignBeta.WorldSimulation.Domain
+namespace Reign.Client.WorldSimulation.Domain
 {
     /// <summary>
     /// World-Simulation-owned flag that Court sets while it migrates court-noble households between clans, so

@@ -1,8 +1,8 @@
 using System;
 using System.IO;
-using ReignBeta.UI.EventArt;
+using Reign.Client.UI.EventArt;
 using TaleWorlds.Library;
-using ReignBeta.Portraits.UI;
+using Reign.Client.Portraits.UI;
 
 namespace AIPortraits;
 
@@ -149,7 +149,7 @@ public sealed class MemoriesBookVM : ViewModel
 		}
 		else
 		{
-			ReignBeta.Dialogue.Integration.ReignChatViewClient.ClearArchive();
+			Reign.Client.Dialogue.Integration.ReignChatViewClient.ClearArchive();
 			Refresh();
 			_ = LoadViewArchiveAsync();
 		}
@@ -159,10 +159,10 @@ public sealed class MemoriesBookVM : ViewModel
 	{
 		try
 		{
-			await ReignBeta.Dialogue.Integration.ReignChatViewClient.RefreshArchiveAsync().ConfigureAwait(false);
-			await ReignBeta.Platform.Integration.ReignMainThread.InvokeAsync(() => { if (!_closed) Refresh(); }).ConfigureAwait(false);
+			await Reign.Client.Dialogue.Integration.ReignChatViewClient.RefreshArchiveAsync().ConfigureAwait(false);
+			await Reign.Client.Platform.Integration.ReignMainThread.InvokeAsync(() => { if (!_closed) Refresh(); }).ConfigureAwait(false);
 		}
-		catch (Exception ex) { ReignBeta.Platform.Integration.ReignLog.Warn("View memories unavailable: " + ex.GetType().Name); }
+		catch (Exception ex) { Reign.Client.Platform.Integration.ReignLog.Warn("View memories unavailable: " + ex.GetType().Name); }
 	}
 
 	public void ExecuteNext()

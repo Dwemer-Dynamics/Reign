@@ -6,15 +6,15 @@ using Helpers;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Actions;
-using ReignBeta.Actions;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.PartyAgency;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.Relationships.UI;
-using ReignBeta.Shared.Rulers;
-using ReignBeta.WorldSimulation.Rulers;
+using Reign.Client.Actions;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.PartyAgency;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.Relationships.UI;
+using Reign.Shared.Rulers;
+using Reign.Client.WorldSimulation.Rulers;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Conversation;
@@ -26,7 +26,7 @@ using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.ScreenSystem;
 
-namespace ReignBeta.Dialogue.Campaign
+namespace Reign.Client.Dialogue.Campaign
 {
     public sealed partial class ReignRescueConversationBehavior
     {

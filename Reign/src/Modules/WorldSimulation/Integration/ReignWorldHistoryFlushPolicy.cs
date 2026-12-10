@@ -1,6 +1,6 @@
 using System;
 
-namespace ReignBeta.WorldSimulation.Integration
+namespace Reign.Client.WorldSimulation.Integration
 {
     internal static class ReignWorldHistoryFlushPolicy
     {

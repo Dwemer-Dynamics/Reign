@@ -4,31 +4,31 @@ using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.UI.EventArt;
-using ReignBeta.World;
+using Reign.Client.UI.EventArt;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
 using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Dialogue.Integration;
-using ReignBeta.Dialogue.Runtime;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Portraits.Integration;
-using ReignBeta.Portraits.UI;
-using ReignBeta.UI.ViewModels;
-using ReignBeta.WorldSimulation.Runtime;
-using ReignBeta.WorldSimulation.Events;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.Platform.Settings;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Dialogue.Integration;
+using Reign.Client.Dialogue.Runtime;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Portraits.Integration;
+using Reign.Client.Portraits.UI;
+using Reign.Client.UI.ViewModels;
+using Reign.Client.WorldSimulation.Runtime;
+using Reign.Client.WorldSimulation.Events;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.Platform.Settings;
 
-namespace ReignBeta.WorldSimulation.UI
+namespace Reign.Client.WorldSimulation.UI
 {
-    public sealed class ReignSocialEventScreenVM : ViewModel, ReignBeta.Dialogue.UI.IReignActionHost
+    public sealed class ReignSocialEventScreenVM : ViewModel, Reign.Client.Dialogue.UI.IReignActionHost
     {
         public IReadOnlyList<Hero> ActionParticipants => _session.ActiveHeroes().ToList();
         public bool ActionBusy => IsBusy;
@@ -519,7 +519,7 @@ namespace ReignBeta.WorldSimulation.UI
                 BusyText = "Calibration mode does not send dialogue.";
                 return;
             }
-            await SendLineAsync(InputText, string.Empty, ActionDraft == null ? null : ReignBeta.Actions.ReignActionService.Copy(ActionDraft));
+            await SendLineAsync(InputText, string.Empty, ActionDraft == null ? null : Reign.Client.Actions.ReignActionService.Copy(ActionDraft));
         }
 
         public Task<ReignSocialEventTurnReply> SendAutomationLineAsync(string text, string correlationId) => SendLineAsync(text, correlationId, null);
@@ -831,7 +831,7 @@ namespace ReignBeta.WorldSimulation.UI
         {
             if (_calibrationMode || !IsSocialTurnCurrent(owner) || (IsBusy && !ownsInput)
                 || !string.IsNullOrWhiteSpace(InputText) || ActionDraft != null
-                || ReignBetaSettings.Instance?.UseLocalServer == false) return null;
+                || ReignSettings.Instance?.UseLocalServer == false) return null;
 
             Hero worker = _session.ReserveTavernInvitation();
             if (worker == null) return null;

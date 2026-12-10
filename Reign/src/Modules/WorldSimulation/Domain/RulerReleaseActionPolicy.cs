@@ -1,5 +1,5 @@
-using ReignBeta.WorldSimulation.World;
-namespace ReignBeta.WorldSimulation.Domain
+using Reign.Client.WorldSimulation.World;
+namespace Reign.Client.WorldSimulation.Domain
 {
     // Identify the captive an operation can actually release or transfer. A
     // diplomatic counterpart is not implicitly a prisoner term.

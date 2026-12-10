@@ -15,7 +15,7 @@ Kingdom diplomacy. World diplomacy decisions and clan accords.
 | `Integration` | 2 |
 | `Runtime` | 1 |
 
-Namespaces in use: `ReignBeta.Diplomacy.UI (5)`, `ReignBeta.Diplomacy.ClanAccords (3)`, `ReignBeta.World (3)`, `ReignBeta.Diplomacy.Integration (2)`, `ReignBeta.Diplomacy.World (2)`, `ReignBeta.Diplomacy.Campaign (1)`, `ReignBeta.Diplomacy.Runtime (1)`, `ReignBeta.Platform.Campaign (1)`, `ReignBeta.UI (1)`, `ReignBeta.WorldSimulation.Campaign (1)`.
+Namespaces in use: `Reign.Client.Diplomacy.UI (5)`, `Reign.Client.Diplomacy.ClanAccords (3)`, `Reign.Client.World (3)`, `Reign.Client.Diplomacy.Integration (2)`, `Reign.Client.Diplomacy.World (2)`, `Reign.Client.Diplomacy.Campaign (1)`, `Reign.Client.Diplomacy.Runtime (1)`, `Reign.Client.Platform.Campaign (1)`, `Reign.Client.UI (1)`, `Reign.Client.WorldSimulation.Campaign (1)`.
 
 ## Public surface
 

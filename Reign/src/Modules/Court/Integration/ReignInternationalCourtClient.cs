@@ -1,7 +1,7 @@
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 
-namespace ReignBeta.Court.Integration
+namespace Reign.Client.Court.Integration
 {
     public static partial class ReignCourtServerClient
     {

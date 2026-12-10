@@ -15,7 +15,7 @@ Castle court life. Courts and court life, nobles and visitors, ruler/noble/inter
 | `TrainingYard` | 4 |
 | `WarCouncil` | 1 |
 
-Namespaces in use: `ReignBeta.Court.Campaign (33)`, `ReignBeta.Court.UI (25)`, `ReignBeta.Court.Integration (8)`, `ReignBeta.WorldSimulation.Campaign (5)`, `ReignBeta.Court.FamilyChambers (4)`, `ReignBeta.UI (4)`, `ReignBeta.Court.TrainingYard (3)`, `ReignBeta.Court (2)`, `ReignBeta.Court.WarCouncil (1)`, `ReignBeta.Platform.Integration (1)`.
+Namespaces in use: `Reign.Client.Court.Campaign (33)`, `Reign.Client.Court.UI (25)`, `Reign.Client.Court.Integration (8)`, `Reign.Client.WorldSimulation.Campaign (5)`, `Reign.Client.Court.FamilyChambers (4)`, `Reign.Client.UI (4)`, `Reign.Client.Court.TrainingYard (3)`, `Reign.Client.Court (2)`, `Reign.Client.Court.WarCouncil (1)`, `Reign.Client.Platform.Integration (1)`.
 
 ## Public surface
 

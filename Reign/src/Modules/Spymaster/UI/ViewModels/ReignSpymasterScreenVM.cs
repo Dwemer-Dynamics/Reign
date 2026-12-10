@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using AIPortraits;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Court;
+using Reign.Client.Court;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.ViewModelCollection;
@@ -11,13 +11,13 @@ using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection;
 using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
 using TaleWorlds.Library;
-using ReignBeta.Court.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Spymaster.Campaign;
-using ReignBeta.Spymaster.Integration;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Spymaster.Campaign;
+using Reign.Client.Spymaster.Integration;
 using ReignShared.Spymaster;
 
-namespace ReignBeta.Spymaster.UI
+namespace Reign.Client.Spymaster.UI
 {
     public sealed class ReignSpymasterScreenVM : ViewModel
     {

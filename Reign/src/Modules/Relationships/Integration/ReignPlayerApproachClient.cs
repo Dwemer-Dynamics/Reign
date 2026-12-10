@@ -6,14 +6,14 @@ using Newtonsoft.Json.Linq;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
-using ReignBeta.Shared;
-using static ReignBeta.Platform.Integration.ReignServerClient;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Platform.Integration;
-using ReignBeta.WorldSimulation.News;
-using ReignBeta.Platform.Runtime;
+using Reign.Shared;
+using static Reign.Client.Platform.Integration.ReignServerClient;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.WorldSimulation.News;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Relationships.Integration
+namespace Reign.Client.Relationships.Integration
 {
     internal static class ReignPlayerApproachClient
     {
@@ -27,8 +27,8 @@ namespace ReignBeta.Relationships.Integration
         // Never start new invitations before the first successful settings read.
         internal static void PlayerApproachOptionsTick(float dt)
         {
-            ReignBeta.WorldSimulation.Economy.ReignWarEconomyOptions.EnsureLoaded();
-            if (Platform.Settings.ReignBetaSettings.Instance?.UseLocalServer == false)
+            Reign.Client.WorldSimulation.Economy.ReignWarEconomyOptions.EnsureLoaded();
+            if (Platform.Settings.ReignSettings.Instance?.UseLocalServer == false)
             { _approachOptionsConfirmed = false; return; }
             _approachOptionsDelay = Math.Max(0, _approachOptionsDelay - dt);
             if (!_approachOptionsRefreshing && _approachOptionsDelay <= 0)
@@ -52,7 +52,7 @@ namespace ReignBeta.Relationships.Integration
                 await ReignMainThread.InvokeAsync(() => { _approachOptions = options; _approachOptionsConfirmed = true;
                     ReignNpcLivesClient.SetNpcLivesOptions(response["npcLives"] as JObject); ReignRulerClient.SetRulerOptions(response["rulers"] as JObject);
                     ReignNewsClient.SetNewsOptions(response["announcements"] as JObject);
-                    ReignBeta.WorldSimulation.Economy.ReignWarEconomyOptions.Apply(response["warEconomy"] as JObject); }).ConfigureAwait(false);
+                    Reign.Client.WorldSimulation.Economy.ReignWarEconomyOptions.Apply(response["warEconomy"] as JObject); }).ConfigureAwait(false);
             }
             catch (Exception ex) { ReignLog.Warn("Approach options refresh failed; retaining confirmed preferences: " + ex.Message); }
             finally { await ReignMainThread.InvokeAsync(() => _approachOptionsRefreshing = false).ConfigureAwait(false); }

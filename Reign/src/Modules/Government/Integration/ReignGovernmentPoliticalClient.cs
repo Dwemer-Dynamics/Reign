@@ -2,10 +2,10 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using TaleWorlds.CampaignSystem;
-using static ReignBeta.Platform.Integration.ReignServerClient;
-using ReignBeta.Platform.Runtime;
+using static Reign.Client.Platform.Integration.ReignServerClient;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Government.Integration
+namespace Reign.Client.Government.Integration
 {
     internal static class ReignGovernmentPoliticalClient
     {

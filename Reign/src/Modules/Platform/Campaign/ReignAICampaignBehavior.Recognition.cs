@@ -1,7 +1,7 @@
 using System.Linq;
-using ReignBeta.World;
+using Reign.Client.World;
 
-namespace ReignBeta.Platform.Campaign
+namespace Reign.Client.Platform.Campaign
 {
     public sealed partial class ReignAICampaignBehavior
     {

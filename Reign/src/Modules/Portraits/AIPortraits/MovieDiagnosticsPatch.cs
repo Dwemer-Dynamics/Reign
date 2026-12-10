@@ -1,7 +1,7 @@
 using System;
 using AIEventsAndIntrigue.Settings;
 using HarmonyLib;
-using ReignBeta.UI.Calibration;
+using Reign.Client.UI.Calibration;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.Library;
 

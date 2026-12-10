@@ -3,14 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Court;
-using ReignBeta.UI;
+using Reign.Client.UI;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
-using static ReignBeta.Court.Campaign.ReignCourtCampaignBehavior;
-using ReignBeta.Court.UI;
+using static Reign.Client.Court.Campaign.ReignCourtCampaignBehavior;
+using Reign.Client.Court.UI;
 
-namespace ReignBeta.Court.Campaign
+namespace Reign.Client.Court.Campaign
 {
     internal static partial class ReignCourtTestControls
     {

@@ -1,13 +1,13 @@
 using System;
 using System.Linq;
 using Reign.Core.Contracts.World;
-using ReignBeta.Events;
-using ReignBeta.Shared.Rulers;
+using Reign.Client.Events;
+using Reign.Shared.Rulers;
 using TaleWorlds.CampaignSystem;
-using ReignBeta.Diplomacy.Integration;
-using ReignBeta.WorldSimulation.Rulers;
+using Reign.Client.Diplomacy.Integration;
+using Reign.Client.WorldSimulation.Rulers;
 
-namespace ReignBeta.WorldSimulation.News
+namespace Reign.Client.WorldSimulation.News
 {
     public sealed partial class ReignNewsCampaignBehavior
     {

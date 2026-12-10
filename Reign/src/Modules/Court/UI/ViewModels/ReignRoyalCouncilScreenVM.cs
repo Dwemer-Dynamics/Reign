@@ -4,24 +4,24 @@ using System.Linq;
 using System.Threading.Tasks;
 using AIPortraits;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Court;
-using ReignBeta.Court.WarCouncil;
+using Reign.Client.Court;
+using Reign.Client.Court.WarCouncil;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
 using TaleWorlds.Library;
-using ReignBeta.Court.Campaign;
-using ReignBeta.Court.Integration;
-using ReignBeta.Dialogue.Integration;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Spymaster.UI;
-using ReignBeta.UI.ViewModels;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Court.Integration;
+using Reign.Client.Dialogue.Integration;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Spymaster.UI;
+using Reign.Client.UI.ViewModels;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Court.UI
+namespace Reign.Client.Court.UI
 {
     public sealed class ReignRoyalCouncilScreenVM : ViewModel, IReignActionHost
     {
@@ -77,10 +77,10 @@ namespace ReignBeta.Court.UI
             string text = InputText ?? string.Empty;
             if (IsBusy || string.IsNullOrWhiteSpace(text)) return;
             string contribution = "council_input_" + Guid.NewGuid().ToString("N");
-            try { ReignBeta.Dialogue.Runtime.ReignConversationInputJournal.Save(ReignServerClient.GetCampaignId(),
+            try { Reign.Client.Dialogue.Runtime.ReignConversationInputJournal.Save(ReignServerClient.GetCampaignId(),
                 ReignServices.WorldHistory?.TimelineId ?? "main", Hero.MainHero?.StringId ?? "", contribution, text, session: _sessionId); }
             catch (Exception ex) { StatusText = "Your message could not be saved locally: " + ex.Message; return; }
-            var action = Composer.State.Draft == null ? null : ReignBeta.Actions.ReignActionService.Copy(Composer.State.Draft);
+            var action = Composer.State.Draft == null ? null : Reign.Client.Actions.ReignActionService.Copy(Composer.State.Draft);
             InputText = string.Empty;
             _ = SendAsync(text, action, contribution);
         }

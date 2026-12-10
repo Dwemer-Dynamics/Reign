@@ -1,5 +1,5 @@
 using Reign.Core.Contracts.Economy;
-using ReignBeta.WorldSimulation.Economy;
+using Reign.Client.WorldSimulation.Economy;
 
 namespace Reign.Mcp.Tests;
 

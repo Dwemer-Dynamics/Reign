@@ -7,9 +7,9 @@ using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Platform;
-using ReignBeta.UI;
-using ReignBeta.UI.ViewModels;
-using ReignBeta.World;
+using Reign.Client.UI;
+using Reign.Client.UI.ViewModels;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Encounters;
@@ -20,14 +20,14 @@ using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
 using TaleWorlds.ObjectSystem;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Platform.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Platform.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Campaign
+namespace Reign.Client.WorldSimulation.Campaign
 {
     public static partial class ReignActionGauntlet
     {
@@ -37,7 +37,7 @@ namespace ReignBeta.WorldSimulation.Campaign
             string correlationId = NewCorrelationId("live-dialogue");
             Stopwatch timer = Stopwatch.StartNew();
             List<LiveDialogueResult> results = new List<LiveDialogueResult>();
-            bool previousComplianceMode = ReignBetaSettings.Instance?.DialogueComplianceTestModeEnabled ?? false;
+            bool previousComplianceMode = ReignSettings.Instance?.DialogueComplianceTestModeEnabled ?? false;
             LiveDialogueBatchSummary batchSummary = new LiveDialogueBatchSummary
             {
                 RunId = correlationId,
@@ -50,9 +50,9 @@ namespace ReignBeta.WorldSimulation.Campaign
                 GauntletContext context = BuildContext(correlationId);
                 List<string> notes = new List<string>();
                 EnsureLiveDialogueArena(context, notes);
-                if (ReignBetaSettings.Instance != null)
+                if (ReignSettings.Instance != null)
                 {
-                    ReignBetaSettings.Instance.DialogueComplianceTestModeEnabled = true;
+                    ReignSettings.Instance.DialogueComplianceTestModeEnabled = true;
                 }
 
                 List<LiveDialogueCase> cases = complexMcmPass
@@ -114,9 +114,9 @@ namespace ReignBeta.WorldSimulation.Campaign
             }
             finally
             {
-                if (ReignBetaSettings.Instance != null)
+                if (ReignSettings.Instance != null)
                 {
-                    ReignBetaSettings.Instance.DialogueComplianceTestModeEnabled = previousComplianceMode;
+                    ReignSettings.Instance.DialogueComplianceTestModeEnabled = previousComplianceMode;
                 }
 
                 timer.Stop();
@@ -189,7 +189,7 @@ namespace ReignBeta.WorldSimulation.Campaign
                     return;
                 }
 
-                ReignBetaSettings settings = ReignBetaSettings.Instance;
+                ReignSettings settings = ReignSettings.Instance;
                 if (settings != null) settings.McmTestModeEnabled = true;
                 _verificationGameRunActive = true;
                 WriteVerificationGameStatus("preparing", "Preparing the disposable native action arena.", 0, 0, 0, 0);

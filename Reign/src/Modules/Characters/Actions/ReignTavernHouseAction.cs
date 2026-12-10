@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Actions;
-using ReignBeta.Campaign;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Campaign;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Characters.Actions
+namespace Reign.Client.Characters.Actions
 {
     internal static class ReignTavernHouseAction
     {

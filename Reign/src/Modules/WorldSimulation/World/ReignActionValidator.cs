@@ -3,31 +3,31 @@ using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Government;
-using ReignBeta.Campaign;
-using ReignBeta.Family;
-using ReignBeta.Government;
-using ReignBeta.PartyAgency;
+using Reign.Client.Campaign;
+using Reign.Client.Family;
+using Reign.Client.Government;
+using Reign.Client.PartyAgency;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Encounters;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.Settlements.Workshops;
 using TaleWorlds.Core;
-using static ReignBeta.WorldSimulation.World.ReignWorldParsing;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Characters.Family;
-using ReignBeta.Characters.World;
-using ReignBeta.Dialogue.Runtime;
-using ReignBeta.Government.Campaign;
-using ReignBeta.Rebellion.Campaign;
-using ReignBeta.World;
-using ReignBeta.WorldSimulation.CampaignCommands;
-using ReignBeta.WorldSimulation.Domain;
-using ReignBeta.WorldSimulation.PartyAgency;
-using ReignBeta.WorldSimulation.Rulers;
-using ReignBeta.Platform.Runtime;
+using static Reign.Client.WorldSimulation.World.ReignWorldParsing;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Characters.Family;
+using Reign.Client.Characters.World;
+using Reign.Client.Dialogue.Runtime;
+using Reign.Client.Government.Campaign;
+using Reign.Client.Rebellion.Campaign;
+using Reign.Client.World;
+using Reign.Client.WorldSimulation.CampaignCommands;
+using Reign.Client.WorldSimulation.Domain;
+using Reign.Client.WorldSimulation.PartyAgency;
+using Reign.Client.WorldSimulation.Rulers;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.World
+namespace Reign.Client.WorldSimulation.World
 {
     public static partial class ReignActionValidator
     {
@@ -261,7 +261,7 @@ namespace ReignBeta.WorldSimulation.World
         private static bool ValidateUniversalDialogueAuthorization(
             ReignWorldActionRecord action, out string reason)
         {
-            if (action.AuthorizationMode == ReignBeta.Shared.Dialogue.PlayerActionRules.Policy)
+            if (action.AuthorizationMode == Reign.Shared.Dialogue.PlayerActionRules.Policy)
                 return ValidatePlayerTransferAuthority(action, out reason);
             if (!string.Equals(action.AuthorizationMode, "dialogue_acceptance", StringComparison.OrdinalIgnoreCase)
                 || string.IsNullOrWhiteSpace(action.AcceptedByHeroStringId)
@@ -346,16 +346,16 @@ namespace ReignBeta.WorldSimulation.World
                     || action.ActorHeroStringId != Hero.MainHero.StringId
                     || terms.Value<string>("fromHeroStringId") != Hero.MainHero.StringId
                     || terms.Value<string>("toHeroStringId") != action.TargetHeroStringId
-                    || grant.Value<string>("schema") != ReignBeta.Shared.Dialogue.PlayerActionRules.Schema
-                    || grant.Value<string>("campaignId") != ReignBeta.Characters.Integration.ReignCampaignIdentity.CurrentCampaignId()
+                    || grant.Value<string>("schema") != Reign.Shared.Dialogue.PlayerActionRules.Schema
+                    || grant.Value<string>("campaignId") != Reign.Client.Characters.Integration.ReignCampaignIdentity.CurrentCampaignId()
                     || grant.Value<string>("timelineId") != (ReignServices.WorldHistory?.TimelineId ?? "main")
                     || grant.Value<string>("turnId") != action.NegotiationId
                     || action.TermsHash != ReignNegotiationTermsHasher.Compute(action.NegotiatedCommand, action.TermsJson)) return false;
                 int slot = grant.Value<int?>("slot") ?? -1;
-                var intents = ReignBeta.Shared.Dialogue.PlayerActionRules.Extract(grant.Value<string>("playerText"), grant.Value<string>("recipientName"), grant.Value<bool?>("singleRecipient") ?? true);
+                var intents = Reign.Shared.Dialogue.PlayerActionRules.Extract(grant.Value<string>("playerText"), grant.Value<string>("recipientName"), grant.Value<bool?>("singleRecipient") ?? true);
                 if (slot < 0 || slot >= intents.Count || intents[slot].Error.Length > 0
                     || intents[slot].Command != action.NegotiatedCommand || intents[slot].Quote != grant.Value<string>("quote")
-                    || action.ActionId != ReignBeta.Shared.Dialogue.PlayerActionRules.ActionId(grant.Value<string>("campaignId"), grant.Value<string>("timelineId"), action.NegotiationId, slot)) return false;
+                    || action.ActionId != Reign.Shared.Dialogue.PlayerActionRules.ActionId(grant.Value<string>("campaignId"), grant.Value<string>("timelineId"), action.NegotiationId, slot)) return false;
                 if (action.Type == ReignWorldActionType.RegularTransferGold)
                 {
                     if (action.NegotiatedCommand != "transfer_gold" || terms.Value<int?>("gold") != intents[slot].Amount

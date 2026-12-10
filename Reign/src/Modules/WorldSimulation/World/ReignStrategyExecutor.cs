@@ -1,14 +1,14 @@
 using System.Linq;
-using ReignBeta.Government;
+using Reign.Client.Government;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Library;
-using ReignBeta.Government.Integration;
-using ReignBeta.WorldSimulation.Economy;
-using ReignBeta.World;
+using Reign.Client.Government.Integration;
+using Reign.Client.WorldSimulation.Economy;
+using Reign.Client.World;
 
-namespace ReignBeta.WorldSimulation.World
+namespace Reign.Client.WorldSimulation.World
 {
     public static class ReignStrategyExecutor
     {

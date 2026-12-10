@@ -1,9 +1,9 @@
 using System;
 using System.Linq;
-using ReignBeta.Court;
-using ReignBeta.Shared.WarCouncil;
-using ReignBeta.UI.EventArt;
-using ReignBeta.UI.ViewModels;
+using Reign.Client.Court;
+using Reign.Shared.WarCouncil;
+using Reign.Client.UI.EventArt;
+using Reign.Client.UI.ViewModels;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
 using TaleWorlds.Engine;
@@ -11,14 +11,14 @@ using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
-using ReignBeta.Court.Campaign;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Portraits.UI;
-using ReignBeta.UI;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Portraits.UI;
+using Reign.Client.UI;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Court.UI
+namespace Reign.Client.Court.UI
 {
     public static class ReignWarCouncilScreenManager
     {

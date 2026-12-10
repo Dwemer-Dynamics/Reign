@@ -53,7 +53,7 @@ try {
             $fixed++
         }
     }
-    $output = Join-Path $workspace 'Reign/GUI/SpriteParts/ui_reignbeta_social_event'
+    $output = Join-Path $workspace 'Reign/GUI/SpriteParts/ui_reign_social_event'
     $shell.Save((Join-Path $output 'reign_social_event_modern_shell.png'),[Drawing.Imaging.ImageFormat]::Png)
     $card.Save((Join-Path $output 'reign_social_event_card_frame.png'),[Drawing.Imaging.ImageFormat]::Png)
     $evidence = Join-Path $workspace $EvidenceRoot

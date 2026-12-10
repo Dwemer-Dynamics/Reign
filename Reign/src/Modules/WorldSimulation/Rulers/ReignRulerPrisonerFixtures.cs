@@ -11,9 +11,9 @@ using TaleWorlds.CampaignSystem.CharacterDevelopment;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.Core;
 using NativeCampaign = TaleWorlds.CampaignSystem.Campaign;
-using static ReignBeta.WorldSimulation.Rulers.ReignRulerCampaignBehavior;
+using static Reign.Client.WorldSimulation.Rulers.ReignRulerCampaignBehavior;
 
-namespace ReignBeta.WorldSimulation.Rulers
+namespace Reign.Client.WorldSimulation.Rulers
 {
     internal static partial class ReignRulerFixtureControls
     {

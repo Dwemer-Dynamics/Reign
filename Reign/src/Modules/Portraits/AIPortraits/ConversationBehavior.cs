@@ -2,9 +2,9 @@ using System;
 using AIEventsAndIntrigue.Settings;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Library;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Portraits.Integration;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Portraits.Integration;
+using Reign.Client.Platform.Runtime;
 
 namespace AIPortraits;
 
@@ -24,7 +24,7 @@ public class ConversationBehavior : CampaignBehaviorBase
 		starter.AddPlayerLine("aiportraits_look", "hero_main_options", "aiportraits_look_done", "You take a look at them.", LookCondition, LookConsequence, 110);
 		starter.AddPlayerLine("reign_outfit_change", "hero_main_options", "aiportraits_look_done", "Let's get you some new clothes.",
             () => LookCondition() && ReignOutfitClient.Eligible(GetConversationHero()),
-            () => ReignBeta.Dialogue.UI.ReignIndividualChatScreenManager.OpenForOutfit(GetConversationHero()), 110);
+            () => Reign.Client.Dialogue.UI.ReignIndividualChatScreenManager.OpenForOutfit(GetConversationHero()), 110);
 		starter.AddPlayerLine("aiportraits_memory", "hero_main_options", "aiportraits_memory_done", "You reflect on your time with them.", MemoryCondition, MemoryConsequence, 109);
 		starter.AddDialogLine("aiportraits_look_reaction", "aiportraits_look_done", "hero_main_options", "{=*}...", null, null);
 		starter.AddDialogLine("aiportraits_memory_reaction", "aiportraits_memory_done", "hero_main_options", "{=*}...", null, null);

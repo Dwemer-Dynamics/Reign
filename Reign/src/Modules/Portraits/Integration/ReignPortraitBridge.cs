@@ -5,11 +5,11 @@ using AIEventsAndIntrigue.Settings;
 using AIPortraits;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Library;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Portraits.Integration
+namespace Reign.Client.Portraits.Integration
 {
     public static class ReignPortraitBridge
     {
@@ -26,9 +26,9 @@ namespace ReignBeta.Portraits.Integration
             if (hero != null && !PortraitCache.IsPending(key)
                 && (TextureFactory.Has(key) || PortraitCache.ExistsOnDisk(key)))
             {
-                if (ReignBeta.Portraits.UI.ReignPortraitRefreshPopup.IsOpen) return;
+                if (Reign.Client.Portraits.UI.ReignPortraitRefreshPopup.IsOpen) return;
                 string campaign = ReignCampaignIdentity.CurrentCampaignId();
-                TaleWorlds.ScreenSystem.ScreenManager.PushScreen(new ReignBeta.Portraits.UI.ReignPortraitRefreshPopup(
+                TaleWorlds.ScreenSystem.ScreenManager.PushScreen(new Reign.Client.Portraits.UI.ReignPortraitRefreshPopup(
                     hero.Name?.ToString() ?? "them", hero.Age >= 18 && hero.Age <= 150, mode =>
                     {
                         if (ReignCampaignIdentity.CurrentCampaignId() == campaign) RequestPortraitChoice(hero, mode);

@@ -17,7 +17,7 @@
           <Children>
             <!-- Keep the selection canvas clear of the wider approved panel so
                  the panel never consumes its own calibration input. -->
-            <ReignUiCalibrationCanvasWidget Id="ReignUiCalibrationCanvas" Type="ReignBeta.UI.Calibration.ReignUiCalibrationCanvasWidget" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginRight="526" Sprite="BlankWhiteSquare" Color="#00000001" />
+            <ReignUiCalibrationCanvasWidget Id="ReignUiCalibrationCanvas" Type="Reign.Client.UI.Calibration.ReignUiCalibrationCanvasWidget" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginRight="526" Sprite="BlankWhiteSquare" Color="#00000001" />
 
             <Widget Id="ReignUiCalibrationSelection" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@SelectionWidth" SuggestedHeight="@SelectionHeight" PositionXOffset="@SelectionX" PositionYOffset="@SelectionY" IsVisible="@SelectionVisible">
               <Children>

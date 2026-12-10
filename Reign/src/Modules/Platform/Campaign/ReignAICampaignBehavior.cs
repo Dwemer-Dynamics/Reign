@@ -4,9 +4,9 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.World;
-using ReignBeta.Government;
-using ReignBeta.Platform;
+using Reign.Client.World;
+using Reign.Client.Government;
+using Reign.Client.Platform;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.Party;
@@ -14,22 +14,22 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TerminalActionReportProtocol = Reign.Core.Contracts.Actions.TerminalActionReportProtocol;
-using ReignBeta.Dialogue.Integration;
-using ReignBeta.Diplomacy.World;
-using ReignBeta.Government.Campaign;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Domain;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.Platform.Settings;
-using ReignBeta.Relationships.Campaign;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.CampaignCommands;
-using ReignBeta.WorldSimulation.Runtime;
-using ReignBeta.WorldSimulation.World;
+using Reign.Client.Dialogue.Integration;
+using Reign.Client.Diplomacy.World;
+using Reign.Client.Government.Campaign;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Domain;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.Platform.Settings;
+using Reign.Client.Relationships.Campaign;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.CampaignCommands;
+using Reign.Client.WorldSimulation.Runtime;
+using Reign.Client.WorldSimulation.World;
 
-namespace ReignBeta.Platform.Campaign
+namespace Reign.Client.Platform.Campaign
 {
     public sealed partial class ReignAICampaignBehavior : CampaignBehaviorBase
     {
@@ -148,11 +148,11 @@ namespace ReignBeta.Platform.Campaign
 
         // The saved uncertain-execution hold outranks any transient cached result, before and after reload.
         private static bool IsUncertainExecutionHeld(ReignWorldActionRecord action) => action != null
-            && ReignBeta.WorldSimulation.Actions.ReignCompletedOrderPolicy.IsUncertainExecutionHeld(action.Status.ToString(), action.FailureReason);
+            && Reign.Client.WorldSimulation.Actions.ReignCompletedOrderPolicy.IsUncertainExecutionHeld(action.Status.ToString(), action.FailureReason);
 
         private static ReignActionResult UncertainExecutionResult() =>
-            ReignActionResult.Progress(ReignBeta.WorldSimulation.Actions.ReignCompletedOrderPolicy.UncertainExecutionMarker)
-                .WithResultCode(ReignBeta.WorldSimulation.Actions.ReignCompletedOrderPolicy.UncertainExecutionResultCode).WithOutcome("unknown");
+            ReignActionResult.Progress(Reign.Client.WorldSimulation.Actions.ReignCompletedOrderPolicy.UncertainExecutionMarker)
+                .WithResultCode(Reign.Client.WorldSimulation.Actions.ReignCompletedOrderPolicy.UncertainExecutionResultCode).WithOutcome("unknown");
 
         public ReignActionResult GetLastActionResult(string actionId)
         {
@@ -271,14 +271,14 @@ namespace ReignBeta.Platform.Campaign
         public override void SyncData(IDataStore dataStore)
         {
             if (dataStore.IsSaving) PruneSaveBackedHistory();
-            dataStore.SyncData("_reignBeta_worldActions", ref _actions);
-            dataStore.SyncData("_reignBeta_diplomaticAgreements", ref _agreements);
-            dataStore.SyncData("_reignBeta_warOrigins", ref _warOrigins);
-            dataStore.SyncData("_reignBeta_treatyObligations", ref _treatyObligations);
-            dataStore.SyncData("_reignBeta_lastServerSnapshotDay", ref _lastServerSnapshotDay);
-            dataStore.SyncData("_reignBeta_lastServerActionPollDay", ref _lastServerActionPollDay);
-            dataStore.SyncData("_reignBeta_lastWorldTestHeartbeatDay", ref _lastWorldTestHeartbeatDay);
-            dataStore.SyncData("_reignBeta_worldTestConfirmedCadenceInitialized", ref _worldTestConfirmedCadenceInitialized);
+            dataStore.SyncData("_Reign_worldActions", ref _actions);
+            dataStore.SyncData("_Reign_diplomaticAgreements", ref _agreements);
+            dataStore.SyncData("_Reign_warOrigins", ref _warOrigins);
+            dataStore.SyncData("_Reign_treatyObligations", ref _treatyObligations);
+            dataStore.SyncData("_Reign_lastServerSnapshotDay", ref _lastServerSnapshotDay);
+            dataStore.SyncData("_Reign_lastServerActionPollDay", ref _lastServerActionPollDay);
+            dataStore.SyncData("_Reign_lastWorldTestHeartbeatDay", ref _lastWorldTestHeartbeatDay);
+            dataStore.SyncData("_Reign_worldTestConfirmedCadenceInitialized", ref _worldTestConfirmedCadenceInitialized);
 
             if (_actions == null)
             {
@@ -421,9 +421,9 @@ namespace ReignBeta.Platform.Campaign
                         // terminal record or a result recorded by this attempt is kept as is.
                         bool recorded = _lastActionResults.TryGetValue(queued.ActionId, out ReignActionResult resultAfter)
                             && !ReferenceEquals(resultAfter, resultBefore);
-                        if (ReignBeta.WorldSimulation.Actions.ReignCompletedOrderPolicy.ShouldHoldAfterThrow(queued.Status.ToString(), recorded))
+                        if (Reign.Client.WorldSimulation.Actions.ReignCompletedOrderPolicy.ShouldHoldAfterThrow(queued.Status.ToString(), recorded))
                         {
-                            queued.FailureReason = ReignBeta.WorldSimulation.Actions.ReignCompletedOrderPolicy.UncertainExecutionMarker;
+                            queued.FailureReason = Reign.Client.WorldSimulation.Actions.ReignCompletedOrderPolicy.UncertainExecutionMarker;
                             queued.ExecuteAfterDay = float.MaxValue;
                             ReignLog.Warn("Immediate action held with an unknown native outcome action=" + queued.ActionId);
                         }
@@ -662,7 +662,7 @@ namespace ReignBeta.Platform.Campaign
 
         private void MaybeStartServerActionPoll(float now)
         {
-            ReignBetaSettings settings = ReignBetaSettings.Instance;
+            ReignSettings settings = ReignSettings.Instance;
             if (settings != null && (!settings.UseLocalServer || !settings.ReceiveServerActionCommands))
             {
                 return;
@@ -769,7 +769,7 @@ namespace ReignBeta.Platform.Campaign
 
         private static bool IsEnabled()
         {
-            ReignBetaSettings settings = ReignBetaSettings.Instance;
+            ReignSettings settings = ReignSettings.Instance;
             return settings == null || settings.Enabled;
         }
 
@@ -780,7 +780,7 @@ namespace ReignBeta.Platform.Campaign
 
         private static void ShowDebug(string message)
         {
-            ReignBetaSettings settings = ReignBetaSettings.Instance;
+            ReignSettings settings = ReignSettings.Instance;
             if (settings != null && !settings.DebugMessagesEnabled)
             {
                 return;

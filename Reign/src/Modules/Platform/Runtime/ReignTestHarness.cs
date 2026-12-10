@@ -5,15 +5,15 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Relationships.Campaign;
-using ReignBeta.Relationships.Integration;
+using Reign.Client.Relationships.Campaign;
+using Reign.Client.Relationships.Integration;
 using TaleWorlds.CampaignSystem;
 
-namespace ReignBeta.Platform.Runtime
+namespace Reign.Client.Platform.Runtime
 {
     // The only way product code reaches the in-game test harness (live interaction host,
     // action gauntlet, fixtures and test runtimes), which is compiled into the optional
-    // ReignBeta.Testing.dll. SubModule loads and installs it at load; until then, or when no
+    // Reign.Testing.dll. SubModule loads and installs it at load; until then, or when no
     // harness is installed, the idle harness below answers as an installed harness does when
     // nothing is running.
     internal interface IReignTestHarness
@@ -41,14 +41,14 @@ namespace ReignBeta.Platform.Runtime
 
         // Product forwarders into harness-owned controls. Each answers as the harness does when
         // no fixture has armed it: nothing held, nothing captured, no prepared draw or roll.
-        bool HoldNpcLivesAnnouncementDelivery(ReignBeta.Characters.Campaign.ReignNpcLivesBehavior lives, JObject row);
+        bool HoldNpcLivesAnnouncementDelivery(Reign.Client.Characters.Campaign.ReignNpcLivesBehavior lives, JObject row);
         Task<Action<string>> HoldNativeRelationshipResponse(ReignRelationshipCampaignBehavior relationship,
             Func<bool> owns, IReadOnlyList<ReignNativeRelationSyncTarget> targets, JArray rawTargets);
         void ObserveNativeRelationshipTarget(ReignRelationshipCampaignBehavior relationship,
             ReignNativeRelationSyncTarget target, bool nativeSetterInvoked, int? before, int? after, string disposition);
-        void CaptureGovernmentLoadFingerprintPhase(ReignBeta.Government.Campaign.ReignGovernmentCampaignBehavior government, string phase, bool reset);
-        bool TryConsumeRulerJudgmentDraw(ReignBeta.WorldSimulation.Rulers.ReignRulerCampaignBehavior rulers, ReignBeta.Shared.Rulers.RulerJudgment judgment, out double draw);
-        bool TryConsumeRulerCaptureRoll(ReignBeta.WorldSimulation.Rulers.ReignRulerCampaignBehavior rulers, Hero hero, out double roll);
+        void CaptureGovernmentLoadFingerprintPhase(Reign.Client.Government.Campaign.ReignGovernmentCampaignBehavior government, string phase, bool reset);
+        bool TryConsumeRulerJudgmentDraw(Reign.Client.WorldSimulation.Rulers.ReignRulerCampaignBehavior rulers, Reign.Shared.Rulers.RulerJudgment judgment, out double draw);
+        bool TryConsumeRulerCaptureRoll(Reign.Client.WorldSimulation.Rulers.ReignRulerCampaignBehavior rulers, Hero hero, out double roll);
         Task<double?> SubmitWorldTestHeartbeatAsync(double deltaAfterDay);
 
         IReignSpymasterTestControls Spymaster { get; }
@@ -77,12 +77,12 @@ namespace ReignBeta.Platform.Runtime
         internal static IReignTestHarness Current { get; private set; } = IdleTestHarness.Instance;
         internal static IReignSpymasterTestControls IdleSpymasterControls => IdleTestHarness.Instance;
 
-        internal const string TestingAssemblyFileName = "ReignBeta.Testing.dll";
+        internal const string TestingAssemblyFileName = "Reign.Testing.dll";
 
         internal static void Install(IReignTestHarness harness) => Current = harness ?? IdleTestHarness.Instance;
 
         // Called once, first, by SubModule.OnSubModuleLoad. Loads the optional harness assembly that
-        // ships next to ReignBeta.dll and installs its single IReignTestHarness implementation. A module
+        // ships next to Reign.dll and installs its single IReignTestHarness implementation. A module
         // without the assembly, or one that fails to load, keeps the idle harness.
         internal static void InstallFromOptionalAssembly(Assembly clientAssembly)
         {
@@ -102,7 +102,7 @@ namespace ReignBeta.Platform.Runtime
             catch (Exception ex)
             {
                 Install(null);
-                ReignBeta.Platform.Integration.ReignLog.Warn("Reign test harness was not installed; continuing without it: " + ex.GetType().Name + ": " + ex.Message);
+                Reign.Client.Platform.Integration.ReignLog.Warn("Reign test harness was not installed; continuing without it: " + ex.GetType().Name + ": " + ex.Message);
             }
         }
 
@@ -116,7 +116,7 @@ namespace ReignBeta.Platform.Runtime
             catch (ReflectionTypeLoadException ex)
             {
                 foreach (Exception loaderException in (ex.LoaderExceptions ?? new Exception[0]).Where(item => item != null).Take(5))
-                    ReignBeta.Platform.Integration.ReignLog.Warn("Reign test harness type failed to load: " + loaderException.GetType().Name + ": " + loaderException.Message);
+                    Reign.Client.Platform.Integration.ReignLog.Warn("Reign test harness type failed to load: " + loaderException.GetType().Name + ": " + loaderException.Message);
                 return ex.Types.Where(type => type != null).ToArray();
             }
         }
@@ -139,14 +139,14 @@ namespace ReignBeta.Platform.Runtime
             public void ApplyNpcObservableClanEvidence(Hero subject, JObject clan) { }
             public CampaignBehaviorBase CreateSocialBalanceHarnessBehavior() => null;
             public void RecordSocialBalanceOverride(string kind, JObject evidence) { }
-            public bool HoldNpcLivesAnnouncementDelivery(ReignBeta.Characters.Campaign.ReignNpcLivesBehavior lives, JObject row) => false;
+            public bool HoldNpcLivesAnnouncementDelivery(Reign.Client.Characters.Campaign.ReignNpcLivesBehavior lives, JObject row) => false;
             public Task<Action<string>> HoldNativeRelationshipResponse(ReignRelationshipCampaignBehavior relationship,
                 Func<bool> owns, IReadOnlyList<ReignNativeRelationSyncTarget> targets, JArray rawTargets) => null;
             public void ObserveNativeRelationshipTarget(ReignRelationshipCampaignBehavior relationship,
                 ReignNativeRelationSyncTarget target, bool nativeSetterInvoked, int? before, int? after, string disposition) { }
-            public void CaptureGovernmentLoadFingerprintPhase(ReignBeta.Government.Campaign.ReignGovernmentCampaignBehavior government, string phase, bool reset) { }
-            public bool TryConsumeRulerJudgmentDraw(ReignBeta.WorldSimulation.Rulers.ReignRulerCampaignBehavior rulers, ReignBeta.Shared.Rulers.RulerJudgment judgment, out double draw) { draw = 0; return false; }
-            public bool TryConsumeRulerCaptureRoll(ReignBeta.WorldSimulation.Rulers.ReignRulerCampaignBehavior rulers, Hero hero, out double roll) { roll = 0; return false; }
+            public void CaptureGovernmentLoadFingerprintPhase(Reign.Client.Government.Campaign.ReignGovernmentCampaignBehavior government, string phase, bool reset) { }
+            public bool TryConsumeRulerJudgmentDraw(Reign.Client.WorldSimulation.Rulers.ReignRulerCampaignBehavior rulers, Reign.Shared.Rulers.RulerJudgment judgment, out double draw) { draw = 0; return false; }
+            public bool TryConsumeRulerCaptureRoll(Reign.Client.WorldSimulation.Rulers.ReignRulerCampaignBehavior rulers, Hero hero, out double roll) { roll = 0; return false; }
             public Task<double?> SubmitWorldTestHeartbeatAsync(double deltaAfterDay) => Task.FromResult<double?>(null);
             public IReignSpymasterTestControls Spymaster => this;
             public bool Active => false;

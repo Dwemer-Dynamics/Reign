@@ -1,19 +1,19 @@
 using System;
 using System.Reflection;
-using ReignBeta.Campaign;
-using ReignBeta.Government;
+using Reign.Client.Campaign;
+using Reign.Client.Government;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameComponents;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
-using ReignBeta.Government.Campaign;
-using ReignBeta.KingdomEvents.Campaign;
-using ReignBeta.WorldSimulation.Rulers;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Government.Campaign;
+using Reign.Client.KingdomEvents.Campaign;
+using Reign.Client.WorldSimulation.Rulers;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Economy
+namespace Reign.Client.WorldSimulation.Economy
 {
     internal sealed class ReignVillageProductionCalculatorModel : DefaultVillageProductionCalculatorModel
     {
@@ -88,7 +88,7 @@ namespace ReignBeta.WorldSimulation.Economy
                 return result;
             }
             float recovery = IsPotential ? 1f : ReignServices.Economy?.GetRecoveryModifier(village) ?? 1f;
-            ReignBeta.Diplomacy.ClanAccords.ReignClanAccordModelMath.AddFinalDelta(ref result,
+            Reign.Client.Diplomacy.ClanAccords.ReignClanAccordModelMath.AddFinalDelta(ref result,
                 -Math.Max(0, result.ResultNumber) * (1 - recovery), new TextObject("{=!}Agricultural recovery"));
             result.LimitMin(0);
             return result;
@@ -206,9 +206,9 @@ namespace ReignBeta.WorldSimulation.Economy
             if (spyDelta != 0f)
                 result.Add(spyDelta, new TextObject("{=!}Covert security disruption"));
 #endif
-            ReignBeta.Diplomacy.ClanAccords.ReignClanAccordModelMath.AddFinalDelta(ref result, accordSecurity,
+            Reign.Client.Diplomacy.ClanAccords.ReignClanAccordModelMath.AddFinalDelta(ref result, accordSecurity,
                 new TextObject("{=!}Clan Accords: mutual watch"));
-            ReignBeta.Diplomacy.ClanAccords.ReignClanAccordModelMath.AddFinalDelta(ref result,
+            Reign.Client.Diplomacy.ClanAccords.ReignClanAccordModelMath.AddFinalDelta(ref result,
                 (float)(ReignServices.Ruler?.Modifiers(town).Security ?? 0),
                 new TextObject("{=!}Ruler judgment consequences"));
             return result;
@@ -245,7 +245,7 @@ namespace ReignBeta.WorldSimulation.Economy
             if (spyDelta != 0f)
                 result.Add(spyDelta, new TextObject("{=!}Covert agitation"));
 #endif
-            ReignBeta.Diplomacy.ClanAccords.ReignClanAccordModelMath.AddFinalDelta(ref result,
+            Reign.Client.Diplomacy.ClanAccords.ReignClanAccordModelMath.AddFinalDelta(ref result,
                 (float)(ReignServices.Ruler?.Modifiers(town).Loyalty ?? 0),
                 new TextObject("{=!}Ruler judgment consequences"));
             return result;
@@ -271,9 +271,9 @@ namespace ReignBeta.WorldSimulation.Economy
             float governmentDelta = ReignServices.Government?.GetProsperityDelta(fortification) ?? 0f;
             if (governmentDelta != 0f)
                 result.Add(governmentDelta, new TextObject("{=!}Representative government authority"));
-            ReignBeta.Diplomacy.ClanAccords.ReignClanAccordModelMath.AddFinalDelta(ref result, accordProsperity,
+            Reign.Client.Diplomacy.ClanAccords.ReignClanAccordModelMath.AddFinalDelta(ref result, accordProsperity,
                 new TextObject("{=!}Clan Accords: artisan exchange"));
-            ReignBeta.Diplomacy.ClanAccords.ReignClanAccordModelMath.AddFinalDelta(ref result,
+            Reign.Client.Diplomacy.ClanAccords.ReignClanAccordModelMath.AddFinalDelta(ref result,
                 (float)(ReignServices.Ruler?.Modifiers(fortification).Prosperity ?? 0),
                 new TextObject("{=!}Ruler judgment consequences"));
             return result;
@@ -318,9 +318,9 @@ namespace ReignBeta.WorldSimulation.Economy
                 }
             }
             float governmentDelta = ReignServices.Government?.GetHearthDelta(village) ?? 0f;
-            ReignBeta.Diplomacy.ClanAccords.ReignClanAccordModelMath.AddFinalDelta(ref result, governmentDelta,
+            Reign.Client.Diplomacy.ClanAccords.ReignClanAccordModelMath.AddFinalDelta(ref result, governmentDelta,
                 new TextObject("{=!}Representative government authority"));
-            ReignBeta.Diplomacy.ClanAccords.ReignClanAccordModelMath.AddFinalDelta(ref result, accordHearths,
+            Reign.Client.Diplomacy.ClanAccords.ReignClanAccordModelMath.AddFinalDelta(ref result, accordHearths,
                 new TextObject("{=!}Clan Accords: agricultural exchange"));
             return result;
         }

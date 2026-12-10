@@ -4,19 +4,19 @@ using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Actions;
-using ReignBeta.Campaign;
-using ReignBeta.Government;
-using ReignBeta.World;
+using Reign.Client.Campaign;
+using Reign.Client.Government;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
-using ReignBeta.Characters.Actions;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Government.Campaign;
-using ReignBeta.Relationships.Campaign;
-using ReignBeta.WorldSimulation.Actions;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Actions;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Government.Campaign;
+using Reign.Client.Relationships.Campaign;
+using Reign.Client.WorldSimulation.Actions;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Actions
+namespace Reign.Client.Actions
 {
     public static class ReignActionService
     {

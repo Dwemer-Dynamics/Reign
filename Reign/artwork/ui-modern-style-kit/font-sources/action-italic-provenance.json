@@ -16,6 +16,6 @@
   "sha256": {
     "Reign/artwork/ui-modern-style-kit/font-sources/CormorantGaramond-MediumItalic.ttf": "8dc49fcd537a3a3bd1355b87ec6a733c51306dc0cfa638d67697c32521b45ab5",
     "Reign/GUI/Fonts/ReignSerifActionItalic/ReignSerifActionItalic.fnt": "71a5482c385890b4203ddc699948788ff17064b8a270ecfe75db343984066a87",
-    "Reign/GUI/SpriteParts/ui_reignbeta_action_fonts/ReignSerifActionItalic.png": "152f8e9b85c961d4bc4f36a31e505cfec54014b39111b0488fe458a0848eadce"
+    "Reign/GUI/SpriteParts/ui_reign_action_fonts/ReignSerifActionItalic.png": "152f8e9b85c961d4bc4f36a31e505cfec54014b39111b0488fe458a0848eadce"
   }
 }

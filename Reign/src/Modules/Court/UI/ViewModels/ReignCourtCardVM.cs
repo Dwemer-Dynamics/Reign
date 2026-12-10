@@ -5,7 +5,7 @@ using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
 using TaleWorlds.Library;
 
-namespace ReignBeta.Court.UI
+namespace Reign.Client.Court.UI
 {
     public sealed class ReignCourtCardVM : ViewModel
     {

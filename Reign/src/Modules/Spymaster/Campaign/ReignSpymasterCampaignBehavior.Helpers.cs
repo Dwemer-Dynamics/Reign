@@ -4,10 +4,10 @@ using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.Spymaster.Campaign;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.Spymaster.Campaign;
 
-namespace ReignBeta.Court.Campaign
+namespace Reign.Client.Court.Campaign
 {
     public sealed partial class ReignCourtCampaignBehavior
     {

@@ -17,7 +17,7 @@
   "alphaMasksSha256": "afb5f3f3ba9c5b5cfbe9ae645fd2e235e92641e4c1857265cb13a7827d064e76",
   "nativeAcceptance": "Pending; deployment explicitly withheld.",
   "sharedEyeGlyph": {
-    "path": "GUI/SpriteParts/ui_reignbeta_tavern_house/reign_tavern_house_eye.png",
+    "path": "GUI/SpriteParts/ui_reign_tavern_house/reign_tavern_house_eye.png",
     "sha256": "e17428bafb02991e333ba3bed9a907685ee3b743cf0fc0c3696188afbab6e9b3",
     "rule": "Shared approved glyph remains byte-identical for other interfaces. Tavern renders at uniform0.5scale, centered in the original hit targets."
   }

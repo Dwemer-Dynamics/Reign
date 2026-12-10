@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using TaleWorlds.CampaignSystem;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.Characters.Campaign
+namespace Reign.Client.Characters.Campaign
 {
     /// <summary>Applies Reign's authored ages after native heroes exist in each new campaign.</summary>
     internal sealed class ReignNativeStartingAgeCampaignBehavior : CampaignBehaviorBase

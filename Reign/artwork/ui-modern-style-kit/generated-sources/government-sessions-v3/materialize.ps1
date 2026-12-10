@@ -62,7 +62,7 @@ public static class SessionArt {
  }
 }
 '@
-$dst=Join-Path $WorkspaceRoot 'Reign/GUI/SpriteParts/ui_reignbeta_government'
+$dst=Join-Path $WorkspaceRoot 'Reign/GUI/SpriteParts/ui_reign_government'
 $src=$PSScriptRoot
 function Rect($x,$y,$w,$h){[Drawing.Rectangle]::new($x,$y,$w,$h)}
 $header=@((Rect 145 5 365 69),(Rect 520 36 658 47),(Rect 1218 13 430 58))

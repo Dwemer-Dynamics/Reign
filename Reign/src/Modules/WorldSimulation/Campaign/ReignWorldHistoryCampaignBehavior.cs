@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Relationships;
 using ArenaOverhaul.TeamTournament;
-using ReignBeta.World;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.BarterSystem.Barterables;
@@ -23,14 +23,14 @@ using TaleWorlds.CampaignSystem.Siege;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
 using SandBox.Missions.MissionLogics.Arena;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.WorldSimulation.Domain;
-using ReignBeta.WorldSimulation.Integration;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.WorldSimulation.Domain;
+using Reign.Client.WorldSimulation.Integration;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Campaign
+namespace Reign.Client.WorldSimulation.Campaign
 {
     public sealed class ReignWorldHistoryCampaignBehavior : CampaignBehaviorBase
     {
@@ -587,7 +587,7 @@ namespace ReignBeta.WorldSimulation.Campaign
             if (settlement?.Town == null || buyer == null || seller == null || buyer != Hero.MainHero || buyer == seller) return;
             int workshopSlot = Array.IndexOf(settlement.Town.Workshops, workshop);
             if (workshopSlot < 0) return;
-            string workshopId = ReignBeta.WorldSimulation.World.ReignObjectResolver.WorkshopId(workshop, workshopSlot);
+            string workshopId = Reign.Client.WorldSimulation.World.ReignObjectResolver.WorkshopId(workshop, workshopSlot);
             string source = "workshop_purchase|" + Guid.NewGuid().ToString("N") + "|" + buyer.StringId;
             RecordOfficeNews(ReignWitnessOutcomeRules.WorkshopPurchase, buyer, "buyer", settlement, source, "workshop",
                 Name(buyer) + " bought a workshop in " + Name(settlement) + ".",
@@ -670,7 +670,7 @@ namespace ReignBeta.WorldSimulation.Campaign
 
         private void OnHeroRelationChanged(Hero first, Hero second, int change, bool showNotification, ChangeRelationAction.ChangeRelationDetail detail, Hero originalFirst, Hero originalSecond)
         {
-            var award=ReignBeta.Relationships.Campaign.ReignNativePlayerRelation.Consume(first,second,originalFirst,originalSecond,change);
+            var award=Reign.Client.Relationships.Campaign.ReignNativePlayerRelation.Consume(first,second,originalFirst,originalSecond,change);
             if (award!=null)
             {
                 award["detail"]=detail.ToString();
@@ -1036,7 +1036,7 @@ namespace ReignBeta.WorldSimulation.Campaign
             payload["isPlayer"] = subject == Hero.MainHero;
             payload["sex"] = subject.IsFemale ? "female" : "male";
             payload["sourceEventId"] = sourceKey ?? string.Empty;
-            var outcome = ReignBeta.Reputation.Campaign.ReignWitnessOutcomeCapture.Capture(
+            var outcome = Reign.Client.Reputation.Campaign.ReignWitnessOutcomeCapture.Capture(
                 archetypeId, sourceKey, subject, witnessHeroes, witnessAccess);
             if (outcome != null) payload["witnessOutcome"] = outcome;
             payload["provenanceSummary"] = summary ?? string.Empty;

@@ -5,15 +5,15 @@ using System.Linq;
 using Helpers;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Family;
+using Reign.Client.Family;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
-using ReignBeta.Persistence.Save;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Persistence.Save;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Characters.Campaign
+namespace Reign.Client.Characters.Campaign
 {
     internal sealed class ReignStartingChildrenCampaignBehavior : CampaignBehaviorBase
     {

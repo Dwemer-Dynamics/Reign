@@ -3,22 +3,22 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Actions;
-using ReignBeta.Events;
-using ReignBeta.Shared.Characters;
-using ReignBeta.UI;
+using Reign.Client.Actions;
+using Reign.Client.Events;
+using Reign.Shared.Characters;
+using Reign.Client.UI;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameMenus;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.Runtime;
-using ReignBeta.WorldSimulation.UI;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.Runtime;
+using Reign.Client.WorldSimulation.UI;
 
-namespace ReignBeta.Characters.Campaign
+namespace Reign.Client.Characters.Campaign
 {
     public sealed partial class ReignNpcLivesBehavior
     {

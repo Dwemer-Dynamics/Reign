@@ -3,16 +3,16 @@ using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Actions;
-using ReignBeta.Actions;
-using ReignBeta.Campaign;
-using ReignBeta.Characters.Campaign;
+using Reign.Client.Actions;
+using Reign.Client.Campaign;
+using Reign.Client.Characters.Campaign;
 using TaleWorlds.CampaignSystem;
-using static ReignBeta.Platform.Integration.ReignServerClient;
-using ReignBeta.WorldSimulation.Actions;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.Platform.Runtime;
+using static Reign.Client.Platform.Integration.ReignServerClient;
+using Reign.Client.WorldSimulation.Actions;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Dialogue.Integration
+namespace Reign.Client.Dialogue.Integration
 {
     internal static class ReignStructuredActionClient
     {

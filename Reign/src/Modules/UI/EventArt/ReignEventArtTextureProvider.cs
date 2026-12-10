@@ -1,8 +1,8 @@
 using TaleWorlds.GauntletUI;
 using TaleWorlds.TwoDimension;
-using ReignBeta.Portraits.UI;
+using Reign.Client.Portraits.UI;
 
-namespace ReignBeta.UI.EventArt
+namespace Reign.Client.UI.EventArt
 {
     public sealed class ReignEventArtTextureProvider : TextureProvider
     {

@@ -1,7 +1,7 @@
 using System;
 using TaleWorlds.SaveSystem;
 
-namespace ReignBeta.Knowledge
+namespace Reign.Client.Knowledge
 {
     [Flags]
     public enum ReignCharacterKnowledgeAspect

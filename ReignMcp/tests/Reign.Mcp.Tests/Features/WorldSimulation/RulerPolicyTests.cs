@@ -1,5 +1,5 @@
 using System.Text.Json;
-using ReignBeta.Shared.Rulers;
+using Reign.Shared.Rulers;
 using Reign.Mcp.Server;
 using Xunit;
 

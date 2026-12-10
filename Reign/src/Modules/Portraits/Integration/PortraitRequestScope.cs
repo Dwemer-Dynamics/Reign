@@ -1,9 +1,9 @@
 using System;
 using System.Threading;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Characters.Integration;
+using Reign.Client.Characters.Integration;
 
-namespace ReignBeta.Portraits.Integration
+namespace Reign.Client.Portraits.Integration
 {
     // ExecutionContext carries the original campaign across awaits, including cache registration.
     internal sealed class PortraitRequestScope : IDisposable

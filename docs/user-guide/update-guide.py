@@ -26,7 +26,7 @@ SCHEMA = "reign-guide-source-baseline-v1"
 REPORT_SCHEMA = "reign-guide-change-review-v1"
 TEXT = {".cs", ".csproj", ".props", ".targets", ".json", ".xml", ".md", ".txt", ".html", ".js", ".mjs", ".css", ".ps1", ".sh", ".cmd", ".py", ".toml", ".yaml", ".yml"}
 CLIENT_PREFIXES = ("Reign/src/", "Reign/GUI/", "Reign/ModuleData/", "Reign/docs/", "ReignMcp/tests/", "docs/")
-CLIENT_EXACT = {"AGENTS.md", "README.md", "REIGN_ROADMAP.md", "Directory.Build.props", "Reign/SubModule.xml", "Reign/ReignBeta.csproj", "Reign/README.md", "Reign/PortraitCache/shared-portrait-inventory.json"}
+CLIENT_EXACT = {"AGENTS.md", "README.md", "REIGN_ROADMAP.md", "Directory.Build.props", "Reign/SubModule.xml", "Reign/Reign.csproj", "Reign/README.md", "Reign/PortraitCache/shared-portrait-inventory.json"}
 SERVER_PREFIXES = ("src/", "shared/", "ui/", "prompts/", "services/vector-worker/", "scripts/", "tests/", "docs/")
 EXCLUDE = {"bin", "obj", "node_modules", "__pycache__", "generated-sources", "third_party", "third-party"}
 

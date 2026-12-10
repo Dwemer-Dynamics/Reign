@@ -93,7 +93,7 @@ public sealed class CapitalAmbassadorScenarioContractTests
     public void FixtureLedgerIsSaveRegisteredAndServerTestHookIsIsolated()
     {
         string root = TestOptions.FindWorkspace();
-        string saveDefiner = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "Reign"), "ReignBetaSaveDefiner.cs", "/src/"));
+        string saveDefiner = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "Reign"), "ReignSaveDefiner.cs", "/src/"));
         Assert.Contains("CapitalAmbassadorTestLedger", saveDefiner, StringComparison.Ordinal);
         string behavior = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "Reign"), "ReignCourtCampaignBehavior.cs", "/src/"));
         Assert.Contains("_reignCourt_capitalAmbassadorTestLedgers", behavior, StringComparison.Ordinal);

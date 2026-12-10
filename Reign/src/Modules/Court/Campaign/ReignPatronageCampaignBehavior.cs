@@ -4,14 +4,14 @@ using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Court;
-using ReignBeta.CastleChat;
+using Reign.Client.CastleChat;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Library;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Court.Campaign
+namespace Reign.Client.Court.Campaign
 {
     public sealed partial class ReignCourtCampaignBehavior
     {
@@ -88,7 +88,7 @@ namespace ReignBeta.Court.Campaign
         internal IEnumerable<ReignDocketHistoryRecord> PatronageSubjectHistory(ReignPatronageTemplate template)
         {
             ReignRulerDocketState state = EnsureRulerDocketState();
-            string scope = ReignBeta.Platform.Integration.ReignServerClient.GetCampaignId() + "|"
+            string scope = Reign.Client.Platform.Integration.ReignServerClient.GetCampaignId() + "|"
                 + (ReignServices.WorldHistory?.TimelineId ?? "main") + "|" + (Clan.PlayerClan?.Kingdom?.StringId ?? "");
             if (_patronagePublicHistoryScope == scope && _patronagePublicHistoryDay <= CurrentCourtLifeDay())
                 foreach (JObject subject in _patronagePublicSubjects.OfType<JObject>().Where(x =>

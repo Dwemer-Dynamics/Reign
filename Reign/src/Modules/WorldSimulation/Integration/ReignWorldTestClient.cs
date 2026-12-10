@@ -6,23 +6,23 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Campaign;
-using ReignBeta.World;
+using Reign.Client.Campaign;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
-using static ReignBeta.Platform.Integration.ReignServerClient;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
-using ReignBeta.Rebellion.Campaign;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.Economy;
-using ReignBeta.WorldSimulation.Rulers;
-using ReignBeta.Platform.Runtime;
+using static Reign.Client.Platform.Integration.ReignServerClient;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
+using Reign.Client.Rebellion.Campaign;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.Economy;
+using Reign.Client.WorldSimulation.Rulers;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Integration
+namespace Reign.Client.WorldSimulation.Integration
 {
     // Harness-owned World Test heartbeat. ReignServerClient keeps a thin SubmitWorldTestHeartbeatAsync forwarder for ReignAICampaignBehavior.
     internal static class ReignWorldTestServerClient
@@ -46,7 +46,7 @@ namespace ReignBeta.WorldSimulation.Integration
             try
             {
                 if (TaleWorlds.CampaignSystem.Campaign.Current == null || Hero.MainHero == null) return null;
-                ReignBetaSettings settings = ReignBetaSettings.Instance;
+                ReignSettings settings = ReignSettings.Instance;
                 if (settings != null && !settings.UseLocalServer) return null;
                 JObject payload = await ReignMainThread.InvokeAsync(
                     () => BuildWorldTestHeartbeat(deltaAfterDay)).ConfigureAwait(false);
@@ -65,7 +65,7 @@ namespace ReignBeta.WorldSimulation.Integration
         private static JObject BuildWorldTestHeartbeat(double deltaAfterDay)
         {
             double worldDay = CampaignTime.Now.ToDays;
-            ReignBetaSettings settings = ReignBetaSettings.Instance;
+            ReignSettings settings = ReignSettings.Instance;
             List<Hero> alive = Hero.AllAliveHeroes.Where(x => x != null && x.IsAlive).ToList();
             List<Hero> eligible = alive.Where(IsWorldTestPassiveNpc).ToList();
             List<Kingdom> kingdoms = Kingdom.All.Where(x => x != null && !x.IsEliminated).ToList();

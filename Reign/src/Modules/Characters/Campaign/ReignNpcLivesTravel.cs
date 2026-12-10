@@ -5,9 +5,9 @@ using System.Reflection;
 using HarmonyLib;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Actions;
-using ReignBeta.Actions;
-using ReignBeta.Shared.Characters;
-using ReignBeta.World;
+using Reign.Client.Actions;
+using Reign.Shared.Characters;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
@@ -18,13 +18,13 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Relationships.Campaign;
-using ReignBeta.WorldSimulation.CampaignCommands;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Relationships.Campaign;
+using Reign.Client.WorldSimulation.CampaignCommands;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Characters.Campaign
+namespace Reign.Client.Characters.Campaign
 {
     public sealed class NpcPersonalJourney
     {
@@ -107,7 +107,7 @@ namespace ReignBeta.Characters.Campaign
         internal static bool Free(Hero h) => h != null && h.IsAlive && !h.IsPrisoner && h.PartyBelongedTo?.MapEvent == null;
         internal static bool TravelSafe() => Mission.Current == null && MobileParty.MainParty?.MapEvent == null
             && TaleWorlds.CampaignSystem.Campaign.Current?.ConversationManager?.IsConversationInProgress != true
-            && !ReignBeta.Dialogue.UI.ReignIndividualChatScreenManager.IsOpen && !ReignBeta.Dialogue.UI.ReignPartyChatScreenManager.IsOpenOrPending;
+            && !Reign.Client.Dialogue.UI.ReignIndividualChatScreenManager.IsOpen && !Reign.Client.Dialogue.UI.ReignPartyChatScreenManager.IsOpenOrPending;
         internal static bool SafePlace(Hero h, Settlement s) => h != null && s != null && !s.IsUnderSiege && !s.IsHideout
             && !FactionManager.IsAtWarAgainstFaction(h.MapFaction, s.MapFaction);
         private static string CurrentLifeGuestAgreement(Hero hero) => ReignServices.TemporaryPartyGuest?.Records
@@ -797,7 +797,7 @@ namespace ReignBeta.Characters.Campaign
     }
     internal static class ReignNpcLivesPatches
     {
-        private const string Owner = "com.bannerlordreign.reignbeta.npc_lives";
+        private const string Owner = "com.bannerlordreign.reign.npc_lives";
         private const int RequiredHookCount = 13;
         private static Harmony _harmony;
         private static string _lastError = "";

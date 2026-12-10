@@ -42,7 +42,7 @@ $expectedProtectedMapFileCount = 17
 $expectedTotalUiRuntimeAuthorityFileCount = $expectedUiAuthorityFileCount + $expectedAuxiliaryUiAuthorityFileCount + 2
 $fixedRuntimeUiContractSha256 = [ordered]@{
     'GUI\Brushes\ReignPortraitMasks.xml' = 'b389e1a7f6bd8c5ec2cbaa50e166b57739c54b6fb6213d29b459ccc0a43725af'
-    'GUI\UiCalibration\modern-style-contract.json' = 'efdc7ebf65c005650a9fbf1727eff872fc263a139cf60463ce37051904e5d67e'
+    'GUI\UiCalibration\modern-style-contract.json' = 'd44a28f8062eccacf34f9e9114a6289b66161a354b7fc3f5e98598e877b0f288'
 }
 $approvedProtectedTileSha256 = [ordered]@{
     'reign_war_council_tile_0_0.png' = '24fe538ca063966c6b17064d05b8d7a964dd90f404567aa88b827594b9cce07e'
@@ -530,7 +530,7 @@ function Add-DeploymentRow {
     $beforeSha256 = if ($destinationExists) { Get-Sha256 -Path $destinationPath } else { '' }
     $isProtectedMapArt =
         $relative -eq $protectedMapRelativePath -or
-        $relative -match '^GUI\\SpriteParts\\ui_reignbeta_war_council\\reign_war_council_tile_[0-3]_[0-3]\.png$'
+        $relative -match '^GUI\\SpriteParts\\ui_reign_war_council\\reign_war_council_tile_[0-3]_[0-3]\.png$'
     if ($relative -eq $protectedMapRelativePath -and $sourceSha256 -ne $protectedMapSha256) {
         throw 'The protected War Council parchment source hash changed.'
     }
@@ -624,8 +624,8 @@ Add-DeploymentRow `
     -RelativePath 'GUI\SpriteParts\Config.xml' `
     -Kind 'runtime-sprite-registry'
 Add-DeploymentRow `
-    -Source (Join-Path $moduleRoot 'GUI\ReignBetaSpriteData.xml') `
-    -RelativePath 'GUI\ReignBetaSpriteData.xml' `
+    -Source (Join-Path $moduleRoot 'GUI\ReignSpriteData.xml') `
+    -RelativePath 'GUI\ReignSpriteData.xml' `
     -Kind 'runtime-sprite-registry' `
     -AuthoritySha256 ([string]$atlas.spriteDataSha256)
 Add-DeploymentRow `
@@ -652,7 +652,7 @@ Add-DeploymentRow `
     -RelativePath $protectedMapRelativePath `
     -Kind 'protected-war-council-map-source' `
     -AuthoritySha256 $protectedMapSha256
-$protectedTileRelativeRoot = 'GUI\SpriteParts\ui_reignbeta_war_council'
+$protectedTileRelativeRoot = 'GUI\SpriteParts\ui_reign_war_council'
 foreach ($tileName in @($approvedProtectedTileSha256.Keys | Sort-Object)) {
     $tileRelativePath = Join-Path $protectedTileRelativeRoot $tileName
     Add-DeploymentRow `
@@ -672,8 +672,8 @@ $protectedTileEvidenceLines = @(
 $protectedTilePathHashEvidenceSha256 = Get-TextSha256 -Text (($protectedTileEvidenceLines -join "`n") + "`n")
 
 Add-DeploymentRow `
-    -Source (Join-Path $validatedBuildOutputRoots['client'] 'ReignBeta.dll') `
-    -RelativePath 'bin\Win64_Shipping_Client\ReignBeta.dll' `
+    -Source (Join-Path $validatedBuildOutputRoots['client'] 'Reign.dll') `
+    -RelativePath 'bin\Win64_Shipping_Client\Reign.dll' `
     -Kind 'validated-client-artifact' `
     -ValidatedBuildProjectId 'client'
 Add-DeploymentRow `
@@ -682,24 +682,24 @@ Add-DeploymentRow `
     -Kind 'validated-client-artifact' `
     -ValidatedBuildProjectId 'client'
 Add-DeploymentRow `
-    -Source (Join-Path $validatedBuildOutputRoots['client'] 'ReignBeta.Core.dll') `
-    -RelativePath 'bin\Win64_Shipping_Client\ReignBeta.Core.dll' `
+    -Source (Join-Path $validatedBuildOutputRoots['client'] 'Reign.Core.dll') `
+    -RelativePath 'bin\Win64_Shipping_Client\Reign.Core.dll' `
     -Kind 'validated-client-artifact' `
     -ValidatedBuildProjectId 'client'
 Add-DeploymentRow `
-    -Source (Join-Path $validatedBuildOutputRoots['client'] 'ReignBeta.Testing.dll') `
-    -RelativePath 'bin\Win64_Shipping_Client\ReignBeta.Testing.dll' `
+    -Source (Join-Path $validatedBuildOutputRoots['client'] 'Reign.Testing.dll') `
+    -RelativePath 'bin\Win64_Shipping_Client\Reign.Testing.dll' `
     -Kind 'validated-client-artifact' `
     -ValidatedBuildProjectId 'client'
 
 $validatedSupportMappings = @(
     @('client', 'ModuleData\reign_tavern_cast.json', 'ModuleData\reign_tavern_cast.json', 'validated-client-content'),
-    @('client', 'ReignBeta.pdb', 'bin\Win64_Shipping_Client\ReignBeta.pdb', 'validated-client-symbol'),
+    @('client', 'Reign.pdb', 'bin\Win64_Shipping_Client\Reign.pdb', 'validated-client-symbol'),
     @('client', 'Reign.Core.Contracts.pdb', 'bin\Win64_Shipping_Client\Reign.Core.Contracts.pdb', 'validated-client-symbol'),
-    @('client', 'ReignBeta.Core.pdb', 'bin\Win64_Shipping_Client\ReignBeta.Core.pdb', 'validated-client-symbol'),
-    @('client', 'ReignBeta.Testing.pdb', 'bin\Win64_Shipping_Client\ReignBeta.Testing.pdb', 'validated-client-symbol'),
+    @('client', 'Reign.Core.pdb', 'bin\Win64_Shipping_Client\Reign.Core.pdb', 'validated-client-symbol'),
+    @('client', 'Reign.Testing.pdb', 'bin\Win64_Shipping_Client\Reign.Testing.pdb', 'validated-client-symbol'),
     @('server', 'ReignServer.exe', 'server\app\ReignServer.exe', 'validated-server-artifact'),
-    @('server', 'ReignBetaServer.pdb', 'server\app\ReignBetaServer.pdb', 'validated-server-symbol'),
+    @('server', 'ReignServer.pdb', 'server\app\ReignServer.pdb', 'validated-server-symbol'),
     @('server', 'ReignServer.exe.config', 'server\app\ReignServer.exe.config', 'validated-server-config'),
     @('server', 'Reign.Core.Contracts.dll', 'server\app\Reign.Core.Contracts.dll', 'validated-server-artifact'),
     @('server', 'Reign.Core.Contracts.pdb', 'server\app\Reign.Core.Contracts.pdb', 'validated-server-symbol'),
@@ -756,10 +756,10 @@ if ($auxiliaryUiAuthorityFileCount -ne $expectedAuxiliaryUiAuthorityFileCount -o
 if ($protectedMapRows.Count -ne $expectedProtectedMapFileCount) {
     throw "The protected War Council map authority must contain exactly $expectedProtectedMapFileCount files; found $($protectedMapRows.Count)."
 }
-# ReignBeta.Core.dll: the game-free client core assembly deployed next to ReignBeta.dll
-# (outside the frozen UI authority count, which already holds the ReignBeta and contracts DLLs).
+# Reign.Core.dll: the game-free client core assembly deployed next to Reign.dll
+# (outside the frozen UI authority count, which already holds the Reign and contracts DLLs).
 $coreClientArtifactRowCount = 1
-# ReignBeta.Testing.dll: the optional in-game test harness assembly deployed next to ReignBeta.dll
+# Reign.Testing.dll: the optional in-game test harness assembly deployed next to Reign.dll
 # (likewise outside the frozen UI authority count).
 $testingClientArtifactRowCount = 1
 $expectedFileCount =
@@ -817,7 +817,7 @@ $forbiddenProcessNames = @(
     'Bannerlord.BLSE.Standalone',
     'Bannerlord.BLSE.Launcher',
     'TaleWorlds.MountAndBlade.Launcher',
-    'ReignBetaServer',
+    'ReignServer',
     'ReignLiveTest',
     'ReignVerification',
     'ReignVectorWorker'

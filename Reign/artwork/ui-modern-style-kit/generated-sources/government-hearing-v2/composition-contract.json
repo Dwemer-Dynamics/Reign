@@ -225,7 +225,7 @@
   "portraitCards": [
     {
       "id": "reign_government_attendance_card",
-      "path": "Reign\\GUI\\SpriteParts\\ui_reignbeta_government\\reign_government_attendance_card.png",
+      "path": "Reign\\GUI\\SpriteParts\\ui_reign_government\\reign_government_attendance_card.png",
       "width": 340,
       "height": 98,
       "sha256": "130d1e78a706e38fb84b5d7d3455aced6353703c1dc886f6e9623962526cffc9",
@@ -303,7 +303,7 @@
     },
     {
       "id": "reign_government_participant_card",
-      "path": "Reign\\GUI\\SpriteParts\\ui_reignbeta_government\\reign_government_participant_card.png",
+      "path": "Reign\\GUI\\SpriteParts\\ui_reign_government\\reign_government_participant_card.png",
       "width": 340,
       "height": 110,
       "sha256": "404d53d572c7319492ee86f5ff1eff6f19225bccd0e373db3a66a14e4c19731a",
@@ -381,7 +381,7 @@
     },
     {
       "id": "reign_government_issue_person_card",
-      "path": "Reign\\GUI\\SpriteParts\\ui_reignbeta_government\\reign_government_issue_person_card.png",
+      "path": "Reign\\GUI\\SpriteParts\\ui_reign_government\\reign_government_issue_person_card.png",
       "width": 308,
       "height": 100,
       "sha256": "ec220e788f904aff73f9f0049fde5edf894c9e732835f883c38879b105b4d47e",
@@ -459,7 +459,7 @@
     },
     {
       "id": "reign_government_transcript_card",
-      "path": "Reign\\GUI\\SpriteParts\\ui_reignbeta_government\\reign_government_transcript_card.png",
+      "path": "Reign\\GUI\\SpriteParts\\ui_reign_government\\reign_government_transcript_card.png",
       "width": 840,
       "height": 72,
       "sha256": "8c96a36a2adf488fbf565e434fe590645740cdc787a47f686231adcea0046be7",
@@ -506,7 +506,7 @@
     },
     {
       "id": "reign_government_directory_card",
-      "path": "Reign\\GUI\\SpriteParts\\ui_reignbeta_government\\reign_government_directory_card.png",
+      "path": "Reign\\GUI\\SpriteParts\\ui_reign_government\\reign_government_directory_card.png",
       "width": 840,
       "height": 110,
       "sha256": "b7303036fb232e4392754225e0cbf2532319c92e74c8d081758915184d995401",

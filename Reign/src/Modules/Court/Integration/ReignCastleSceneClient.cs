@@ -5,19 +5,19 @@ using System.Linq;
 using System.Threading.Tasks;
 using AIPortraits;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Campaign;
-using ReignBeta.CastleChat;
-using ReignBeta.Court;
-using ReignBeta.UI.EventArt;
+using Reign.Client.Campaign;
+using Reign.Client.CastleChat;
+using Reign.Client.Court;
+using Reign.Client.UI.EventArt;
 using TaleWorlds.CampaignSystem;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Court.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
-using ReignBeta.Portraits.Integration;
-using ReignBeta.Portraits.UI;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
+using Reign.Client.Portraits.Integration;
+using Reign.Client.Portraits.UI;
 
-namespace ReignBeta.Court.Integration
+namespace Reign.Client.Court.Integration
 {
     public static class ReignCastleSceneClient
     {
@@ -29,7 +29,7 @@ namespace ReignBeta.Court.Integration
             // Reopening preserves the established scene; explicit regeneration
             // clears ImageStatus before requesting a new render.
             if (session.ImageStatus == "ready" && File.Exists(session.ImageLocalPath)) return session.ImageLocalPath;
-            if (ReignBetaSettings.Instance?.CastleChatImageGeneration == false)
+            if (ReignSettings.Instance?.CastleChatImageGeneration == false)
             {
                 session.ImageStatus = "disabled";
                 ReignLog.Info("Castle scene image generation is disabled in MCM for session=" + session.SessionKey);
@@ -139,7 +139,7 @@ namespace ReignBeta.Court.Integration
             CastleRoomSessionRecord session = family?.ChatRecord;
             if (session == null) return string.Empty;
             if (session.ImageStatus == "ready" && File.Exists(session.ImageLocalPath)) return session.ImageLocalPath;
-            if (ReignBetaSettings.Instance?.CastleChatImageGeneration == false)
+            if (ReignSettings.Instance?.CastleChatImageGeneration == false)
             {
                 session.ImageStatus = "disabled";
                 return string.Empty;

@@ -12,12 +12,12 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Library;
-using static ReignBeta.Platform.Integration.ReignServerClient;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.Persistence.Integration;
+using static Reign.Client.Platform.Integration.ReignServerClient;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.Persistence.Integration;
 
-namespace ReignBeta.WorldSimulation.Integration
+namespace Reign.Client.WorldSimulation.Integration
 {
     internal static class ReignWorldHistoryClient
     {

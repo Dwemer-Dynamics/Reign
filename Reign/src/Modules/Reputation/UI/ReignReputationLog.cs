@@ -1,12 +1,12 @@
 using System;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Platform.Integration;
 using TaleWorlds.Core;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.InputSystem;
 using TaleWorlds.ScreenSystem;
 
-namespace ReignBeta.Reputation.UI
+namespace Reign.Client.Reputation.UI
 {
     internal static class ReignReputationLog
     {

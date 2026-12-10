@@ -4,12 +4,12 @@ using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using TaleWorlds.Library;
-using ReignBeta.Dialogue.Integration;
-using ReignBeta.Platform.Integration;
-using ReignBeta.UI;
-using ReignBeta.UI.ViewModels;
+using Reign.Client.Dialogue.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.UI;
+using Reign.Client.UI.ViewModels;
 
-namespace ReignBeta.Dialogue.UI
+namespace Reign.Client.Dialogue.UI
 {
     public sealed class ReignChatViewVM : ViewModel
     {
@@ -34,9 +34,9 @@ namespace ReignBeta.Dialogue.UI
             _timeline = initial.Value<string>("timelineId"); _player = initial.Value<string>("playerId");
             _gameScope = ReignMainThread.CurrentGameScope;
             _server = ReignServerEndpoint.ConfiguredBaseUrl();
-            ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reignbeta_individual");
-            ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reignbeta_tavern_house");
-            ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reignbeta_shared");
+            ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reign_individual");
+            ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reign_tavern_house");
+            ReignRuntimeSpriteSheets.EnsureCategoryLoaded("ui_reign_shared");
             _ = RestoreAsync();
         }
 
@@ -171,8 +171,8 @@ namespace ReignBeta.Dialogue.UI
         {
             if (string.IsNullOrWhiteSpace(inlinePath) || string.IsNullOrWhiteSpace(fullPath)
                 || !System.IO.File.Exists(inlinePath) || !System.IO.File.Exists(fullPath)) return;
-            string inline = ReignBeta.Portraits.UI.ReignEventArtTextureFactory.BuildMemorySceneImageId(inlinePath);
-            string full = ReignBeta.Portraits.UI.ReignEventArtTextureFactory.BuildMemorySceneImageId(fullPath);
+            string inline = Reign.Client.Portraits.UI.ReignEventArtTextureFactory.BuildMemorySceneImageId(inlinePath);
+            string full = Reign.Client.Portraits.UI.ReignEventArtTextureFactory.BuildMemorySceneImageId(fullPath);
             if (string.IsNullOrWhiteSpace(inline) || string.IsNullOrWhiteSpace(full)) return;
             line.InlineScenePath = inlinePath; line.FullScenePath = fullPath;
             line.SetScene(inline, line.OriginalText, () => {

@@ -1,21 +1,21 @@
 using System;
 using System.Linq;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Actions;
-using ReignBeta.PartyAgency;
-using ReignBeta.Shared.Characters;
-using ReignBeta.World;
+using Reign.Client.Actions;
+using Reign.Client.PartyAgency;
+using Reign.Shared.Characters;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
-using ReignBeta.WorldSimulation.CampaignCommands;
-using ReignBeta.WorldSimulation.PartyAgency;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.WorldSimulation.CampaignCommands;
+using Reign.Client.WorldSimulation.PartyAgency;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Characters.Campaign
+namespace Reign.Client.Characters.Campaign
 {
     // Owned by the saved life duty, independently of temporary guest agreements.
     public sealed class NpcSummonsCamp

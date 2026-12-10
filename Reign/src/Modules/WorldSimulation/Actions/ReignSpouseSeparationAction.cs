@@ -4,14 +4,14 @@ using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Actions;
-using ReignBeta.Campaign;
+using Reign.Client.Campaign;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
-using ReignBeta.Actions;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Actions;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Actions
+namespace Reign.Client.WorldSimulation.Actions
 {
     internal static class ReignSpouseSeparationAction
     {
@@ -88,7 +88,7 @@ namespace ReignBeta.WorldSimulation.Actions
                 foreach (JObject row in (JArray)data["relations"])
                 {
                     var target = ReignActionService.HeroById(row.Value<string>("heroId"));
-                    ReignBeta.Relationships.Campaign.ReignNativePlayerRelation.ApplySettled(actor, target, row.Value<int>("after") - actor.GetRelation(target), false);
+                    Reign.Client.Relationships.Campaign.ReignNativePlayerRelation.ApplySettled(actor, target, row.Value<int>("after") - actor.GetRelation(target), false);
                     if (actor.GetRelation(target) != row.Value<int>("after")) throw new InvalidOperationException("The relationship consequence was not applied.");
                 }
                 if (actor.Spouse != null || spouse.Spouse != null) throw new InvalidOperationException("The marriage did not end.");
@@ -108,7 +108,7 @@ namespace ReignBeta.WorldSimulation.Actions
                     foreach (JObject row in (JArray)data["relations"])
                     {
                         var target = ReignActionService.HeroById(row.Value<string>("heroId"));
-                        if (target != null) ReignBeta.Relationships.Campaign.ReignNativePlayerRelation.ApplySettled(actor, target,
+                        if (target != null) Reign.Client.Relationships.Campaign.ReignNativePlayerRelation.ApplySettled(actor, target,
                             row.Value<int>("before") - actor.GetRelation(target), false);
                     }
                 }

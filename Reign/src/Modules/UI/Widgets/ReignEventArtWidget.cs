@@ -1,10 +1,10 @@
 using System.Reflection;
-using ReignBeta.UI.EventArt;
+using Reign.Client.UI.EventArt;
 using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.TwoDimension;
 
-namespace ReignBeta.UI.Widgets
+namespace Reign.Client.UI.Widgets
 {
     public sealed class ReignEventArtWidget : TextureWidget
     {

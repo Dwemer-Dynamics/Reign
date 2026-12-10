@@ -1,21 +1,21 @@
 using System;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Campaign;
-using ReignBeta.UI.ViewModels;
-using ReignBeta.UI.Widgets;
+using Reign.Client.Campaign;
+using Reign.Client.UI.ViewModels;
+using Reign.Client.UI.Widgets;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
-using ReignBeta.Dialogue.Campaign;
-using ReignBeta.Dialogue.Runtime;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Portraits.Integration;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Dialogue.Campaign;
+using Reign.Client.Dialogue.Runtime;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Portraits.Integration;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Dialogue.UI
+namespace Reign.Client.Dialogue.UI
 {
     public static class ReignIndividualChatScreenManager
     {

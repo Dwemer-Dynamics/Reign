@@ -3,18 +3,18 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Reputation.UI;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Reputation.UI;
 using SandBox.View.Map;
 using TaleWorlds.InputSystem;
 
-namespace ReignBeta.Platform.Integration
+namespace Reign.Client.Platform.Integration
 {
     // The native global map bar also ticks over modal screens opened above an
     // inventory/party panel. Those screens need not register campaign shortcuts.
     internal static class ReignMapBarInputSafetyPatch
     {
-        private const string HarmonyId = "com.bannerlordreign.reignbeta.mapbar.input_safety";
+        private const string HarmonyId = "com.bannerlordreign.reign.mapbar.input_safety";
         private static readonly FieldInfo RegisteredGameKeys =
             AccessTools.Field(typeof(InputContext), "_registeredGameKeys");
         private static readonly HashSet<InputKey> ClaimedThisFrame = new HashSet<InputKey>();

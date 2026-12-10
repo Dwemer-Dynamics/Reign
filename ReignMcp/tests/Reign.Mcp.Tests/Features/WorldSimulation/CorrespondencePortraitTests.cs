@@ -45,7 +45,7 @@ public sealed class CorrespondencePortraitTests
         Assert.Contains("ReignMainThread.IsMainThread", knowledge);
         Assert.Contains("ReferenceEquals(campaign", knowledge);
         Assert.Contains("if (!_calibrationMode) ReignHeroKnowledge.MarkMet(hero)", Read("Reign/src/Modules/Dialogue/UI/ViewModels/ReignIndividualChatScreenVM.cs"));
-        Assert.Contains("if (!_calibrationMode) ReignBeta.Characters.Campaign.ReignHeroKnowledge.MarkMet(_session.Record.GetAttendees())", Read("Reign/src/Modules/WorldSimulation/UI/ReignSocialEventScreenManager.cs"));
+        Assert.Contains("if (!_calibrationMode) Reign.Client.Characters.Campaign.ReignHeroKnowledge.MarkMet(_session.Record.GetAttendees())", Read("Reign/src/Modules/WorldSimulation/UI/ReignSocialEventScreenManager.cs"));
         string client = TestSourceLocator.PartialTypeText(Path.Combine(TestOptions.FindWorkspace(),
             "Reign/src/Modules/Platform/Integration/ReignServerClient.cs"));
         Assert.Contains("ReignHeroKnowledge.MarkMet(activeHeroes)", client);

@@ -69,16 +69,16 @@
       "name": "Bundled Arena Overhaul",
       "group": "core"
     },
-    "Reign/ReignBeta.csproj": {
+    "Reign/Reign.csproj": {
       "id": "client",
       "name": "Bannerlord client"
     },
-    "Reign/Core/ReignBeta.Core.csproj": {
+    "Reign/Core/Reign.Core.csproj": {
       "id": "client-core",
       "name": "Bannerlord client game-free core",
       "group": "core"
     },
-    "Reign/Testing/ReignBeta.Testing.csproj": {
+    "Reign/Testing/Reign.Testing.csproj": {
       "id": "client-testing",
       "name": "Bannerlord client in-game test harness",
       "group": "core"

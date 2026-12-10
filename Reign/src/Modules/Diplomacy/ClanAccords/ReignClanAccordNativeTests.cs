@@ -6,9 +6,9 @@ using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.ClanAccords;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Localization;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.Diplomacy.ClanAccords
+namespace Reign.Client.Diplomacy.ClanAccords
 {
     /// <summary>Pure fixtures using real native math; never reads or changes the live accord ledger.</summary>
     internal static class ReignClanAccordNativeTests
@@ -143,7 +143,7 @@ namespace ReignBeta.Diplomacy.ClanAccords
     }
 }
 
-namespace ReignBeta.WorldSimulation.Campaign
+namespace Reign.Client.WorldSimulation.Campaign
 {
     public static partial class ReignLiveInteractionTestHost
     {
@@ -152,7 +152,7 @@ namespace ReignBeta.WorldSimulation.Campaign
             string runId = command.Value<string>("fixtureRunId") ?? command.Value<string>("runId") ?? Guid.NewGuid().ToString("N");
             string profile = command.Value<string>("profile") ?? "contracts";
             JObject report = await ReignMainThread.InvokeAsync(() =>
-                ReignBeta.Diplomacy.ClanAccords.ReignClanAccordNativeTests.Run(runId, profile)).ConfigureAwait(false);
+                Reign.Client.Diplomacy.ClanAccords.ReignClanAccordNativeTests.Run(runId, profile)).ConfigureAwait(false);
             return report.Value<bool?>("ok") == true
                 ? LiveCommandResult.Completed("Clan Accords native contracts passed without campaign mutation.", report)
                 : LiveCommandResult.Failed("Clan Accords native contracts failed.", report);

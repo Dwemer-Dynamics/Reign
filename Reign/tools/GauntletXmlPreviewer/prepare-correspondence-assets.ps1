@@ -6,7 +6,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 
-$outputRoot = Join-Path $ModuleRoot 'GUI\SpriteParts\ui_reignbeta_correspondence'
+$outputRoot = Join-Path $ModuleRoot 'GUI\SpriteParts\ui_reign_correspondence'
 New-Item -ItemType Directory -Path $outputRoot -Force | Out-Null
 
 function Save-Crop {

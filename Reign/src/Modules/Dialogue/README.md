@@ -13,7 +13,7 @@ Conversations. Individual NPC conversations, party chat and banter flow, corresp
 | `Campaign` | 10 |
 | `Runtime` | 5 |
 
-Namespaces in use: `ReignBeta.Dialogue.UI (21)`, `ReignBeta.Dialogue.Integration (11)`, `ReignBeta.Dialogue.Campaign (8)`, `ReignBeta.Dialogue.Runtime (5)`, `ReignBeta.WorldSimulation.Campaign (2)`, `ReignBeta.UI.Widgets (1)`.
+Namespaces in use: `Reign.Client.Dialogue.UI (21)`, `Reign.Client.Dialogue.Integration (11)`, `Reign.Client.Dialogue.Campaign (8)`, `Reign.Client.Dialogue.Runtime (5)`, `Reign.Client.WorldSimulation.Campaign (2)`, `Reign.Client.UI.Widgets (1)`.
 
 ## Public surface
 

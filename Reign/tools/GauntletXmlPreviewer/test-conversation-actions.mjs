@@ -44,7 +44,7 @@ test("genuine_italic_font_and_atlas", () => {
   for (const [file, expected] of Object.entries(provenance.sha256)) assert.equal(createHash("sha256").update(fs.readFileSync(path.join(root, file))).digest("hex"), expected);
   assert.match(read("Reign/GUI/Fonts/ReignSerifActionItalic/ReignSerifActionItalic.fnt"), /italic="1"/);
   const manifest = JSON.parse(read("Reign/GUI/RuntimeSpriteSheets/manifest.json"));
-  const category = manifest.categories.ui_reignbeta_action_fonts;
+  const category = manifest.categories.ui_reign_action_fonts;
   assert.equal(category.parts.ReignSerifActionItalic.width, 2048);
   for (const sheet of category.sheets) assert.equal(createHash("sha256").update(fs.readFileSync(path.join(root, "Reign", sheet.path))).digest("hex"), sheet.sha256);
   const brushes = read("Reign/GUI/Brushes/ReignChatActions.xml");

@@ -4,9 +4,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Actions;
-using ReignBeta.Shared.Characters;
-using ReignBeta.UI;
+using Reign.Client.Actions;
+using Reign.Shared.Characters;
+using Reign.Client.UI;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
@@ -15,20 +15,20 @@ using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.ScreenSystem;
 using NativeCampaign = TaleWorlds.CampaignSystem.Campaign;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Characters.UI;
-using ReignBeta.Dialogue.Runtime;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Persistence.Save;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.Relationships.UI;
-using ReignBeta.WorldSimulation.Actions;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.UI;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Characters.UI;
+using Reign.Client.Dialogue.Runtime;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Persistence.Save;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.Relationships.UI;
+using Reign.Client.WorldSimulation.Actions;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.UI;
 
-namespace ReignBeta.Characters.Campaign
+namespace Reign.Client.Characters.Campaign
 {
     public sealed partial class ReignNpcLivesBehavior : CampaignBehaviorBase
     {
@@ -96,7 +96,7 @@ namespace ReignBeta.Characters.Campaign
         internal bool Current(NativeCampaign owner, int epoch) => Instance == this && ReferenceEquals(owner, NativeCampaign.Current) && epoch == _epoch
             && _campaign == ReignServerClient.GetCampaignId() && _timeline == (ReignServices.WorldHistory?.TimelineId ?? "main");
         private static bool Ready() => NativeCampaign.Current != null && MobileParty.MainParty != null && Hero.MainHero?.IsAlive == true
-            && !ReignCampaignInitializationGate.IsPending && Platform.Settings.ReignBetaSettings.Instance?.UseLocalServer != false;
+            && !ReignCampaignInitializationGate.IsPending && Platform.Settings.ReignSettings.Instance?.UseLocalServer != false;
         internal static bool QuietMap() => ReignPlayerApproachPopup.CanPresentOnMap() && !ReignPlayerApproachPopup.IsOpen
             && !ReignPartyChatScreenManager.IsOpenOrPending && !ReignIndividualChatScreenManager.IsOpen && !ReignSocialEventScreenManager.IsOpen
             && Mission.Current == null && NativeCampaign.Current?.ConversationManager?.IsConversationInProgress != true

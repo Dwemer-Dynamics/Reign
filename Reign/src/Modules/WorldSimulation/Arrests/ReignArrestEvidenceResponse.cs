@@ -4,7 +4,7 @@ using System;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 
-namespace ReignBeta.WorldSimulation.Arrests
+namespace Reign.Client.WorldSimulation.Arrests
 {
     internal static class ReignArrestEvidenceResponse
     {

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
 using Reign.Core.Contracts.Actions;
-using ReignBeta.Campaign;
+using Reign.Client.Campaign;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.BarterSystem;
@@ -11,17 +11,17 @@ using TaleWorlds.CampaignSystem.BarterSystem.Barterables;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.GameComponents;
 using TaleWorlds.Library;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
-using ReignBeta.Relationships.Campaign;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
+using Reign.Client.Relationships.Campaign;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Characters.Family
+namespace Reign.Client.Characters.Family
 {
     internal static class ReignMarriagePatches
     {
-        private const string HarmonyId = "com.bannerlordreign.reignbeta.marriage";
+        private const string HarmonyId = "com.bannerlordreign.reign.marriage";
         private const string WeddingHarmonyId = HarmonyId + ".weddings";
         private static Harmony _harmony;
         private static Harmony _weddings;
@@ -78,7 +78,7 @@ namespace ReignBeta.Characters.Family
 
         private static bool CheckNpcMarriagesPrefix(out bool __state)
         {
-            __state = ReignBetaSettings.Instance?.ReignControlledNpcMarriageEnabled == false;
+            __state = ReignSettings.Instance?.ReignControlledNpcMarriageEnabled == false;
             if (__state) _nativeMatchmaking++;
             return __state;
         }

@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 
-namespace ReignBeta.Court.Campaign
+namespace Reign.Client.Court.Campaign
 {
     public partial class ReignCourtCampaignBehavior
     {

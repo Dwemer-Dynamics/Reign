@@ -7,21 +7,21 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Family;
-using ReignBeta.Campaign;
+using Reign.Client.Family;
+using Reign.Client.Campaign;
 using Reign.Core.Contracts.Relationships;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
-using static ReignBeta.Platform.Integration.ReignServerClient;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Relationships.Campaign;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.Platform.Runtime;
+using static Reign.Client.Platform.Integration.ReignServerClient;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Relationships.Campaign;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Relationships.Integration
+namespace Reign.Client.Relationships.Integration
 {
     internal static class ReignRelationshipDirectorClient
     {
@@ -623,7 +623,7 @@ namespace ReignBeta.Relationships.Integration
                 .SelectMany(x => (x["heroIds"] as JArray ?? new JArray()).Values<string>())
                 .Where(x => !string.IsNullOrWhiteSpace(x)), StringComparer.OrdinalIgnoreCase);
             List<Hero> participants = eligible.Where(x => presentIds.Contains(x.StringId)).ToList();
-            var politics = ReignBeta.Government.Campaign.ReignGovernmentCampaignBehavior.CaptureRulerPoliticalRelations(ReignServices.Government, eligible);
+            var politics = Reign.Client.Government.Campaign.ReignGovernmentCampaignBehavior.CaptureRulerPoliticalRelations(ReignServices.Government, eligible);
             return new JObject
             {
                 ["campaignId"] = GetCampaignId(),["timelineId"] = ReignServices.WorldHistory?.TimelineId ?? "main",
@@ -695,7 +695,7 @@ namespace ReignBeta.Relationships.Integration
             // This endpoint evaluates political marriages only. Ambient presence,
             // pair relations and non-noble profiles have their own daily input path;
             // constructing them here created a multi-megabyte unused social graph.
-            bool playerLetters = ReignBeta.Relationships.Campaign.ReignRelationshipCampaignBehavior.WeddingFeatureReady;
+            bool playerLetters = Reign.Client.Relationships.Campaign.ReignRelationshipCampaignBehavior.WeddingFeatureReady;
             var nobles = Hero.AllAliveHeroes.Where(x => x != null && x.IsAlive && x.IsLord && !x.IsChild && x.Age >= 18f);
             if (playerLetters && Hero.MainHero?.IsAlive == true && !Hero.MainHero.IsChild)
                 nobles = nobles.Concat(new[] { Hero.MainHero }).Distinct();

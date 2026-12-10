@@ -6,24 +6,24 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Actions;
 using Reign.Relationships;
-using ReignBeta.Actions;
-using ReignBeta.World;
+using Reign.Client.Actions;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.BarterSystem.Barterables;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Library;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Dialogue.Integration;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Persistence.Save;
-using ReignBeta.Platform.Integration;
-using ReignBeta.WorldSimulation.Actions;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Dialogue.Integration;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Persistence.Save;
+using Reign.Client.Platform.Integration;
+using Reign.Client.WorldSimulation.Actions;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Relationships.Campaign
+namespace Reign.Client.Relationships.Campaign
 {
     internal sealed class ReignPlayerMarriageOffer
     {
@@ -349,7 +349,7 @@ namespace ReignBeta.Relationships.Campaign
                 && spouse.CurrentSettlement?.StringId == match.VenueId && match == AvailableWedding(Settlement.CurrentSettlement ?? TaleWorlds.CampaignSystem.Party.MobileParty.MainParty?.CurrentSettlement)
                 && (match.FirstId == spouse.StringId || match.SecondId == spouse.StringId)
                 && !match.Appeals.ContainsKey(spouse.StringId) && match.PendingAppeal.Length == 0
-                && ReignBeta.WorldSimulation.UI.ReignSocialEventScreenManager.ActiveViewModel?.ActiveWeddingId == id;
+                && Reign.Client.WorldSimulation.UI.ReignSocialEventScreenManager.ActiveViewModel?.ActiveWeddingId == id;
         }
 
         private static bool IsMarriageAction(ActionClause c) => c.ActionId == "marriage.propose" || c.ActionId == "marriage.appeal";

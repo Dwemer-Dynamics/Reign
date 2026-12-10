@@ -1,28 +1,28 @@
-using ReignBeta.Relationships.Campaign;
+using Reign.Client.Relationships.Campaign;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Government;
-using ReignBeta.World;
+using Reign.Client.World;
 #if !REIGN_EXCLUDE_COURT
-using ReignBeta.Court;
+using Reign.Client.Court;
 #endif
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Election;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.ObjectSystem;
-using static ReignBeta.Government.Campaign.ReignGovernmentCampaignBehavior;
-using ReignBeta.Government.Campaign;
-using ReignBeta.WorldSimulation.World;
+using static Reign.Client.Government.Campaign.ReignGovernmentCampaignBehavior;
+using Reign.Client.Government.Campaign;
+using Reign.Client.WorldSimulation.World;
 #if !REIGN_EXCLUDE_COURT
-using ReignBeta.Court.Campaign;
-using ReignBeta.Spymaster.Campaign;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Spymaster.Campaign;
 #endif
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Government.Testing
+namespace Reign.Client.Government.Testing
 {
     internal static partial class ReignGovernmentTestControls
     {

@@ -5,19 +5,19 @@ using System.Security.Cryptography;
 using System.Text;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Court;
-using ReignBeta.UI;
-using ReignBeta.UI.Calibration;
+using Reign.Client.UI;
+using Reign.Client.UI.Calibration;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Roster;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
-using static ReignBeta.Court.Campaign.ReignCourtCampaignBehavior;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Court.UI;
-using ReignBeta.Platform.Runtime;
+using static Reign.Client.Court.Campaign.ReignCourtCampaignBehavior;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Court.UI;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Court.Campaign
+namespace Reign.Client.Court.Campaign
 {
     // Harness-owned Court acceptance controls. Saved court state, test ledgers/markers and SyncData stay on ReignCourtCampaignBehavior.
     internal static partial class ReignCourtTestControls

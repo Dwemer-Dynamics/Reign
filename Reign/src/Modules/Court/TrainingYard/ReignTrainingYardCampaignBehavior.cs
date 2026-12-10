@@ -1,11 +1,11 @@
 #if !REIGN_EXCLUDE_COURT
-using ReignBeta.UI;
+using Reign.Client.UI;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameMenus;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 
-namespace ReignBeta.Court.TrainingYard
+namespace Reign.Client.Court.TrainingYard
 {
     public sealed class ReignTrainingYardCampaignBehavior : CampaignBehaviorBase
     {

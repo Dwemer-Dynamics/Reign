@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using ReignBeta.Government;
-using ReignBeta.UI.ViewModels;
+using Reign.Client.Government;
+using Reign.Client.UI.ViewModels;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.GameState;
 using TaleWorlds.CampaignSystem.MapEvents;
@@ -14,12 +14,12 @@ using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.ScreenSystem;
-using static ReignBeta.UI.ReignScreenLayers;
-using ReignBeta.Government.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
+using static Reign.Client.UI.ReignScreenLayers;
+using Reign.Client.Government.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Government.UI
+namespace Reign.Client.Government.UI
 {
     public static class ReignGovernmentScreenManager
     {

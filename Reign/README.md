@@ -1,6 +1,6 @@
 # Bannerlord Reign
 
-Bannerlord Reign is the `Reign` module for Mount & Blade II: Bannerlord. Earlier releases used the module ID `ReignBeta`; the `ReignBeta` assembly, namespaces and settings ID remain for save and settings compatibility.
+Bannerlord Reign is the `Reign` module for Mount & Blade II: Bannerlord. Its client code uses the `Reign.Client` namespace.
 
 This repo contains the game-side module: Gauntlet UI, MCM settings, action routing, resolvers, validators, action execution, portrait integration, chat surfaces, gauntlets, and test harness hooks.
 
@@ -13,7 +13,7 @@ The local web/API server lives in the separate `Reign-Server` repository. Runtim
 ## Build
 
 ```powershell
-dotnet build .\ReignBeta.csproj -c Release
+dotnet build .\Reign.csproj -c Release
 ```
 
 The live Bannerlord install target used during development is:

@@ -7,9 +7,9 @@ using AIPortraits;
 using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.TwoDimension;
-using ReignBeta.Portraits.UI;
+using Reign.Client.Portraits.UI;
 
-namespace ReignBeta.UI.Widgets
+namespace Reign.Client.UI.Widgets
 {
     /// <summary>
     /// Renders an AI portrait by stable hero cache key. The ordinary character

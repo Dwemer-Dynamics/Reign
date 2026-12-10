@@ -10,10 +10,10 @@ using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Roster;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
-using ReignBeta.World;
-using ReignBeta.Shared.Dialogue;
+using Reign.Client.World;
+using Reign.Shared.Dialogue;
 
-namespace ReignBeta.WorldSimulation.World
+namespace Reign.Client.WorldSimulation.World
 {
     public static class ReignTradePackageExecutor
     {

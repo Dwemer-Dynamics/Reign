@@ -7,9 +7,9 @@ using System.Text;
 using HarmonyLib;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Campaign;
+using Reign.Client.Campaign;
 #if !REIGN_EXCLUDE_COURT
-using ReignBeta.Court;
+using Reign.Client.Court;
 #endif
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
@@ -20,15 +20,15 @@ using TaleWorlds.CampaignSystem.Party.PartyComponents;
 using TaleWorlds.CampaignSystem.Roster;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
-using ReignBeta.KingdomEvents.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.WorldSimulation.Campaign;
+using Reign.Client.KingdomEvents.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.WorldSimulation.Campaign;
 #if !REIGN_EXCLUDE_COURT
-using ReignBeta.Court.Campaign;
+using Reign.Client.Court.Campaign;
 #endif
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Economy
+namespace Reign.Client.WorldSimulation.Economy
 {
     // Read-only native observations. Mutation profiles use the enrolled disposable-save bridge.
     internal static class ReignWarEconomyTestHost
@@ -66,7 +66,7 @@ namespace ReignBeta.WorldSimulation.Economy
             var method = AccessTools.Method(type, "OnSettlementEntered");
             var target = AccessTools.Method(typeof(Hero), nameof(Hero.GetPerkValue), new[] { typeof(PerkObject) });
             var prefix = AccessTools.Method(typeof(ReignWarEconomyTestHost), nameof(NavalProbePerkPrefix));
-            var harmony = new Harmony("com.bannerlordreign.reignbeta.economy.navalfixture");
+            var harmony = new Harmony("com.bannerlordreign.reign.economy.navalfixture");
             bool originalPerk = governor.GetPerkValue(perk);
             JObject before = observe(), once = null, emptyBefore = null, emptyAfter = null;
             int originalGold = payer.Gold;
@@ -150,7 +150,7 @@ namespace ReignBeta.WorldSimulation.Economy
             var chance = AccessTools.PropertyGetter(typeof(MBRandom), nameof(MBRandom.RandomFloat));
             var capacity = AccessTools.Method(type, "GetIdealFishingPartyCount");
             if (chance == null || capacity == null) throw new InvalidOperationException("Native fishing fixture callback shape changed.");
-            var harmony = new Harmony("com.bannerlordreign.reignbeta.economy.civilianfixture." + Guid.NewGuid().ToString("N"));
+            var harmony = new Harmony("com.bannerlordreign.reign.economy.civilianfixture." + Guid.NewGuid().ToString("N"));
             var cleanupErrors = new JArray();
             long suppressedBefore = ReignEconomyPatches.CivilianFishingSuppressedWrites;
             _civilianChanceHits = _civilianCapacityHits = 0;

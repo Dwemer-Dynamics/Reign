@@ -4,18 +4,18 @@ using System.Globalization;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using Reign.Shared;
-using ReignBeta.Campaign;
-using ReignBeta.World;
+using Reign.Client.Campaign;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
-using ReignBeta.Platform.Integration;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.CampaignCommands;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Integration;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.CampaignCommands;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Economy
+namespace Reign.Client.WorldSimulation.Economy
 {
     internal static class ReignMilitaryReadiness
     {
@@ -376,7 +376,7 @@ namespace ReignBeta.WorldSimulation.Economy
                 ActionId = "military-standing:" + realm.StringId + ":" + mode + ":" + ((previous?.Revision ?? 0) + 1),
                 Reason = "Order " + mode + " military standing", TermsJson = new JObject { ["militaryStanding"] = mode,
                     ["peacePercent"] = selectedPercent.HasValue ? new JValue(selectedPercent.Value) : JValue.CreateNull() }.ToString() };
-            if (!ReignBeta.Government.Integration.ReignGovernmentActionGate.TryAuthorize(action, out var blocked))
+            if (!Reign.Client.Government.Integration.ReignGovernmentActionGate.TryAuthorize(action, out var blocked))
             { result = blocked?.Message ?? "Government authorization is pending."; return false; }
             state.MilitaryStandings[realm.StringId] = new EconomyStandingOrder { Mode = mode, Ruler = ruler.StringId,
                 Reason = ruler == Hero.MainHero ? "Sovereign order" : "NPC sovereign order", Day = CampaignTime.Now.ToDays,

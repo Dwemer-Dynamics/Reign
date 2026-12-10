@@ -3,9 +3,9 @@ using Bannerlord.UIExtenderEx.ViewModels;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu;
 using TaleWorlds.Library;
-using ReignBeta.Portraits.UI;
+using Reign.Client.Portraits.UI;
 
-namespace ReignBeta.UI.Tavern
+namespace Reign.Client.UI.Tavern
 {
     [ViewModelMixin("Refresh")]
     internal sealed class ReignTavernGameMenuMixin : BaseViewModelMixin<GameMenuVM>

@@ -2,25 +2,25 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using ReignBeta.Court;
+using Reign.Client.Court;
 using TaleWorlds.Core.ViewModelCollection.Information;
 using TaleWorlds.Localization;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Library;
-using ReignBeta.Court.Campaign;
-using ReignBeta.Diplomacy.UI;
-using ReignBeta.WorldSimulation.Economy;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Diplomacy.UI;
+using Reign.Client.WorldSimulation.Economy;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Court.UI
+namespace Reign.Client.Court.UI
 {
     public sealed class ReignCourtEconomicReportVM : ViewModel
     {
         public void ExecuteClanAccords()
         {
             var accords = ReignServices.ClanAccords;
-            if (accords != null && ReignBeta.Diplomacy.ClanAccords.ReignClanAccordsCampaignBehavior.IsPlayerRuler)
+            if (accords != null && Reign.Client.Diplomacy.ClanAccords.ReignClanAccordsCampaignBehavior.IsPlayerRuler)
                 ReignClanAccordsScreenManager.Open(_court, ReignClanAccordsPresentation.Capture, accords.CancelFromUi);
         }
 

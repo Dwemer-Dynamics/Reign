@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using TaleWorlds.SaveSystem;
 
-namespace ReignBeta.Campaign
+namespace Reign.Client.Campaign
 {
     public enum ReignArrestPhase
     {

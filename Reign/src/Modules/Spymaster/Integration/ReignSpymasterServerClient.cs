@@ -1,16 +1,16 @@
 using System;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Campaign;
-using ReignBeta.Court;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Court.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.Spymaster.Campaign;
-using ReignBeta.WorldSimulation.Campaign;
+using Reign.Client.Campaign;
+using Reign.Client.Court;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.Spymaster.Campaign;
+using Reign.Client.WorldSimulation.Campaign;
 
-namespace ReignBeta.Spymaster.Integration
+namespace Reign.Client.Spymaster.Integration
 {
     public static class ReignSpymasterServerClient
     {

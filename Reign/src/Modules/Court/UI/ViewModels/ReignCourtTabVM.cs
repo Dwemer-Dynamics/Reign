@@ -1,7 +1,7 @@
 using System;
 using TaleWorlds.Library;
 
-namespace ReignBeta.Court.UI
+namespace Reign.Client.Court.UI
 {
     public sealed class ReignCourtTabVM : ViewModel
     {

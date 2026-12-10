@@ -1,5 +1,5 @@
 using System;
-using ReignBeta.Platform.Settings;
+using Reign.Client.Platform.Settings;
 
 namespace AIEventsAndIntrigue.Settings
 {
@@ -49,7 +49,7 @@ namespace AIEventsAndIntrigue.Settings
         public bool IsAtlasApiKeySet => true;
         public bool IsApiKeySet => true;
 
-        private static ReignBetaSettings Settings => ReignBetaSettings.Instance;
+        private static ReignSettings Settings => ReignSettings.Instance;
 
         private static string Clean(string value, string fallback)
         {

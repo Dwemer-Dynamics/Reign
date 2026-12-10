@@ -4,22 +4,22 @@ using System.Security.Cryptography;
 using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Actions;
-using ReignBeta.UI;
+using Reign.Client.Actions;
+using Reign.Client.UI;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.ScreenSystem;
-using static ReignBeta.Characters.Campaign.ReignNpcLivesBehavior;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Characters.UI;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.WorldSimulation.Actions;
-using ReignBeta.Platform.Runtime;
+using static Reign.Client.Characters.Campaign.ReignNpcLivesBehavior;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Characters.UI;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.WorldSimulation.Actions;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Campaign
+namespace Reign.Client.WorldSimulation.Campaign
 {
     // Harness-owned party composer fixture.
     internal static partial class ReignNpcLivesTestControls

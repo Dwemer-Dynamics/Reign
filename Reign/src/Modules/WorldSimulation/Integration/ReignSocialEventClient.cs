@@ -3,17 +3,17 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.World;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
-using ReignBeta.Dialogue.Integration;
-using ReignBeta.Platform.Settings;
-using ReignBeta.WorldSimulation.Runtime;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Dialogue.Integration;
+using Reign.Client.Platform.Settings;
+using Reign.Client.WorldSimulation.Runtime;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Platform.Integration
+namespace Reign.Client.Platform.Integration
 {
     public static partial class ReignServerClient
     {
@@ -40,7 +40,7 @@ namespace ReignBeta.Platform.Integration
                 RequestFence fence = null;
                 List<Hero> speakers = null;
                 List<Hero> attendees = null;
-                ReignBeta.Relationships.Campaign.ReignRelationshipCampaignBehavior relationBehavior = null;
+                Reign.Client.Relationships.Campaign.ReignRelationshipCampaignBehavior relationBehavior = null;
                 bool playerIsFemale = false;
                 JObject payload = await ReignMainThread.InvokeAsync(() =>
                 {
@@ -86,7 +86,7 @@ namespace ReignBeta.Platform.Integration
                 payload["idleCounters"] = JObject.FromObject(session.IgnoredTurnCounts);
                 payload["structuredActionProtocolVersion"] = Reign.Core.Contracts.Actions.ActionNegotiation.ProtocolVersion;
                 payload["structuredActionRecipientId"] = actionDraft?.NpcId ?? "";
-                payload["conversationRelationshipChangesEnabled"] = ReignBetaSettings.Instance?.EventRelationshipChangesEnabled != false;
+                payload["conversationRelationshipChangesEnabled"] = ReignSettings.Instance?.EventRelationshipChangesEnabled != false;
 
                 // Fix the server-owned floor before requesting any model-selected
                 // context. All selected writers inherit the captured audience.

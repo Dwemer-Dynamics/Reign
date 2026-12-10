@@ -4,10 +4,10 @@ using System.Globalization;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using TaleWorlds.CampaignSystem;
-using ReignBeta.Characters.World;
-using ReignBeta.World;
+using Reign.Client.Characters.World;
+using Reign.Client.World;
 
-namespace ReignBeta.WorldSimulation.World
+namespace Reign.Client.WorldSimulation.World
 {
     internal static class ReignActionReceiptFormatter
     {

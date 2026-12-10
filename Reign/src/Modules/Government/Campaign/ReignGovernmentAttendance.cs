@@ -8,12 +8,12 @@ using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.Siege;
-using ReignBeta.Government.Domain;
-using ReignBeta.Persistence.Save;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.WorldSimulation.Rulers;
+using Reign.Client.Government.Domain;
+using Reign.Client.Persistence.Save;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.WorldSimulation.Rulers;
 
-namespace ReignBeta.Government.Campaign
+namespace Reign.Client.Government.Campaign
 {
     public sealed class ReignGovernmentAttendanceRecord
     {

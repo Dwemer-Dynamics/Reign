@@ -1,6 +1,6 @@
 using System.IO;
-using ReignBeta.Portraits.Integration;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Portraits.Integration;
+using Reign.Client.Platform.Runtime;
 using TaleWorlds.CampaignSystem;
 
 namespace AIPortraits;

@@ -2,14 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Reign.Core.Contracts.Government;
-using ReignBeta.World;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
 using TaleWorlds.Core;
-using static ReignBeta.Platform.Domain.ReignNumeric;
-using ReignBeta.WorldSimulation.World;
+using static Reign.Client.Platform.Domain.ReignNumeric;
+using Reign.Client.WorldSimulation.World;
 
-namespace ReignBeta.Government.Campaign
+namespace Reign.Client.Government.Campaign
 {
     public sealed partial class ReignGovernmentCampaignBehavior
     {

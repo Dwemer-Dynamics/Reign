@@ -14,7 +14,7 @@ using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
 using TaleWorlds.Library;
 
-namespace ReignBeta.Court.TrainingYard
+namespace Reign.Client.Court.TrainingYard
 {
     public sealed class ReignTrainingYardScreenVM : ViewModel
     {

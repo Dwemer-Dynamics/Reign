@@ -1,18 +1,18 @@
 using System;
 using HarmonyLib;
-using ReignBeta.Campaign;
+using Reign.Client.Campaign;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.Party;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Characters.Family
+namespace Reign.Client.Characters.Family
 {
     internal static class ReignPregnancyPatches
     {
-        private const string HarmonyId = "com.bannerlordreign.reignbeta.family";
+        private const string HarmonyId = "com.bannerlordreign.reign.family";
         private static Harmony _harmony;
 
         public static void Apply()

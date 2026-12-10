@@ -10,11 +10,11 @@ using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.Settlements.Workshops;
 using TaleWorlds.Localization;
-using ReignBeta.Diplomacy.ClanAccords;
-using ReignBeta.WorldSimulation.Economy;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Diplomacy.ClanAccords;
+using Reign.Client.WorldSimulation.Economy;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Government.Campaign
+namespace Reign.Client.Government.Campaign
 {
     // Patch final Reign model overrides, not both their base and override. Every native
     // effect is applied once and remains inside Bannerlord's actual economy calculation.

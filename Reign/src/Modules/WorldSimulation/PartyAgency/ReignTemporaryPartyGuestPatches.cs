@@ -15,14 +15,14 @@ using TaleWorlds.CampaignSystem.ViewModelCollection.ClanManagement.Categories;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ImageIdentifiers;
 using TaleWorlds.Localization;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.PartyAgency
+namespace Reign.Client.WorldSimulation.PartyAgency
 {
     internal static class ReignTemporaryPartyGuestPatches
     {
-        private const string HarmonyId = "com.bannerlordreign.reignbeta.temporary-party-guests";
+        private const string HarmonyId = "com.bannerlordreign.reign.temporary-party-guests";
         private static readonly HashSet<string> PatchedHooks = new HashSet<string>(StringComparer.Ordinal);
         private static readonly List<MethodBase> HookTargets = new List<MethodBase>();
         private static Harmony _harmony;

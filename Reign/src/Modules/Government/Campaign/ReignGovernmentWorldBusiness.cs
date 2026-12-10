@@ -5,12 +5,12 @@ using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Government;
-using ReignBeta.World;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
-using ReignBeta.Government.Domain;
-using ReignBeta.WorldSimulation.World;
+using Reign.Client.Government.Domain;
+using Reign.Client.WorldSimulation.World;
 
-namespace ReignBeta.Government.Campaign
+namespace Reign.Client.Government.Campaign
 {
     public sealed partial class ReignGovernmentCampaignBehavior
     {

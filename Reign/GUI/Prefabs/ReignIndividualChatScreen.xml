@@ -83,7 +83,7 @@
             </Widget>
             <Widget Id="ReignChatLogPanelBackground" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1548" SuggestedHeight="294" HorizontalAlignment="Left" MarginLeft="62" MarginTop="500" />
 
-            <ReignAutoScrollPanel Type="ReignBeta.UI.Widgets.ReignAutoScrollPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1490" SuggestedHeight="258" HorizontalAlignment="Left" MarginLeft="88" MarginTop="516" AutoHideScrollBars="false" MouseScrollAxis="Vertical" InnerPanel="ReignChatClip\ReignChatList" ClipRect="ReignChatClip" VerticalScrollbar="..\ReignChatScrollbar" ChatScrollVersion="@ChatScrollVersion" ChatOpenVersion="@ChatOpenVersion">
+            <ReignAutoScrollPanel Type="Reign.Client.UI.Widgets.ReignAutoScrollPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1490" SuggestedHeight="258" HorizontalAlignment="Left" MarginLeft="88" MarginTop="516" AutoHideScrollBars="false" MouseScrollAxis="Vertical" InnerPanel="ReignChatClip\ReignChatList" ClipRect="ReignChatClip" VerticalScrollbar="..\ReignChatScrollbar" ChatScrollVersion="@ChatScrollVersion" ChatOpenVersion="@ChatOpenVersion">
               <Children>
                 <Widget Id="ReignChatClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
                   <Children>
@@ -96,7 +96,7 @@
                                 <ButtonWidget Id="ChatViewInlineImage" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="384" SuggestedHeight="216" Brush="ConversationItem.SoundBrush" IsVisible="@HasSceneImage" Command.Click="ExecuteOpenScene" DoNotPassEventsToChildren="true" UpdateChildrenStates="true">
                                   <Children>
                                     <Widget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare" Color="#070808FF" />
-                                    <ReignEventArtWidget Id="ChatViewInlineArt" Type="ReignBeta.UI.Widgets.ReignEventArtWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="282.375" SuggestedHeight="188.25" MarginTop="13.875" HorizontalAlignment="Center" EventImageId="@SceneImageId" />
+                                    <ReignEventArtWidget Id="ChatViewInlineArt" Type="Reign.Client.UI.Widgets.ReignEventArtWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="282.375" SuggestedHeight="188.25" MarginTop="13.875" HorizontalAlignment="Center" EventImageId="@SceneImageId" />
                                     <ImageWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="reign_modern_memory_scene_overlay" />
                                   </Children>
                                 </ButtonWidget>
@@ -167,12 +167,12 @@
                   <Children>
                     <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="464" SuggestedHeight="584" MarginLeft="269" MarginTop="140" ClipContents="true" DoNotAcceptEvents="true">
                       <Children>
-                        <ReignOutfitPortraitWidget Id="ReignOutfitBefore" Type="ReignBeta.UI.Widgets.ReignOutfitPortraitWidget" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@OutfitBeforeWidth" SuggestedHeight="@OutfitBeforeHeight" HorizontalAlignment="Center" VerticalAlignment="Center" ImagePath="@OutfitBeforePath" DoNotAcceptEvents="true" />
+                        <ReignOutfitPortraitWidget Id="ReignOutfitBefore" Type="Reign.Client.UI.Widgets.ReignOutfitPortraitWidget" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@OutfitBeforeWidth" SuggestedHeight="@OutfitBeforeHeight" HorizontalAlignment="Center" VerticalAlignment="Center" ImagePath="@OutfitBeforePath" DoNotAcceptEvents="true" />
                       </Children>
                     </Widget>
                     <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="466" SuggestedHeight="584" MarginLeft="940" MarginTop="140" ClipContents="true" DoNotAcceptEvents="true">
                       <Children>
-                        <ReignOutfitPortraitWidget Id="ReignOutfitAfter" Type="ReignBeta.UI.Widgets.ReignOutfitPortraitWidget" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@OutfitAfterWidth" SuggestedHeight="@OutfitAfterHeight" HorizontalAlignment="Center" VerticalAlignment="Center" ImagePath="@OutfitAfterPath" DoNotAcceptEvents="true" />
+                        <ReignOutfitPortraitWidget Id="ReignOutfitAfter" Type="Reign.Client.UI.Widgets.ReignOutfitPortraitWidget" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="@OutfitAfterWidth" SuggestedHeight="@OutfitAfterHeight" HorizontalAlignment="Center" VerticalAlignment="Center" ImagePath="@OutfitAfterPath" DoNotAcceptEvents="true" />
                         <TextWidget Id="ReignOutfitChanging" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="30" Brush.FontColor="#C5BDAFFF" IsVisible="@IsOutfitChanging" Text="Changing" DoNotAcceptEvents="true" />
                       </Children>
                     </Widget>
@@ -249,7 +249,7 @@
             <ButtonWidget Id="ChatViewEnlargedImage" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1280" SuggestedHeight="720" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="ConversationItem.SoundBrush" Command.Click="ExecuteCloseImage" DoNotPassEventsToChildren="true" UpdateChildrenStates="true">
               <Children>
                 <Widget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare" Color="#070808FF" />
-                <ReignEventArtWidget Id="ChatViewEnlargedArt" Type="ReignBeta.UI.Widgets.ReignEventArtWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="941.25" SuggestedHeight="627.5" MarginTop="46.25" HorizontalAlignment="Center" EventImageId="@EnlargedImageId" />
+                <ReignEventArtWidget Id="ChatViewEnlargedArt" Type="Reign.Client.UI.Widgets.ReignEventArtWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="941.25" SuggestedHeight="627.5" MarginTop="46.25" HorizontalAlignment="Center" EventImageId="@EnlargedImageId" />
                 <ImageWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="reign_modern_memory_scene_overlay" />
               </Children>
             </ButtonWidget>

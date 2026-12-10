@@ -4,28 +4,28 @@ using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.World;
-using ReignBeta.UI;
-using ReignBeta.World;
+using Reign.Client.UI;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Diplomacy.UI;
-using ReignBeta.Diplomacy.World;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Persistence.Save;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
-using ReignBeta.Rebellion.Campaign;
-using ReignBeta.Relationships.UI;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.UI;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Diplomacy.UI;
+using Reign.Client.Diplomacy.World;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Persistence.Save;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
+using Reign.Client.Rebellion.Campaign;
+using Reign.Client.Relationships.UI;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.UI;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.News
+namespace Reign.Client.WorldSimulation.News
 {
     public sealed partial class ReignNewsCampaignBehavior : CampaignBehaviorBase
     {
@@ -121,7 +121,7 @@ namespace ReignBeta.WorldSimulation.News
         private void TryPresent()
         {
             if (Instance != this || !ReignNewsClient.NewsOptionsConfirmed || _state.Pending.Count == 0
-                || ReignBetaSettings.Instance?.Enabled == false || ReignBetaSettings.Instance?.UseLocalServer == false
+                || ReignSettings.Instance?.Enabled == false || ReignSettings.Instance?.UseLocalServer == false
                 || ReignDiplomacyAnnouncementScreenManager.IsOpen || !CanPresent()) return;
             ApplyOptions();
             if (_state.Pending.Count == 0) return;

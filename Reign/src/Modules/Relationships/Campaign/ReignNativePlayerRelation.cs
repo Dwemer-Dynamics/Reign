@@ -1,11 +1,11 @@
 using System;
 using HarmonyLib;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Runtime;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 
-namespace ReignBeta.Relationships.Campaign
+namespace Reign.Client.Relationships.Campaign
 {
     internal static class ReignNativePlayerRelation
     {

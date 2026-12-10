@@ -2,7 +2,7 @@ using System;
 using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
 
-namespace ReignBeta.UI.Widgets
+namespace Reign.Client.UI.Widgets
 {
     public class ReignAutoScrollPanel : ScrollablePanel
     {

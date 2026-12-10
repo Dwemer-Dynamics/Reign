@@ -6,9 +6,9 @@ using TaleWorlds.Engine;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.Library;
 using TaleWorlds.ScreenSystem;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.Relationships.UI
+namespace Reign.Client.Relationships.UI
 {
     internal sealed class ReignPlayerApproachPopup : ScreenBase
     {

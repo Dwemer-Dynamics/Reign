@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TaleWorlds.Core;
 
-namespace ReignBeta.WorldSimulation.Events
+namespace Reign.Client.WorldSimulation.Events
 {
     public static class SocialEventTemplateCatalog
     {

@@ -9,7 +9,7 @@ using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.TwoDimension;
 
-namespace ReignBeta.Portraits.UI
+namespace Reign.Client.Portraits.UI
 {
     public static class ReignTavernArtTextureFactory
     {

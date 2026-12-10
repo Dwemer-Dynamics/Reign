@@ -93,7 +93,7 @@
     }
   ],
   "productionComposite": {
-    "runtimePath": "../../../GUI/SpriteParts/ui_reignbeta_tavern_house/reign_tavern_house_shell.png",
+    "runtimePath": "../../../GUI/SpriteParts/ui_reign_tavern_house/reign_tavern_house_shell.png",
     "expectedSha256": "c6561f93d51ac2844ae0c7df6ea893f588abfc9d58a240c3d6a06e218d76ed53"
   },
   "materializer": "../tools/materialize_tavern_house.ps1"

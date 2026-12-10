@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using ReignBeta.Knowledge;
+using Reign.Client.Knowledge;
 using TaleWorlds.CampaignSystem;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Characters.Campaign
+namespace Reign.Client.Characters.Campaign
 {
     /// <summary>
     /// Persistent authorization foundation for the future Spymaster dossier.

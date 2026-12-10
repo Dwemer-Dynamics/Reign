@@ -5,15 +5,15 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Events;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.WorldSimulation.Events;
-using ReignBeta.WorldSimulation.Runtime;
+using Reign.Client.Events;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.WorldSimulation.Events;
+using Reign.Client.WorldSimulation.Runtime;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 
-namespace ReignBeta.WorldSimulation.Campaign
+namespace Reign.Client.WorldSimulation.Campaign
 {
     public static partial class ReignLiveInteractionTestHost
     {

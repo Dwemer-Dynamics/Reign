@@ -10,10 +10,10 @@ using TaleWorlds.CampaignSystem.Settlements.Locations;
 using TaleWorlds.CampaignSystem.ViewModelCollection.Conversation;
 using TaleWorlds.Localization;
 using TaleWorlds.MountAndBlade;
-using ReignBeta.Dialogue.Campaign;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Dialogue.Campaign;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Characters.Campaign
+namespace Reign.Client.Characters.Campaign
 {
     internal static class ReignEncounteredResidentPatches
     {

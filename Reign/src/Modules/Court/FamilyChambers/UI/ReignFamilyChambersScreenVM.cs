@@ -2,14 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AIPortraits;
-using ReignBeta.Court;
+using Reign.Client.Court;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
 using TaleWorlds.Library;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Court.FamilyChambers
+namespace Reign.Client.Court.FamilyChambers
 {
     public sealed class ReignFamilyChambersScreenVM : ViewModel
     {

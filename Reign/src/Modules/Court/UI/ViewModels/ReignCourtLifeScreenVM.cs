@@ -4,23 +4,23 @@ using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Court;
-using ReignBeta.Court;
-using ReignBeta.UI.EventArt;
+using Reign.Client.Court;
+using Reign.Client.UI.EventArt;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
 using TaleWorlds.Library;
-using ReignBeta.Court.Campaign;
-using ReignBeta.Court.Integration;
-using ReignBeta.Dialogue.Integration;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Portraits.UI;
-using ReignBeta.UI.ViewModels;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Court.Integration;
+using Reign.Client.Dialogue.Integration;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Portraits.UI;
+using Reign.Client.UI.ViewModels;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Court.UI
+namespace Reign.Client.Court.UI
 {
     // Shares the approved court petition movie, including its four portrait slots,
     // transcript scrolling, typography and decision controls.
@@ -164,7 +164,7 @@ namespace ReignBeta.Court.UI
             if (string.IsNullOrWhiteSpace(_matter.PendingPlayerTurnId))
             {
                 string contribution = "court_life_turn_" + Guid.NewGuid().ToString("N");
-                try { ReignBeta.Dialogue.Runtime.ReignConversationInputJournal.Save(ReignServerClient.GetCampaignId(),
+                try { Reign.Client.Dialogue.Runtime.ReignConversationInputJournal.Save(ReignServerClient.GetCampaignId(),
                     ReignServices.WorldHistory?.TimelineId ?? "main", Hero.MainHero?.StringId ?? "", contribution, text); }
                 catch (Exception ex) { StatusText = "Your message could not be saved locally: " + ex.Message; return; }
                 _matter.PendingPlayerTurnId = contribution;

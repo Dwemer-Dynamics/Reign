@@ -4,7 +4,7 @@ using TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.Recruitment;
 using TaleWorlds.CampaignSystem.ViewModelCollection.Map.MarriageOfferPopup;
 using TaleWorlds.Library;
 
-namespace ReignBeta.UI.HiddenInformation
+namespace Reign.Client.UI.HiddenInformation
 {
     [ViewModelMixin("RefreshValues")]
     internal sealed class ReignRecruitVolunteerOwnerMixin : BaseViewModelMixin<RecruitVolunteerOwnerVM>

@@ -3,12 +3,12 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.UI.EventArt;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
-using ReignBeta.Portraits.UI;
+using Reign.Client.UI.EventArt;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
+using Reign.Client.Portraits.UI;
 
-namespace ReignBeta.Court.Integration
+namespace Reign.Client.Court.Integration
 {
     // Per-view presentation owns only notifications; the shared engine owns the pending job.
     internal sealed class ReignCourtAudienceScenePresentation
@@ -55,7 +55,7 @@ namespace ReignBeta.Court.Integration
                 if (!string.IsNullOrEmpty(cached))
                 { _state.Publish(revision, cached, _owns(), _persist, ShowPath); return; }
                 _show(ReignEventArtTextureFactory.BuildCourtPetitionReferenceImageId(scene.CultureId));
-                bool allowGeneration = ReignBetaSettings.Instance?.CastleChatImageGeneration != false;
+                bool allowGeneration = ReignSettings.Instance?.CastleChatImageGeneration != false;
                 if (!allowGeneration && !lookupNeeded) { _state.Disable(revision); return; }
                 _begin();
                 _ = PrepareAsync(scene, revision, allowGeneration);

@@ -105,10 +105,10 @@ Key references:
 
 Current source art:
 
-- `ReignBeta/artwork/war-council-map-sources/worn-scroll-parchment.png`
-- `ReignBeta/artwork/war-council-map-sources/engraved-symbol-atlas.png`
-- `ReignBeta/artwork/war-council-map-sources/engraved-terrain-atlas-v8.png`
-- `ReignBeta/artwork/war-council-map-sources/wood-unit-atlas.png`
+- `Reign/artwork/war-council-map-sources/worn-scroll-parchment.png`
+- `Reign/artwork/war-council-map-sources/engraved-symbol-atlas.png`
+- `Reign/artwork/war-council-map-sources/engraved-terrain-atlas-v8.png`
+- `Reign/artwork/war-council-map-sources/wood-unit-atlas.png`
 
 The newest generated terrain motif atlas is:
 
@@ -116,7 +116,7 @@ The newest generated terrain motif atlas is:
 
 Project-bound copy:
 
-`C:\Users\speed\Documents\Bannerlord Events\ReignBeta\artwork\war-council-map-sources\engraved-terrain-atlas-v8.png`
+`C:\Users\speed\Documents\Bannerlord Events\Reign\artwork\war-council-map-sources\engraved-terrain-atlas-v8.png`
 
 It contains separate transparent trees/bushes/ridges and is an appearance source only. The built-in ImageGen mode was used. Prompt intent: create a transparent atlas of separate fine sepia engraved conifer, bush, and mountain/ridge motifs matching the supplied worn medieval parchment reference, with no circular forest clusters and no geography.
 
@@ -174,15 +174,15 @@ It is not accepted. `draw_terrain_symbols` still invents broad climate zones and
 
 The active map widget already declares a 4×4 tile grid:
 
-`ReignBeta/src/Modules/Court/UI/Widgets/ReignWarCouncilMapWidget.cs`
+`Reign/src/Modules/Court/UI/Widgets/ReignWarCouncilMapWidget.cs`
 
 Important War Council implementation paths:
 
-- `ReignBeta/GUI/Prefabs/ReignWarCouncilScreen.xml`
-- `ReignBeta/src/Modules/Court/UI/ReignWarCouncilScreenManager.cs`
-- `ReignBeta/src/Modules/Court/UI/ViewModels/ReignWarCouncilScreenVM.cs`
-- `ReignBeta/src/Modules/Court/UI/Widgets/ReignWarCouncilMapWidget.cs`
-- `ReignBeta/src/Modules/Court/WarCouncil/ReignWarCouncilCampaignBehavior.cs`
+- `Reign/GUI/Prefabs/ReignWarCouncilScreen.xml`
+- `Reign/src/Modules/Court/UI/ReignWarCouncilScreenManager.cs`
+- `Reign/src/Modules/Court/UI/ViewModels/ReignWarCouncilScreenVM.cs`
+- `Reign/src/Modules/Court/UI/Widgets/ReignWarCouncilMapWidget.cs`
+- `Reign/src/Modules/Court/WarCouncil/ReignWarCouncilCampaignBehavior.cs`
 - `ReignServer/shared/Reign.Core.Contracts/WarCouncil/ReignWarCouncilRules.cs`
 - `ReignServer/src/Modules/Platform/VerificationLab.cs`
 - `reign.testing.json`
@@ -200,7 +200,7 @@ At handoff time, the Bannerlord editor is open and responsive:
 
 Re-observe before relying on the PID. Do not save `Main_map`.
 
-The editor launcher profile currently has gameplay frameworks and `ReignBeta` disabled and `BannerlordEditorBridge` enabled. Snapshot:
+The editor launcher profile currently has gameplay frameworks and `Reign` disabled and `BannerlordEditorBridge` enabled. Snapshot:
 
 `C:\Users\speed\Documents\Bannerlord Events\.codex-build\war-council-task-handoff-20260823\LauncherData-editor-profile.xml`
 
@@ -220,10 +220,10 @@ Never mutate the user's original `courtest` save. Re-enroll/reverify the exact b
 
 Before resuming map work, the user's reported `newtest` load failure was isolated with native A/B evidence:
 
-- Original `newtest.sav` remains untouched at SHA-256 `8401300A0E0654D8DB324DC5F99E704377317FE02B617D8A13F47F550C5F44D3`; an identical untouched backup is under `ReignBeta/server/deployment-backups/save-recovery-newtest-20260824-073100/`.
+- Original `newtest.sav` remains untouched at SHA-256 `8401300A0E0654D8DB324DC5F99E704377317FE02B617D8A13F47F550C5F44D3`; an identical untouched backup is under `Reign/server/deployment-backups/save-recovery-newtest-20260824-073100/`.
 - `newtest` fails under both the corrected candidate client DLL and exact prior known-good client DLL `FFA900A880E9197D9FA48B529299D9DFC5552C05B3716AC4C0511DF2592C6960` with native `Array dimensions exceeded supported range`. This proves the save artifact is already unreadable rather than establishing a current-DLL regression.
 - The immediately prior `saveauto3` baseline loads successfully under both tested client boundaries.
-- The corrected candidate DLL `BC0C462CB772945EF89EE275EB6DB693C0FD5A61986D3352C19E5546A03B95F3` is restored in the installed ReignBeta client. Its class-name inventory exactly matches the prior known-good DLL (1,455 classes, zero differences) while preserving the six validated chat/UI deltas from validation `20260824-072441-abeddbaa`.
+- The corrected candidate DLL `BC0C462CB772945EF89EE275EB6DB693C0FD5A61986D3352C19E5546A03B95F3` is restored in the installed Reign client. Its class-name inventory exactly matches the prior known-good DLL (1,455 classes, zero differences) while preserving the six validated chat/UI deltas from validation `20260824-072441-abeddbaa`.
 - Guarded campaign-test run `save-load-recovery-saveauto3-20260824` enrolled immutable `saveauto3`, created only the run-owned disposable `ReignTest_Saveloadrecoveryafternew_b9c347fb_Current`, checkpointed it, and reloaded it in a different Bannerlord process with matching campaign `hfeTuwPMLJdm`, timeline `main_4b36370f9165_branch_58a5f3189b`, world day `91094.6222124595`, and ready Save Sync.
 - Durable restart receipt: `campaign_test_restart_fd0c6fe35802496c8d044b75f179d8e0`.
 - The restarted campaign was paused and fully drained before Bannerlord was closed. The visible Reign Control Center/server/vector lifetime group remains running.
@@ -254,7 +254,7 @@ Exact snapshots at handoff:
 
 Review applicable ownership rules before editing. Stage only explicit reviewed paths if publishing is later requested.
 
-`reign.modules.json` was changed to classify `ReignBeta/artwork/**` under the UI facet after a fail-closed validation-plan block. Because `reign.modules.json` changed, final validation must use the manifest-selected ecosystem `all` profile unless the current plan authoritatively says otherwise. Do not run `dotnet`, MSBuild, VSTest, or build scripts directly.
+`reign.modules.json` was changed to classify `Reign/artwork/**` under the UI facet after a fail-closed validation-plan block. Because `reign.modules.json` changed, final validation must use the manifest-selected ecosystem `all` profile unless the current plan authoritatively says otherwise. Do not run `dotnet`, MSBuild, VSTest, or build scripts directly.
 
 ## Required next actions
 
@@ -327,9 +327,9 @@ This section supersedes the earlier historical rejection/current-state notes abo
 - Result: all managed projects green, offline Verification Lab 120/120, repository hygiene green.
 - Report: `.codex-build/reign-mcp/validation/20260824-112957-58599ab7/validation-report.json`.
 - Hygiene evidence: `.codex-build/reign-mcp/validation/20260824-112957-58599ab7/repository-hygiene-report.json`.
-- Final validated production client/server binaries are byte-identical to the already installed, native-tested deployment: client `ReignBeta.dll` SHA-256 `2449342414E4171628F160C38916509D3480D99B31A3F1D11969FC432B4BA3BC`; core contracts `53C5B791E798107BA9B94C4146141D50F11B9FD2F6CA3FF9D8C93086ADBFBBD7`; server `ReignServer.exe` `03AED9B13BD7037907DD57F201765051628C968F09AD245880AA2F7062018B40`; relationships `AD473D5F9255D8C7D2ADFA5006D32E919D0767DE885EC89E9E8B6BF56E0DC697`.
+- Final validated production client/server binaries are byte-identical to the already installed, native-tested deployment: client `Reign.dll` SHA-256 `2449342414E4171628F160C38916509D3480D99B31A3F1D11969FC432B4BA3BC`; core contracts `53C5B791E798107BA9B94C4146141D50F11B9FD2F6CA3FF9D8C93086ADBFBBD7`; server `ReignServer.exe` `03AED9B13BD7037907DD57F201765051628C968F09AD245880AA2F7062018B40`; relationships `AD473D5F9255D8C7D2ADFA5006D32E919D0767DE885EC89E9E8B6BF56E0DC697`.
 - Only the rebuilt final controller differed. Installed and workspace-staging `ReignLiveTest.exe` now exactly match the final validated SHA-256 `656F6B5614BD74570990E3FEB2CFB7D358CA540D0C106C2B8ED785F038C49131`. Recoverable prior copies are in `.codex-build/war-council-map-v9e/pre-catalog-controller-deployment-20260824-1155`.
-- The unified visible server lifetime was stopped before replacement and restarted only through the installed `Start ReignBeta Server.cmd`. Post-restart health proved server PID 39996, Control Center PID 32212, `unifiedControlCenter=true`, and `allProcessesCloseTogether=true`.
+- The unified visible server lifetime was stopped before replacement and restarted only through the installed `Start Reign Server.cmd`. Post-restart health proved server PID 39996, Control Center PID 32212, `unifiedControlCenter=true`, and `allProcessesCloseTogether=true`.
 
 ### Native disposable-save acceptance
 
@@ -345,7 +345,7 @@ This section supersedes the earlier historical rejection/current-state notes abo
 
 - Final guarded input run `live-1787573568534-6f38d594` used the visible Bannerlord window and a genuine Windows pointer-control route. Bannerlord recorded two complete map gestures: press `0→2`, move `0→1,700`, and release `0→2`. The successful inward drag changed the bounded map offset from `(-26312.0957, -32660.1055)` to `(-26042.5957, -32480.44)` while the fixed scale remained exactly `64`.
 - Wheel input over the map left its scale and order count unchanged. The custom map diagnostic scroll counter remained zero through this OS helper route, but the same physical wheel route visibly moved all three required Gauntlet scroll panels: military strength advanced from Aserai/Vlandia/Sturgia to Western Empire/Battania/Nord/fen Niabar; reports advanced from Xandion/Agrynja/Culharn/Agnathea to later Desert Bandits/Bovidor/Gornlatuir/Popilia entries; and the lords roster advanced from Bevanoc/Beyanwyn/Branara/Llewara to Rhydara/Rianin/Dovia/Elideth/Nereth with the scrollbar thumb displaced.
-- Native visual evidence: `.codex-build/war-council-map-v9e/evidence/native/war-council-v9e-hardware-scroll-panels.jpg`. Geometry snapshot: `D:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord\Modules\ReignBeta\UiCalibration\snapshots\ReignWarCouncilScreen-20260824-121536-008.json`. Structured run report: `C:\Users\speed\AppData\Local\Bannerlord Reign\campaigns\hfeTuwPMLJdm\tests\live-interaction\runs\live-1787573568534-6f38d594.json`.
+- Native visual evidence: `.codex-build/war-council-map-v9e/evidence/native/war-council-v9e-hardware-scroll-panels.jpg`. Geometry snapshot: `D:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord\Modules\Reign\UiCalibration\snapshots\ReignWarCouncilScreen-20260824-121536-008.json`. Structured run report: `C:\Users\speed\AppData\Local\Bannerlord Reign\campaigns\hfeTuwPMLJdm\tests\live-interaction\runs\live-1787573568534-6f38d594.json`.
 - The final input run completed 6/6 commands with zero failures and cleanly closed both the War Council and interaction session. Current visible state: unified server/Control Center running and healthy; Bannerlord PID 20068 running on exact disposable Current `ReignTest_Newtestrecoveredsaveload_81990aaf_Current` in Zeonica; campaign time stopped; no active live run; original save untouched.
 
 ## 2026-08-24 v10h river, scale, bridge-art, and settlement-size checkpoint
@@ -365,9 +365,9 @@ This section supersedes the v9e scale, river registration, bridge styling, settl
 
 - Manifest-selected changed-path plan is Tier 3. Canonical validation returned green by reusing run `20260824-163611-41629403`, fingerprint `899eeecb279f3e0f0cfee4883843e74ab85ecb39b01a3001a9e856c0e1100270`; report `.codex-build/reign-mcp/validation/20260824-163611-41629403/validation-report.json`; repository hygiene green.
 - Final ecosystem validation call reused green Tier 4 run `20260824-155810-cae7ae1e`, fingerprint `dba6d01468e958f03e88c31b7937feb73547e789defc3e43c85a1379622e6db9`; offline Verification Lab 120/120; report `.codex-build/reign-mcp/validation/20260824-155810-cae7ae1e/validation-report.json`; hygiene evidence beside it.
-- Exact v10h installed-asset backup boundary is `D:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord\Modules\ReignBeta\staging\deployment-backups\20260824-1724-war-council-v10h-fine-bridge`.
+- Exact v10h installed-asset backup boundary is `D:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord\Modules\Reign\staging\deployment-backups\20260824-1724-war-council-v10h-fine-bridge`.
 - Clean final native run `live-1787592568570-c9a71f9e` completed 7/7 commands with zero failures: War Council open, two bounded 5,000-pixel pans, final 500-pixel correction, snapshot, UI close, and interaction close. Report: `C:\Users\speed\AppData\Local\Bannerlord Reign\campaigns\hfeTuwPMLJdm\tests\live-interaction\runs\live-1787592568570-c9a71f9e.json`.
-- Final native snapshot is `D:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord\Modules\ReignBeta\UiCalibration\snapshots\ReignWarCouncilScreen-20260824-173045-547.json`. It proves 48× scale, offsets `(-29631.5723, -14892.58)`, 16/16 tiles, 55 parties, 8 player-realm parties, 10 naval parties, 57 towns, 76 castles, 307 villages, panning enabled, and campaign time paused.
+- Final native snapshot is `D:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord\Modules\Reign\UiCalibration\snapshots\ReignWarCouncilScreen-20260824-173045-547.json`. It proves 48× scale, offsets `(-29631.5723, -14892.58)`, 16/16 tiles, 55 parties, 8 player-realm parties, 10 naval parties, 57 towns, 76 castles, 307 villages, panning enabled, and campaign time paused.
 - Guarded campaign run `newtest-recovered-overflow-fix-20260824` is paused and caught up on exact disposable `ReignTest_Newtestrecoveredsaveload_81990aaf_Current`, world day `91094.6222124595`; no save was made during final art acceptance.
 - The user's original `C:\Users\speed\Documents\Mount and Blade II Bannerlord\Game Saves\newtest.sav` remains unchanged at SHA-256 `8401300A0E0654D8DB324DC5F99E704377317FE02B617D8A13F47F550C5F44D3`.
 - Current visible lifecycle: Bannerlord PID 23668 remains running on the exact disposable Current save with time stopped and War Council closed; unified server PID 33352, Control Center PID 25416, vector worker PID 41840, `unifiedControlCenter=true`, and `allProcessesCloseTogether=true`.
@@ -402,7 +402,7 @@ This section supersedes the v11j pending-validation/current-lifecycle statements
 - Added complete bold-red `friendly party VS enemy party` headings for realm-involved battle reports; a smaller legend plus a scrollable directory containing all 440 settlements (57 towns, 76 castles, 307 villages) with exact click-to-center behavior; an independent 23-candidate War Councilor selector; safe explicit player-skill fallback; and image-to-image-derived black-and-gold Reign frames around previously unframed panels.
 - Detection uses the appointed eligible clan/kingdom lord without altering that lord's native party, orders, availability, or other functions. If unassigned, it uses the player. Tactics scales linearly from range 70 at skill 0 to 520 at 300; Leadership scales foreign detection from 25% at 0 to 90% at 250; player-realm parties are unconditional; detection refreshes on every open. Both appointment and explicit player fallback persist and safely resolve across save/reload.
 - Canonical Product Tier 4 Release validation: run `20260825-034609-70dcd40a`, fingerprint `489c94bee405289e36fb7d31d4dff96de4488adef0fe2409cc60be91ee88d36b`, report `.codex-build/reign-mcp/validation/20260825-034609-70dcd40a/validation-report.json`. Result: MCP `174/174`, relationship boundaries `11/11`, Verification Lab `72/72`, repository hygiene clean, and exact save-compatible 1,455-class/351-struct inventory parity.
-- Exact deployed artifact hashes: client `ReignBeta.dll` `89EB921887A2557AAC0E91489204BE45F3903DE1CEC5221606DDCD2F15C9B04E`; server `ReignServer.exe` `19AE41A54A7AF649F8DFC27C11877A195B7A0B4B798153377B80E50220EA233B`. Deployment evidence and rollback boundary: `.codex-build/war-council-refinement/deployment/20260824-230038/deployment-evidence.json` and installed `server/deployment-backups/war-council-refinement-20260824-230038-89eb9218`.
+- Exact deployed artifact hashes: client `Reign.dll` `89EB921887A2557AAC0E91489204BE45F3903DE1CEC5221606DDCD2F15C9B04E`; server `ReignServer.exe` `19AE41A54A7AF649F8DFC27C11877A195B7A0B4B798153377B80E50220EA233B`. Deployment evidence and rollback boundary: `.codex-build/war-council-refinement/deployment/20260824-230038/deployment-evidence.json` and installed `server/deployment-backups/war-council-refinement-20260824-230038-89eb9218`.
 - Primary native interaction run `live-1787631097695-6e4e0b9c` opened production War Council in 1.43 seconds and proved map pan/drag, fixed zoom, all-16-tile loading, directory scrolling and exact castle centering, lord selection, raven compose/cancel/send, native-safe mobilization, councilor selection, detection recalculation, framed panels, and UI close. Bevanoc changed effective skills from ruler Tactics/Leadership `10/5` (range `85`, foreign chance `0.263`) to `156/237` (range `304`, chance `0.8662`) while existing orders remained unchanged; realm parties remained unconditional. Mobilizing Llewara persisted as a ninth realm party and fourth order.
 - First guarded save/reload receipt `campaign_test_restart_98c93ef51bbd44daa664c5aeff3a6d1b` proved selected Bevanoc, skill calculations, mobilization, orders, map contract, settlement directory, and frames in a new native game instance. A second save/reload receipt `campaign_test_restart_fbd55c202cc64bbdaf6373bc986977ef` proved the explicit `use ruler's skills` fallback persisted instead, with effective `main_hero`, Tactics/Leadership `10/5`, range `85`, chance `0.263`, nine realm parties, four orders, 15 mobilizable lords, 440 settlements, 44× view, and 16 tiles. Final fallback UI report: `C:\Users\speed\AppData\Local\Bannerlord Reign\campaigns\hfeTuwPMLJdm\tests\live-interaction\runs\live-1787633190941-2bd3ac66.json`.
 - The native 30-day dataset had zero realm-involved battles, so the bold-red realm report case is proven by deterministic/product contract coverage rather than a fabricated or naturally occurring native report row. Other native behavior used the real disposable campaign state.

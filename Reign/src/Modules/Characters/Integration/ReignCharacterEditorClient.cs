@@ -5,10 +5,10 @@ using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
-using static ReignBeta.Platform.Integration.ReignServerClient;
-using ReignBeta.Platform.Integration;
+using static Reign.Client.Platform.Integration.ReignServerClient;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.Characters.Integration
+namespace Reign.Client.Characters.Integration
 {
     internal static class ReignCharacterEditorClient
     {

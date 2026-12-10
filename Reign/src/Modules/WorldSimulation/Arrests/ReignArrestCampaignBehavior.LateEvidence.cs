@@ -3,15 +3,15 @@ using System.Globalization;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using TaleWorlds.CampaignSystem;
-using ReignBeta.Campaign;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.Integration;
+using Reign.Client.Campaign;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.Integration;
 
-namespace ReignBeta.WorldSimulation.Arrests
+namespace Reign.Client.WorldSimulation.Arrests
 {
     public sealed partial class ReignArrestCampaignBehavior
     {

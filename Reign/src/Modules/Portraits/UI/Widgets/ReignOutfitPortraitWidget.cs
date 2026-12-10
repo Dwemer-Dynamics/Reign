@@ -4,7 +4,7 @@ using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.TwoDimension;
 
-namespace ReignBeta.UI.Widgets
+namespace Reign.Client.UI.Widgets
 {
     // Preview-only provider; never publishes into the hero's portrait cache.
     public sealed class ReignOutfitPortraitWidget : TextureWidget

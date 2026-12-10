@@ -6,9 +6,9 @@ using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Government;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.MountAndBlade;
-using ReignBeta.Government.Domain;
+using Reign.Client.Government.Domain;
 
-namespace ReignBeta.Government.Campaign
+namespace Reign.Client.Government.Campaign
 {
     public sealed partial class ReignGovernmentCampaignBehavior
     {
@@ -138,8 +138,8 @@ namespace ReignBeta.Government.Campaign
                 {
                     // An invalidated exact promise cannot silently become a vote for
                     // another revision or proposal. Its observer handles impossibility.
-                    long.TryParse(ReignBeta.Actions.ReignActionService.Arg(promise, "petitionRevision"), out long promisedRevision);
-                    string promised = ReignBeta.Actions.ReignActionService.Arg(promise, "petitionId");
+                    long.TryParse(Reign.Client.Actions.ReignActionService.Arg(promise, "petitionRevision"), out long promisedRevision);
+                    string promised = Reign.Client.Actions.ReignActionService.Arg(promise, "petitionId");
                     var exact = _participation.Petitions.FirstOrDefault(p => p.Id == promised && p.Revision == promisedRevision
                         && p.Status == "party_consideration" && p.BusinessId.Length == 0);
                     if (exact != null) GovernmentParticipationRules.EndorseNomination(caucus, id, promised, current, promisedRevision);
@@ -352,7 +352,7 @@ namespace ReignBeta.Government.Campaign
             return true;
         }
         private bool WaitForPlayerMemberBallot(ReignGovernmentBusinessRecord record) => Hero.MainHero != null && Mission.Current == null
-            && (ReignBeta.Government.UI.ReignGovernmentScreenManager.IsOpen || ReignBeta.Government.UI.ReignGovernmentScreenManager.CanPresentOnMap())
+            && (Reign.Client.Government.UI.ReignGovernmentScreenManager.IsOpen || Reign.Client.Government.UI.ReignGovernmentScreenManager.CanPresentOnMap())
             && GetParticipationAccess(record.KingdomStringId, Hero.MainHero, record.BusinessId).Ballot
             && GetBusinessAttendance(record.BusinessId).Any(x => x.HeroStringId == Hero.MainHero.StringId && x.Status == "present")
             && !_participation.Ballots.Any(x => x.BusinessId == record.BusinessId && x.HeroId == Hero.MainHero.StringId);

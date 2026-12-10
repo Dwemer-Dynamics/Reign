@@ -12,7 +12,7 @@ Relationships. The relationship director, realtime relationship updates and play
 | `Integration` | 3 |
 | `UI` | 2 |
 
-Namespaces in use: `ReignBeta.Relationships.Campaign (6)`, `ReignBeta.Relationships.Integration (3)`, `ReignBeta.Relationships.UI (2)`.
+Namespaces in use: `Reign.Client.Relationships.Campaign (6)`, `Reign.Client.Relationships.Integration (3)`, `Reign.Client.Relationships.UI (2)`.
 
 ## Public surface
 

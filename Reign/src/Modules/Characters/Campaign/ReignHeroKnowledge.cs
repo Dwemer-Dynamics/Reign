@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using TaleWorlds.CampaignSystem;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.Characters.Campaign
+namespace Reign.Client.Characters.Campaign
 {
     internal static class ReignHeroKnowledge
     {

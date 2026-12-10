@@ -7,35 +7,35 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using Newtonsoft.Json;
-using ReignBeta.Court;
-using ReignBeta.CastleChat;
-using ReignBeta.Campaign;
-using ReignBeta.PartyAgency;
-using ReignBeta.World;
+using Reign.Client.Court;
+using Reign.Client.CastleChat;
+using Reign.Client.Campaign;
+using Reign.Client.PartyAgency;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
 using TaleWorlds.Library;
-using static ReignBeta.Dialogue.UI.ReignChatText;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Dialogue.Integration;
-using ReignBeta.Dialogue.Runtime;
-using ReignBeta.Platform.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Portraits.Integration;
-using ReignBeta.UI.ViewModels;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.PartyAgency;
-using ReignBeta.WorldSimulation.World;
+using static Reign.Client.Dialogue.UI.ReignChatText;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Dialogue.Integration;
+using Reign.Client.Dialogue.Runtime;
+using Reign.Client.Platform.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Portraits.Integration;
+using Reign.Client.UI.ViewModels;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.PartyAgency;
+using Reign.Client.WorldSimulation.World;
 #if !REIGN_EXCLUDE_COURT
-using ReignBeta.Court.Campaign;
-using ReignBeta.Court.UI;
+using Reign.Client.Court.Campaign;
+using Reign.Client.Court.UI;
 #endif
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Dialogue.UI
+namespace Reign.Client.Dialogue.UI
 {
     public sealed class ReignPartyChatBatchResult
     {
@@ -46,7 +46,7 @@ namespace ReignBeta.Dialogue.UI
         public List<ReignPartyChatReply> Replies { get; } = new List<ReignPartyChatReply>();
     }
 
-    public sealed partial class ReignPartyChatScreenVM : ViewModel, ReignBeta.Dialogue.UI.IReignActionHost
+    public sealed partial class ReignPartyChatScreenVM : ViewModel, Reign.Client.Dialogue.UI.IReignActionHost
     {
         public IReadOnlyList<Hero> ActionParticipants => GetSelectedHeroes();
         public bool ActionBusy => IsBusy || !InputEnabled;
@@ -183,7 +183,7 @@ namespace ReignBeta.Dialogue.UI
             Title = _castleRoomName; LocationText = _castleRoomName;
             SetPlayerPortraitIdentifier();
             _castleArtImageId = castleSession?.ImageStatus != "ready" || string.IsNullOrWhiteSpace(castleSession?.ImageLocalPath)
-                ? string.Empty : ReignBeta.Portraits.UI.ReignEventArtTextureFactory.BuildCastleSceneImageId(castleSession.SessionKey);
+                ? string.Empty : Reign.Client.Portraits.UI.ReignEventArtTextureFactory.BuildCastleSceneImageId(castleSession.SessionKey);
             RestoreCastleTranscript();
             RefreshCastleMembers();
             RefreshLabels();
@@ -300,8 +300,8 @@ namespace ReignBeta.Dialogue.UI
         {
             if (_isFinalized || !_castleMode || _castleSession?.ImageStatus != "ready"
                 || string.IsNullOrWhiteSpace(_castleSession.ImageLocalPath) || HasCastleArt) return;
-            string imageId = ReignBeta.Portraits.UI.ReignEventArtTextureFactory.BuildCastleSceneImageId(_castleSession.SessionKey);
-            if (ReignBeta.Portraits.UI.ReignEventArtTextureFactory.GetOrBuild(imageId) == null) { _castleSession.ImageStatus = "failed"; ReignLog.Warn("Castle scene could not be loaded; retaining the approved fallback."); return; }
+            string imageId = Reign.Client.Portraits.UI.ReignEventArtTextureFactory.BuildCastleSceneImageId(_castleSession.SessionKey);
+            if (Reign.Client.Portraits.UI.ReignEventArtTextureFactory.GetOrBuild(imageId) == null) { _castleSession.ImageStatus = "failed"; ReignLog.Warn("Castle scene could not be loaded; retaining the approved fallback."); return; }
             _castleArtImageId = imageId;
             OnPropertyChanged(nameof(CastleArtImageId));
             OnPropertyChanged(nameof(HasCastleArt));
@@ -457,7 +457,7 @@ namespace ReignBeta.Dialogue.UI
                 return null;
             }
 
-            var actionDraft = ActionDraft == null ? null : ReignBeta.Actions.ReignActionService.Copy(ActionDraft);
+            var actionDraft = ActionDraft == null ? null : Reign.Client.Actions.ReignActionService.Copy(ActionDraft);
             List<Hero> activeHeroes = GetSelectedHeroes();
             if (actionDraft != null && !activeHeroes.Any(h => h.StringId == actionDraft.NpcId))
             { AddSystemLine("Select the character addressed by your action before sending it.", false); return null; }

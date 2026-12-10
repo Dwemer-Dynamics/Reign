@@ -5,24 +5,24 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Campaign;
+using Reign.Client.Campaign;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
-using static ReignBeta.Platform.Integration.ReignServerClient;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Dialogue.Runtime;
-using ReignBeta.Diplomacy.Campaign;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Campaign;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.Integration;
-using ReignBeta.WorldSimulation.Rulers;
-using ReignBeta.Platform.Runtime;
+using static Reign.Client.Platform.Integration.ReignServerClient;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Dialogue.Runtime;
+using Reign.Client.Diplomacy.Campaign;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Campaign;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.Integration;
+using Reign.Client.WorldSimulation.Rulers;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Platform.Integration
+namespace Reign.Client.Platform.Integration
 {
     // Harness-owned live-test transport and heartbeat. Shared request helpers, campaign identity and the native save name stay on ReignServerClient.
     internal static class ReignLiveTestServerClient
@@ -153,7 +153,7 @@ namespace ReignBeta.Platform.Integration
                 ["clientProcessInstanceId"] = ReignLiveInteractionTestHost.PartyAgencyClientProcessInstanceId,
                 ["moduleIds"] = new JObject
                 {
-                    ["ReignBeta"] = ReignModuleId,
+                    ["Reign"] = ReignModuleId,
                     ["TaleWorlds.CampaignSystem"] = CampaignModuleId,
                     ["TaleWorlds.Core"] = CoreModuleId
                 }
@@ -263,7 +263,7 @@ namespace ReignBeta.Platform.Integration
                     ["familyAttentionPending"] = ReignServices.Court?.HasPendingFamilyVisitWork == true,
                     ["familyVisitOutbox"] = ReignServices.Court?.RulerDocketState.FamilyVisitOutbox?.Count ?? 0
                 },
-                ["courtUi"] = HeartbeatSection(sections, "courtUi", () => JObject.FromObject(ReignBeta.Court.UI.ReignCourtScreenManager.AutomationLayoutSnapshot)),
+                ["courtUi"] = HeartbeatSection(sections, "courtUi", () => JObject.FromObject(Reign.Client.Court.UI.ReignCourtScreenManager.AutomationLayoutSnapshot)),
                 ["relationshipClient"] = HeartbeatSection(sections, "relationships", () => BuildRelationshipOutboxDiagnostics()),
                 ["personalGossip"] = HeartbeatSection(sections, "gossip", () => PersonalGossipRuntimeStatus()),
                 ["npcLives"] = HeartbeatSection(sections, "npcLives", () => ReignServices.NpcLives?.PassiveCheckpointSnapshot() ?? new JObject()),

@@ -13,7 +13,7 @@ using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.Library;
 using TaleWorlds.TwoDimension;
 using static AIPortraits.PortraitMessages;
-using ReignBeta.Portraits.Integration;
+using Reign.Client.Portraits.Integration;
 
 namespace AIPortraits;
 

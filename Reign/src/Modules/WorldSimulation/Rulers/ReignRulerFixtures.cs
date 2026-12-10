@@ -5,21 +5,21 @@ using System.Security.Cryptography;
 using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Actions;
-using ReignBeta.Shared.Rulers;
-using ReignBeta.World;
+using Reign.Client.Actions;
+using Reign.Shared.Rulers;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using NativeCampaign = TaleWorlds.CampaignSystem.Campaign;
-using static ReignBeta.WorldSimulation.Rulers.ReignRulerCampaignBehavior;
-using ReignBeta.WorldSimulation.Actions;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.News;
-using ReignBeta.Platform.Runtime;
+using static Reign.Client.WorldSimulation.Rulers.ReignRulerCampaignBehavior;
+using Reign.Client.WorldSimulation.Actions;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.News;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Rulers
+namespace Reign.Client.WorldSimulation.Rulers
 {
     // Harness-owned ruler fixture controls. One-use control state stays on ReignRulerCampaignBehavior.
     internal static partial class ReignRulerFixtureControls

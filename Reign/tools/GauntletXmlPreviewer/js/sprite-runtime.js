@@ -12,7 +12,7 @@ export async function loadRuntimeSpriteState() {
 
   try {
     const manifest = await fetchJson(MANIFEST_URL);
-    const spriteDataPath = manifest.spriteDataPath || "GUI/ReignBetaSpriteData.xml";
+    const spriteDataPath = manifest.spriteDataPath || "GUI/ReignSpriteData.xml";
     const spriteDataUrl = moduleUrl(spriteDataPath);
     const spriteDataResult = await verifyFile(spriteDataUrl, manifest.spriteDataSha256);
     state.sprites = await loadSpriteDefinitions(spriteDataUrl);

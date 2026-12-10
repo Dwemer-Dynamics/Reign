@@ -1,9 +1,9 @@
 using System;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Dialogue.UI;
-using ReignBeta.Platform.Integration;
-using ReignBeta.UI;
-using ReignBeta.WorldSimulation.UI;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Dialogue.UI;
+using Reign.Client.Platform.Integration;
+using Reign.Client.UI;
+using Reign.Client.WorldSimulation.UI;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Encounters;
 using TaleWorlds.CampaignSystem.Party;
@@ -14,7 +14,7 @@ using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.ScreenSystem;
 
-namespace ReignBeta.Dialogue.Campaign
+namespace Reign.Client.Dialogue.Campaign
 {
     internal static class ReignDuelLaunchPromptService
     {

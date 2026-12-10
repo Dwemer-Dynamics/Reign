@@ -5,7 +5,7 @@ using TaleWorlds.GauntletUI;
 using TaleWorlds.GauntletUI.BaseTypes;
 using TaleWorlds.InputSystem;
 
-namespace ReignBeta.UI
+namespace Reign.Client.UI
 {
     public sealed class ReignTrainingYardSnapScrollPanel : ScrollablePanel
     {

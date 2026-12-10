@@ -17,7 +17,7 @@
     "sha256": "2ff13939460ff1002dc2fc6a23bf1a71e5b980259f82fa5b01eb465c3e8d0652"
   },
   "runtimeSource": {
-    "path": "../../GUI/SpriteParts/ui_reignbeta_generation/reign_notable_generation_popup.png",
+    "path": "../../GUI/SpriteParts/ui_reign_generation/reign_notable_generation_popup.png",
     "sha256": "2ff13939460ff1002dc2fc6a23bf1a71e5b980259f82fa5b01eb465c3e8d0652"
   },
   "prompt": "Remove every baked word, letter, sentence, and text glyph. Preserve the complete black-leather-and-gold shell, outer border, corner filigree, horizontal divider, both barrel medallions, geometry, palette, and lighting. Reconstruct continuous texture behind removed text; add no text or ornaments."

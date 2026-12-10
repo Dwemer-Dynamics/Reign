@@ -2,7 +2,7 @@ using System.Xml;
 using Bannerlord.UIExtenderEx.Attributes;
 using Bannerlord.UIExtenderEx.Prefabs2;
 
-namespace ReignBeta.UI.HiddenInformation
+namespace Reign.Client.UI.HiddenInformation
 {
     [PrefabExtension("MarriageOfferPopup", "descendant::RelationTextWidget[@Amount='@Relation' and @DataSource='{OffereeClanMember}']")]
     internal sealed class ReignMarriageOffereeRelationPatch : PrefabExtensionInsertPatch

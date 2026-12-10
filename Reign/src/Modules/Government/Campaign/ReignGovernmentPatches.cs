@@ -9,13 +9,13 @@ using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.Election;
 using TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.Diplomacy;
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
-namespace ReignBeta.Government.Campaign
+namespace Reign.Client.Government.Campaign
 {
     internal static class ReignGovernmentPatches
     {
-        internal const string HarmonyId = "com.bannerlordreign.reignbeta.government";
+        internal const string HarmonyId = "com.bannerlordreign.reign.government";
         private static Harmony _harmony;
         private static bool _ready;
         private static string _lastError = string.Empty;

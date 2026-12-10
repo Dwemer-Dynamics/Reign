@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using ReignBeta.Portraits.Integration;
+using Reign.Client.Portraits.Integration;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Library;
 using static AIPortraits.PortraitMessages;
@@ -133,7 +133,7 @@ public static class MemoryService
 			}
 		}
 		Array.Resize(ref array, newSize);
-		array = array.Concat(ReignBeta.Dialogue.Integration.ReignChatViewClient.ArchiveFiles).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+		array = array.Concat(Reign.Client.Dialogue.Integration.ReignChatViewClient.ArchiveFiles).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 		Array.Sort(array, (IComparer<string>)StringComparer.OrdinalIgnoreCase);
 		return array;
 	}

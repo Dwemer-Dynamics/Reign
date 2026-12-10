@@ -19,7 +19,7 @@
             <!-- Runtime artwork stays ungraded and is clipped by the true-alpha aperture in the selected shell. -->
             <Widget Id="SocialEventSceneViewport" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="548" SuggestedHeight="454" MaxWidth="@EventArtSize" MaxHeight="@EventArtRowHeight" MarginLeft="765" MarginTop="112" ClipContents="true">
               <Children>
-                <ReignEventArtWidget Id="SocialEventSceneArt" Type="ReignBeta.UI.Widgets.ReignEventArtWidget" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MaxWidth="@EventArtSize" EventImageId="@EventImageId" />
+                <ReignEventArtWidget Id="SocialEventSceneArt" Type="Reign.Client.UI.Widgets.ReignEventArtWidget" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MaxWidth="@EventArtSize" EventImageId="@EventImageId" />
               </Children>
             </Widget>
 
@@ -51,7 +51,7 @@
                                     <Widget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="100" SuggestedHeight="100" MarginLeft="6" MarginTop="6" ClipContents="true">
                                       <Children>
                                         <ImageIdentifierWidget Id="AIEventsActivePortrait" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="104" SuggestedHeight="104" HorizontalAlignment="Center" VerticalAlignment="Center" ImageId="@PortraitId" AdditionalArgs="@PortraitAdditionalArgs" TextureProviderName="@PortraitTextureProviderName" />
-                                        <ReignPortraitWidget Type="ReignBeta.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="104" SuggestedHeight="104" HorizontalAlignment="Center" VerticalAlignment="Center" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" />
+                                        <ReignPortraitWidget Type="Reign.Client.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="104" SuggestedHeight="104" HorizontalAlignment="Center" VerticalAlignment="Center" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" />
                                       </Children>
                                     </Widget>
                                     <ImageWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="reign_social_event_active_portrait_mask" />
@@ -97,7 +97,7 @@
                                     <Widget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="100" SuggestedHeight="100" MarginLeft="6" MarginTop="6" ClipContents="true">
                                       <Children>
                                         <ImageIdentifierWidget Id="AIEventsAvailablePortrait" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="104" SuggestedHeight="104" HorizontalAlignment="Center" VerticalAlignment="Center" ImageId="@PortraitId" AdditionalArgs="@PortraitAdditionalArgs" TextureProviderName="@PortraitTextureProviderName" />
-                                        <ReignPortraitWidget Type="ReignBeta.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="104" SuggestedHeight="104" HorizontalAlignment="Center" VerticalAlignment="Center" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" />
+                                        <ReignPortraitWidget Type="Reign.Client.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="104" SuggestedHeight="104" HorizontalAlignment="Center" VerticalAlignment="Center" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" />
                                       </Children>
                                     </Widget>
                                     <ImageWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="reign_social_event_available_portrait_mask" />
@@ -202,7 +202,7 @@
             </Widget>
 
             <!-- The two shell variants expose different log heights; each retains auto-scroll and the same data source. -->
-            <ReignAutoScrollPanel Id="SocialEventChatViewport" Type="ReignBeta.UI.Widgets.ReignAutoScrollPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="966" SuggestedHeight="92" MarginLeft="656" MarginTop="749" AutoHideScrollBars="false" MouseScrollAxis="Vertical" InnerPanel="SocialEventChatClip\SocialEventChatList" ClipRect="SocialEventChatClip" VerticalScrollbar="..\SocialEventChatScrollbar" ChatScrollVersion="@ChatScrollVersion" ChatOpenVersion="@ChatOpenVersion" IsVisible="@ShowPhaseControls">
+            <ReignAutoScrollPanel Id="SocialEventChatViewport" Type="Reign.Client.UI.Widgets.ReignAutoScrollPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="966" SuggestedHeight="92" MarginLeft="656" MarginTop="749" AutoHideScrollBars="false" MouseScrollAxis="Vertical" InnerPanel="SocialEventChatClip\SocialEventChatList" ClipRect="SocialEventChatClip" VerticalScrollbar="..\SocialEventChatScrollbar" ChatScrollVersion="@ChatScrollVersion" ChatOpenVersion="@ChatOpenVersion" IsVisible="@ShowPhaseControls">
               <Children>
                 <Widget Id="SocialEventChatClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
                   <Children>
@@ -226,7 +226,7 @@
               </Children>
             </ScrollbarWidget>
 
-            <ReignAutoScrollPanel Id="WildernessEventChatViewport" Type="ReignBeta.UI.Widgets.ReignAutoScrollPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="966" SuggestedHeight="145" MarginLeft="646" MarginTop="698" AutoHideScrollBars="false" MouseScrollAxis="Vertical" InnerPanel="WildernessEventChatClip\WildernessEventChatList" ClipRect="WildernessEventChatClip" VerticalScrollbar="..\WildernessEventChatScrollbar" ChatScrollVersion="@ChatScrollVersion" ChatOpenVersion="@ChatOpenVersion" IsVisible="@ShowWildernessArt">
+            <ReignAutoScrollPanel Id="WildernessEventChatViewport" Type="Reign.Client.UI.Widgets.ReignAutoScrollPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="966" SuggestedHeight="145" MarginLeft="646" MarginTop="698" AutoHideScrollBars="false" MouseScrollAxis="Vertical" InnerPanel="WildernessEventChatClip\WildernessEventChatList" ClipRect="WildernessEventChatClip" VerticalScrollbar="..\WildernessEventChatScrollbar" ChatScrollVersion="@ChatScrollVersion" ChatOpenVersion="@ChatOpenVersion" IsVisible="@ShowWildernessArt">
               <Children>
                 <Widget Id="WildernessEventChatClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
                   <Children>

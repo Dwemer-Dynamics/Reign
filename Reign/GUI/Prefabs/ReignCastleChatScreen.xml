@@ -15,7 +15,7 @@
             <!-- Generated room art has highest priority without entering the transcript frame below. -->
             <Widget Id="CastleArtViewport" IsVisible="@HasCastleArt" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="790" SuggestedHeight="420" MarginLeft="583" MarginTop="120" ClipContents="true" DoNotAcceptEvents="true">
               <Children>
-                <ReignEventArtWidget Type="ReignBeta.UI.Widgets.ReignEventArtWidget" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" EventImageId="@CastleArtImageId" DoNotAcceptEvents="true" />
+                <ReignEventArtWidget Type="Reign.Client.UI.Widgets.ReignEventArtWidget" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" EventImageId="@CastleArtImageId" DoNotAcceptEvents="true" />
               </Children>
             </Widget>
             <ImageWidget Id="CastleChatShell" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="reign_castle_chat_modern_shell" />
@@ -44,7 +44,7 @@
                     <Widget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="98" SuggestedHeight="98" MarginLeft="6" MarginTop="6" ClipContents="true">
                       <Children>
                         <ImageIdentifierWidget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="104" SuggestedHeight="104" HorizontalAlignment="Center" VerticalAlignment="Center" ImageId="@PlayerPortraitId" AdditionalArgs="@PlayerPortraitAdditionalArgs" TextureProviderName="@PlayerPortraitTextureProviderName" />
-                        <ReignPortraitWidget Type="ReignBeta.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="104" SuggestedHeight="104" HorizontalAlignment="Center" VerticalAlignment="Center" PortraitCacheKey="@PlayerPortraitCacheKey" UseZoomQuality="true" />
+                        <ReignPortraitWidget Type="Reign.Client.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="104" SuggestedHeight="104" HorizontalAlignment="Center" VerticalAlignment="Center" PortraitCacheKey="@PlayerPortraitCacheKey" UseZoomQuality="true" />
                       </Children>
                     </Widget>
                     <ImageWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="reign_modern_portrait_circle_overlay" />
@@ -63,7 +63,7 @@
                         <Widget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="98" SuggestedHeight="98" MarginLeft="6" MarginTop="6" ClipContents="true">
                           <Children>
                             <ImageIdentifierWidget IsVisible="@HasNativePortrait" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="104" SuggestedHeight="104" HorizontalAlignment="Center" VerticalAlignment="Center" ImageId="@PortraitId" AdditionalArgs="@PortraitAdditionalArgs" TextureProviderName="@PortraitTextureProviderName" />
-                            <ReignPortraitWidget IsVisible="@HasNativePortrait" Type="ReignBeta.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="104" SuggestedHeight="104" HorizontalAlignment="Center" VerticalAlignment="Center" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" />
+                            <ReignPortraitWidget IsVisible="@HasNativePortrait" Type="Reign.Client.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="104" SuggestedHeight="104" HorizontalAlignment="Center" VerticalAlignment="Center" PortraitCacheKey="@PortraitCacheKey" UseZoomQuality="true" />
                           </Children>
                         </Widget>
                         <ImageWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="reign_modern_portrait_circle_overlay" />
@@ -80,7 +80,7 @@
             </ListPanel>
 
             <TextWidget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="900" SuggestedHeight="22" MarginLeft="575" MarginTop="541" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="14" Brush.TextHorizontalAlignment="Center" Brush.TextVerticalAlignment="Center" Brush.FontColor="#A88A54FF" Text="@CastleRoomName" />
-            <ReignAutoScrollPanel Type="ReignBeta.UI.Widgets.ReignAutoScrollPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1114" SuggestedHeight="190" MarginLeft="468" MarginTop="565" AutoHideScrollBars="false" MouseScrollAxis="Vertical" InnerPanel="CastleChatClip\CastleChatList" ClipRect="CastleChatClip" VerticalScrollbar="..\CastleChatScrollbar" ChatScrollVersion="@ChatScrollVersion" ChatOpenVersion="@ChatOpenVersion">
+            <ReignAutoScrollPanel Type="Reign.Client.UI.Widgets.ReignAutoScrollPanel" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1114" SuggestedHeight="190" MarginLeft="468" MarginTop="565" AutoHideScrollBars="false" MouseScrollAxis="Vertical" InnerPanel="CastleChatClip\CastleChatList" ClipRect="CastleChatClip" VerticalScrollbar="..\CastleChatScrollbar" ChatScrollVersion="@ChatScrollVersion" ChatOpenVersion="@ChatOpenVersion">
               <Children>
                 <Widget Id="CastleChatClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
                   <Children>
@@ -93,7 +93,7 @@
                                     <ButtonWidget Id="ChatViewInlineImage" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="192" SuggestedHeight="108" HorizontalAlignment="Center" Brush="ConversationItem.SoundBrush" IsVisible="@HasSceneImage" Command.Click="ExecuteOpenScene" DoNotPassEventsToChildren="true" UpdateChildrenStates="true">
                                       <Children>
                                         <Widget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare" Color="#070808FF" />
-                                        <ReignEventArtWidget Id="ChatViewInlineArt" Type="ReignBeta.UI.Widgets.ReignEventArtWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="141.1875" SuggestedHeight="94.125" MarginTop="6.9375" HorizontalAlignment="Center" EventImageId="@SceneImageId" />
+                                        <ReignEventArtWidget Id="ChatViewInlineArt" Type="Reign.Client.UI.Widgets.ReignEventArtWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="141.1875" SuggestedHeight="94.125" MarginTop="6.9375" HorizontalAlignment="Center" EventImageId="@SceneImageId" />
                                         <ImageWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="reign_modern_memory_scene_overlay" />
                                       </Children>
                                     </ButtonWidget>
@@ -134,7 +134,7 @@
                     <Widget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="430" SuggestedHeight="645" MarginLeft="45" MarginTop="30" ClipContents="true">
                       <Children>
                         <ImageIdentifierWidget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ImageId="@PortraitPreviewId" AdditionalArgs="@PortraitPreviewAdditionalArgs" TextureProviderName="@PortraitPreviewTextureProviderName" />
-                        <ReignPortraitWidget Type="ReignBeta.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" PortraitCacheKey="@PortraitPreviewCacheKey" TargetAspect="0.6666667" UseFullBody="true" />
+                        <ReignPortraitWidget Type="Reign.Client.UI.Widgets.ReignPortraitWidget" DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" PortraitCacheKey="@PortraitPreviewCacheKey" TargetAspect="0.6666667" UseFullBody="true" />
                       </Children>
                     </Widget>
                     <ImageWidget DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="430" SuggestedHeight="645" MarginLeft="45" MarginTop="30" Sprite="reign_modern_portrait_rectangle_overlay" />
@@ -151,7 +151,7 @@
             <ButtonWidget Id="ChatViewEnlargedImage" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1280" SuggestedHeight="720" HorizontalAlignment="Center" VerticalAlignment="Center" Brush="ConversationItem.SoundBrush" Command.Click="ExecuteCloseImage" DoNotPassEventsToChildren="true" UpdateChildrenStates="true">
               <Children>
                 <Widget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare" Color="#070808FF" />
-                <ReignEventArtWidget Id="ChatViewEnlargedArt" Type="ReignBeta.UI.Widgets.ReignEventArtWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="941.25" SuggestedHeight="627.5" MarginTop="46.25" HorizontalAlignment="Center" EventImageId="@EnlargedImageId" />
+                <ReignEventArtWidget Id="ChatViewEnlargedArt" Type="Reign.Client.UI.Widgets.ReignEventArtWidget" DoNotAcceptEvents="true" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="941.25" SuggestedHeight="627.5" MarginTop="46.25" HorizontalAlignment="Center" EventImageId="@EnlargedImageId" />
                 <ImageWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="reign_modern_memory_scene_overlay" />
               </Children>
             </ButtonWidget>

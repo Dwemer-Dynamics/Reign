@@ -64,7 +64,7 @@
   },
   "portraitFrameOverlaySpec": {
     "path": "../../artwork/ui-modern-style-kit/specs/portrait-frame-only-overlays.json",
-    "expectedSha256": "280ec7bcb34106145bd306f0579016083784528fcbf690eed23c80d74c1e67f6"
+    "expectedSha256": "504fec9ecf911bec1497c730e3bcb37f70a54f7ee06f667990e2bc0be9d3a034"
   },
   "runtimeAtlas": {
     "manifestPath": "../RuntimeSpriteSheets/manifest.json",
@@ -213,7 +213,7 @@
   "overlayAssets": [
     {
       "id": "outfit-change-integrated-shell",
-      "path": "../SpriteParts/ui_reignbeta_individual/reign_outfit_change_shell.png",
+      "path": "../SpriteParts/ui_reign_individual/reign_outfit_change_shell.png",
       "shape": "compound",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "6e4d012135b2a22f1656416d336c781e3a9b549ce2d0aaaa8033a81d77270b85",
@@ -318,7 +318,7 @@
       "id": "clan-accords-integrated-banner-card",
       "shape": "polygon",
       "presentation": "opaque-aperture-plate",
-      "path": "../SpriteParts/ui_reignbeta_clan_accords/reign_clan_accords_card.png",
+      "path": "../SpriteParts/ui_reign_clan_accords/reign_clan_accords_card.png",
       "backdrop": "Complete 1188x104 agreement card; banner sibling beneath card; four complete112px pitches above fixed shell.",
       "aperture": {
         "y": 11,
@@ -353,7 +353,7 @@
     },
     {
       "id": "party-chat-member-card",
-      "path": "../SpriteParts/ui_reignbeta_party_chat/reign_party_chat_member_card_overlay.png",
+      "path": "../SpriteParts/ui_reign_party_chat/reign_party_chat_member_card_overlay.png",
       "shape": "oval",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "b75567e3e40a8f84e7e68fe9f0018473c1094d85f5783808903030bb882a9889",
@@ -372,7 +372,7 @@
     },
     {
       "id": "training-yard-selected-portrait-shell-aperture",
-      "path": "../SpriteParts/ui_reignbeta_training_yard/reign_training_yard_modern_shell.png",
+      "path": "../SpriteParts/ui_reign_training_yard/reign_training_yard_modern_shell.png",
       "shape": "circle",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "c1321b30d7b85da6e7091a070b78570984c4f56a3e91fcda55ebedc36d21ced5",
@@ -392,7 +392,7 @@
     },
     {
       "id": "portrait-circle",
-      "path": "../SpriteParts/ui_reignbeta_shared/reign_modern_portrait_circle_overlay.png",
+      "path": "../SpriteParts/ui_reign_shared/reign_modern_portrait_circle_overlay.png",
       "shape": "circle",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "23e64158bddd30152c196be8ddb35bb16e7d14537782a86554c6dae410ff3a63",
@@ -406,7 +406,7 @@
     },
     {
       "id": "portrait-oval",
-      "path": "../SpriteParts/ui_reignbeta_shared/reign_modern_portrait_oval_overlay.png",
+      "path": "../SpriteParts/ui_reign_shared/reign_modern_portrait_oval_overlay.png",
       "shape": "oval",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "a55feb74bdc040fcf7768dd6ec3c47389cdfafa0dadaa5def90132782a2256a5",
@@ -420,7 +420,7 @@
     },
     {
       "id": "portrait-oval-thin-frame",
-      "path": "../SpriteParts/ui_reignbeta_shared/reign_modern_portrait_oval_thin_frame.png",
+      "path": "../SpriteParts/ui_reign_shared/reign_modern_portrait_oval_thin_frame.png",
       "shape": "oval",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "1a47eb07a8181a29ff64ae413685109259ba31a83760bd024af011b0ce4dd1b6",
@@ -434,7 +434,7 @@
     },
     {
       "id": "banner-shield",
-      "path": "../SpriteParts/ui_reignbeta_shared/reign_modern_banner_shield_overlay.png",
+      "path": "../SpriteParts/ui_reign_shared/reign_modern_banner_shield_overlay.png",
       "shape": "polygon",
       "expectedSha256": "c4395732660cfa089316817f0c044b587fcc1f27ca256d1e3db456d4f2ab4acd",
       "aperture": {
@@ -465,7 +465,7 @@
     },
     {
       "id": "portrait-rectangle",
-      "path": "../SpriteParts/ui_reignbeta_shared/reign_modern_portrait_rectangle_overlay.png",
+      "path": "../SpriteParts/ui_reign_shared/reign_modern_portrait_rectangle_overlay.png",
       "shape": "rectangle",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "a3a0586d6cf618f29a0103b83be05b041fdbbad7a62bd7eec6adb2b7a0c39ffc",
@@ -480,7 +480,7 @@
     },
     {
       "id": "memory-scene",
-      "path": "../SpriteParts/ui_reignbeta_shared/reign_modern_memory_scene_overlay.png",
+      "path": "../SpriteParts/ui_reign_shared/reign_modern_memory_scene_overlay.png",
       "shape": "rectangle",
       "expectedSha256": "e87f8cb99dd4c745347252ca249cd83226ec20ebc68c9deb9e7eba0232c86f92",
       "aperture": {
@@ -494,7 +494,7 @@
     },
     {
       "id": "individual-chat-shell-player-aperture",
-      "path": "../SpriteParts/ui_reignbeta_individual/reign_individual_chat_modern_shell.png",
+      "path": "../SpriteParts/ui_reign_individual/reign_individual_chat_modern_shell.png",
       "shape": "oval",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "6560f0fa49dcc312a2feafec3da327c1b9683c5635e247c9401bd40173756013",
@@ -512,7 +512,7 @@
     },
     {
       "id": "individual-chat-shell-npc-aperture",
-      "path": "../SpriteParts/ui_reignbeta_individual/reign_individual_chat_modern_shell.png",
+      "path": "../SpriteParts/ui_reign_individual/reign_individual_chat_modern_shell.png",
       "shape": "oval",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "6560f0fa49dcc312a2feafec3da327c1b9683c5635e247c9401bd40173756013",
@@ -530,7 +530,7 @@
     },
     {
       "id": "court-chancellor-card-portrait-aperture",
-      "path": "../SpriteParts/ui_reignbeta_court/reign_court_chancellor_card_modern.png",
+      "path": "../SpriteParts/ui_reign_court/reign_court_chancellor_card_modern.png",
       "shape": "circle",
       "presentation": "complete-card-owned-opaque-aperture-plate",
       "expectedSha256": "8abf5d92b2a8735b39d1b6231ca538009d4deaff1c6f8086ae9b6b0e030d76fd",
@@ -549,7 +549,7 @@
     },
     {
       "id": "court-petition-attendee-card-portrait-aperture",
-      "path": "../SpriteParts/ui_reignbeta_court/reign_court_petition_attendee_card_modern.png",
+      "path": "../SpriteParts/ui_reign_court/reign_court_petition_attendee_card_modern.png",
       "shape": "circle",
       "presentation": "complete-card-owned-opaque-aperture-plate",
       "expectedSha256": "2457b8c50047cbf2d51a9c55d29fa85793c6b29714648b83c8cb30d386bd151e",
@@ -567,7 +567,7 @@
     },
     {
       "id": "court-petition-shell-scene-aperture",
-      "path": "../SpriteParts/ui_reignbeta_court/reign_court_petition_modern_shell.png",
+      "path": "../SpriteParts/ui_reign_court/reign_court_petition_modern_shell.png",
       "shape": "rectangle",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "b0da8363ad1589fcb22e245291bb267a9078db510729662d141b0f7956af867d",
@@ -589,7 +589,7 @@
     },
     {
       "id": "reign_government_attendance_card",
-      "path": "../SpriteParts/ui_reignbeta_government/reign_government_attendance_card.png",
+      "path": "../SpriteParts/ui_reign_government/reign_government_attendance_card.png",
       "shape": "compound",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "130d1e78a706e38fb84b5d7d3455aced6353703c1dc886f6e9623962526cffc9",
@@ -641,7 +641,7 @@
     },
     {
       "id": "reign_government_hearing_shell",
-      "path": "../SpriteParts/ui_reignbeta_government/reign_government_hearing_shell.png",
+      "path": "../SpriteParts/ui_reign_government/reign_government_hearing_shell.png",
       "shape": "compound",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "5078530b68249f4a9c26edcc48667c9839fbeb1f7391a8921cc4859424e6168b",
@@ -698,7 +698,7 @@
     },
     {
       "id": "reign_government_participant_card",
-      "path": "../SpriteParts/ui_reignbeta_government/reign_government_participant_card.png",
+      "path": "../SpriteParts/ui_reign_government/reign_government_participant_card.png",
       "shape": "compound",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "404d53d572c7319492ee86f5ff1eff6f19225bccd0e373db3a66a14e4c19731a",
@@ -750,7 +750,7 @@
     },
     {
       "id": "reign_government_issue_person_card",
-      "path": "../SpriteParts/ui_reignbeta_government/reign_government_issue_person_card.png",
+      "path": "../SpriteParts/ui_reign_government/reign_government_issue_person_card.png",
       "shape": "compound",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "ec220e788f904aff73f9f0049fde5edf894c9e732835f883c38879b105b4d47e",
@@ -802,7 +802,7 @@
     },
     {
       "id": "reign_government_transcript_card",
-      "path": "../SpriteParts/ui_reignbeta_government/reign_government_transcript_card.png",
+      "path": "../SpriteParts/ui_reign_government/reign_government_transcript_card.png",
       "shape": "circle",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "8c96a36a2adf488fbf565e434fe590645740cdc787a47f686231adcea0046be7",
@@ -817,7 +817,7 @@
     },
     {
       "id": "reign_government_directory_card",
-      "path": "../SpriteParts/ui_reignbeta_government/reign_government_directory_card.png",
+      "path": "../SpriteParts/ui_reign_government/reign_government_directory_card.png",
       "shape": "compound",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "b7303036fb232e4392754225e0cbf2532319c92e74c8d081758915184d995401",
@@ -869,7 +869,7 @@
     },
     {
       "id": "tavern-house-worker-card",
-      "path": "../SpriteParts/ui_reignbeta_tavern_house/reign_tavern_house_worker_card.png",
+      "path": "../SpriteParts/ui_reign_tavern_house/reign_tavern_house_worker_card.png",
       "shape": "circle",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "4d2bafe9e44457c05339f22088a5520fd77e6a81475cfb311658ececb269cb49",
@@ -884,7 +884,7 @@
     },
     {
       "id": "tavern-house-madam-card",
-      "path": "../SpriteParts/ui_reignbeta_tavern_house/reign_tavern_house_madam_card.png",
+      "path": "../SpriteParts/ui_reign_tavern_house/reign_tavern_house_madam_card.png",
       "shape": "oval",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "654d44b5b52ceaec14f04944398052ffffb775c7a44e918f6a1de6e7a6f669f4",
@@ -899,7 +899,7 @@
     },
     {
       "id": "reign_government_v3_agenda_shell",
-      "path": "../SpriteParts/ui_reignbeta_government/reign_government_v3_agenda_shell.png",
+      "path": "../SpriteParts/ui_reign_government/reign_government_v3_agenda_shell.png",
       "shape": "compound",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "971b0f96abf3256b17566b1caafe3263572d97e83b284d8329e44b816ba166f7",
@@ -956,7 +956,7 @@
     },
     {
       "id": "reign_government_v3_hearing_shell",
-      "path": "../SpriteParts/ui_reignbeta_government/reign_government_v3_hearing_shell.png",
+      "path": "../SpriteParts/ui_reign_government/reign_government_v3_hearing_shell.png",
       "shape": "compound",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "470898b98842ab475a2f416220e2e7a0881fcfcc67d6cd79c9927ff51f9fbd55",
@@ -998,7 +998,7 @@
     },
     {
       "id": "reign_government_v3_members_shell",
-      "path": "../SpriteParts/ui_reignbeta_government/reign_government_v3_members_shell.png",
+      "path": "../SpriteParts/ui_reign_government/reign_government_v3_members_shell.png",
       "shape": "compound",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "44bcc2a86b840da2db00b41519a14708c6ecef5c572a3abea46a19957560907c",
@@ -1050,7 +1050,7 @@
     },
     {
       "id": "reign_government_v3_records_shell",
-      "path": "../SpriteParts/ui_reignbeta_government/reign_government_v3_records_shell.png",
+      "path": "../SpriteParts/ui_reign_government/reign_government_v3_records_shell.png",
       "shape": "compound",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "5ff915d1187b4ed29fd08aa2bf4aca2cae9e9efeae3b305d83d29c0776901144",
@@ -1092,7 +1092,7 @@
     },
     {
       "id": "reign_government_v3_member",
-      "path": "../SpriteParts/ui_reignbeta_government/reign_government_v3_member.png",
+      "path": "../SpriteParts/ui_reign_government/reign_government_v3_member.png",
       "shape": "compound",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "e74c103576a6e2d12880cfb3b0f74c7f4745d336c35717b79a6cfedf51f6cdda",
@@ -1112,7 +1112,7 @@
     },
     {
       "id": "reign_government_v3_member_selected",
-      "path": "../SpriteParts/ui_reignbeta_government/reign_government_v3_member_selected.png",
+      "path": "../SpriteParts/ui_reign_government/reign_government_v3_member_selected.png",
       "shape": "compound",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "ad473126256a848a9286a522c7a55eaa4e752d0aa1a18a5de847d53ae96f7d04",
@@ -1132,7 +1132,7 @@
     },
     {
       "id": "reign_government_v3_issue",
-      "path": "../SpriteParts/ui_reignbeta_government/reign_government_v3_issue.png",
+      "path": "../SpriteParts/ui_reign_government/reign_government_v3_issue.png",
       "shape": "compound",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "36d669f1ce4dbeb6ec9a5e275b69467cefcca76572de98bc227b4ecbe598a666",
@@ -1152,7 +1152,7 @@
     },
     {
       "id": "reign_government_v3_sponsor",
-      "path": "../SpriteParts/ui_reignbeta_government/reign_government_v3_sponsor.png",
+      "path": "../SpriteParts/ui_reign_government/reign_government_v3_sponsor.png",
       "shape": "compound",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "18c55339a12c6028c3995ecb6b2ba6d2348ea47879b4d9ca9de209ba208aaaaf",
@@ -1172,7 +1172,7 @@
     },
     {
       "id": "reign_government_v3_position",
-      "path": "../SpriteParts/ui_reignbeta_government/reign_government_v3_position.png",
+      "path": "../SpriteParts/ui_reign_government/reign_government_v3_position.png",
       "shape": "compound",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "28f9cb42ec90c87e4e5a675e1b6d17420e8cfb5b54989fde1a4ca73e8bcfa9a0",
@@ -1192,7 +1192,7 @@
     },
     {
       "id": "reign_government_v3_participant",
-      "path": "../SpriteParts/ui_reignbeta_government/reign_government_v3_participant.png",
+      "path": "../SpriteParts/ui_reign_government/reign_government_v3_participant.png",
       "shape": "compound",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "0d63310e92ebe258138305a5d72b5e671f758e79827269aaa637a9810ec1148b",
@@ -1212,7 +1212,7 @@
     },
     {
       "id": "reign_government_v3_crown",
-      "path": "../SpriteParts/ui_reignbeta_government/reign_government_v3_crown.png",
+      "path": "../SpriteParts/ui_reign_government/reign_government_v3_crown.png",
       "shape": "compound",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "ad0e2223e8b7ac54a026a7e07b23aaf6d5f0a26f87c7d5dce689d6cdaf88344f",
@@ -1232,7 +1232,7 @@
     },
     {
       "id": "reign_government_v3_transcript",
-      "path": "../SpriteParts/ui_reignbeta_government/reign_government_v3_transcript.png",
+      "path": "../SpriteParts/ui_reign_government/reign_government_v3_transcript.png",
       "shape": "compound",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "1866dd509813c4bbed32e6c740ba95d61b1ca182afffd729a7edcd4583861d96",
@@ -1252,7 +1252,7 @@
     },
     {
       "id": "reign_government_v3_record_crown",
-      "path": "../SpriteParts/ui_reignbeta_government/reign_government_v3_record_crown.png",
+      "path": "../SpriteParts/ui_reign_government/reign_government_v3_record_crown.png",
       "shape": "compound",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "7ef00f2c3dd12708fbf472ece07c1b7f60bdf736534c5ef4fb69cd1d1fc58a8b",
@@ -1272,7 +1272,7 @@
     },
     {
       "id": "reign_government_v3_candidate",
-      "path": "../SpriteParts/ui_reignbeta_government/reign_government_v3_candidate.png",
+      "path": "../SpriteParts/ui_reign_government/reign_government_v3_candidate.png",
       "shape": "compound",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "5826c1b8fd9202fb3f49d45979a44edf8bc2a1d3f21f4635ae6d2cf993a43b2d",
@@ -1292,7 +1292,7 @@
     },
     {
       "id": "reign_government_v3_candidate_selected",
-      "path": "../SpriteParts/ui_reignbeta_government/reign_government_v3_candidate_selected.png",
+      "path": "../SpriteParts/ui_reign_government/reign_government_v3_candidate_selected.png",
       "shape": "compound",
       "presentation": "opaque-aperture-plate",
       "expectedSha256": "d06315418d67a8a02e7baf26f48bca639b36d4558c30dbec2ac32d27c4c1aaaf",
@@ -1314,7 +1314,7 @@
   "supportAssets": [
     {
       "id": "portrait-empty-circle-fill",
-      "path": "../SpriteParts/ui_reignbeta_shared/reign_modern_portrait_empty_fill.png",
+      "path": "../SpriteParts/ui_reign_shared/reign_modern_portrait_empty_fill.png",
       "role": "empty circular castle occupancy slot",
       "expectedSha256": "18b6390cc93f177d318d46a4e4d6ae1188373fdc5999317846a4fc97cc826431",
       "requiredAlphaOutsideArtwork": true,
@@ -1322,14 +1322,14 @@
     },
     {
       "id": "modern-crowned-r-crest",
-      "path": "../SpriteParts/ui_reignbeta_shared/reign_modern_crowned_r_crest.png",
+      "path": "../SpriteParts/ui_reign_shared/reign_modern_crowned_r_crest.png",
       "role": "compact modern Reign title crest",
       "expectedSha256": "538ee08384e5d1b6e81e16f1b79b5185eaf6f6977c3b210a96dcf5625f801bf0",
       "requiredAlphaOutsideArtwork": true
     },
     {
       "id": "pregnancy-warning-modern-shell",
-      "path": "../SpriteParts/ui_reignbeta_individual/reign_pregnancy_warning.png",
+      "path": "../SpriteParts/ui_reign_individual/reign_pregnancy_warning.png",
       "role": "compact modal shell with transparent outside padding so the triggering interface remains visible",
       "expectedSha256": "fee50a1a5d04e300bc0f26f112f2defcdc4454a968d06bc326987d18b4803596",
       "requiredAlphaOutsideArtwork": true,
@@ -1337,7 +1337,7 @@
     },
     {
       "id": "court-navigation-button-modern",
-      "path": "../SpriteParts/ui_reignbeta_court/reign_court_navigation_button_modern.png",
+      "path": "../SpriteParts/ui_reign_court/reign_court_navigation_button_modern.png",
       "role": "exact reusable lift of the actual modern lower Court button for Royal Proclamation and Chancellor controls",
       "expectedSha256": "88fca0c1b29dea8b3c86a395b9f9f6eba1d9d6bb27b508cd21471aeb5a2e6f8c",
       "requiredAlphaOutsideArtwork": true,
@@ -1408,7 +1408,7 @@
       "height": 941
     },
     "shell": {
-      "path": "../SpriteParts/ui_reignbeta_individual/reign_outfit_change_shell.png",
+      "path": "../SpriteParts/ui_reign_individual/reign_outfit_change_shell.png",
       "sha256": "6e4d012135b2a22f1656416d336c781e3a9b549ce2d0aaaa8033a81d77270b85"
     },
     "fullBodyFit": "contain; never distort or crop head/feet",
@@ -1547,17 +1547,17 @@
     "assets": [
       {
         "sprite": "reign_outfit_action_button",
-        "path": "GUI/SpriteParts/ui_reignbeta_individual/reign_outfit_action_button.png",
+        "path": "GUI/SpriteParts/ui_reign_individual/reign_outfit_action_button.png",
         "sha256": "549af12c8bc98d2fe01271d8326327d8b0692d68a62c36c76352c558b336b0c1"
       },
       {
         "sprite": "reign_tavern_house_eye",
-        "path": "GUI/SpriteParts/ui_reignbeta_tavern_house/reign_tavern_house_eye.png",
+        "path": "GUI/SpriteParts/ui_reign_tavern_house/reign_tavern_house_eye.png",
         "sha256": "e17428bafb02991e333ba3bed9a907685ee3b743cf0fc0c3696188afbab6e9b3"
       },
       {
         "sprite": "reign_modern_memory_scene_overlay",
-        "path": "GUI/SpriteParts/ui_reignbeta_shared/reign_modern_memory_scene_overlay.png",
+        "path": "GUI/SpriteParts/ui_reign_shared/reign_modern_memory_scene_overlay.png",
         "sha256": "e87f8cb99dd4c745347252ca249cd83226ec20ebc68c9deb9e7eba0232c86f92"
       }
     ],
@@ -1606,7 +1606,7 @@
       ]
     },
     "asset": {
-      "path": "../SpriteParts/ui_reignbeta_party_chat/reign_party_chat_compact_button.png",
+      "path": "../SpriteParts/ui_reign_party_chat/reign_party_chat_compact_button.png",
       "sha256": "d00d8903b5abf8be6637948cb046d06dee95ceda10d7729072fc49278bb87f88"
     },
     "text": {
@@ -1659,11 +1659,11 @@
     "fixedMapAndShellBytesChanged": false,
     "sourceAssets": [
       {
-        "path": "Reign/GUI/SpriteParts/ui_reignbeta_war_standing/reign_war_standing_tabs.png",
+        "path": "Reign/GUI/SpriteParts/ui_reign_war_standing/reign_war_standing_tabs.png",
         "sha256": "73f1fcefd6202a58975af8f324068c28e6b7ae7da7a588642f4514aee37d7238"
       },
       {
-        "path": "Reign/GUI/SpriteParts/ui_reignbeta_war_standing/reign_war_standing_popup.png",
+        "path": "Reign/GUI/SpriteParts/ui_reign_war_standing/reign_war_standing_popup.png",
         "sha256": "2cbb69f56afd18f19e45fce42a22157efb7d534c08ad4d9d07c825af0114577e"
       }
     ],

@@ -1,6 +1,6 @@
 using System;
 
-namespace ReignBeta.WorldSimulation.CampaignCommands
+namespace Reign.Client.WorldSimulation.CampaignCommands
 {
     internal static class ReignTimedHoldPolicy
     {

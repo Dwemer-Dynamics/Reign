@@ -2,7 +2,7 @@
 using System;
 using System.Threading.Tasks;
 
-namespace ReignBeta.WorldSimulation.Runtime
+namespace Reign.Client.WorldSimulation.Runtime
 {
     internal static class ReignWildernessEventCompletion
     {

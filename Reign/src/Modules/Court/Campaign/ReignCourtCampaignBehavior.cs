@@ -6,9 +6,9 @@ using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Court;
-using ReignBeta.Campaign;
-using ReignBeta.UI;
-using ReignBeta.World;
+using Reign.Client.Campaign;
+using Reign.Client.UI;
+using Reign.Client.World;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Actions;
 using TaleWorlds.CampaignSystem.GameMenus;
@@ -17,27 +17,27 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Core;
 using TaleWorlds.Localization;
 using TaleWorlds.Library;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Characters.World;
-using ReignBeta.Court.FamilyChambers;
-using ReignBeta.Court.Integration;
-using ReignBeta.Court.UI;
-using ReignBeta.Dialogue.Integration;
-using ReignBeta.Persistence.Campaign;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Persistence.Save;
-using ReignBeta.Platform.Campaign;
-using ReignBeta.Platform.Integration;
-using ReignBeta.Platform.Settings;
-using ReignBeta.Rebellion.Campaign;
-using ReignBeta.Relationships.Campaign;
-using ReignBeta.Relationships.Integration;
-using ReignBeta.Spymaster.Campaign;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.World;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Characters.World;
+using Reign.Client.Court.FamilyChambers;
+using Reign.Client.Court.Integration;
+using Reign.Client.Court.UI;
+using Reign.Client.Dialogue.Integration;
+using Reign.Client.Persistence.Campaign;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Persistence.Save;
+using Reign.Client.Platform.Campaign;
+using Reign.Client.Platform.Integration;
+using Reign.Client.Platform.Settings;
+using Reign.Client.Rebellion.Campaign;
+using Reign.Client.Relationships.Campaign;
+using Reign.Client.Relationships.Integration;
+using Reign.Client.Spymaster.Campaign;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.World;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.Court.Campaign
+namespace Reign.Client.Court.Campaign
 {
     public sealed partial class ReignCourtCampaignBehavior : CampaignBehaviorBase
     {
@@ -333,7 +333,7 @@ namespace ReignBeta.Court.Campaign
                 args.optionLeaveType = GameMenuOption.LeaveType.Wait;
                 return CurrentSettlement()?.StringId == _session.HostSettlementStringId;
             }
-            if (!ReignBetaSettings.IsCourtSystemAvailable) return false;
+            if (!ReignSettings.IsCourtSystemAvailable) return false;
             KingdomCapitalDesignation capital = CurrentCapitalDesignation();
             if (capital?.EverDesignated != true) return false;
             bool eligible = TryResolveAuthority(CurrentSettlement(), out _, out _);
@@ -358,7 +358,7 @@ namespace ReignBeta.Court.Campaign
 
         public bool TryOpenSession(Settlement settlement, out string error)
         {
-            if (!ReignBetaSettings.IsCourtSystemAvailable)
+            if (!ReignSettings.IsCourtSystemAvailable)
             {
                 error = "The Court System MCM option is disabled.";
                 return false;
@@ -718,7 +718,7 @@ namespace ReignBeta.Court.Campaign
         private void OnDailyTick()
         {
             if (ReignCampaignInitializationGate.IsPending) return;
-            if (!ReignBetaSettings.IsCourtSystemAvailable)
+            if (!ReignSettings.IsCourtSystemAvailable)
             {
                 if (HasOpenSession) InterruptAndClose("The Court System option was disabled.");
                 return;
@@ -752,7 +752,7 @@ namespace ReignBeta.Court.Campaign
         {
             if (ReignCampaignInitializationGate.IsPending) return;
             PumpCourtWeddingReports();
-            if (!ReignBetaSettings.IsCourtSystemAvailable)
+            if (!ReignSettings.IsCourtSystemAvailable)
             {
                 if (HasOpenSession) InterruptAndClose("The Court System option was disabled.");
                 return;

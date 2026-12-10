@@ -12,9 +12,9 @@ using TaleWorlds.CampaignSystem.Naval;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Party.PartyComponents;
 using TaleWorlds.CampaignSystem.Settlements;
-using ReignBeta.Platform.Runtime;
+using Reign.Client.Platform.Runtime;
 
-namespace ReignBeta.WorldSimulation.Economy
+namespace Reign.Client.WorldSimulation.Economy
 {
     // Deliberately synthetic, paused, disposable-save inputs. Never save these inputs or
     // treat their seeded currency/hulls as campaign income. Restore Current after the batch.
@@ -75,7 +75,7 @@ namespace ReignBeta.WorldSimulation.Economy
             Exception fixtureError = null;
             var cases = new JArray();
             MobileParty auxiliary = null;
-            var patch = new Harmony("com.bannerlordreign.reignbeta.naval-fixture");
+            var patch = new Harmony("com.bannerlordreign.reign.naval-fixture");
             var transferTarget = AccessTools.Method(AccessTools.TypeByName("NavalDLC.GameComponents.NavalDLCShipDistributionModel"), "CanSendShipToParty")
                 ?? throw new MissingMethodException("Native ship distribution fixture binding unavailable.");
             var blockTransfer = AccessTools.Method(typeof(ReignWarEconomyNavalTestHost), nameof(KeepFixtureShip));

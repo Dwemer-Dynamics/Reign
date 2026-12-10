@@ -11,11 +11,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ReignBeta.Campaign;
-using ReignBeta.Court;
-using ReignBeta.Events;
-using ReignBeta.Government;
-using ReignBeta.World;
+using Reign.Client.Campaign;
+using Reign.Client.Court;
+using Reign.Client.Events;
+using Reign.Client.Government;
+using Reign.Client.World;
 using ReignPortraits;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.CharacterDevelopment;
@@ -27,29 +27,29 @@ using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.Localization;
 using TaleWorlds.MountAndBlade;
-using ReignBeta.Characters.Campaign;
-using ReignBeta.Characters.Integration;
-using ReignBeta.Dialogue.Integration;
-using ReignBeta.Dialogue.Runtime;
-using ReignBeta.Diplomacy.Campaign;
-using ReignBeta.Government.Campaign;
-using ReignBeta.Persistence.Integration;
-using ReignBeta.Platform.Campaign;
-using ReignBeta.Platform.Runtime;
-using ReignBeta.Platform.Settings;
-using ReignBeta.Portraits.Integration;
-using ReignBeta.Relationships.Campaign;
-using ReignBeta.Relationships.Integration;
-using ReignBeta.WorldSimulation.Campaign;
-using ReignBeta.WorldSimulation.Integration;
-using ReignBeta.WorldSimulation.News;
-using ReignBeta.WorldSimulation.Runtime;
-using ReignBeta.WorldSimulation.World;
+using Reign.Client.Characters.Campaign;
+using Reign.Client.Characters.Integration;
+using Reign.Client.Dialogue.Integration;
+using Reign.Client.Dialogue.Runtime;
+using Reign.Client.Diplomacy.Campaign;
+using Reign.Client.Government.Campaign;
+using Reign.Client.Persistence.Integration;
+using Reign.Client.Platform.Campaign;
+using Reign.Client.Platform.Runtime;
+using Reign.Client.Platform.Settings;
+using Reign.Client.Portraits.Integration;
+using Reign.Client.Relationships.Campaign;
+using Reign.Client.Relationships.Integration;
+using Reign.Client.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.Integration;
+using Reign.Client.WorldSimulation.News;
+using Reign.Client.WorldSimulation.Runtime;
+using Reign.Client.WorldSimulation.World;
 #if !REIGN_EXCLUDE_COURT
-using ReignBeta.Court.Campaign;
+using Reign.Client.Court.Campaign;
 #endif
 
-namespace ReignBeta.Platform.Integration
+namespace Reign.Client.Platform.Integration
 {
     public static partial class ReignServerClient
     {
@@ -85,7 +85,7 @@ namespace ReignBeta.Platform.Integration
         {
             try
             {
-                ReignBetaSettings settings = ReignBetaSettings.Instance;
+                ReignSettings settings = ReignSettings.Instance;
                 if (settings != null && !settings.UseLocalServer)
                 {
                     return false;
@@ -115,7 +115,7 @@ namespace ReignBeta.Platform.Integration
 
         internal static async Task<List<ReignWorldActionRecord>> FetchActionCommandsAsync(RequestFence fence)
         {
-            ReignBetaSettings settings = ReignBetaSettings.Instance;
+            ReignSettings settings = ReignSettings.Instance;
             if (settings != null && (!settings.UseLocalServer || !settings.ReceiveServerActionCommands))
             {
                 return new List<ReignWorldActionRecord>();
@@ -161,7 +161,7 @@ namespace ReignBeta.Platform.Integration
         {
             try
             {
-                ReignBetaSettings settings = ReignBetaSettings.Instance;
+                ReignSettings settings = ReignSettings.Instance;
                 if (settings != null && !settings.UseLocalServer)
                 {
                     return;
@@ -276,7 +276,7 @@ namespace ReignBeta.Platform.Integration
         {
             try
             {
-                ReignBetaSettings settings = ReignBetaSettings.Instance;
+                ReignSettings settings = ReignSettings.Instance;
                 if (settings != null && !settings.UseLocalServer)
                 {
                     return;
@@ -1213,7 +1213,7 @@ namespace ReignBeta.Platform.Integration
         }
 
         // Product forwarder: ReignAICampaignBehavior schedules the daily World Test heartbeat owned by the test harness.
-        public static Task<double?> SubmitWorldTestHeartbeatAsync(double deltaAfterDay) => ReignBeta.Platform.Runtime.ReignTestHarness.Current.SubmitWorldTestHeartbeatAsync(deltaAfterDay);
+        public static Task<double?> SubmitWorldTestHeartbeatAsync(double deltaAfterDay) => Reign.Client.Platform.Runtime.ReignTestHarness.Current.SubmitWorldTestHeartbeatAsync(deltaAfterDay);
 
         internal static string ReadString(JObject obj, string key, string fallback)
         {

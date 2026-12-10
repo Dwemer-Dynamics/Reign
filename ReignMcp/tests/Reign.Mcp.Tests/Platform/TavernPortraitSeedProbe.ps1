@@ -36,7 +36,7 @@ $resolver = [ResolveEventHandler] {
 [Reflection.Assembly]::Load('Newtonsoft.Json') | Out-Null
 $client = [Reflection.Assembly]::LoadFrom($ClientAssembly)
 $flags = [Reflection.BindingFlags]'Public,NonPublic,Static'
-$common = $client.GetType('ReignBeta.Portraits.Integration.ReignSharedPortraitProduct', $true)
+$common = $client.GetType('Reign.Client.Portraits.Integration.ReignSharedPortraitProduct', $true)
 $resolve = $common.GetMethod('AuthoredCastKey', $flags)
 $portable = $common.GetMethod('TryUsePackagedDerivatives', $flags)
 $legacy = $common.GetMethod('IsLegacyTavernCopy', $flags)

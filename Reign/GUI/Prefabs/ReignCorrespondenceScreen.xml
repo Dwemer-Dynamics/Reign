@@ -76,7 +76,7 @@
                                                 HorizontalAlignment="Center" VerticalAlignment="Center"
                                                 Sprite="reign_modern_portrait_empty_fill"
                                                 DoNotAcceptEvents="true" />
-                                        <ReignPortraitWidget Type="ReignBeta.UI.Widgets.ReignPortraitWidget"
+                                        <ReignPortraitWidget Type="Reign.Client.UI.Widgets.ReignPortraitWidget"
                                                 WidthSizePolicy="Fixed" HeightSizePolicy="Fixed"
                                                 SuggestedWidth="75" SuggestedHeight="75"
                                                 HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -151,7 +151,7 @@
                                         HorizontalAlignment="Center" VerticalAlignment="Center"
                                         Sprite="reign_modern_portrait_empty_fill"
                                         DoNotAcceptEvents="true" />
-                                <ReignPortraitWidget Type="ReignBeta.UI.Widgets.ReignPortraitWidget"
+                                <ReignPortraitWidget Type="Reign.Client.UI.Widgets.ReignPortraitWidget"
                                         WidthSizePolicy="Fixed" HeightSizePolicy="Fixed"
                                         SuggestedWidth="94" SuggestedHeight="96"
                                         HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -213,7 +213,7 @@
                     DoNotAcceptEvents="true" />
 
             <ReignAutoScrollPanel Id="LettersViewport"
-                    Type="ReignBeta.UI.Widgets.ReignAutoScrollPanel"
+                    Type="Reign.Client.UI.Widgets.ReignAutoScrollPanel"
                     WidthSizePolicy="Fixed" HeightSizePolicy="Fixed"
                     SuggestedWidth="988" SuggestedHeight="375"
                     MarginLeft="573" MarginTop="235"

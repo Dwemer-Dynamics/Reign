@@ -1,4 +1,4 @@
-using ReignBeta.Portraits.UI;
+using Reign.Client.Portraits.UI;
 using Xunit;
 
 namespace Reign.Mcp.Tests.Platform;
