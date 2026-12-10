@@ -94,6 +94,7 @@ namespace Reign.Client.Relationships.Campaign
             if(_directorOutbox.Count>=64) { ReignLog.Warn("Marriage outbox is full; capture is blocked, not acknowledged."); return; }
             using var timing=ReignLog.MeasureWork("relationships.capture",0f);
             var snapshot=ReignRelationshipDirectorClient.CaptureMarriageDirectorSnapshot();
+            snapshot.AddFirst(new JProperty("playerOfferCaptureV1", WeddingFeatureReady));
             if(_lastDirectorCapturePeriod>=0) _directorCaptureGaps+=Math.Max(0,period-_lastDirectorCapturePeriod-1);
             string document=snapshot.ToString(Formatting.None);
             _directorOutbox.Add(document);
@@ -110,12 +111,18 @@ namespace Reign.Client.Relationships.Campaign
             var campaign=TaleWorlds.CampaignSystem.Campaign.Current;
             try
             {
+                double queuedDay = _directorHeader.ReadDay(captured, ReadDirectorQueuedDay);
+                var offerContext = ArrangedMarriagePolicy.Period(queuedDay) == ArrangedMarriagePolicy.Period(WeddingNow)
+                    ? CapturePlayerOfferContext() : null;
                 long capturedPeriod = -1;
                 var response=await System.Threading.Tasks.Task.Run(async () => {
                     var timer=System.Diagnostics.Stopwatch.StartNew();
                     _lastDirectorParseOnMainThread=ReignMainThread.IsMainThread;
                     var payload=JObject.Parse(captured);
                     capturedPeriod=payload.Value<long>("periodIndex");
+                    if (offerContext != null && payload.Value<bool?>("playerOfferCaptureV1") == true
+                        && payload.Value<string>("timelineId") == offerContext.Value<string>("timelineId"))
+                        payload["playerOfferContext"] = offerContext;
                     _lastDirectorDocumentChars=captured.Length;
                     _lastDirectorParseMs=timer.Elapsed.TotalMilliseconds;
                     return await ReignRelationshipDirectorClient.UploadMarriageDirectorSnapshotAsync(payload).ConfigureAwait(false);

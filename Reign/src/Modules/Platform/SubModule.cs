@@ -95,6 +95,7 @@ namespace Reign.Client
             ReignDungeonEscapePatches.Apply();
             ReignArrestCustodyPatches.Apply();
             ReignHiddenInformationPatches.Apply();
+            ReignSaveModuleRenamePatch.Apply();
             ReignSaveSyncDeletionPatch.Apply();
             Reign.Client.WorldSimulation.Rulers.ReignRulerNativePatches.Apply();
             ReignTemporaryPartyGuestPatches.Apply();
@@ -400,6 +401,7 @@ namespace Reign.Client
             ReignArrestCustodyPatches.Unapply();
             ReignHiddenInformationPatches.Unapply();
             ReignSaveSyncDeletionPatch.Unapply();
+            ReignSaveModuleRenamePatch.Unapply();
             ReignEconomyPatches.Unapply();
             Reign.Client.WorldSimulation.Rulers.ReignRulerNativePatches.Unapply();
             ReignCaravanFormationNewsPatch.Unapply();
