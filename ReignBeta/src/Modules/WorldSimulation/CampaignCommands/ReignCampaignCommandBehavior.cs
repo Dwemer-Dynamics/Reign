@@ -43,6 +43,7 @@ namespace ReignBeta.WorldSimulation.CampaignCommands
         private bool _nativeDecisionLocksRestored;
         private readonly HashSet<string> _reportLettersInFlight = new HashSet<string>(StringComparer.Ordinal);
         private float _reportDeliveryElapsed;
+        private bool _suppressImmediateOrderJudgment;
 
         public static ReignCampaignCommandBehavior Instance => ReignServices.CampaignCommand;
         public IReadOnlyList<ReignCampaignOrderRecord> Orders => _orders;
@@ -208,14 +209,23 @@ namespace ReignBeta.WorldSimulation.CampaignCommands
         {
             if (!ValidateControlAction(action, out string reason))
                 return ReignActionResult.ValidationFailed(reason);
-            switch (action.Type)
+            bool priorSuppression = _suppressImmediateOrderJudgment;
+            _suppressImmediateOrderJudgment |= action.IsDeveloperAction;
+            try
             {
-                case ReignWorldActionType.RegularIssueCampaignOrder: return Issue(action);
-                case ReignWorldActionType.RegularReviseCampaignOrder: return Revise(action);
-                case ReignWorldActionType.RegularRespondToOrderReport: return Respond(action);
-                case ReignWorldActionType.RegularCancelCampaignOrder: return Cancel(action);
-                default: return ReignActionResult.FailTerminal("Unsupported campaign command control action.",
-                    "unsupported_campaign_command", "unsupported_action");
+                switch (action.Type)
+                {
+                    case ReignWorldActionType.RegularIssueCampaignOrder: return Issue(action);
+                    case ReignWorldActionType.RegularReviseCampaignOrder: return Revise(action);
+                    case ReignWorldActionType.RegularRespondToOrderReport: return Respond(action);
+                    case ReignWorldActionType.RegularCancelCampaignOrder: return Cancel(action);
+                    default: return ReignActionResult.FailTerminal("Unsupported campaign command control action.",
+                        "unsupported_campaign_command", "unsupported_action");
+                }
+            }
+            finally
+            {
+                _suppressImmediateOrderJudgment = priorSuppression;
             }
         }
 
