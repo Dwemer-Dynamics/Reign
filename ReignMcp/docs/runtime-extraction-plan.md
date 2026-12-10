@@ -26,7 +26,7 @@ This inventory is architectural, not permission to remove code. Save compatibili
 
 ## Target packages
 
-### ReignBeta release module
+### Reign release module
 
 Keep:
 
@@ -47,7 +47,7 @@ Remove or compile out:
 - test-realm preparation;
 - test-only MCM controls and reports.
 
-### ReignBeta diagnostics module
+### Reign diagnostics module
 
 Create an optional development-only Bannerlord submodule that references the release assembly and contains:
 

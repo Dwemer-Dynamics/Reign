@@ -10,11 +10,11 @@ public sealed class ArrestDailyReviewOwnershipTests
     {
         string workspace = TestOptions.FindWorkspace();
         string arrests = File.ReadAllText(Path.Combine(workspace,
-            "ReignBeta/src/Modules/WorldSimulation/Arrests/ReignArrestCampaignBehavior.cs"));
+            "Reign/src/Modules/WorldSimulation/Arrests/ReignArrestCampaignBehavior.cs"));
         string evidenceParser = Path.Combine(workspace,
-            "ReignBeta/src/Modules/WorldSimulation/Arrests/ReignArrestEvidenceResponse.cs");
+            "Reign/src/Modules/WorldSimulation/Arrests/ReignArrestEvidenceResponse.cs");
         string client = File.ReadAllText(Path.Combine(workspace,
-            "ReignBeta/src/Modules/Platform/Integration/ReignServerClient.cs"));
+            "Reign/src/Modules/Platform/Integration/ReignServerClient.cs"));
         string daily = Slice(arrests, "private void OnDailyTick()", "private void ContinueDailyArrestMaintenance(");
         string response = Slice(arrests, "private static JObject BuildEvidencePayload(",
             "private static void LogEvidenceReviewFailure(");
@@ -87,7 +87,7 @@ public sealed class ArrestDailyReviewOwnershipTests
         using System.Linq;
         using System.Threading.Tasks;
         using Newtonsoft.Json.Linq;
-        using ReignBeta.WorldSimulation.Arrests;
+        using Reign.Client.WorldSimulation.Arrests;
 
         namespace TaleWorlds.CampaignSystem { public static class Campaign { public static object Current = new object(); } }
         public sealed class Hero { public static Hero MainHero = new Hero("player"); public readonly string StringId; public Hero(string id) { StringId = id; } }

@@ -1,6 +1,6 @@
 using Newtonsoft.Json;
-using ReignBeta.Spymaster.Campaign;
-using ReignBeta.World;
+using Reign.Client.Spymaster.Campaign;
+using Reign.Client.World;
 
 namespace Reign.Mcp.Tests
 {

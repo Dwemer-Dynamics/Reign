@@ -5,7 +5,7 @@ public sealed class WarEconomyNativeHookTests
     [Fact]
     public void EconomyHooksWaitForTheNativeGameTextManager()
     {
-        string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "ReignBeta/src/Modules/Platform/SubModule.cs"));
+        string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "Reign/src/Modules/Platform/SubModule.cs"));
         string beforeGame = source[..source.IndexOf("protected override void InitializeGameStarter", StringComparison.Ordinal)];
         Assert.DoesNotContain("ReignEconomyPatches.Apply();", beforeGame);
         Assert.Contains("if (Game.Current?.GameTextManager == null)", source);

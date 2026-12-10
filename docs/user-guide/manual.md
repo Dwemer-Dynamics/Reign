@@ -71,7 +71,7 @@ You still play Bannerlord. A description of a gift does not create an item, a bo
 ### Your first session
 
 1. Use the installed Reign launcher and its managed server controls. Start the local server and open the Control Center. Check its health before loading a campaign.
-2. In the Bannerlord launcher, enable ReignBeta and the required installed dependencies: Harmony, ButterLib, UIExtenderEx, and Mod Configuration Menu, alongside the required native modules. Use the dependency ordering shown by your installed package. Arena Overhaul belongs to Reign's module; avoid enabling a second standalone copy alongside it.
+2. In the Bannerlord launcher, enable Reign and the required installed dependencies: Harmony, ButterLib, UIExtenderEx, and Mod Configuration Menu, alongside the required native modules. Use the dependency ordering shown by your installed package. Arena Overhaul belongs to Reign's module; avoid enabling a second standalone copy alongside it.
 3. In the Control Center, confirm your selected dialogue provider is configured. Configure image generation separately if you want it. Hosted services still require provider access.
 4. Load your campaign. Let Reign finish its preparation screen. If a stage fails, use **Retry**; the preparation records completed work.
 5. Approach an available adult NPC and have a short conversation. Press **Alt+P** or use **MCM → Utilities → Open Party Chat** if you want a group conversation. **Alt+M** opens Correspondence from a suitable campaign-map screen.

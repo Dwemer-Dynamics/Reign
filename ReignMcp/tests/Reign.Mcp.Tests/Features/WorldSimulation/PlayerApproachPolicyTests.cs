@@ -1,5 +1,5 @@
-using ReignBeta.Shared;
-using ReignBeta.Relationships.UI;
+using Reign.Shared;
+using Reign.Client.Relationships.UI;
 
 namespace Reign.Mcp.Tests.Features.WorldSimulation;
 

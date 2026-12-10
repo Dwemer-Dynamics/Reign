@@ -1,4 +1,4 @@
-using ReignBeta.Characters.Campaign;
+using Reign.Client.Characters.Campaign;
 
 namespace Reign.Mcp.Tests;
 
@@ -40,10 +40,10 @@ public sealed class DuelModePolicyTests
     public void EveryDuelLaunchEnablesTrainingWithOneNativeExperienceAward()
     {
         string root = TestOptions.FindWorkspace();
-        string mission = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Characters/Campaign/ReignDuelMissionBehavior.cs"));
-        string launch = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Dialogue/Campaign/ReignDuelLaunchPromptService.cs"));
-        string service = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Characters/Campaign/ReignDuelService.cs"));
-        string field = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Characters/Campaign/ReignFieldDuelMission.cs"));
+        string mission = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Characters/Campaign/ReignDuelMissionBehavior.cs"));
+        string launch = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Dialogue/Campaign/ReignDuelLaunchPromptService.cs"));
+        string service = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Characters/Campaign/ReignDuelService.cs"));
+        string field = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Characters/Campaign/ReignFieldDuelMission.cs"));
         Assert.Contains("ReignDuelMissionBehavior.EnableCombatExperience(duelMission, intent);", launch);
         Assert.Contains("ReignDuelMissionBehavior.EnableCombatExperience(Mission, _intent);", field);
         Assert.Equal(2, mission.Split("EnableCombatExperience(Mission, intent);").Length - 1);
@@ -68,8 +68,8 @@ public sealed class DuelModePolicyTests
     public void OpenLandDuelUsesTheNativeFieldSceneWithoutCreatingAnEncounter()
     {
         string root = TestOptions.FindWorkspace();
-        string source = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Dialogue/Campaign/ReignDuelLaunchPromptService.cs"));
-        string field = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Characters/Campaign/ReignFieldDuelMission.cs"));
+        string source = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Dialogue/Campaign/ReignDuelLaunchPromptService.cs"));
+        string field = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Characters/Campaign/ReignFieldDuelMission.cs"));
         Assert.Contains("Settlement settlement = party.CurrentSettlement;", source);
         Assert.Contains("return ReignFieldDuelMission.TryOpen(intent, opponent, party, out error);", source);
         Assert.Contains("PlayerEncounter.LocationEncounter?.Settlement != settlement", source);
@@ -99,7 +99,7 @@ public sealed class DuelModePolicyTests
     public void AnUnresolvedFieldDuelCannotAwardVictoryDeathOrCapture()
     {
         string root = TestOptions.FindWorkspace();
-        string source = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Characters/Campaign/ReignDuelService.cs"));
+        string source = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Characters/Campaign/ReignDuelService.cs"));
         string completion = source.Split("public static void CompleteDuelFromMapMission")[1].Split("internal static void RecordDuelSocialOutcome")[0];
         int cancel = completion.IndexOf("CancelDuel(intent, finishReason);", StringComparison.Ordinal);
         Assert.Contains("bool playerWon = winnerHero != null && winnerHero == Hero.MainHero;", completion);
@@ -110,7 +110,7 @@ public sealed class DuelModePolicyTests
         Assert.True(cancel < completion.IndexOf("CompleteArrestDuel", StringComparison.Ordinal));
         Assert.Contains("RestoreArrestAfterUnresolvedDuel(intent);", source);
 
-        string field = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Characters/Campaign/ReignFieldDuelMission.cs"));
+        string field = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Characters/Campaign/ReignFieldDuelMission.cs"));
         Assert.Contains("(_ready", field);
         Assert.Contains("Mission.MissionEnded", field);
         Assert.Contains("CompleteDuelFromMapMission(_intent, _winner", field);
@@ -121,7 +121,7 @@ public sealed class DuelModePolicyTests
     public void FieldDuelStopsAtAgreedHealthOnlyAfterDamageInNonlethalModes()
     {
         string root = TestOptions.FindWorkspace();
-        string field = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Characters/Campaign/ReignFieldDuelMission.cs"));
+        string field = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Characters/Campaign/ReignFieldDuelMission.cs"));
         string tick = field.Split("public override void OnMissionTick")[1].Split("public override void OnAgentRemoved")[0];
         Assert.Contains("Mission.MissionEnded || _intent.Lethal", tick);
         Assert.Contains("_playerAgent.Health < _intent.PlayerHealth", tick);
@@ -229,8 +229,8 @@ public sealed class DuelModePolicyTests
     public void BothMissionCompletionPathsExcludePracticeFromSocialHistory()
     {
         string root = TestOptions.FindWorkspace();
-        string service = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Characters/Campaign/ReignDuelService.cs"));
-        string mission = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Characters/Campaign/ReignDuelMissionBehavior.cs"));
+        string service = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Characters/Campaign/ReignDuelService.cs"));
+        string mission = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Characters/Campaign/ReignDuelMissionBehavior.cs"));
         string social = service.Substring(service.IndexOf("internal static void RecordDuelSocialOutcome", StringComparison.Ordinal));
         social = social.Substring(0, social.IndexOf("public static bool HasPendingForOpponent", StringComparison.Ordinal));
         Assert.Contains("if (intent == null || ReignDuelModePolicy.IsPrivate(intent.Mode)) return;", social);
@@ -283,7 +283,7 @@ public sealed class DuelModePolicyTests
     public void TrainingStopUsesPrivateReceiptWithoutInventingWinnerAndNativeCallbackCannotCompleteTwice()
     {
         var root = TestOptions.FindWorkspace();
-        string service = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Characters/Campaign/ReignDuelService.cs"));
+        string service = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Characters/Campaign/ReignDuelService.cs"));
         string stop = service.Split("internal static void CompleteTrainingTogether")[1].Split("public static void CompleteDuelFromMapMission")[0];
         Assert.Contains("!IsActiveDuel(intent.ActionId)", stop);
         Assert.Contains("Neither fighter won or lost.", stop);
@@ -294,10 +294,10 @@ public sealed class DuelModePolicyTests
         string callback = service.Split("public static void CompleteDuelFromMapMission")[1].Split("internal static void RecordDuelSocialOutcome")[0];
         Assert.Contains("!Pending.TryGetValue(intent.ActionId, out ReignDuelIntent current)", callback);
         Assert.Contains("!ReferenceEquals(current, intent) || !Active.Contains(intent.ActionId)", callback);
-        string mission = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Characters/Campaign/ReignDuelMissionBehavior.cs"));
+        string mission = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Characters/Campaign/ReignDuelMissionBehavior.cs"));
         Assert.Contains("if (_trainingStopped) return true;", mission);
         Assert.Contains("TryStopTraining(\"training_mission_ended\")", mission);
-        string patches = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Characters/Campaign/ReignDuelCombatPatches.cs"));
+        string patches = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Characters/Campaign/ReignDuelCombatPatches.cs"));
         string leave = patches.Split("private static bool TrainingEndRequest")[1].Split("private static bool NativeBattleHit")[0];
         Assert.Contains("behavior?.CanLeaveTraining != true", leave);
         Assert.Contains("canPlayerLeave = true;", leave);
@@ -351,8 +351,8 @@ public sealed class DuelModePolicyTests
     public void CivilianArenaEquipmentFallbackIsLimitedToLiveDuelAgents()
     {
         string root = TestOptions.FindWorkspace();
-        string launch = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Dialogue/Campaign/ReignDuelLaunchPromptService.cs"));
-        string equipment = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Characters/Campaign/ReignArenaDuelEquipmentBehavior.cs"));
+        string launch = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Dialogue/Campaign/ReignDuelLaunchPromptService.cs"));
+        string equipment = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Characters/Campaign/ReignArenaDuelEquipmentBehavior.cs"));
         Assert.Contains("duelMission = (Mission)CampaignMission.OpenArenaDuelMission(", launch);
         Assert.Contains("duelMission.AddMissionBehavior(new ReignArenaDuelEquipmentBehavior(", launch);
         Assert.Contains("DuelPresetEquipmentRoster?.AllEquipments", launch);
@@ -371,7 +371,7 @@ public sealed class DuelModePolicyTests
     public void ArenaRemovalEvidenceObservesOnlyTheTwoDuelistsWithoutCompletingOrDamagingThem()
     {
         string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(),
-            "ReignBeta/src/Modules/Characters/Campaign/ReignArenaDuelEquipmentBehavior.cs"));
+            "Reign/src/Modules/Characters/Campaign/ReignArenaDuelEquipmentBehavior.cs"));
         string observer = source.Substring(source.IndexOf("public override void OnAgentRemoved", StringComparison.Ordinal));
         observer = observer.Substring(0, observer.IndexOf("internal ReignArenaDuelEquipmentBehavior", StringComparison.Ordinal));
         Assert.Contains("_removals.Count >= 2", observer);
@@ -387,7 +387,7 @@ public sealed class DuelModePolicyTests
     public void CompletedArenaExitKeepsNativeVetoAndExactDisposableIdentityGates()
     {
         string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(),
-            "ReignBeta/src/Modules/Characters/Campaign/ReignEncounteredResidentNativeTestHost.cs"));
+            "Reign/src/Modules/Characters/Campaign/ReignEncounteredResidentNativeTestHost.cs"));
         Assert.Contains("leave && missionKind == \"completed_arena_duel\"", source);
         Assert.Contains("Unknown native scene operation kind", source);
         Assert.Contains("leave completed arena duel on enrolled disposable save", source);
@@ -408,8 +408,8 @@ public sealed class DuelModePolicyTests
     public void ProposalAndExecutionUseTheSamePolicyAndKeepNonlethalDeathRiskZero()
     {
         string root = TestOptions.FindWorkspace();
-        string service = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Characters/Campaign/ReignDuelService.cs"));
-        string validator = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/WorldSimulation/World/ReignActionValidator.cs"));
+        string service = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Characters/Campaign/ReignDuelService.cs"));
+        string validator = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/WorldSimulation/World/ReignActionValidator.cs"));
         foreach (string consumer in new[] { service, validator })
         {
             Assert.Contains("ReignDuelModePolicy.Resolve(", consumer);

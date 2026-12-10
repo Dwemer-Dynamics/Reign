@@ -20,7 +20,7 @@ $fundingWalletCapacityBoundary=$false;$fundingWalletLimit=0;$fundingHistoryLimit
 $ok=$false;$failure='';$patches=$null;$bound=0;$preserved=$false;$unpatched=$false;$persistenceFields=0;$persistedAidObserved=$false;$navalRoute='unavailable';$prisonerBinding=$false;$peaceFieldHardCapBinding=$false;$financeSites=0;$aiSpawnLocality=$false;$wagePayerBinding=$false;$componentHashesObserved=$false;$tariffBinding=$false
 $static=[Reflection.BindingFlags]'Static,Public,NonPublic'
 $instance=[Reflection.BindingFlags]'Instance,Public,NonPublic'
-$owner='com.bannerlordreign.reignbeta.economy'
+$owner='com.bannerlordreign.reign.economy'
 $targets=@()
 function Test-ExpectedWarProceedsRewrite($original,$replacement,$opcode,$calls) {
     if($original -isnot [Reflection.MethodInfo] -or $replacement -isnot [Reflection.MethodInfo] -or
@@ -45,12 +45,12 @@ $navalFundingBinding=$false;$navalFundingHooks=0;$navalAcquisitionIdentity=$fals
 $governmentHearthFlat=$false;$governmentHearthFlatCases=0;$cohortBinding=$false;$militaryServiceBinding=$false
 try {
     $client=[Reflection.Assembly]::LoadFrom([IO.Path]::GetFullPath($ClientAssembly))
-    # Game-free economy policies live in ReignBeta.Core.dll next to the client assembly.
-    $core=[Reflection.Assembly]::LoadFrom((Join-Path ([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($ClientAssembly))) 'ReignBeta.Core.dll'))
-    # The in-game test harness lives in ReignBeta.Testing.dll next to the client assembly.
-    $testing=[Reflection.Assembly]::LoadFrom((Join-Path ([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($ClientAssembly))) 'ReignBeta.Testing.dll'))
+    # Game-free economy policies live in Reign.Core.dll next to the client assembly.
+    $core=[Reflection.Assembly]::LoadFrom((Join-Path ([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($ClientAssembly))) 'Reign.Core.dll'))
+    # The in-game test harness lives in Reign.Testing.dll next to the client assembly.
+    $testing=[Reflection.Assembly]::LoadFrom((Join-Path ([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($ClientAssembly))) 'Reign.Testing.dll'))
     $campaign=[Reflection.Assembly]::LoadFrom((Join-Path $gameBin 'TaleWorlds.CampaignSystem.dll'))
-    $cohort=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignWarEconomyCohortControl',$true)
+    $cohort=$client.GetType('Reign.Client.WorldSimulation.Economy.ReignWarEconomyCohortControl',$true)
     $contracts=[Reflection.Assembly]::LoadFrom((Join-Path ([IO.Path]::GetDirectoryName($ClientAssembly)) 'Reign.Core.Contracts.dll'))
     $cohortPlan=$contracts.GetType('Reign.Core.Contracts.Economy.WarEconomyCohortPlan',$true)
     $planField=$cohort.GetField('_plan',$static)
@@ -65,7 +65,7 @@ try {
                 $expectedCohortHooks=if($suppressRebellions){7}else{4}
                 if($cohortTargets.Count -ne $expectedCohortHooks){throw 'Configurable cohort hook coverage is incomplete.'}
                 foreach($target in $cohortTargets.Values){
-                    if(-not (@([HarmonyLib.Harmony]::GetPatchInfo($target).Prefixes | Where-Object {$_.owner -eq 'com.bannerlordreign.reignbeta.economy.cohortfixture'}).Count -eq 1)){
+                    if(-not (@([HarmonyLib.Harmony]::GetPatchInfo($target).Prefixes | Where-Object {$_.owner -eq 'com.bannerlordreign.reign.economy.cohortfixture'}).Count -eq 1)){
                         throw 'Cohort hook did not bind exactly once.'
                     }
                 }
@@ -76,12 +76,12 @@ try {
             } finally {$cohort.GetMethod('Release',$static).Invoke($null,[object[]]@('offline_probe',$false)) | Out-Null}
             foreach($target in $cohortTargets.Values){
                 $info=[HarmonyLib.Harmony]::GetPatchInfo($target)
-                if($null -ne $info -and @($info.Prefixes | Where-Object {$_.owner -eq 'com.bannerlordreign.reignbeta.economy.cohortfixture'}).Count){throw 'Cohort hook leaked after release.'}
+                if($null -ne $info -and @($info.Prefixes | Where-Object {$_.owner -eq 'com.bannerlordreign.reign.economy.cohortfixture'}).Count){throw 'Cohort hook leaked after release.'}
             }
         }
     } finally {$planField.SetValue($null,$previousPlan)}
     $cohortBinding=$true
-    $patches=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignEconomyPatches',$true)
+    $patches=$client.GetType('Reign.Client.WorldSimulation.Economy.ReignEconomyPatches',$true)
     $patches.GetMethod('Apply',$static).Invoke($null,@()) | Out-Null
     $patches.GetMethod('Apply',$static).Invoke($null,@()) | Out-Null
     # Read the unmodified licensed call sites and bind the actual production methods in this
@@ -106,14 +106,14 @@ try {
     $volunteerModel=[TaleWorlds.CampaignSystem.GameComponents.DefaultVolunteerModel]
     $marketSlots=$volunteerModel.GetMethod('MaximumIndexHeroCanRecruitFromHero',[type[]]@([TaleWorlds.CampaignSystem.Hero],[TaleWorlds.CampaignSystem.Hero],[int]))
     if($marketSlots.GetParameters()[2].DefaultValue -ne -101){throw 'The native volunteer relation sentinel changed.'}
-    $marketAdapter=$client.GetType('ReignBeta.Relationships.Campaign.ReignRelationshipCampaignBehavior',$true)
+    $marketAdapter=$client.GetType('Reign.Client.Relationships.Campaign.ReignRelationshipCampaignBehavior',$true)
     $marketProbeOwner=[HarmonyLib.Harmony]::new('com.bannerlordreign.isolated.market-opinion-contract')
     try {
         $marketProbeOwner.Patch($marketPrice,$null,[HarmonyLib.HarmonyMethod]::new($marketAdapter.GetMethod('LocalPrice',$static)),$null,$null) | Out-Null
         $marketProbeOwner.Patch($marketSlots,[HarmonyLib.HarmonyMethod]::new($marketAdapter.GetMethod('LocalRecruitment',$static)),$null,$null,$null) | Out-Null
         if(@([HarmonyLib.Harmony]::GetPatchInfo($marketPrice).Postfixes | Where-Object owner -eq $marketProbeOwner.Id).Count -ne 1 -or
             @([HarmonyLib.Harmony]::GetPatchInfo($marketSlots).Prefixes | Where-Object owner -eq $marketProbeOwner.Id).Count -ne 1){throw 'A production market hook did not bind.'}
-        $marketFixture=$testing.GetType('ReignBeta.WorldSimulation.Economy.ReignMarketOpinionTestHost',$true)
+        $marketFixture=$testing.GetType('Reign.Client.WorldSimulation.Economy.ReignMarketOpinionTestHost',$true)
         foreach($entry in @('Probe','Quotes','Trade','Recruit','PlayerInventory')){
             [Runtime.CompilerServices.RuntimeHelpers]::PrepareMethod($marketFixture.GetMethod($entry,$static).MethodHandle)
         }
@@ -138,7 +138,7 @@ try {
         throw 'Native siege food quote and explanation paths overlap or no longer drive consumption.'
     }
     $siegeUpkeepBinding=$true
-    $readiness=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignSiegeReadiness',$true)
+    $readiness=$client.GetType('Reign.Client.WorldSimulation.Economy.ReignSiegeReadiness',$true)
     $readinessOwner='com.bannerlordreign.siegereadiness'
     $nativeAiActions=$campaign.GetType('TaleWorlds.CampaignSystem.Actions.SetPartyAiAction',$true)
     $siegeOrder=$nativeAiActions.GetMethod('GetActionForBesiegingSettlement',$static)
@@ -163,7 +163,7 @@ try {
         [ordered]@{schema='reign-native-siege-order-binding-v1';outerAction=$true;directMovement=$true;nativeCampaignObserved=$false} |
             ConvertTo-Json | Set-Content -LiteralPath (Join-Path $EvidenceDirectory 'native-siege-order-hooks.json') -Encoding UTF8
     } finally {[HarmonyLib.Harmony]::new($readinessOwner).UnpatchAll($readinessOwner)}
-    $reignWageTarget=$client.GetType('ReignBeta.Diplomacy.ClanAccords.ReignClanAccordsWageModel',$true).GetMethod('GetTotalWage',$instance)
+    $reignWageTarget=$client.GetType('Reign.Client.Diplomacy.ClanAccords.ReignClanAccordsWageModel',$true).GetMethod('GetTotalWage',$instance)
     if($registered['KingdomWagePostfix'] -ne $reignWageTarget){throw 'Kingdom wage adjustment missed the direct Reign wage model.'}
     $views=[Reflection.Assembly]::LoadFrom((Join-Path $gameBin 'TaleWorlds.CampaignSystem.ViewModelCollection.dll'))
     $partyView=$views.GetType('TaleWorlds.CampaignSystem.ViewModelCollection.Party.PartyVM',$true)
@@ -204,7 +204,7 @@ try {
     if(-not [bool]$diagnostics['allHooksHealthy'].Value -or [int]$diagnostics['expectedHookCount'].Value -ne $registered.Count -or
        -not [bool]$diagnostics['kingdomWageModifierHook'].Value){throw 'Hook diagnostics are stale or incomplete.'}
     if([int]$diagnostics['nativeMarketSalesVersion'].Value -ne 1 -or -not [bool]$diagnostics['nativeHorseMarketSaleHook'].Value){throw 'Native horse and non-food market sale coverage is missing.'}
-    $funding=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignWarEconomyFundingAudit',$true)
+    $funding=$client.GetType('Reign.Client.WorldSimulation.Economy.ReignWarEconomyFundingAudit',$true)
     $fundingHooks=$funding.GetField('Hooks',$static).GetValue($null)
     if($fundingHooks.Count -ne 64){throw 'Expected sixty-four exact funding observation bindings.'}
     $nativeHearthSetter=[HarmonyLib.AccessTools]::PropertySetter([TaleWorlds.CampaignSystem.Settlements.Village], 'Hearth')
@@ -282,7 +282,7 @@ try {
     $read=[HarmonyLib.PatchProcessor].GetMethod('GetOriginalInstructions',$static,$null,[Type[]]@([Reflection.MethodBase],[Reflection.Emit.ILGenerator]),$null)
     # Follow the compiled government contribution, then exercise its actual native
     # ExplainedNumber adapter independently of any campaign or authored bonus state.
-    $growthType=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignSettlementProsperityModel',$true)
+    $growthType=$client.GetType('Reign.Client.WorldSimulation.Economy.ReignSettlementProsperityModel',$true)
     $growthInstructions=@($read.Invoke($null,[object[]]@($growthType.GetMethod('CalculateHearthChange',$instance),$null)))
     function Get-GovernmentLocalIndex($instruction,[string]$operation) {
         $name=$instruction.opcode.Name
@@ -296,11 +296,11 @@ try {
         $body=@($instructions | Where-Object {$_.opcode -ne [Reflection.Emit.OpCodes]::Nop})
         $governmentCalls=@(for($gi=0;$gi -lt $body.Count;$gi++){
             $operand=$body[$gi].operand
-            if($operand -is [Reflection.MethodInfo] -and $operand.DeclaringType.FullName -ceq 'ReignBeta.Government.Campaign.ReignGovernmentCampaignBehavior' -and $operand.Name -ceq 'GetHearthDelta'){$gi}
+            if($operand -is [Reflection.MethodInfo] -and $operand.DeclaringType.FullName -ceq 'Reign.Client.Government.Campaign.ReignGovernmentCampaignBehavior' -and $operand.Name -ceq 'GetHearthDelta'){$gi}
         })
         $flatCalls=@(for($gi=0;$gi -lt $body.Count;$gi++){
             $operand=$body[$gi].operand
-            if($operand -is [Reflection.MethodInfo] -and $operand.DeclaringType.FullName -ceq 'ReignBeta.Diplomacy.ClanAccords.ReignClanAccordModelMath' -and $operand.Name -ceq 'AddFinalDelta'){$gi}
+            if($operand -is [Reflection.MethodInfo] -and $operand.DeclaringType.FullName -ceq 'Reign.Client.Diplomacy.ClanAccords.ReignClanAccordModelMath' -and $operand.Name -ceq 'AddFinalDelta'){$gi}
         })
         if($governmentCalls.Count -ne 1 -or $flatCalls.Count -ne 2){return $false}
         $governmentCall=$governmentCalls[0];$flatCall=$flatCalls[0]
@@ -328,13 +328,13 @@ try {
         $firstFlat=-1
         for($gi=0;$gi -lt $badGrowth.Count;$gi++){
             $operand=$badGrowth[$gi].operand
-            if($operand -is [Reflection.MethodInfo] -and $operand.DeclaringType.FullName -ceq 'ReignBeta.Diplomacy.ClanAccords.ReignClanAccordModelMath' -and $operand.Name -ceq 'AddFinalDelta'){$firstFlat=$gi;break}
+            if($operand -is [Reflection.MethodInfo] -and $operand.DeclaringType.FullName -ceq 'Reign.Client.Diplomacy.ClanAccords.ReignClanAccordModelMath' -and $operand.Name -ceq 'AddFinalDelta'){$firstFlat=$gi;break}
         }
         if($firstFlat -lt 4){throw 'Missing reviewed government adapter for negative controls.'}
         if($corruption -eq 'missing_call'){$badGrowth[$firstFlat].opcode=[Reflection.Emit.OpCodes]::Nop}
         elseif($corruption -eq 'wrong_value'){$badGrowth[$firstFlat-4].opcode=[Reflection.Emit.OpCodes]::Ldc_R4;$badGrowth[$firstFlat-4].operand=[single]0}
         elseif($corruption -eq 'wrong_local'){
-            $accordLoad=@($badGrowth | Where-Object {$_.operand -is [Reflection.MethodInfo] -and $_.operand.DeclaringType.FullName -ceq 'ReignBeta.Diplomacy.ClanAccords.ReignClanAccordModelMath' -and $_.operand.Name -ceq 'AddFinalDelta'})
+            $accordLoad=@($badGrowth | Where-Object {$_.operand -is [Reflection.MethodInfo] -and $_.operand.DeclaringType.FullName -ceq 'Reign.Client.Diplomacy.ClanAccords.ReignClanAccordModelMath' -and $_.operand.Name -ceq 'AddFinalDelta'})
             $secondFlat=for($gi=$firstFlat+1;$gi -lt $badGrowth.Count;$gi++){if([object]::ReferenceEquals($badGrowth[$gi],$accordLoad[1])){$gi;break}}
             $badGrowth[$firstFlat-4]=[HarmonyLib.CodeInstruction]::new($badGrowth[$secondFlat-4])
         }
@@ -343,7 +343,7 @@ try {
             $secondFlat=-1
             for($gi=$firstFlat+1;$gi -lt $badGrowth.Count;$gi++){
                 $operand=$badGrowth[$gi].operand
-                if($operand -is [Reflection.MethodInfo] -and $operand.DeclaringType.FullName -ceq 'ReignBeta.Diplomacy.ClanAccords.ReignClanAccordModelMath' -and $operand.Name -ceq 'AddFinalDelta'){$secondFlat=$gi;break}
+                if($operand -is [Reflection.MethodInfo] -and $operand.DeclaringType.FullName -ceq 'Reign.Client.Diplomacy.ClanAccords.ReignClanAccordModelMath' -and $operand.Name -ceq 'AddFinalDelta'){$secondFlat=$gi;break}
             }
             if($secondFlat -lt 4){throw 'Missing accord adapter for the duplicate-government negative control.'}
             $badGrowth[$secondFlat-4]=[HarmonyLib.CodeInstruction]::new($badGrowth[$firstFlat-4])
@@ -352,7 +352,7 @@ try {
         if(Test-GovernmentHearthPath $badGrowth){throw ('Invalid government hearth integration accepted: '+$corruption)}
     }
     $numberType=$campaign.GetType('TaleWorlds.CampaignSystem.ExplainedNumber',$true)
-    $flatAdapter=$client.GetType('ReignBeta.Diplomacy.ClanAccords.ReignClanAccordModelMath',$true).GetMethod('AddFinalDelta',$static)
+    $flatAdapter=$client.GetType('Reign.Client.Diplomacy.ClanAccords.ReignClanAccordModelMath',$true).GetMethod('AddFinalDelta',$static)
     $numberCtor=$numberType.GetConstructor([Type[]]@([single],[bool],[TaleWorlds.Localization.TextObject]))
     $nativeFactor=$numberType.GetMethod('AddFactor',$instance)
     $nativeResult=$numberType.GetProperty('ResultNumber',$instance)
@@ -415,7 +415,7 @@ try {
     $upgradePrefixBody=@($read.Invoke($null,[object[]]@($patches.GetMethod('AutomaticUpgradePrefix',$static),$null)))
     if(@($upgradePrefixBody | Where-Object {$_.operand -eq $upgradePayer}).Count -ne 1){throw 'Automatic upgrade funding gate did not use its verified native payer selection.'}
     $upgradePayerBinding=$true
-    $tariffs=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignWarEconomyTariffs',$true)
+    $tariffs=$client.GetType('Reign.Client.WorldSimulation.Economy.ReignWarEconomyTariffs',$true)
     $saleTarget=$campaign.GetType('TaleWorlds.CampaignSystem.Actions.SellItemsAction',$true).GetMethod('ApplyInternal',$static)
     $nativeSale=$read.Invoke($null,[object[]]@($saleTarget,$null))
     $saleOperands=@($nativeSale | ForEach-Object {,$_.operand});$saleCodes=@($nativeSale | ForEach-Object {$_.opcode})
@@ -505,8 +505,8 @@ try {
     $priceCalls=@($read.Invoke($null,[object[]]@($priceObserver,$null)) | Where-Object {$_.operand -is [Reflection.MethodInfo] -and $_.operand.Name -eq 'GetItemPrice'})
     if($priceCalls.Count -ne 1){throw 'Tariff price observation must call the actual native price exactly once.'}
     if([int]$diagnostics['tariffCollectionVersion'].Value -ne 3 -or [int]$diagnostics['foodMarketVersion'].Value -ne 3){throw 'Purchase or consumption evidence version is stale.'}
-    $foodMarket=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignWarEconomyFoodMarket',$true)
-    $priorityPolicy=$core.GetType('ReignBeta.WorldSimulation.Economy.ReignWarEconomyPolicy',$true)
+    $foodMarket=$client.GetType('Reign.Client.WorldSimulation.Economy.ReignWarEconomyFoodMarket',$true)
+    $priorityPolicy=$core.GetType('Reign.Client.WorldSimulation.Economy.ReignWarEconomyPolicy',$true)
     $priorityMethod=$priorityPolicy.GetMethod('NeedsSubsistencePriority',$static)
     if($null -eq $priorityMethod){throw 'Compiled subsistence forecast method missing.'}
     if(-not $priorityMethod.Invoke($null,[object[]]@([double]87.7,[double]400,[double]-76,[double]44)) -or
@@ -521,8 +521,8 @@ try {
     if([int]$census['version'].Value -ne 2 -or [int]$census['subsistencePolicyVersion'].Value -ne 3 -or [int]$census['maximumSettlements'].Value -ne 256 -or
         [bool]$census['available'].Value -or [int]$census['dropped'].Value -ne 0 -or [int]$census['errors'].Value -ne 0){throw 'A fresh offline food census fabricated native evidence.'}
     $nativeFoodCensusBounded=$true
-    $reliefPolicy=$core.GetType('ReignBeta.WorldSimulation.Economy.ReignWarEconomyPolicy',$true)
-    $holdingType=$core.GetType('ReignBeta.WorldSimulation.Economy.ReignWarEconomyPolicy+Holding',$true)
+    $reliefPolicy=$core.GetType('Reign.Client.WorldSimulation.Economy.ReignWarEconomyPolicy',$true)
+    $holdingType=$core.GetType('Reign.Client.WorldSimulation.Economy.ReignWarEconomyPolicy+Holding',$true)
     $reliefInputs=[Array]::CreateInstance($holdingType,5)
     for($i=0;$i -lt 5;$i++){
         $holding=[Activator]::CreateInstance($holdingType)
@@ -542,7 +542,7 @@ try {
     if([int]$scaledPlan.GetType().GetField('Version').GetValue($scaledPlan) -ne 2 -or
         [Math]::Abs($scaledDelivered-73) -gt .00001 -or [Math]::Abs($legacyDelivered-15) -gt .00001 -or
         [double]$holdingType.GetField('Stock').GetValue($reliefInputs.GetValue(0)) -ne 15){throw 'Compiled relief policy did not conserve its inputs or distinguish the chronic-recipient cap.'}
-    $reliefBehavior=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignEconomyCampaignBehavior',$true)
+    $reliefBehavior=$client.GetType('Reign.Client.WorldSimulation.Economy.ReignEconomyCampaignBehavior',$true)
     [Runtime.CompilerServices.RuntimeHelpers]::PrepareMethod($reliefBehavior.GetMethod('ReliefDiagnostics',[Reflection.BindingFlags]'Instance,Public,NonPublic').MethodHandle)
     $reliefPolicyProbe=$true
     $tariffBinding=$true
@@ -580,7 +580,7 @@ try {
     if($financeSites -ne 2){throw 'Expected one actual payout and one native budget-credit call.'}
     $financeModel=$campaign.GetType('TaleWorlds.CampaignSystem.GameComponents.DefaultClanFinanceModel',$true)
     $support=$financeModel.GetMethod('AddIncomeFromKingdomBudget',$instance)
-    $service=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignMilitaryServiceEligibility',$true)
+    $service=$client.GetType('Reign.Client.WorldSimulation.Economy.ReignMilitaryServiceEligibility',$true)
     $commanderScore=$campaign.GetType('TaleWorlds.CampaignSystem.CampaignBehaviors.HeroSpawnCampaignBehavior',$true).GetMethod('GetHeroPartyCommandScore',$instance)
     if($registered['NpcCommanderEligibilityPrefix'] -ne $commanderScore){throw 'NPC fallback eligibility is not bound to the actual command score.'}
     $selector=$commanderScore.DeclaringType.GetMethod('GetBestAvailableCommander',$instance)
@@ -616,7 +616,7 @@ public static class ReignFinanceStanceFixture
 }
 '@
     $stanceOwner=[HarmonyLib.Harmony]::new('com.bannerlordreign.isolated.finance-stance')
-    $atWar=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignMilitaryReadiness',$true).GetMethod('AtWar',$static)
+    $atWar=$client.GetType('Reign.Client.WorldSimulation.Economy.ReignMilitaryReadiness',$true).GetMethod('AtWar',$static)
     $stanceOwner.Patch($atWar,[HarmonyLib.HarmonyMethod]::new([ReignFinanceStanceFixture].GetMethod('ReadStance')),$null,$null,$null) | Out-Null
     try {
     [ReignFinanceStanceFixture]::AtWar=$true
@@ -716,7 +716,7 @@ public static class ReignFinanceStanceFixture
 
     } finally {$currentGameField.SetValue($null,$priorGame)}
     } finally {$stanceOwner.UnpatchAll($stanceOwner.Id)}
-    foreach($route in @(@('ReignBeta.WorldSimulation.World.ReignRegularActionExecutor','CreateParty'),@('ReignBeta.WorldSimulation.CampaignCommands.ReignCampaignCommandBehavior','ApplyNativeOrder'))){
+    foreach($route in @(@('Reign.Client.WorldSimulation.World.ReignRegularActionExecutor','CreateParty'),@('Reign.Client.WorldSimulation.CampaignCommands.ReignCampaignCommandBehavior','ApplyNativeOrder'))){
         $routeType=$client.GetType($route[0],$true)
         $routeMethod=$routeType.GetMethod($route[1],[Reflection.BindingFlags]'Instance,Static,Public,NonPublic')
         $routeBody=@($read.Invoke($null,[object[]]@($routeMethod,$null)))
@@ -877,8 +877,8 @@ public static class ReignFinanceStanceFixture
         $script:economyRoots+=,$navalRoot
         $naval=[Reflection.Assembly]::LoadFrom($navalPath)
         $patches.GetMethod('ApplyNavalRecruitment',$static).Invoke($null,@()) | Out-Null
-        $navalFunding=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignWarEconomyNaval',$true)
-        $navalOwner='com.bannerlordreign.reignbeta.economy.naval'
+        $navalFunding=$client.GetType('Reign.Client.WorldSimulation.Economy.ReignWarEconomyNaval',$true)
+        $navalOwner='com.bannerlordreign.reign.economy.naval'
         $navalBindings=$navalFunding.GetField('Bound',$static).GetValue($null)
         $navalCost=$naval.GetType('NavalDLC.GameComponents.NavalDLCShipCostModel',$true)
         $navalDistribution=$naval.GetType('NavalDLC.CampaignBehaviors.NavalShipDistributionCampaignBehavior',$true)
@@ -941,7 +941,7 @@ public static class ReignFinanceStanceFixture
         $saveInstructions=$read.Invoke($null,[object[]]@($nativeSave,$null))
         $shipList=[Collections.Generic.List[TaleWorlds.CampaignSystem.Naval.Ship]]
         if(@($saveInstructions | Where-Object {$_.opcode -eq [Reflection.Emit.OpCodes]::Ldtoken -and $_.operand -eq $shipList}).Count -ne 1){throw 'Native ship-reference list has no save registration.'}
-        $behaviorType=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignEconomyCampaignBehavior',$true)
+        $behaviorType=$client.GetType('Reign.Client.WorldSimulation.Economy.ReignEconomyCampaignBehavior',$true)
         $isolatedBehavior=[Activator]::CreateInstance($behaviorType)
         $nativeShip=$campaign.GetType('TaleWorlds.CampaignSystem.Naval.Ship',$true)
         $hullField=$nativeShip.GetField('ShipHull',$instance)
@@ -950,7 +950,7 @@ public static class ReignFinanceStanceFixture
         $shipIds=$behaviorType.GetField('NavalShipIds',$instance).GetValue($isolatedBehavior)
         $economy=$behaviorType.GetProperty('EconomyState',$instance).GetValue($isolatedBehavior,$null)
         $acquisitions=$economy.GetType().GetField('NavalAcquisitions',$instance).GetValue($economy)
-        $acquisitionType=$core.GetType('ReignBeta.WorldSimulation.Economy.EconomyShipAcquisition',$true)
+        $acquisitionType=$core.GetType('Reign.Client.WorldSimulation.Economy.EconomyShipAcquisition',$true)
         foreach($id in @('isolated_ship_a','isolated_ship_b')){
             $ship=[Runtime.Serialization.FormatterServices]::GetUninitializedObject($nativeShip)
             $hullField.SetValue($ship,$hull)
@@ -1041,7 +1041,7 @@ public static class ReignFinanceStanceFixture
         $navalName='NavalDLCVillageProductionCalculatorModel'
         $outerType=$naval.GetType(('NavalDLC.GameComponents.'+$navalName),$true)
         $outer=[Runtime.Serialization.FormatterServices]::GetUninitializedObject($outerType)
-        $reignType=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignVillageProductionCalculatorModel',$true)
+        $reignType=$client.GetType('Reign.Client.WorldSimulation.Economy.ReignVillageProductionCalculatorModel',$true)
         $inner=[Runtime.Serialization.FormatterServices]::GetUninitializedObject($reignType)
         $describe=$patches.GetMethod('ModelRoute',$static)
         $probeArgs=[object[]]@($outer,$reignType,$navalName)
@@ -1053,11 +1053,11 @@ public static class ReignFinanceStanceFixture
            $reviewed.route -ne 'reviewed_naval_base' -or $reviewed.baseModel -ne $reignType.FullName){
             throw 'Native War Sails base-model coverage did not distinguish exact delegation from unsupported routes.'
         }
-        $controls=$testing.GetType('ReignBeta.KingdomEvents.Campaign.ReignKingdomEventTestControls',$true)
+        $controls=$testing.GetType('Reign.Client.KingdomEvents.Campaign.ReignKingdomEventTestControls',$true)
         $observeRegistered=$controls.GetMethod('WithRegisteredEconomyModel',$static).MakeGenericMethod([type[]]@([object]))
         $prosperityWrapper='NavalDLCSettlementProsperityModel'
         $prosperityOuterType=$naval.GetType(('NavalDLC.GameComponents.'+$prosperityWrapper),$true)
-        $prosperityType=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignSettlementProsperityModel',$true)
+        $prosperityType=$client.GetType('Reign.Client.WorldSimulation.Economy.ReignSettlementProsperityModel',$true)
         $prosperityOuter=[Runtime.Serialization.FormatterServices]::GetUninitializedObject($prosperityOuterType)
         $prosperityInner=[Runtime.Serialization.FormatterServices]::GetUninitializedObject($prosperityType)
         $seen=[Collections.Generic.List[object]]::new()
@@ -1096,11 +1096,11 @@ public static class ReignFinanceStanceFixture
         $navalRoute='verified_binding'
     }
     $persistenceFields=0
-    $savedField=$testing.GetType('ReignBeta.WorldSimulation.Economy.ReignWarEconomyTestHost',$true).GetMethod('SavedField',$static)
+    $savedField=$testing.GetType('Reign.Client.WorldSimulation.Economy.ReignWarEconomyTestHost',$true).GetMethod('SavedField',$static)
     foreach($entry in @{
-        'ReignBeta.Court.Campaign.ReignCourtCampaignBehavior'=@('_rulerDocketState','_economicReportState','_operations','_obligations','_appliedNativeCommandIds');
-        'ReignBeta.Government.Campaign.ReignGovernmentCampaignBehavior'=@('_governments','_resolutions','_edicts');
-        'ReignBeta.Diplomacy.ClanAccords.ReignClanAccordsCampaignBehavior'=@('_state')
+        'Reign.Client.Court.Campaign.ReignCourtCampaignBehavior'=@('_rulerDocketState','_economicReportState','_operations','_obligations','_appliedNativeCommandIds');
+        'Reign.Client.Government.Campaign.ReignGovernmentCampaignBehavior'=@('_governments','_resolutions','_edicts');
+        'Reign.Client.Diplomacy.ClanAccords.ReignClanAccordsCampaignBehavior'=@('_state')
     }.GetEnumerator()){
         $ownerType=$client.GetType($entry.Key,$true)
         foreach($fieldName in $entry.Value){
@@ -1108,7 +1108,7 @@ public static class ReignFinanceStanceFixture
             $persistenceFields++
         }
     }
-    $governmentType=$client.GetType('ReignBeta.Government.Campaign.ReignGovernmentCampaignBehavior',$true)
+    $governmentType=$client.GetType('Reign.Client.Government.Campaign.ReignGovernmentCampaignBehavior',$true)
     $isolatedGovernment=[Runtime.Serialization.FormatterServices]::GetUninitializedObject($governmentType)
     $edictsField=$governmentType.GetField('_edicts',$instance)
     $isolatedEdicts=[Activator]::CreateInstance($edictsField.FieldType)
@@ -1121,7 +1121,7 @@ public static class ReignFinanceStanceFixture
     $after=$savedField.Invoke($null,[object[]]@($isolatedGovernment,'_edicts')).ToString()
     if($before -eq $after -or $isolatedEdicts.Count -ne 1 -or $budget.GetValue($edict,$null) -ne 37){throw 'Saved escrow evidence failed to observe a real value change without mutation.'}
     $persistedAidObserved=$true
-    $testHost=$testing.GetType('ReignBeta.WorldSimulation.Economy.ReignWarEconomyTestHost',$true)
+    $testHost=$testing.GetType('Reign.Client.WorldSimulation.Economy.ReignWarEconomyTestHost',$true)
     $financeInput=[Newtonsoft.Json.Linq.JArray]::Parse('[{"clanId":"one","cash":123,"dailyIncome":17,"incomeModelLines":[1]}]')
     $financeBefore=$financeInput.ToString()
     $financeResult=$testHost.GetMethod('FinanceSnapshot',$static).Invoke($null,[object[]](,$financeInput))
@@ -1130,7 +1130,7 @@ public static class ReignFinanceStanceFixture
     $villageType=$campaign.GetType('TaleWorlds.CampaignSystem.Settlements.Village',$true)
     $villageState=$villageType.GetField('_villageState',$instance)
     $isolatedVillage=[Runtime.Serialization.FormatterServices]::GetUninitializedObject($villageType)
-    $productionType=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignVillageProductionCalculatorModel',$true)
+    $productionType=$client.GetType('Reign.Client.WorldSimulation.Economy.ReignVillageProductionCalculatorModel',$true)
     $isolatedProduction=[Runtime.Serialization.FormatterServices]::GetUninitializedObject($productionType)
     foreach($stateName in @('Looted','BeingRaided')){
         $villageState.SetValue($isolatedVillage,[Enum]::Parse($villageState.FieldType,$stateName))
@@ -1138,7 +1138,7 @@ public static class ReignFinanceStanceFixture
         $goods=$productionType.GetMethod('CalculateDailyProductionAmount',$instance).Invoke($isolatedProduction,[object[]]@($isolatedVillage,$null))
         if($food -ne 0 -or $goods.ResultNumber -ne 0){throw 'Non-functioning village quoted nonzero output.'}
     }
-    $foodType=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignSettlementFoodModel',$true)
+    $foodType=$client.GetType('Reign.Client.WorldSimulation.Economy.ReignSettlementFoodModel',$true)
     $isolatedFood=[Runtime.Serialization.FormatterServices]::GetUninitializedObject($foodType)
     if($foodType.GetProperty('NumberOfMenOnGarrisonToEatOneFood',$instance).GetValue($isolatedFood,$null) -ne 25){throw 'Garrison food baseline did not apply.'}
     $counter=$patches.GetMethod('ObserveWithoutQuartering',$static)
@@ -1157,7 +1157,7 @@ public static class ReignFinanceStanceFixture
     $quarterRewritten=@($patches.GetMethod('RegularTroopWageTranspiler',$static).Invoke($null,[object[]]@(,$quarterOriginal)))
     $quarterGetter=$campaign.GetType('TaleWorlds.CampaignSystem.CharacterObject',$true).GetProperty('TroopWage',$instance).GetGetMethod()
     if(@($quarterRewritten | Where-Object {$_.operand -eq $quarterGetter}).Count -ne 2){throw 'Field wage hook changed a hero salary quote.'}
-    $fieldUnit=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignWarEconomyOptions',$true).GetMethod('UnitWage',$static)
+    $fieldUnit=$client.GetType('Reign.Client.WorldSimulation.Economy.ReignWarEconomyOptions',$true).GetMethod('UnitWage',$static)
     $fieldSites=@(for($qi=0;$qi -lt $quarterRewritten.Count;$qi++){if($quarterRewritten[$qi].operand -eq $fieldUnit){$qi}})
     if($fieldSites.Count -ne 1 -or $quarterRewritten[$fieldSites[0]-1].opcode -ne [Reflection.Emit.OpCodes]::Ldarg_1 -or $quarterRewritten[$fieldSites[0]+3].opcode -ne [Reflection.Emit.OpCodes]::Mul){throw 'Field wage helper did not replace only the regular quote before count multiplication.'}
     $optionsType=[Reign.Core.Contracts.Economy.WarEconomyOptions]
@@ -1166,7 +1166,7 @@ public static class ReignFinanceStanceFixture
     for($ti=0;$ti -lt $fieldExpected.Count;$ti++){
         if($fieldOptions.TroopWage($ti,$false,0) -ne $fieldExpected[$ti] -or $fieldOptions.TroopWage($ti,$true,0) -ne [Math]::Truncate($fieldExpected[$ti]*1.5)){throw 'Compiled field wage schedule or mercenary premium changed.'}
     }
-    $preferences=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignWarEconomyOptions',$true)
+    $preferences=$client.GetType('Reign.Client.WorldSimulation.Economy.ReignWarEconomyOptions',$true)
     $readPreferences=$preferences.GetMethod('TryRead',$static)
     $preferenceEnvelope=[Newtonsoft.Json.Linq.JObject]::new()
     $preferenceEnvelope['version']=[Newtonsoft.Json.Linq.JValue]::new([long]1)
@@ -1225,9 +1225,9 @@ public static class ReignFinanceStanceFixture
         }
     }
     $peaceFieldHardCapBinding=$true
-    $peaceQuote=$core.GetType('ReignBeta.WorldSimulation.Economy.ReignWarEconomyPolicy',$true).GetMethod('PeaceGarrisonWage',$static)
+    $peaceQuote=$core.GetType('Reign.Client.WorldSimulation.Economy.ReignWarEconomyPolicy',$true).GetMethod('PeaceGarrisonWage',$static)
     if($peaceQuote.Invoke($null,[object[]]@(2501.0)) -ne 625.25 -or $peaceQuote.Invoke($null,[object[]]@(0.0)) -ne 0){throw 'Peace garrison wage is not exactly a quarter before payroll rounding.'}
-    $wageAdapter=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignWarEconomyOptions',$true)
+    $wageAdapter=$client.GetType('Reign.Client.WorldSimulation.Economy.ReignWarEconomyOptions',$true)
     $wageMobileType=$campaign.GetType('TaleWorlds.CampaignSystem.Party.MobileParty',$true)
     $wageGarrison=[Runtime.Serialization.FormatterServices]::GetUninitializedObject($wageMobileType)
     $wageMobileType.GetProperty('IsGarrison',$instance).SetValue($wageGarrison,$true,$null)
@@ -1246,12 +1246,12 @@ public static class ReignFinanceStanceFixture
        @($nativeWageIl | Where-Object {$_.operand -is [Reflection.MethodInfo] -and $_.operand.Name -eq 'get_ResultNumber'}).Count -ne 1){throw 'Native payroll integer conversion changed.'}
     $financeWageIl=@([HarmonyLib.PatchProcessor]::GetOriginalInstructions($registered['NativeWagePaymentPostfix']))
     if(@($financeWageIl | Where-Object {$_.operand -eq $nativeWageGetter}).Count -ne 1){throw 'Native payroll no longer reads the observed party total.'}
-    foreach($quoteMethod in @($client.GetType('ReignBeta.WorldSimulation.Economy.ReignWarEconomyTransactions',$true).GetMethod('AdditionalWages',$static),$wageAdapter.GetMethod('FinalUnitWage',$static))){
+    foreach($quoteMethod in @($client.GetType('Reign.Client.WorldSimulation.Economy.ReignWarEconomyTransactions',$true).GetMethod('AdditionalWages',$static),$wageAdapter.GetMethod('FinalUnitWage',$static))){
         $quoteIl=@([HarmonyLib.PatchProcessor]::GetOriginalInstructions($quoteMethod))
         if(@($quoteIl | Where-Object {$_.operand -is [Reflection.MethodInfo] -and $_.operand.Name -eq 'get_RoundedResultNumber'}).Count -ne 0 -or
            @($quoteIl | Where-Object {$_.opcode -eq [Reflection.Emit.OpCodes]::Conv_I4}).Count -lt 2){throw 'Final wage quote and native payroll use different integer conversion.'}
     }
-    $readiness=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignMilitaryReadiness',$true)
+    $readiness=$client.GetType('Reign.Client.WorldSimulation.Economy.ReignMilitaryReadiness',$true)
     $pressureParser=$readiness.GetMethod('TryParsePressure',$static)
     $validPressure=[Newtonsoft.Json.Linq.JObject]::Parse('{"version":1,"complete":true,"campaignId":"test","timelineId":"main","pairs":[{"actor_kingdom_id":"a","target_kingdom_id":"b","pressure_value":100,"dominant_channel":"frontier"},{"actor_kingdom_id":"b","target_kingdom_id":"a","pressure_value":-100,"dominant_channel":null},{"actor_kingdom_id":"a","target_kingdom_id":"c","pressure_value":0}]}')
     $parseArguments=[object[]]@($validPressure,'test','main',$null)
@@ -1332,7 +1332,7 @@ public static class ReignFinanceStanceFixture
         $expected=$fastRandom.GetMethod('NextFloat',$instance).Invoke($expectedRng,@())
         $floatProperty=$mbRandom.GetProperty('RandomFloat',$static)
         $sample=[Func[single]]{return [single]$floatProperty.GetValue($null,$null)}
-        $observer=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignVillageProductionCalculatorModel',$true).GetMethod('ObserveWithoutRandomAdvance',$static)
+        $observer=$client.GetType('Reign.Client.WorldSimulation.Economy.ReignVillageProductionCalculatorModel',$true).GetMethod('ObserveWithoutRandomAdvance',$static)
         $first=$observer.Invoke($null,[object[]]@($sample))
         $second=$observer.Invoke($null,[object[]]@($sample))
         if($first -ne $expected -or $second -ne $expected){throw 'Production quotation changed the native random stream.'}
@@ -1353,7 +1353,7 @@ public static class ReignFinanceStanceFixture
     $patches.GetMethod('Unapply',$static).Invoke($null,@()) | Out-Null
     if($navalFundingBinding){foreach($target in $expectedNaval.Values){$info=[HarmonyLib.Harmony]::GetPatchInfo($target);if($null -ne $info -and $info.Owners.Contains($navalOwner)){throw 'Naval funding hook remained installed.'}}}
     foreach($target in $targets){$info=[HarmonyLib.Harmony]::GetPatchInfo($target);if($null -ne $info -and $info.Owners.Contains($owner)){throw 'Economy hook remained installed.'}}
-    $raidFood=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignRaidFoodDisruption',$true)
+    $raidFood=$client.GetType('Reign.Client.WorldSimulation.Economy.ReignRaidFoodDisruption',$true)
     try {
         $raidFood.GetMethod('Install',$static).Invoke($null,@()) | Out-Null
         # Reproduce the native save-load crash with a real component whose runtime
@@ -1384,7 +1384,7 @@ public static class ReignFinanceStanceFixture
         if($beforeIndex -lt 0 -or $teardownIndex -le $beforeIndex){throw 'Native raid-finalization dispatch no longer precedes component teardown.'}
         foreach($entry in $raidHooks.GetEnumerator()) {
             $info=[HarmonyLib.Harmony]::GetPatchInfo($entry.Value)
-            $owned=@(@($info.Prefixes)+@($info.Postfixes)+@($info.Transpilers)+@($info.Finalizers) | Where-Object {$_.owner -eq 'com.bannerlordreign.reignbeta.raidfood' -and $_.PatchMethod.Name -eq $entry.Key})
+            $owned=@(@($info.Prefixes)+@($info.Postfixes)+@($info.Transpilers)+@($info.Finalizers) | Where-Object {$_.owner -eq 'com.bannerlordreign.reign.raidfood' -and $_.PatchMethod.Name -eq $entry.Key})
             if($owned.Count -ne 1){throw ('Raid food hook duplicated or missing: '+$entry.Key)}
             [Runtime.CompilerServices.RuntimeHelpers]::PrepareMethod($owned[0].PatchMethod.MethodHandle)
         }
@@ -1408,7 +1408,7 @@ public static class ReignFinanceStanceFixture
             $foodArgs=[object[]]@($null,$number);$applyFood.Invoke($null,$foodArgs) | Out-Null
             if($explainedType.GetProperty('ResultNumber',$instance).GetValue($foodArgs[1],$null) -ne 0){throw 'Non-functioning or negative native food result was resurrected.'}
         }
-        $fixture=$testing.GetType('ReignBeta.WorldSimulation.Economy.ReignRaidFoodTestHost',$true)
+        $fixture=$testing.GetType('Reign.Client.WorldSimulation.Economy.ReignRaidFoodTestHost',$true)
         $jsonRestored=$fixture.GetMethod('RestoredJson',$static)
         $valuesRestored=$fixture.GetMethod('RecoveryValuesMatch',$static)
         foreach($fraction in @([single]0.05,[single]0.325,[single]0.4999997913837433)){
@@ -1422,7 +1422,7 @@ public static class ReignFinanceStanceFixture
             $afterValues.Clear();$afterValues.Add('Fraction',$fraction)
             if($jsonRestored.Invoke($null,[object[]]@($savedValues,$afterValues)) -or $valuesRestored.Invoke($null,[object[]]@($beforeValues,$afterValues))){throw 'Changed recovery identity passed restoration verification.'}
         }
-        $fixtureScope=New-Object HarmonyLib.Harmony('com.bannerlordreign.reignbeta.raidfood.offlinebinding')
+        $fixtureScope=New-Object HarmonyLib.Harmony('com.bannerlordreign.reign.raidfood.offlinebinding')
         try {
             if(Test-Path -LiteralPath $navalPath){
                 $fixtureComponent=$fixture.GetMethod('FishingComponentType',$static).Invoke($null,[object[]]@($fishType))
@@ -1438,9 +1438,9 @@ public static class ReignFinanceStanceFixture
             foreach($name in @('Run','Partial','Probe','Fishing','ScopedDefenderCount','PlannedOneFish')){[Runtime.CompilerServices.RuntimeHelpers]::PrepareMethod($fixture.GetMethod($name,$static).MethodHandle)}
         } finally {$fixtureScope.UnpatchAll($fixtureScope.Id)}
         @{schema='reign-raid-food-hook-probe-v1';boundHooks=$raidHooks.Count;exactlyOnce=$true;fixtureBinding=$true;savedNativeIdentity=$true;unboundLoadCases=4;unboundNativeBacklinkPreserved=$true;nativeGameplayAcceptance=$false;providerCalls=0;campaignMutations=0} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $EvidenceDirectory 'raid-food-hooks.json') -Encoding UTF8
-    } finally {$raidFood.GetField('_harmony',$static).GetValue($null).UnpatchAll('com.bannerlordreign.reignbeta.raidfood')}
+    } finally {$raidFood.GetField('_harmony',$static).GetValue($null).UnpatchAll('com.bannerlordreign.reign.raidfood')}
     # Separate owner: no campaign, no native time, no provider or roster mutation.
-    $medical=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignMedicalDischarge',$true)
+    $medical=$client.GetType('Reign.Client.WorldSimulation.Economy.ReignMedicalDischarge',$true)
     $medical.GetMethod('Install',$static).Invoke($null,@()) | Out-Null
     try {
         if($medical.GetField('BindingError',$static).GetValue($null)){throw 'Medical binding failed.'}
@@ -1480,8 +1480,8 @@ public static class ReignFinanceStanceFixture
         $medicalBinding=$true
     } finally {[HarmonyLib.Harmony]::new('com.bannerlordreign.medical-discharge.v1').UnpatchAll('com.bannerlordreign.medical-discharge.v1')}
     # Preserve the baseline-only hook count before observing the optional naval entry routes.
-    $caravans=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignNpcCaravanInvestments',$true)
-    $caravanPatchOwner='com.bannerlordreign.reignbeta.npccaravaninvestment'
+    $caravans=$client.GetType('Reign.Client.WorldSimulation.Economy.ReignNpcCaravanInvestments',$true)
+    $caravanPatchOwner='com.bannerlordreign.reign.npccaravaninvestment'
     $tradeBehaviors=@($campaign.GetType('TaleWorlds.CampaignSystem.CampaignBehaviors.CaravansCampaignBehavior',$true))
     $caravanNavalDll=Join-Path $BannerlordPath 'Modules\NavalDLC\bin\Win64_Shipping_Client\NavalDLC.dll'
     if([IO.File]::Exists($caravanNavalDll)){
@@ -1507,8 +1507,8 @@ public static class ReignFinanceStanceFixture
         }
         $caravanSettlementBinding=$true
     } finally {[HarmonyLib.Harmony]::new($caravanPatchOwner).UnpatchAll($caravanPatchOwner)}
-    $quietTrade=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignQuietTownTrade',$true)
-    $quietOwner='com.bannerlordreign.reignbeta.quiettowntrade'
+    $quietTrade=$client.GetType('Reign.Client.WorldSimulation.Economy.ReignQuietTownTrade',$true)
+    $quietOwner='com.bannerlordreign.reign.quiettowntrade'
     try {
         $quietTrade.GetMethod('Install',$static).Invoke($null,@()) | Out-Null
         if(-not $quietTrade.GetField('_bound',$static).GetValue($null)){
@@ -1550,7 +1550,7 @@ public static class ReignFinanceStanceFixture
                 throw "Quiet-town route reach classified $($case[6]) as $result."
             }
         }
-        $quietFreight=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignQuietFreight',$true)
+        $quietFreight=$client.GetType('Reign.Client.WorldSimulation.Economy.ReignQuietFreight',$true)
         $distanceWeight=$quietFreight.GetMethod('DistanceWeight',$static)
         $defaultOptions=$distanceWeight.GetParameters()[1].ParameterType.GetProperty('Defaults').GetValue($null)
         foreach($case in @(@(0,0),@(1,0),@(2.5,.5),@(4,1),@(8,1))){

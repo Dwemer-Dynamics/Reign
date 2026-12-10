@@ -1,6 +1,6 @@
 using Newtonsoft.Json.Linq;
-using ReignBeta.Court.Campaign;
-using ReignBeta.WorldSimulation.Arrests;
+using Reign.Client.Court.Campaign;
+using Reign.Client.WorldSimulation.Arrests;
 using Reign.Mcp.Server;
 
 namespace Reign.Mcp.Tests;
@@ -64,7 +64,7 @@ public sealed class ArrestTestingToolsTests
     public void NativeEspionageEvidenceUsesTheCurrentExposedAssignmentWithoutUnscopedActionHistory()
     {
         string source = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(TestOptions.FindWorkspace(), "ReignBeta"), "ReignCourtWorldBridge.cs"));
+            Path.Combine(TestOptions.FindWorkspace(), "Reign"), "ReignCourtWorldBridge.cs"));
         int start = source.IndexOf("bool ICourtWorldBridge.HasExposedAgentEvidence(", StringComparison.Ordinal);
         Assert.True(start >= 0, "The native espionage evidence bridge is missing.");
         int end = source.IndexOf("bool ICourtWorldBridge.HasPublicMurderArrestEvidence(", start, StringComparison.Ordinal);
@@ -255,11 +255,11 @@ public sealed class ArrestTestingToolsTests
     {
         var workspace = TestOptions.FindWorkspace();
         string behavior = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(workspace, "ReignBeta"),
+            Path.Combine(workspace, "Reign"),
             "ReignArrestCampaignBehavior.cs",
             "/src/Modules/WorldSimulation/Arrests/"));
         string host = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(workspace, "ReignBeta"),
+            Path.Combine(workspace, "Reign"),
             "ReignArrestTestHost.cs",
             "/src/Modules/WorldSimulation/Arrests/"));
 
@@ -274,7 +274,7 @@ public sealed class ArrestTestingToolsTests
             StringComparison.Ordinal);
 
         string liveClient = TestSourceLocator.PartialTypeText(TestSourceLocator.Unique(
-            Path.Combine(workspace, "ReignBeta"),
+            Path.Combine(workspace, "Reign"),
             "ReignServerClient.cs",
             "/src/Modules/Platform/Integration/"));
         Assert.Contains("internal static string ActiveNativeSaveName()", liveClient,
@@ -288,7 +288,7 @@ public sealed class ArrestTestingToolsTests
     {
         var workspace = TestOptions.FindWorkspace();
         string behavior = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(workspace, "ReignBeta"),
+            Path.Combine(workspace, "Reign"),
             "ReignArrestCampaignBehavior.cs",
             "/src/Modules/WorldSimulation/Arrests/"));
 
@@ -322,7 +322,7 @@ public sealed class ArrestTestingToolsTests
         Assert.Contains("if i arrest", source, StringComparison.Ordinal);
         Assert.Contains("would arrest", source, StringComparison.Ordinal);
         Assert.Contains("arrest_reason_required", File.ReadAllText(
-            TestSourceLocator.Unique(Path.Combine(workspace, "ReignBeta"),
+            TestSourceLocator.Unique(Path.Combine(workspace, "Reign"),
                 "ReignArrestCampaignBehavior.cs",
                 "/src/Modules/WorldSimulation/Arrests/")),
             StringComparison.Ordinal);

@@ -50,7 +50,7 @@
 
 ### Existing client files
 
-- `ReignBeta/src/Integration/ReignWorldTestClient.cs` — reproducibility manifest, native context, producer clocks, and compact rebellion evidence.
+- `Reign/src/Integration/ReignWorldTestClient.cs` — reproducibility manifest, native context, producer clocks, and compact rebellion evidence.
 
 ## Shared Interfaces
 
@@ -391,7 +391,7 @@ feat: observe social reputation rumor funnel
 - Modify: `ReignServer/WorldDiplomacyDirector.cs`
 - Modify: `ReignServer/RebellionDirector.cs`
 - Modify: `ReignServer/WorldTest.cs`
-- Modify: `ReignBeta/src/Integration/ReignWorldTestClient.cs`
+- Modify: `Reign/src/Integration/ReignWorldTestClient.cs`
 
 **Interfaces:**
 - Consumes: telemetry counter/evidence interfaces.
@@ -751,7 +751,7 @@ test: verify passive world observatory at scale
 
 Ask the user to close the visible Reign Control Center/server if they are open.
 Replace installed files only while the lifetime group is stopped. Restart, if
-requested, only through `Start ReignBeta Server.cmd` or the installed visible
+requested, only through `Start Reign Server.cmd` or the installed visible
 shortcut. Never start a second listener or hidden process.
 
 - [ ] **Step 10: Execute the Stage 1 acceptance campaign**

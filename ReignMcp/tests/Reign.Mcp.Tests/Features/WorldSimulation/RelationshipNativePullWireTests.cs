@@ -1,5 +1,5 @@
 using Newtonsoft.Json.Linq;
-using ReignBeta.WorldSimulation.Campaign;
+using Reign.Client.WorldSimulation.Campaign;
 
 namespace Reign.Mcp.Tests.Features.WorldSimulation;
 

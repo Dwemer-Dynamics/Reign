@@ -1,6 +1,6 @@
 using System;
 using Newtonsoft.Json;
-using ReignBeta.Court.Campaign;
+using Reign.Client.Court.Campaign;
 using Xunit;
 
 namespace Reign.Mcp.Tests.Features.Court;

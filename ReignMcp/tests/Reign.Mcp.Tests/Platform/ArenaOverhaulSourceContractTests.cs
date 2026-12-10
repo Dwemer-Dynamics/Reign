@@ -6,7 +6,7 @@ public sealed class ArenaOverhaulSourceContractTests
     public void TeamTournamentRosterConditionHandlesMissingDisabledReason()
     {
         string root = TestOptions.FindWorkspace();
-        string source = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules",
+        string source = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
             "Arena", "ArenaOverhaul", "CampaignBehaviors", "AOArenaBehavior.cs"));
 
         Assert.Contains("string.IsNullOrEmpty(disabledText?.ToString())", source,

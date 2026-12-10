@@ -1,4 +1,4 @@
-using ReignBeta.WorldSimulation.CampaignCommands;
+using Reign.Client.WorldSimulation.CampaignCommands;
 using Newtonsoft.Json;
 using Xunit;
 

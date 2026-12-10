@@ -10,7 +10,7 @@ public sealed class RebellionTestingToolsTests
     {
         string root = TestOptions.FindWorkspace();
         string path = Path.Combine(root,
-            "ReignBeta/src/Modules/Rebellion/Campaign/ReignRebellionCampaignBehavior.CivilWar.cs");
+            "Reign/src/Modules/Rebellion/Campaign/ReignRebellionCampaignBehavior.CivilWar.cs");
         string source = File.ReadAllText(path);
         string surrender = source[source.IndexOf("public bool TrySurrender(", StringComparison.Ordinal)
             ..source.IndexOf("public bool SetPlayerClanSide(", StringComparison.Ordinal)];
@@ -49,7 +49,7 @@ public sealed class RebellionTestingToolsTests
     {
         string root = TestOptions.FindWorkspace();
         string source = File.ReadAllText(Path.Combine(root,
-            "ReignBeta/src/Modules/Rebellion/Campaign/ReignRebellionCampaignBehavior.PreparationHarness.cs"));
+            "Reign/src/Modules/Rebellion/Campaign/ReignRebellionCampaignBehavior.PreparationHarness.cs"));
         Assert.Contains("movement.ExecutionPhase = \"resolving_reunification\";", source);
         Assert.Contains("heldSurrenderRejected = !TrySurrender(challengedRuler, movement.MovementId, out _)", source);
         Assert.Contains("movement.ExecutionPhase = originalPhase;", source);
@@ -86,7 +86,7 @@ public sealed class RebellionTestingToolsTests
     {
         string workspace = TestOptions.FindWorkspace();
         string source = File.ReadAllText(Path.Combine(workspace,
-            "ReignBeta/src/Modules/Rebellion/Campaign/ReignRebellionCampaignBehavior.CivilWar.cs"));
+            "Reign/src/Modules/Rebellion/Campaign/ReignRebellionCampaignBehavior.CivilWar.cs"));
         int create = source.IndexOf("rebels = CreateRebelKingdom(", StringComparison.Ordinal);
         Assert.True(create >= 0);
         int verify = source.IndexOf("if (!HasEstablishedOutbreakAuthority(", create, StringComparison.Ordinal);
@@ -95,13 +95,13 @@ public sealed class RebellionTestingToolsTests
         int transfer = source.IndexOf("var rebelMembers", create, StringComparison.Ordinal);
         Assert.True(verify > create && callback > verify && hold > callback && transfer > hold);
         string host = File.ReadAllText(Path.Combine(workspace,
-            "ReignBeta/src/Modules/Rebellion/Testing/ReignRebellionPreparationTestHost.cs"));
+            "Reign/src/Modules/Rebellion/Testing/ReignRebellionPreparationTestHost.cs"));
         Assert.Contains("ReignSaveSyncCoordinator.CurrentVerifiedLoad", host, StringComparison.Ordinal);
         Assert.Contains("NativeCheckpointHash(save) != hash", host, StringComparison.Ordinal);
         Assert.Contains("if (!verifying)", host, StringComparison.Ordinal);
         Assert.Contains("Outbreak preparation is held pending independent operator authority.", host, StringComparison.Ordinal);
         string fixture = File.ReadAllText(Path.Combine(workspace,
-            "ReignBeta/src/Modules/Rebellion/Campaign/ReignRebellionCampaignBehavior.PreparationHarness.cs"));
+            "Reign/src/Modules/Rebellion/Campaign/ReignRebellionCampaignBehavior.PreparationHarness.cs"));
         Assert.Contains("retained.Value<string>(\"fromProcess\") == process", fixture, StringComparison.Ordinal);
         Assert.Contains("retained.Value<string>(\"fromPoint\") == point", fixture, StringComparison.Ordinal);
     }
@@ -222,7 +222,7 @@ public sealed class RebellionTestingToolsTests
     public void Native_outbreak_revalidates_authority_and_allegiance_at_callback_boundaries()
     {
         string source = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(TestOptions.FindWorkspace(),
-            "ReignBeta"), "ReignRebellionCampaignBehavior.CivilWar.cs", "/src/Modules/Rebellion/Campaign/"));
+            "Reign"), "ReignRebellionCampaignBehavior.CivilWar.cs", "/src/Modules/Rebellion/Campaign/"));
         int move = source.IndexOf("if (clan.Kingdom == parent) MoveClanToKingdom(clan, rebels);",
             StringComparison.Ordinal);
         Assert.True(move >= 0);
@@ -262,17 +262,17 @@ public sealed class RebellionTestingToolsTests
     public void Native_host_runs_distinct_profile_fixtures_and_blocks_post_report_recruitment()
     {
         string workspace = TestOptions.FindWorkspace();
-        string host = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(workspace, "ReignBeta"),
+        string host = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(workspace, "Reign"),
             "ReignRebellionPreparationTestHost.cs", "/src/Modules/Rebellion/Testing/"));
-        string behavior = TestSourceLocator.PartialTypeText(TestSourceLocator.Unique(Path.Combine(workspace, "ReignBeta"),
+        string behavior = TestSourceLocator.PartialTypeText(TestSourceLocator.Unique(Path.Combine(workspace, "Reign"),
             "ReignRebellionCampaignBehavior.cs", "/src/Modules/Rebellion/Campaign/"));
-        string correspondence = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(workspace, "ReignBeta"),
+        string correspondence = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(workspace, "Reign"),
             "ReignLiveInteractionCorrespondenceHost.cs", "/src/Modules/Dialogue/Campaign/"));
         string liveServer = TestSourceLocator.ServerFileGroupText(TestSourceLocator.Unique(Path.Combine(workspace, "ReignServer"),
             "LiveInteractionTest.cs", "/src/Modules/WorldSimulation/"));
-        string relationships = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(workspace, "ReignBeta"),
+        string relationships = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(workspace, "Reign"),
             "ReignRelationshipCampaignBehavior.cs", "/src/Modules/Relationships/Campaign/"));
-        string passiveWorld = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(workspace, "ReignBeta"),
+        string passiveWorld = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(workspace, "Reign"),
             "ReignLiveInteractionPassiveWorldHost.cs", "/src/Modules/WorldSimulation/Campaign/"));
 
         Assert.Contains("RunPreparationHarnessProfile", host, StringComparison.Ordinal);
@@ -339,7 +339,7 @@ public sealed class RebellionTestingToolsTests
             Path.Combine(workspace, "ReignServer"), "PromptCaching.cs",
             "/src/Modules/Dialogue/"));
         string client = TestSourceLocator.PartialTypeText(TestSourceLocator.Unique(
-            Path.Combine(workspace, "ReignBeta"), "ReignServerClient.cs",
+            Path.Combine(workspace, "Reign"), "ReignServerClient.cs",
             "/src/Modules/Platform/Integration/"));
 
         Assert.DoesNotContain("normalized.Contains(\"?\")", server, StringComparison.Ordinal);

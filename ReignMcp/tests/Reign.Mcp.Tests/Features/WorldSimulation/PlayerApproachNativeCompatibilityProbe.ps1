@@ -69,20 +69,20 @@ try {
     }
     $calls.Add('LordConversationsCampaignBehavior.conversation_player_liberates_prisoner_on_consequence')
     $client = [Reflection.Assembly]::LoadFrom($clientPath)
-    foreach ($typeName in @('ReignBeta.Dialogue.Campaign.ReignRescueConversationBehavior',
-        'ReignBeta.Relationships.Campaign.ReignPlayerApproachCampaignBehavior', 'ReignBeta.Platform.Integration.ReignServerClient',
-        'ReignBeta.Relationships.Integration.ReignPlayerApproachClient',
-        'ReignBeta.Relationships.UI.ReignPlayerApproachPopup')) {
+    foreach ($typeName in @('Reign.Client.Dialogue.Campaign.ReignRescueConversationBehavior',
+        'Reign.Client.Relationships.Campaign.ReignPlayerApproachCampaignBehavior', 'Reign.Client.Platform.Integration.ReignServerClient',
+        'Reign.Client.Relationships.Integration.ReignPlayerApproachClient',
+        'Reign.Client.Relationships.UI.ReignPlayerApproachPopup')) {
         $type = $client.GetType($typeName, $true)
         $types = @($type)
-        if ($typeName -notin @('ReignBeta.Platform.Integration.ReignServerClient', 'ReignBeta.Relationships.Integration.ReignPlayerApproachClient')) {
+        if ($typeName -notin @('Reign.Client.Platform.Integration.ReignServerClient', 'Reign.Client.Relationships.Integration.ReignPlayerApproachClient')) {
             # Resolve native calls inside compiler-generated async/closure bodies too.
             $types += @($type.GetNestedTypes($flags) | Where-Object { !$_.ContainsGenericParameters })
         }
         $members = @($types | ForEach-Object { $_.GetMethods($flags) } | Where-Object { !$_.ContainsGenericParameters -and !$_.IsAbstract })
         # ServerClient is a shared partial type; PlayerApproachClient holds the approach routes moved out of it.
         # Bound this proof to approach-owned calls.
-        if ($typeName -in @('ReignBeta.Platform.Integration.ReignServerClient', 'ReignBeta.Relationships.Integration.ReignPlayerApproachClient')) {
+        if ($typeName -in @('Reign.Client.Platform.Integration.ReignServerClient', 'Reign.Client.Relationships.Integration.ReignPlayerApproachClient')) {
             $members = @($members | Where-Object { $_.Name -match 'Approach|Attention' })
         }
         foreach ($method in $members) {

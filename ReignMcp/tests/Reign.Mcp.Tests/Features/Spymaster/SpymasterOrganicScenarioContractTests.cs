@@ -108,7 +108,7 @@ public sealed class SpymasterOrganicScenarioContractTests
         Assert.Contains("run irreversible Reign Spymaster test on disposable save", destructive, StringComparison.Ordinal);
 
         string passiveWorldHost = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(TestOptions.FindWorkspace(), "ReignBeta"),
+            Path.Combine(TestOptions.FindWorkspace(), "Reign"),
             "ReignLiveInteractionPassiveWorldHost.cs", "/src/"));
         Assert.Contains("Reign_Spymaster_Organic_", passiveWorldHost, StringComparison.Ordinal);
         Assert.Contains("Reign_Spymaster_Organic_Midrun_A", passiveWorldHost, StringComparison.Ordinal);
@@ -125,7 +125,7 @@ public sealed class SpymasterOrganicScenarioContractTests
     {
         string root = TestOptions.FindWorkspace();
         string ui = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"),
+            Path.Combine(root, "Reign"),
             "ReignLiveInteractionUiCalibrationHost.cs", "/src/"));
         Assert.Contains("RestoreSettlementMenuAfterCalibrationAsync", ui, StringComparison.Ordinal);
         Assert.Contains("GameMenu.ActivateGameMenu(menuId)", ui, StringComparison.Ordinal);
@@ -180,13 +180,13 @@ public sealed class SpymasterOrganicScenarioContractTests
             mcp, StringComparison.Ordinal);
 
         string uiHost = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignLiveInteractionUiCalibrationHost.cs", "/src/"));
+            Path.Combine(root, "Reign"), "ReignLiveInteractionUiCalibrationHost.cs", "/src/"));
         Assert.Contains("TryExecuteAutomationAppointmentAsync", uiHost, StringComparison.Ordinal);
         Assert.Contains("spymasterHeroId", uiHost, StringComparison.Ordinal);
         Assert.Contains("spymasterName", uiHost, StringComparison.Ordinal);
 
         string viewModel = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignSpymasterScreenVM.cs", "/src/"));
+            Path.Combine(root, "Reign"), "ReignSpymasterScreenVM.cs", "/src/"));
         Assert.Contains("DateTime.UtcNow.AddSeconds(60)", viewModel, StringComparison.Ordinal);
         Assert.Contains("_court.ServerAvailable && _court.ServerSessionOpened", viewModel,
             StringComparison.Ordinal);
@@ -198,7 +198,7 @@ public sealed class SpymasterOrganicScenarioContractTests
         Assert.Contains("ReignCourtOfficeService.IsEligible", viewModel, StringComparison.Ordinal);
 
         string courtBehavior = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignCourtCampaignBehavior.cs", "/src/"));
+            Path.Combine(root, "Reign"), "ReignCourtCampaignBehavior.cs", "/src/"));
         Assert.Contains("response.Raw?[\"currentRevision\"] != null", courtBehavior,
             StringComparison.Ordinal);
         Assert.Contains("expectedRevision = response.Revision", courtBehavior,
@@ -227,17 +227,17 @@ public sealed class SpymasterOrganicScenarioContractTests
     {
         string root = TestOptions.FindWorkspace();
         string uiHost = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignLiveInteractionUiCalibrationHost.cs", "/src/"));
+            Path.Combine(root, "Reign"), "ReignLiveInteractionUiCalibrationHost.cs", "/src/"));
         Assert.Contains("TryExecuteAutomationSocialSelectionAsync", uiHost, StringComparison.Ordinal);
         Assert.Contains("social records refreshed and selected through the production UI path", uiHost,
             StringComparison.OrdinalIgnoreCase);
 
         string manager = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignSpymasterScreenManager.cs", "/src/"));
+            Path.Combine(root, "Reign"), "ReignSpymasterScreenManager.cs", "/src/"));
         Assert.Contains("TryExecuteAutomationSocialSelectionAsync", manager, StringComparison.Ordinal);
 
         string viewModel = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignSpymasterScreenVM.cs", "/src/"));
+            Path.Combine(root, "Reign"), "ReignSpymasterScreenVM.cs", "/src/"));
         Assert.Contains("await RefreshSocialItemsAsync().ConfigureAwait(false)", viewModel,
             StringComparison.Ordinal);
         Assert.Contains("TryExecuteAutomationSelection(\"social\", value, out string error)", viewModel,
@@ -248,7 +248,7 @@ public sealed class SpymasterOrganicScenarioContractTests
     public void SpymasterHeroTargetsMatchProductionMissionEligibility()
     {
         string viewModel = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(TestOptions.FindWorkspace(), "ReignBeta"),
+            Path.Combine(TestOptions.FindWorkspace(), "Reign"),
             "ReignSpymasterScreenVM.cs", "/src/"));
         Assert.Contains("x != null && x.IsAlive && x.IsActive", viewModel,
             StringComparison.Ordinal);
@@ -264,7 +264,7 @@ public sealed class SpymasterOrganicScenarioContractTests
         Assert.Contains("foreign-noble-with-reputation", scenario, StringComparison.Ordinal);
 
         string viewModel = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignSpymasterScreenVM.cs", "/src/"));
+            Path.Combine(root, "Reign"), "ReignSpymasterScreenVM.cs", "/src/"));
         Assert.Contains("TryExecuteAutomationSocialTargetSelectionAsync", viewModel, StringComparison.Ordinal);
         Assert.Contains("ReignSpymasterMissionState.Succeeded", viewModel, StringComparison.Ordinal);
         Assert.Contains("ReignSpymasterServerClient.GetSocialStatusAsync(candidateId)", viewModel,
@@ -280,7 +280,7 @@ public sealed class SpymasterOrganicScenarioContractTests
         Assert.Contains("fresh-foreign-noble", scenario, StringComparison.Ordinal);
 
         string viewModel = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignSpymasterScreenVM.cs", "/src/"));
+            Path.Combine(root, "Reign"), "ReignSpymasterScreenVM.cs", "/src/"));
         Assert.Contains("fresh-foreign-noble", viewModel, StringComparison.Ordinal);
         Assert.Contains("DefaultIfEmpty(-1f).Max()", viewModel, StringComparison.Ordinal);
     }
@@ -297,13 +297,13 @@ public sealed class SpymasterOrganicScenarioContractTests
         Assert.Contains("verify_controlled_outcomes", scenario, StringComparison.Ordinal);
 
         string viewModel = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignSpymasterScreenVM.cs", "/src/"));
+            Path.Combine(root, "Reign"), "ReignSpymasterScreenVM.cs", "/src/"));
         Assert.Contains("stable-fresh-foreign-noble", viewModel, StringComparison.Ordinal);
         Assert.Contains("!candidate.Hero.IsPrisoner", viewModel, StringComparison.Ordinal);
         Assert.Contains("candidate.Hero.PartyBelongedTo == null", viewModel, StringComparison.Ordinal);
 
         string runtime = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignSpymasterTestRuntime.cs", "/src/"));
+            Path.Combine(root, "Reign"), "ReignSpymasterTestRuntime.cs", "/src/"));
         Assert.Contains("ForceMissionOutcome", runtime, StringComparison.Ordinal);
         Assert.Contains("TryTakeMissionOutcome", runtime, StringComparison.Ordinal);
         Assert.Contains("ForcedMissionOutcomes.Remove", runtime, StringComparison.Ordinal);
@@ -311,11 +311,11 @@ public sealed class SpymasterOrganicScenarioContractTests
         Assert.Contains("ControlledMissionIds", runtime, StringComparison.Ordinal);
 
         string organicTests = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignSpymasterOrganicInGameTests.cs", "/src/"));
+            Path.Combine(root, "Reign"), "ReignSpymasterOrganicInGameTests.cs", "/src/"));
         Assert.Contains("controlledMissionIds.Contains(x.MissionId)", organicTests, StringComparison.Ordinal);
 
         string behavior = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignSpymasterCampaignBehavior.cs", "/src/"));
+            Path.Combine(root, "Reign"), "ReignSpymasterCampaignBehavior.cs", "/src/"));
         Assert.Contains("TryTakeMissionOutcome(mission.MissionId", behavior, StringComparison.Ordinal);
         Assert.Contains("DiscardMissionOutcome(mission.MissionId)", behavior, StringComparison.Ordinal);
     }
@@ -354,7 +354,7 @@ public sealed class SpymasterOrganicScenarioContractTests
         Assert.Contains("verify_controlled_agent_action", agent, StringComparison.Ordinal);
 
         string runtime = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(TestOptions.FindWorkspace(), "ReignBeta"), "ReignSpymasterTestRuntime.cs", "/src/"));
+            Path.Combine(TestOptions.FindWorkspace(), "Reign"), "ReignSpymasterTestRuntime.cs", "/src/"));
         Assert.Contains("ForceForeignAgentAction", runtime, StringComparison.Ordinal);
         Assert.Contains("_forcedForeignAgentAction = null", runtime, StringComparison.Ordinal);
         string server = File.ReadAllText(TestSourceLocator.Unique(
@@ -383,12 +383,12 @@ public sealed class SpymasterOrganicScenarioContractTests
         Assert.Contains("\"phase\": \"attempt_breakout\"", breakout, StringComparison.Ordinal);
 
         string runtime = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignSpymasterTestRuntime.cs", "/src/"));
+            Path.Combine(root, "Reign"), "ReignSpymasterTestRuntime.cs", "/src/"));
         Assert.Contains("ForcedMissionConsequences", runtime, StringComparison.Ordinal);
         Assert.Contains("ForceBreakoutOutcome", runtime, StringComparison.Ordinal);
         Assert.Contains("TryTakeBreakoutOutcome", runtime, StringComparison.Ordinal);
         string behavior = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignSpymasterCampaignBehavior.cs", "/src/"));
+            Path.Combine(root, "Reign"), "ReignSpymasterCampaignBehavior.cs", "/src/"));
         Assert.Contains("TryTakeMissionConsequence(mission.MissionId", behavior,
             StringComparison.Ordinal);
         Assert.Contains("TryTakeBreakoutOutcome(mission.MissionId", behavior,

@@ -36,7 +36,7 @@ $resolver = [ResolveEventHandler] {
 [Reflection.Assembly]::Load('Newtonsoft.Json') | Out-Null
 $client = [Reflection.Assembly]::LoadFrom($ClientAssembly)
 $flags = [Reflection.BindingFlags]'Public,NonPublic,Static'
-$common = $client.GetType('ReignBeta.Portraits.Integration.ReignSharedPortraitProduct', $true)
+$common = $client.GetType('Reign.Client.Portraits.Integration.ReignSharedPortraitProduct', $true)
 $resolve = $common.GetMethod('AuthoredCastKey', $flags)
 $portable = $common.GetMethod('TryUsePackagedDerivatives', $flags)
 $legacy = $common.GetMethod('IsLegacyTavernCopy', $flags)
@@ -50,11 +50,11 @@ function Admit([string]$Shared, [string]$Cast) {
         $folder.PSObject.BaseObject, $manifest.PSObject.BaseObject))
 }
 
-$shared = Join-Path $Workspace 'ReignBeta\PortraitCache\_shared'
+$shared = Join-Path $Workspace 'Reign\PortraitCache\_shared'
 $inventoryPath = Join-Path (Split-Path -Parent $shared) 'shared-portrait-inventory.json'
 $inventoryHash = Hash $inventoryPath
 $inventory = Get-Content -Raw -LiteralPath $inventoryPath | ConvertFrom-Json
-$cast = Get-Content -Raw -LiteralPath (Join-Path $Workspace 'ReignBeta\ModuleData\reign_tavern_cast.json') | ConvertFrom-Json
+$cast = Get-Content -Raw -LiteralPath (Join-Path $Workspace 'Reign\ModuleData\reign_tavern_cast.json') | ConvertFrom-Json
 Require ($inventory.schema -ceq 'reign-shared-content-inventory-v1' -and $inventory.root -ceq '_shared') 'Incorrect shared inventory.'
 $passed = 0
 foreach ($town in $cast.Towns) {

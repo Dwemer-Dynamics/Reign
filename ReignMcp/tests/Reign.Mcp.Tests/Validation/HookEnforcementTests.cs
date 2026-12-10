@@ -8,7 +8,7 @@ public sealed class HookEnforcementTests
     [Fact]
     public void DirectBuildIsDenied()
     {
-        var output = RunHook("dotnet build ReignBeta/ReignBeta.csproj -c Release");
+        var output = RunHook("dotnet build Reign/Reign.csproj -c Release");
 
         using var document = JsonDocument.Parse(output);
         var hookOutput = document.RootElement.GetProperty("hookSpecificOutput");
@@ -52,7 +52,7 @@ public sealed class HookEnforcementTests
     }
 
     [Theory]
-    [InlineData("dotnet build ReignBeta/ReignBeta.csproj")]
+    [InlineData("dotnet build Reign/Reign.csproj")]
     [InlineData("& 'scripts/deploy.ps1'")]
     public void CanonicalDeploymentDoesNotExemptOtherCommands(string otherCommand)
     {
@@ -64,7 +64,7 @@ public sealed class HookEnforcementTests
     public void ReadingALegacyScriptDoesNotExemptAChainedInvocation()
     {
         AssertDenied(RunHook("git diff -- scripts/Deploy-LocalWsl.ps1; & 'D:/old-worktree/scripts/Deploy-LocalWsl.ps1'"));
-        AssertDenied(RunHook("Get-Content scripts/deploy.ps1; dotnet build ReignBeta/ReignBeta.csproj"));
+        AssertDenied(RunHook("Get-Content scripts/deploy.ps1; dotnet build Reign/Reign.csproj"));
     }
 
     private static void AssertDenied(string output)
@@ -103,7 +103,7 @@ public sealed class HookEnforcementTests
             AssertDenied(RunHook($"& '{deployment}' -LinuxBuildReport 'validated.json' -SkipClient", linked, hook));
             AssertDenied(RunHook("& '../ReignServer/scripts/Deploy-LocalWsl.ps1' -LinuxBuildReport 'validated.json'", linked, hook));
             Assert.Equal("", RunHook($"& '{Path.Combine(primaryServer, "scripts", "Deploy-LocalWsl.ps1")}' -SkipClient", primary, hook));
-            AssertDenied(RunHook($"& '{deployment}'; dotnet build ReignBeta/ReignBeta.csproj", linked, hook));
+            AssertDenied(RunHook($"& '{deployment}'; dotnet build Reign/Reign.csproj", linked, hook));
             AssertDenied(RunHook($"& '{deployment}'; & 'scripts/deploy.ps1'", linked, hook));
             AssertDenied(RunHook($"& '{Path.Combine(wrongServer, "scripts", "Deploy-LocalWsl.ps1")}'", wrong, hook));
             AssertDenied(RunHook($"& '{deployment}'", foreign, hook));

@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Text;
 using Reign.Core.Contracts.Dialogue;
-using ReignBeta.Persistence.Save;
+using Reign.Client.Persistence.Save;
 
 namespace Reign.Mcp.Tests;
 
@@ -64,7 +64,7 @@ public sealed class ReignSavePayloadCodecTests
     {
         string root = TestOptions.FindWorkspace();
         string command = File.ReadAllText(Path.Combine(root,
-            "ReignBeta/src/Modules/WorldSimulation/CampaignCommands/ReignCampaignCommandBehavior.cs"));
+            "Reign/src/Modules/WorldSimulation/CampaignCommands/ReignCampaignCommandBehavior.cs"));
         int commandStart = command.IndexOf("public override void SyncData(", StringComparison.Ordinal);
         int commandEnd = command.IndexOf("public static bool ValidateControlAction(", StringComparison.Ordinal);
         Assert.True(commandStart >= 0 && commandEnd > commandStart);
@@ -76,7 +76,7 @@ public sealed class ReignSavePayloadCodecTests
         Assert.Contains("SyncData(\"_reign_campaignCommandStateChunks\", ref _stateChunks)", commandLoad, StringComparison.Ordinal);
 
         string docket = File.ReadAllText(Path.Combine(root,
-            "ReignBeta/src/Modules/Court/Campaign/ReignRulerDocketCampaignBehavior.cs"));
+            "Reign/src/Modules/Court/Campaign/ReignRulerDocketCampaignBehavior.cs"));
         int docketStart = docket.IndexOf("private void RestoreRulerDocketAfterLoad()", StringComparison.Ordinal);
         int docketEnd = docket.IndexOf("private void CollapseDuplicatePendingPetitioners(", StringComparison.Ordinal);
         Assert.True(docketStart >= 0 && docketEnd > docketStart);
@@ -89,7 +89,7 @@ public sealed class ReignSavePayloadCodecTests
         Assert.DoesNotContain("_rulerDocketState = new ReignRulerDocketState()", docketLoad, StringComparison.Ordinal);
 
         string court = File.ReadAllText(Path.Combine(root,
-            "ReignBeta/src/Modules/Court/Campaign/ReignCourtCampaignBehavior.cs"));
+            "Reign/src/Modules/Court/Campaign/ReignCourtCampaignBehavior.cs"));
         Assert.Contains("SyncData(\"_reignCourt_rulerDocketState\", ref _rulerDocketStateJson)", court, StringComparison.Ordinal);
         Assert.Contains("SyncData(\"_reignCourt_rulerDocketStateChunks\", ref _rulerDocketStateChunks)", court, StringComparison.Ordinal);
     }
@@ -113,7 +113,7 @@ public sealed class ReignSavePayloadCodecTests
             })
         });
         Assert.True(Encoding.UTF8.GetByteCount(payload) + 4 > short.MaxValue);
-        var chunks = ReignBeta.Persistence.Save.ReignSavePayloadCodec.Encode(payload);
+        var chunks = Reign.Client.Persistence.Save.ReignSavePayloadCodec.Encode(payload);
         using var archive = new MemoryStream();
         using (var writer = new BinaryWriter(archive, Encoding.UTF8, true))
             foreach (string chunk in chunks)
@@ -134,13 +134,13 @@ public sealed class ReignSavePayloadCodecTests
             Assert.Equal(entryBytes - 4, stringBytes);
             restored.Add(Encoding.UTF8.GetString(reader.ReadBytes(stringBytes)));
         }
-        Assert.Equal(payload, ReignBeta.Persistence.Save.ReignSavePayloadCodec.Decode(restored));
+        Assert.Equal(payload, Reign.Client.Persistence.Save.ReignSavePayloadCodec.Decode(restored));
     }
 
     [Fact]
     public void Starting_children_save_writer_clears_legacy_string_and_reads_both_versions()
     {
-        string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "ReignBeta", "src",
+        string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "Reign", "src",
             "Modules", "Characters", "Campaign", "ReignStartingChildrenCampaignBehavior.cs"));
         Assert.Contains("string json = null;", source);
         Assert.Contains("ReignSavePayloadCodec.Encode(JsonConvert.SerializeObject(_state))", source);
@@ -159,13 +159,13 @@ public sealed class ReignSavePayloadCodecTests
         string json = System.Text.Json.JsonSerializer.Serialize(ledger);
         Assert.True(Encoding.UTF8.GetByteCount(json) + 4 > short.MaxValue);
 
-        var chunks = ReignBeta.Persistence.Save.ReignSavePayloadCodec.Encode(json);
+        var chunks = Reign.Client.Persistence.Save.ReignSavePayloadCodec.Encode(json);
         Assert.All(chunks, chunk => Assert.InRange(Encoding.UTF8.GetByteCount(chunk) + 4, 1, short.MaxValue));
-        string restored = ReignBeta.Persistence.Save.ReignSavePayloadCodec.Decode(chunks);
+        string restored = Reign.Client.Persistence.Save.ReignSavePayloadCodec.Decode(chunks);
         var reloaded = System.Text.Json.JsonSerializer.Deserialize<ReignXpLedger>(restored)!;
         Assert.False(reloaded.TryClaim("conversation:individual:" + 699.ToString("x32")));
 
-        string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "ReignBeta", "src",
+        string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "Reign", "src",
             "Modules", "Dialogue", "Campaign", "ReignXpCampaignBehavior.cs"));
         Assert.Contains("string json = null;", source);
         Assert.Contains("_reign_participation_xp_chunks_v2", source);
@@ -180,18 +180,18 @@ public sealed class ReignSavePayloadCodecTests
         var bytes = new byte[11_000];
         random.NextBytes(bytes);
         string payload = Convert.ToBase64String(bytes);
-        string envelope = string.Concat(ReignBeta.Persistence.Save.ReignSavePayloadCodec.Encode(payload));
+        string envelope = string.Concat(Reign.Client.Persistence.Save.ReignSavePayloadCodec.Encode(payload));
         Assert.True(Encoding.UTF8.GetByteCount(envelope) + 4 > 12_004);
         Assert.True(Encoding.UTF8.GetByteCount(envelope) + 4 <= short.MaxValue);
-        Assert.Equal(payload, ReignBeta.Persistence.Save.ReignSavePayloadCodec.DecodeLegacyArchiveEntry(envelope));
+        Assert.Equal(payload, Reign.Client.Persistence.Save.ReignSavePayloadCodec.DecodeLegacyArchiveEntry(envelope));
         Assert.Throws<System.IO.InvalidDataException>(() =>
-            ReignBeta.Persistence.Save.ReignSavePayloadCodec.DecodeLegacyArchiveEntry(new string('x', short.MaxValue)));
+            Reign.Client.Persistence.Save.ReignSavePayloadCodec.DecodeLegacyArchiveEntry(new string('x', short.MaxValue)));
     }
 
     [Fact]
     public void Character_editor_rejects_unloaded_and_replaced_campaign_before_polling_or_applying()
     {
-        string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "ReignBeta", "src",
+        string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "Reign", "src",
             "Modules", "Characters", "Campaign", "ReignCharacterEditorCampaignBehavior.cs"));
         Assert.Contains("ReferenceEquals(_owningCampaign, TaleWorlds.CampaignSystem.Campaign.Current)", source);
         Assert.Contains("ReferenceEquals(Instance, this)", source);
@@ -241,7 +241,7 @@ public sealed class ReignSavePayloadCodecTests
         var payload = new string(characters);
 
         Type? codecType = Type.GetType(
-            "ReignBeta.Persistence.Save.ReignSavePayloadCodec, ReignBeta.Core");
+            "Reign.Client.Persistence.Save.ReignSavePayloadCodec, Reign.Core");
         Assert.NotNull(codecType);
 
         MethodInfo? encode = codecType.GetMethod(
@@ -269,11 +269,11 @@ public sealed class ReignSavePayloadCodecTests
     public void Castle_transcripts_use_chunked_payloads_before_bannerlord_serialization()
     {
         string root = TestOptions.FindWorkspace();
-        string domain = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules",
+        string domain = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
             "Court", "Campaign", "ReignCourtDomain.cs"));
-        string behavior = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules",
+        string behavior = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
             "Court", "Campaign", "ReignCourtCampaignBehavior.cs"));
-        string viewModel = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules",
+        string viewModel = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
             "Dialogue", "UI", "ViewModels", "ReignPartyChatScreenVM.cs"));
 
         Assert.Contains("[SaveableField(22)] public List<string> TranscriptChunks;", domain,
@@ -294,9 +294,9 @@ public sealed class ReignSavePayloadCodecTests
     public void Ruler_docket_state_uses_chunked_payloads_with_legacy_string_fallback()
     {
         string root = TestOptions.FindWorkspace();
-        string docketBehavior = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules",
+        string docketBehavior = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
             "Court", "Campaign", "ReignRulerDocketCampaignBehavior.cs"));
-        string courtBehavior = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules",
+        string courtBehavior = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
             "Court", "Campaign", "ReignCourtCampaignBehavior.cs"));
 
         Assert.Contains("private List<string> _rulerDocketStateChunks", docketBehavior,

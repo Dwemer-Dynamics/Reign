@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
-using ReignBeta.Shared.Dialogue;
+using Reign.Shared.Dialogue;
 using Xunit;
 
 namespace Reign.Mcp.Tests.Platform;

@@ -1,5 +1,5 @@
 using Reign.Mcp.Server;
-using ReignBeta.Shared.Characters;
+using Reign.Shared.Characters;
 
 namespace Reign.Mcp.Tests.Features.WorldSimulation;
 
@@ -46,7 +46,7 @@ public sealed class NpcLivesHarnessTests
     public void MeetingReleaseSnapshotReturnsBeforeChangingNativeRunOwnership()
     {
         string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(),
-            "ReignBeta/src/Modules/Characters/Campaign/ReignNpcLivesTestHost.cs"));
+            "Reign/src/Modules/Characters/Campaign/ReignNpcLivesTestHost.cs"));
         int start = source.IndexOf("private static async Task<LiveCommandResult> NpcLivesTestAsync", StringComparison.Ordinal);
         Assert.True(start >= 0);
         int observe = source.IndexOf("if (c.Value<string>(\"phase\") == \"meeting_release_snapshot\")", start, StringComparison.Ordinal);
@@ -96,7 +96,7 @@ public sealed class NpcLivesHarnessTests
     public void NewMeetingValidationHonorsTheSwitchWithoutCancellingSignedCommitments()
     {
         string root = TestOptions.FindWorkspace();
-        string source = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Characters/Campaign/ReignNpcLifeActions.cs"));
+        string source = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Characters/Campaign/ReignNpcLifeActions.cs"));
         Assert.Contains("=> enabled || agreement != null && agreement.HasBothConsents;", source);
         Assert.Contains("if (!MeetingFeatureAllows(ReignNpcLivesClient.NpcLivesOptions.Allows(\"meeting\"), a))", source);
         Assert.Contains("errors.Add(\"New summoned meetings are disabled.\");", source);
@@ -158,7 +158,7 @@ public sealed class NpcLivesHarnessTests
     public void AnnouncementControlBindsOriginalQueueAndRetiresWithoutSendingOrRearming()
     {
         string root = TestOptions.FindWorkspace();
-        string source = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Characters/Campaign/ReignNpcLivesAnnouncementFixture.cs"));
+        string source = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Characters/Campaign/ReignNpcLivesAnnouncementFixture.cs"));
         foreach (string required in new[] { "Stopwatch.StartNew()", "NativeAnnouncementHoldMaximumSeconds = 180d",
             "AnnouncementTransportScopeAllows", "!double.IsNaN(elapsedSeconds)", "!double.IsInfinity(elapsedSeconds)",
             "elapsedSeconds >= 0", "elapsedSeconds < NativeAnnouncementHoldMaximumSeconds", "AnnouncementHoldOwnsCurrent(lives, hold)",
@@ -169,7 +169,7 @@ public sealed class NpcLivesHarnessTests
             Assert.Contains(required, source);
         foreach (string forbidden in new[] { "QueueLifeOperation(", "Request(", "_outbox.Remove", "_outbox.Clear", "NpcAcceptedHash =",
             "PlayerAcceptedHash =", "CampaignTime.Now.Add", "Task.Delay", "Thread.Sleep" }) Assert.DoesNotContain(forbidden, source);
-        string dispatch = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Characters/Campaign/ReignNpcLivesBehavior.cs"));
+        string dispatch = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Characters/Campaign/ReignNpcLivesBehavior.cs"));
         int boundary = dispatch.IndexOf("if (HoldAnnouncementDeliveryForNativeTest(row)) return;", StringComparison.Ordinal);
         Assert.True(boundary > 0 && boundary < dispatch.IndexOf("var p = (JObject)row[\"payload\"].DeepClone();", boundary, StringComparison.Ordinal));
         using var catalog = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "reign.testing.json")));
@@ -189,10 +189,10 @@ public sealed class NpcLivesHarnessTests
     public void MeetingEstimateEvidenceRetainsUnsignedPreviewAndReadOnlyNativeInputs()
     {
         string root = TestOptions.FindWorkspace();
-        string preview = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/WorldSimulation/Campaign/ReignLiveInteractionStructuredActionHost.cs"));
+        string preview = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/WorldSimulation/Campaign/ReignLiveInteractionStructuredActionHost.cs"));
         Assert.Contains("a.PlayerAcceptedHash = \"\"; a.NpcAcceptedHash = \"\";", preview);
         Assert.Contains("[\"agreement\"] = JObject.FromObject(a)", preview);
-        string snapshot = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Characters/Campaign/ReignNpcLivesTestHost.cs"));
+        string snapshot = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Characters/Campaign/ReignNpcLivesTestHost.cs"));
         foreach (string field in new[] { "partySpeed", "settlementGatePosition", "homeSettlementId", "homeSettlementGatePosition" })
             Assert.Contains("[\"" + field + "\"]", snapshot);
         using var catalog = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "reign.testing.json")));
@@ -274,7 +274,7 @@ public sealed class NpcLivesHarnessTests
     public void PersonalLeaveDiagnosticsAreBoundedObservationsUnderTheExistingNativeGate()
     {
         string root = TestOptions.FindWorkspace();
-        string source = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Characters/Campaign/ReignNpcLivesTestHost.cs"));
+        string source = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Characters/Campaign/ReignNpcLivesTestHost.cs"));
         Assert.Contains("_personalTravel.Values.Where(j => j.HeroId == heroId).Take(16)", source);
         foreach (string field in new[] { "personalJourneys", "personalJourneyCount", "personalJourneysTruncated",
             "leaveDepartureReadiness", "leaveDepartureReadinessCount", "leaveDepartureReadinessTruncated",
@@ -305,7 +305,7 @@ public sealed class NpcLivesHarnessTests
     public void BoundRescueUsesNativePrisonerResolutionAndRetainsNormalFinalizationAuthority()
     {
         string root = TestOptions.FindWorkspace();
-        string source = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Characters/Campaign/ReignNpcLivesEncounters.cs"));
+        string source = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Characters/Campaign/ReignNpcLivesEncounters.cs"));
         int start = source.IndexOf("internal void ReleaseBoundRescueCaptives", StringComparison.Ordinal);
         int end = source.IndexOf("private void OnStoryHideoutCompleted", start, StringComparison.Ordinal);
         string handoff = source[start..end];
@@ -318,11 +318,11 @@ public sealed class NpcLivesHarnessTests
         foreach (string forbidden in new[] { "ResolveStoryEncounter(", "QueueLifeOperation(", "testOutcome", "OwnsNpcLivesSession" })
             Assert.DoesNotContain(forbidden, handoff);
         Assert.Contains("[HarmonyPatch(typeof(PlayerEncounter), \"DoFreeOrCapturePrisonerHeroes\")]", source);
-        string travel = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Characters/Campaign/ReignNpcLivesTravel.cs"));
+        string travel = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Characters/Campaign/ReignNpcLivesTravel.cs"));
         Assert.Contains("Install(typeof(PlayerEncounter), \"DoFreeOrCapturePrisonerHeroes\", typeof(ReignNpcStoryRescuePrisonerPatch), \"Prefix\", true);", travel);
         Assert.Contains("RequiredHookCount = 13", travel);
         Assert.Contains("CompleteStoryNativeBinding(row)", source[end..]);
-        string bindings = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Characters/Campaign/ReignNpcStoryBindings.cs"));
+        string bindings = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Characters/Campaign/ReignNpcStoryBindings.cs"));
         Assert.Contains("row[\"rescueCaptureWitnessed\"] = contact.IsAlive && contact.IsPrisoner", bindings);
         Assert.Contains("row[\"rescueCaptorPartyId\"] = holder.MobileParty?.StringId", bindings);
         Assert.True(bindings.IndexOf("if (!ReignNpcLivesPatches.VerifyReady())", StringComparison.Ordinal)
@@ -476,7 +476,7 @@ public sealed class NpcLivesHarnessTests
     public void MeetingInterceptionIsRegisteredAndItsReadOnlyReadinessIsCataloged()
     {
         string root = TestOptions.FindWorkspace();
-        string startup = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Platform/SubModule.cs"));
+        string startup = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Platform/SubModule.cs"));
         Assert.Contains("ReignNpcLivesPatches.Apply();", startup);
         Assert.Contains("ReignNpcLivesPatches.Unapply();", startup);
         using var document = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "reign.testing.json")));

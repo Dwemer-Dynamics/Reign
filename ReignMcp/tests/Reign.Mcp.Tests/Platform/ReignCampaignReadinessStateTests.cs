@@ -1,4 +1,4 @@
-using ReignBeta.Platform.Integration;
+using Reign.Client.Platform.Integration;
 
 namespace Reign.Mcp.Tests;
 
@@ -88,7 +88,7 @@ public sealed class ReignCampaignReadinessStateTests
     public void EveryReleasePathRestoresRuntimeCalendarBeforeIssuingReadinessSeal()
     {
         var source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(),
-            "ReignBeta/src/Modules/Platform/Campaign/ReignCampaignPreparationCampaignBehavior.cs"));
+            "Reign/src/Modules/Platform/Campaign/ReignCampaignPreparationCampaignBehavior.cs"));
         var start = source.IndexOf("private async Task ReleaseCampaignAsync()", StringComparison.Ordinal);
         var end = source.IndexOf("private void PrepareNativeFoundations()", start, StringComparison.Ordinal);
         Assert.True(start >= 0 && end > start);
