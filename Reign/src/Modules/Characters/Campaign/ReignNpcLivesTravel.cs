@@ -315,7 +315,8 @@ namespace Reign.Client.Characters.Campaign
                 }
             }
             HoldMeetingHero(issuer, state.DestinationId);
-            InformationManager.DisplayMessage(new InformationMessage(issuer.Name + " has agreed: " + target.Name
+            string intro = a.Origin == ActionOrigin.Developer ? "Summons issued: " : issuer.Name + " has agreed: ";
+            InformationManager.DisplayMessage(new InformationMessage(intro + target.Name
                 + " will arrive in " + state.ArrivalDelayDays.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)
                 + " days; both will stay " + state.StayDays.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " days after arrival."));
         }

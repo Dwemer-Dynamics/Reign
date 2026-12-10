@@ -32,7 +32,8 @@ namespace Reign.Client.Characters.Campaign
         // A queued action cannot recreate it from a source label or its own terms.
         internal static IDisposable BindPartyChatDuelAgreement(ActionAgreement agreement, Hero opponent)
         {
-            if (agreement?.Origin != ActionOrigin.Conversation || opponent == null || agreement.NpcId != opponent.StringId
+            if (agreement == null || (agreement.Origin != ActionOrigin.Conversation && agreement.Origin != ActionOrigin.Developer)
+                || opponent == null || agreement.NpcId != opponent.StringId
                 || agreement.PlayerId != Hero.MainHero?.StringId || !ReignPartyChatScreenManager.IsOpen
                 || ReignPartyChatScreenManager.ActiveViewModel?.ActionParticipants.Contains(opponent) != true
                 || !agreement.Clauses.Any(c => c.ActionId == "duel_player" && c.ActorId == opponent.StringId && c.RecipientId == agreement.PlayerId))
@@ -92,9 +93,11 @@ namespace Reign.Client.Characters.Campaign
 
             bool partyChatDuel = conversationHero == null && Mission.Current == null
                 && _partyChatDuelAgreement is PartyChatDuelAgreement partyAgreement
-                && action.Source == "structured_agreement" && action.AuthorizationMode == "explicit_agreement"
+                && (action.Source == "structured_agreement" && action.AuthorizationMode == "explicit_agreement"
+                        && action.AcceptedByHeroStringId == opponent.StringId
+                    || action.IsDeveloperAction && action.AuthorizationMode == "operator")
                 && action.NegotiatedCommand == "duel_player" && targetHero != null && targetHero == Hero.MainHero
-                && actorHero == opponent && action.AcceptedByHeroStringId == opponent.StringId
+                && actorHero == opponent
                 && ReignDuelModePolicy.MatchesPartyChatAgreement(partyAgreement.Id, partyAgreement.TermsHash, partyAgreement.OpponentId,
                     action.NegotiationId, action.TermsHash, opponent.StringId)
                 && ReignServices.Agreement?.Authorizes(action) == true;

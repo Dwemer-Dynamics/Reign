@@ -358,7 +358,8 @@ namespace Reign.Client.Relationships.Campaign
             var errors = new List<string>();
             var actions = a.Clauses.Where(IsMarriageAction).ToList();
             if (actions.Count != 1 || actions[0].ActorId != a.PlayerId || actions[0].RecipientId != a.NpcId
-                || a.Origin != ActionOrigin.Conversation || a.PlayerId != Hero.MainHero?.StringId || a.AdvancePayment
+                || (a.Origin != ActionOrigin.Conversation && a.Origin != ActionOrigin.Developer)
+                || a.PlayerId != Hero.MainHero?.StringId || a.AdvancePayment
                 || a.Clauses.Any(c => c.Installments != 1 || c.Timing != TermTiming.Immediate || c.ConditionKind.Length != 0))
             {
                 errors.Add("This marriage action must be one exact player proposal or appeal.");
@@ -391,6 +392,45 @@ namespace Reign.Client.Relationships.Campaign
             var terms = ReignActionService.Copy(proposal);
             terms.Clauses.RemoveAll(IsMarriageAction);
             return terms;
+        }
+
+        internal ActionReceipt ApplyDeveloperMarriageAction(ActionAgreement agreement)
+        {
+            if (agreement?.Origin != ActionOrigin.Developer)
+                throw new InvalidOperationException("Dev Mode authority is required.");
+            var errors = CheckMarriageAction(agreement);
+            if (errors.Count > 0) throw new InvalidOperationException(string.Join(" ", errors));
+
+            var clause = agreement.Clauses.Single(IsMarriageAction);
+            var receipt = new ActionReceipt
+            {
+                OperationId = agreement.Id, TermsHash = agreement.TermsHash(),
+                Day = ReignActionService.Now, State = AgreementState.Completed
+            };
+            if (clause.ActionId == "marriage.appeal")
+            {
+                var match = Wedding(ReignActionService.Arg(clause, "weddingId"));
+                CancelWedding(match, "The arranged wedding was called off.");
+                receipt.Message = "The wedding was called off.";
+                return receipt;
+            }
+
+            var first = FindHero(ReignActionService.Arg(clause, "playerMatchId"));
+            var other = FindHero(ReignActionService.Arg(clause, "prospectId"));
+            var terms = ConsiderationOf(agreement);
+            if (RequestWedding(agreement.Id, first, other, terms, agreement.NpcId, ArrangedMarriagePolicy.SuccessRelation, out _))
+            {
+                var offer = new ReignPlayerMarriageOffer { Id = agreement.Id, LeaderId = agreement.NpcId,
+                    PlayerMatchId = first.StringId, ProspectId = other.StringId, Terms = terms };
+                RecordProposalHistory(offer, "arranged", "A wedding is ready to plan for " + first.Name + " and " + other.Name + ".");
+                receipt.Message = "The arranged match is ready. Choose wedding plans when ready.";
+            }
+            else
+            {
+                receipt.State = AgreementState.Impossible;
+                receipt.Message = "The selected match is no longer available.";
+            }
+            return receipt;
         }
 
         internal void RecordPlayerMarriageProposal(ActionAgreement proposal)

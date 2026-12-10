@@ -462,11 +462,12 @@ namespace Reign.Client.WorldSimulation.World
         }
 
         internal static bool IsStructuredAction(ReignWorldActionRecord action) => action != null
-            && (action.Source == "structured_agreement" || action.Source == "reign_console"
+            && (action.Source == "structured_agreement" || action.Source == "reign_console" || action.IsDeveloperAction
                 || action.AuthorizationMode == "explicit_agreement" || action.AuthorizationMode == "operator");
 
         // Operator execution is a saved, exact command. It never fabricates either participant's consent.
-        internal static bool HasOperatorAuthorization(ReignWorldActionRecord action) => action?.Source == "reign_console"
+        internal static bool HasOperatorAuthorization(ReignWorldActionRecord action) => action != null
+            && (action.Source == "reign_console" || action.IsDeveloperAction)
             && action.AuthorizationMode == "operator" && ReignServices.Agreement?.Authorizes(action) == true;
 
         internal static bool IsDialogueActionSource(string source)

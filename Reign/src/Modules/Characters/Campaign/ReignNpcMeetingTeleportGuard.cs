@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection.Emit;
 using HarmonyLib;
+using Reign.Client.Platform.Runtime;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.ComponentInterfaces;
 using TaleWorlds.CampaignSystem.Party;
@@ -51,6 +52,9 @@ namespace Reign.Client.Characters.Campaign
             // Dispatch the actual campaign model once, including custom models.
             // Native rejection always wins. Defer before the queue entry is removed.
             if (!model.CanPerformImmediateTeleport(hero, party, settlement)) return false;
+            // A queued clan transfer can predate the guest invitation. Defer it before
+            // native applies the transfer or consumes the original queue entry.
+            if (ReignServices.TemporaryPartyGuest?.ReservesGuestService(hero) == true) return false;
             var lives = ReignNpcLivesBehavior.Instance;
             if (hero == null || lives == null || hero == Hero.MainHero
                 || !lives.HasOwnedMeetingTeleportDeferral(hero.StringId)) return true;

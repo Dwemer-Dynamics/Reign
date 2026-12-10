@@ -254,7 +254,7 @@ namespace Reign.Client.WorldSimulation.Actions
                 if (prior.CommittedHash != agreement.TermsHash()) throw new InvalidOperationException("This operation ID has different saved terms.");
                 return Status(agreement.Id);
             }
-            if (agreement.Channel == AgreementChannel.InPerson
+            if (agreement.Channel == AgreementChannel.InPerson && !(operatorAuthorized && agreement.Origin == ActionOrigin.Developer)
                 && (!_offers.TryGetValue(agreement.Id, out var prepared) || prepared.Channel != AgreementChannel.InPerson
                     || prepared.TermsHash() != agreement.TermsHash()))
                 throw new InvalidOperationException("The in-person terms were not prepared by the current native conversation.");
@@ -268,7 +268,7 @@ namespace Reign.Client.WorldSimulation.Actions
         {
             if (record == null || !_agreements.TryGetValue(record.NegotiationId ?? "", out var j)
                 || j.CommittedHash != record.TermsHash || j.CommittedHash != j.Agreement.TermsHash()
-                || !(j.Agreement.HasRequiredConsents || j.OperatorAuthorized && j.Agreement.Origin == ActionOrigin.Console)
+                || !(j.Agreement.HasRequiredConsents || j.OperatorAuthorized && AgreementRules.IsOperatorOrigin(j.Agreement.Origin))
                 || (j.Agreement.State != AgreementState.Waiting && j.Agreement.State != AgreementState.InTransit)) return false;
             foreach (var step in j.Steps.Where(s => s.Reserved && !s.Returned && !s.Completed))
             {
@@ -280,6 +280,10 @@ namespace Reign.Client.WorldSimulation.Actions
             }
             return false;
         }
+
+        internal bool HasDeveloperAuthorization(ActionAgreement agreement) => agreement?.Origin == ActionOrigin.Developer
+            && _agreements.TryGetValue(agreement.Id, out var journal) && journal.OperatorAuthorized
+            && IsActiveAgreement(agreement.Id, agreement.TermsHash());
 
         internal bool MatchesObservedCompletedOrder(ReignWorldActionRecord record, string nativeOrderStatus)
             => MatchesObservedCampaignOrder(record, nativeOrderStatus, false);
@@ -536,7 +540,8 @@ namespace Reign.Client.WorldSimulation.Actions
                     throw new InvalidOperationException("An appeal must be sent by the player directly to the deciding ruler.");
                 var terms = JObject.Parse(snapshot);
                 var rulers = ReignServices.Ruler ?? throw new InvalidOperationException("Ruler judgments are unavailable.");
-                rulers.AttemptInfluence(terms.Value<string>("judgmentId"), c.RecipientId, terms.Value<string>("verdict"), key);
+                rulers.AttemptInfluence(terms.Value<string>("judgmentId"), c.RecipientId, terms.Value<string>("verdict"), key,
+                    forceSuccess: HasDeveloperAuthorization(a));
             }
             else if (c.ActionId.StartsWith("give.", StringComparison.Ordinal)) ReignAssetTransfer.Deliver(c, JObject.Parse(snapshot));
             else if (c.ActionId.StartsWith("government.", StringComparison.Ordinal)) ReignServices.Government.ApplyAgreementClause(a.Id, c,

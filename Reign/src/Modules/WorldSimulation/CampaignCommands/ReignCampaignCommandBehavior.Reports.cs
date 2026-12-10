@@ -42,7 +42,7 @@ namespace Reign.Client.WorldSimulation.CampaignCommands
             order.GuidanceDeadlineDay = CurrentDay() + GuidanceWindow;
             QueueReport(order, reason, true);
             AppendHistory(order, "guidance_requested", reason);
-            if (exceptional && !IsBindingOrder(order) && !order.LlmJudgmentRequested)
+            if (!_suppressImmediateOrderJudgment && exceptional && !IsBindingOrder(order) && !order.LlmJudgmentRequested)
             {
                 order.LlmJudgmentRequested = true;
                 _ = ReignCampaignCommandClient.RequestCampaignOrderJudgmentAsync(order, BuildJudgmentPayload(order));

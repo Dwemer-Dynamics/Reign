@@ -25,7 +25,7 @@ namespace Reign.Client.Characters.Actions
         {
             var scope = Context;
             if (scope == null) return new List<string> { "Private visit actions are available only while negotiating in Visit the Madam." };
-            return TavernHouseVisitAction.Validate(agreement, scope);
+            return TavernHouseVisitAction.Validate(agreement, scope, allowDeveloper: agreement.Origin == ActionOrigin.Developer);
         }
         internal static string Sentence(ActionAgreement agreement) => Context == null ? "Private visit agreement" : TavernHouseVisitAction.Sentence(agreement, Context);
         internal static void RegisterPrepared(JObject response)
@@ -41,8 +41,10 @@ namespace Reign.Client.Characters.Actions
         {
             var errors = Check(agreement);
             if (errors.Count > 0) return errors;
-            if (!agreement.HasBothConsents) errors.Add("Both parties must accept the exact visit terms.");
+            bool developer = agreement.Origin == ActionOrigin.Developer;
+            if (!developer && !agreement.HasBothConsents) errors.Add("Both parties must accept the exact visit terms.");
             if (!Preparations.TryGetValue(agreement.Id, out var prepared)
+                || (prepared.Value<bool?>("developer") == true) != developer
                 || prepared.Value<string>("termsHash") != agreement.TermsHash()
                 || prepared.Value<string>("fingerprint") != TavernHouseVisitAction.Fingerprint(agreement)
                 || prepared.Value<string>("madamId") != agreement.NpcId
@@ -58,7 +60,7 @@ namespace Reign.Client.Characters.Actions
         internal static void Apply(ActionAgreement agreement)
         {
             var errors = CheckPrepared(agreement); if (errors.Count > 0) throw new InvalidOperationException(string.Join(" ", errors));
-            var quote = TavernHouseVisitAction.Quote(agreement, Context);
+            var quote = TavernHouseVisitAction.Quote(agreement, Context, allowDeveloper: agreement.Origin == ActionOrigin.Developer);
             var house = ReignServices.TavernHouse;
             if (house == null) throw new InvalidOperationException("The Tavern House is unavailable.");
             if (!house.PayPreparedVisit(quote, agreement.TermsHash(), Preparations[agreement.Id].Value<string>("preparationId"), agreement.NpcId, Context.SessionId, out string reason))

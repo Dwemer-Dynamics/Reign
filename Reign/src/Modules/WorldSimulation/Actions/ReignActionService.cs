@@ -11,6 +11,7 @@ using TaleWorlds.CampaignSystem;
 using Reign.Client.Characters.Actions;
 using Reign.Client.Characters.Campaign;
 using Reign.Client.Government.Campaign;
+using Reign.Client.Platform.Integration;
 using Reign.Client.Relationships.Campaign;
 using Reign.Client.WorldSimulation.Actions;
 using Reign.Client.WorldSimulation.World;
@@ -288,8 +289,9 @@ namespace Reign.Client.Actions
             return new ReignWorldActionRecord
             {
                 ActionId = WorldActionExecutionIdentity.Create(agreement.Id, c.Id, installment),
-                Type = type, Source = agreement.Origin == ActionOrigin.Console ? "reign_console" : "structured_agreement",
-                AuthorizationMode = agreement.Origin == ActionOrigin.Console ? "operator" : "explicit_agreement",
+                Type = type, Source = agreement.Origin == ActionOrigin.Developer ? ReignWorldActionRecord.DeveloperSource
+                    : agreement.Origin == ActionOrigin.Console ? "reign_console" : "structured_agreement",
+                AuthorizationMode = AgreementRules.IsOperatorOrigin(agreement.Origin) ? "operator" : "explicit_agreement",
                 NegotiationId = agreement.Id, TermsHash = agreement.TermsHash(), NegotiatedCommand = c.ActionId,
                 ActorHeroStringId = actor?.StringId ?? c.ActorId, TargetHeroStringId = Arg(c, "TargetHero", Arg(c, "targetHeroId", target?.StringId ?? c.RecipientId)),
                 ActorClanStringId = actorClanId, TargetClanStringId = targetClanId,
@@ -310,6 +312,50 @@ namespace Reign.Client.Actions
             agreement.PlayerAcceptedHash = ""; agreement.NpcAcceptedHash = "";
             BindGuestReviews(agreement);
             return ReignServices.Agreement.Commit(agreement, true);
+        }
+
+        internal static ActionAgreement PrepareDeveloper(ActionAgreement draft, AgreementChannel channel, string participantId)
+        {
+            var campaignActions = ReignServices.Agreement;
+            if (campaignActions == null) throw new InvalidOperationException("Load a campaign first.");
+            var participant = HeroById(participantId);
+            if (draft == null || draft.Origin != ActionOrigin.Conversation || draft.PlayerId != Hero.MainHero?.StringId
+                || draft.NpcId != participantId || participant == null || participant.IsChild
+                || draft.ProposerId != draft.PlayerId || draft.Channel != channel
+                || (channel != AgreementChannel.InPerson && channel != AgreementChannel.Correspondence))
+                throw new InvalidOperationException("This action does not match the current conversation.");
+
+            var agreement = Copy(draft);
+            agreement.Origin = ActionOrigin.Developer;
+            agreement.State = AgreementState.Accepted;
+            agreement.PlayerAcceptedHash = "";
+            agreement.NpcAcceptedHash = "";
+            ReignServices.RescueConversation?.BindReleaseTerms(agreement);
+            var errors = TavernHouseVisitAction.Contains(agreement)
+                ? AgreementRules.Validate(agreement, ReignActionCatalog.Find, Now)
+                : Preview(agreement);
+            if (errors.Count > 0) throw new InvalidOperationException(string.Join(" ", errors));
+            return agreement;
+        }
+
+        internal static ActionReceipt RunDeveloper(ActionAgreement draft, AgreementChannel channel, Hero participant, bool partyChat)
+        {
+            if (draft != null && !string.IsNullOrEmpty(draft.NpcAcceptedHash))
+            {
+                if (!draft.Clauses.All(c => c.ActionId.StartsWith("npc_life.", StringComparison.Ordinal)))
+                    throw new InvalidOperationException("Build new terms for this action in Dev Mode.");
+                string playerId = Hero.MainHero?.StringId;
+                string contextId = ReignActionConversationPolicy.ConversationContextId(
+                    ReignServerClient.GetCampaignId(), ReignServices.WorldHistory?.TimelineId ?? "main", participant.StringId);
+                var campaignActions = ReignServices.Agreement ?? throw new InvalidOperationException("Load a campaign first.");
+                campaignActions.PrepareOffer(draft, playerId, participant.StringId, contextId, out var receipt, channel);
+                return receipt ?? throw new InvalidOperationException("The reviewed offer no longer has exact NPC consent.");
+            }
+            var agreement = PrepareDeveloper(draft, channel, participant.StringId);
+            if (agreement.Clauses.Any(c => c.ActionId == "marriage.propose" || c.ActionId == "marriage.appeal"))
+                return ReignServices.Relationship.ApplyDeveloperMarriageAction(agreement);
+            using (partyChat ? ReignDuelService.BindPartyChatDuelAgreement(agreement, participant) : null)
+                return ReignServices.Agreement.Commit(agreement, true);
         }
 
         public static ActionReceipt AcceptNpcDecision(ActionAgreement offered, string decision, string reviewedHash)

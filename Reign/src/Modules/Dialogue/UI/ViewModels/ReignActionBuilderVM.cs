@@ -40,6 +40,7 @@ namespace Reign.Client.Dialogue.UI
         private readonly Action<ActionAgreement> _accept;
         private readonly Action _cancel;
         private readonly bool _correspondence;
+        private readonly bool _developer;
         private readonly string _weddingId;
         private readonly TavernHouseActionContext _tavern;
         private Action _onClose;
@@ -60,13 +61,14 @@ namespace Reign.Client.Dialogue.UI
         private int _renderGeneration;
         private List<ActionParameter> _parameters;
         public ReignActionBuilderVM(IReadOnlyList<Hero> participants, Action<ActionAgreement> accept, Action cancel, ActionAgreement existing = null,
-            bool correspondence = false, string weddingId = "", TavernHouseActionContext tavern = null)
+            bool correspondence = false, string weddingId = "", TavernHouseActionContext tavern = null, bool developer = false)
         {
             _participants = participants; _accept = accept; _cancel = cancel;
-            _correspondence = correspondence;
+            _correspondence = correspondence; _developer = developer;
             _weddingId = weddingId; _tavern = tavern;
             if (TavernHouseVisitAction.Contains(existing) && (tavern == null || TavernHouseVisitAction.Validate(existing, tavern).Count > 0)) existing = null;
             _agreement = existing == null ? new ActionAgreement { PlayerId = Hero.MainHero.StringId, ProposerId = Hero.MainHero.StringId, Origin = ActionOrigin.Conversation, CreatedDay = ReignActionService.Now } : ReignActionService.Copy(existing);
+            if (_developer) _agreement.Channel = correspondence ? AgreementChannel.Correspondence : AgreementChannel.InPerson;
             Choices = new MBBindingList<ReignActionChoiceVM>();
             if (_agreement.Clauses.Count > 0) ShowReview(); else ShowOpening();
         }
@@ -156,7 +158,7 @@ namespace Reign.Client.Dialogue.UI
             });
             next();
         }
-        private void ShowOpening() => Step("Begin your sentence", () =>
+        private void ShowOpening() => Step(_developer ? "Dev Mode · Choose an action sentence" : "Begin your sentence", () =>
         {
             Choices.Clear();
             if (_tavern != null)
@@ -183,8 +185,11 @@ namespace Reign.Client.Dialogue.UI
                     Choice("Propose an arranged marriage to " + leader.Name + "…",
                         () => Forward(() => ChooseMarriageMember(leader), ShowOpening));
             }
+            var channel = _correspondence ? AgreementChannel.Correspondence : AgreementChannel.InPerson;
             foreach (var pending in ReignServices.Agreement?.Offers.Where(a => a.State == AgreementState.Counteroffered
                 && a.PlayerId == Hero.MainHero.StringId && _participants.Any(h => h.StringId == a.NpcId)
+                && (!_developer || a.Clauses.All(c => c.ActionId.StartsWith("npc_life.", StringComparison.Ordinal))
+                    && (a.Channel == AgreementChannel.Unknown || a.Channel == channel))
                 && (!TavernHouseVisitAction.Contains(a) || _tavern != null && TavernHouseVisitAction.Validate(a, _tavern).Count == 0)) ?? Enumerable.Empty<ActionAgreement>())
                 Choice("Review offer from " + ReignActionService.HeroById(pending.NpcId)?.Name,
                     () => Forward(() => { _agreement = ReignActionService.Copy(pending); ShowReview(); }, ShowOpening), true, pending.Sentence);
@@ -256,6 +261,7 @@ namespace Reign.Client.Dialogue.UI
             _agreement = coordinator.QuotePlayerMarriage(Guid.NewGuid().ToString("N"), clanMember, spouse, leader, false);
             _agreement.Origin = ActionOrigin.Conversation;
             _agreement.ProposerId = Hero.MainHero.StringId;
+            if (_developer) _agreement.Channel = _correspondence ? AgreementChannel.Correspondence : AgreementChannel.InPerson;
             var proposal = new ActionClause { ActionId = "marriage.propose", ActorId = _agreement.PlayerId, RecipientId = leader.StringId };
             proposal.Arguments["playerMatchId"] = clanMember.StringId;
             proposal.Arguments["prospectId"] = spouse.StringId;
@@ -616,9 +622,10 @@ namespace Reign.Client.Dialogue.UI
             _agreement.Revise(); ReignActionWording.Render(_agreement);
             ShowReview();
         }
-        private void ShowReview() => Step("Your sentence", () =>
+        private void ShowReview() => Step(_developer ? "Apply in Dev Mode" : "Your sentence", () =>
         {
             Choices.Clear();
+            if (_developer && _agreement.NpcAcceptedHash == _agreement.TermsHash()) return;
             if (TavernHouseVisitAction.Contains(_agreement))
             {
                 if (_agreement.NpcAcceptedHash == _agreement.TermsHash())
@@ -632,6 +639,7 @@ namespace Reign.Client.Dialogue.UI
             }
             if (AgreementRules.IsPlayerDeclaration(_agreement))
             {
+                if (_developer) return;
                 if (_agreement.Clauses[0].ActionId == AgreementRules.RulerInfluenceActionId)
                 {
                     var ruler = ReignActionService.HeroById(_agreement.NpcId);
@@ -729,6 +737,17 @@ namespace Reign.Client.Dialogue.UI
         public void ExecuteAccept()
         {
             if (!CanAccept) return;
+            if (_developer)
+            {
+                try { _accept(ReignActionService.Copy(_agreement)); }
+                catch (InvalidOperationException ex) { ShowError(ex.Message); }
+                catch (Exception ex)
+                {
+                    ReignLog.Exception("Applying Dev Mode action", ex);
+                    ShowError("The Dev Mode action could not be applied.");
+                }
+                return;
+            }
             var errors = ReignActionService.Preview(_agreement);
             if (errors.Count > 0) { _error = string.Join(" ", errors); Refresh(); return; }
             _agreement.State = AgreementState.Offered;

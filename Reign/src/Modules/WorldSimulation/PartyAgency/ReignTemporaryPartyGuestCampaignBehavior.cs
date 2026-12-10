@@ -90,6 +90,18 @@ namespace Reign.Client.WorldSimulation.PartyAgency
                 && string.Equals(record.SourcePartyStringId, party.StringId, StringComparison.OrdinalIgnoreCase));
         }
 
+        internal bool ReservesGuestService(Hero hero)
+        {
+            if (hero?.IsAlive != true || hero.IsPrisoner) return false;
+            // Temporary absences and agreed return travel can leave the guest partyless.
+            // The agreement owns that interval until its return or release is complete.
+            return FindLiveRecord(hero.StringId)?.Phase is ReignTemporaryGuestPhase.Active
+                or ReignTemporaryGuestPhase.ReviewDue
+                or ReignTemporaryGuestPhase.HostileBanishmentPending
+                or ReignTemporaryGuestPhase.Departing
+                or ReignTemporaryGuestPhase.Returning;
+        }
+
         public bool IsGuestClanLeaderInMainParty(Clan clan)
         {
             Hero leader = clan?.Leader;
@@ -783,6 +795,9 @@ namespace Reign.Client.WorldSimulation.PartyAgency
                     bool personalAbsence = ReignServices.NpcLives?.IsAwayOnPersonalBusiness(hero.StringId) == true;
                     if (!personalAbsence && hero.PartyBelongedTo != MobileParty.MainParty && !record.TemporarilyExcludedFromBattle)
                     {
+                        ReignLog.Warn("Temporary guest left the player roster with an active agreement: hero="
+                            + hero.StringId + " party=" + (hero.PartyBelongedTo?.StringId ?? "none")
+                            + " governorOf=" + (hero.GovernorOf?.Settlement?.StringId ?? "none") + ".");
                         CompleteUnavailable(record);
                         continue;
                     }

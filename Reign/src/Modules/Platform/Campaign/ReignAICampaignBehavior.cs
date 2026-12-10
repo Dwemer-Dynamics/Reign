@@ -403,7 +403,8 @@ namespace Reign.Client.Platform.Campaign
                 }
 
                 queuedCount++;
-                _ = ReignServerClient.ReportActionAsync(queued, "enqueued_immediate", "Queued immediately from dialogue response.");
+                _ = ReignServerClient.ReportActionAsync(queued, "enqueued_immediate", queued.IsDeveloperAction
+                    ? "Queued from the developer action menu." : "Queued immediately from dialogue response.");
                 if (!queued.RequiresAcceptance && queued.ExecuteAfterDay <= now)
                 {
                     _lastActionResults.TryGetValue(queued.ActionId, out ReignActionResult resultBefore);

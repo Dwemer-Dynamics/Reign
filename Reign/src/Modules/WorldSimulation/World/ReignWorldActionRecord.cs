@@ -6,6 +6,9 @@ namespace Reign.Client.World
 {
     public class ReignWorldActionRecord
     {
+        internal const string DeveloperSource = "reign_developer";
+        internal bool IsDeveloperAction => Source == DeveloperSource;
+
         [SaveableField(1)]
         public string ActionId;
 

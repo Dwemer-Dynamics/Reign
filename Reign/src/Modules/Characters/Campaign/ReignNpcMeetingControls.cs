@@ -127,7 +127,9 @@ namespace Reign.Client.Characters.Campaign
             }
             else
             {
-                old.Meeting.Status = "cancelled"; old.Meeting.Interruption = "Cancelled by mutual agreement " + agreement.Id + ".";
+                old.Meeting.Status = "cancelled";
+                old.Meeting.Interruption = agreement.Origin == ActionOrigin.Developer
+                    ? "The meeting was cancelled." : "Cancelled by mutual agreement " + agreement.Id + ".";
                 QueueMeetingReceipt(old, "meeting_cancelled", agreement.TermsHash(), operation);
             }
         }

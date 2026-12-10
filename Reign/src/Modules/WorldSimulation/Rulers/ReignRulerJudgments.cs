@@ -158,7 +158,7 @@ namespace Reign.Client.WorldSimulation.Rulers
                 ? ReignRulerPolicy.ClanAppealVerdictEligible(verdict, !CampaignOptions.IsLifeDeathCycleDisabled)
                 : EligibleVerdict(target.Judgment, verdict, beforeContext: true);
 
-        internal void AttemptInfluence(string judgmentId, string rulerId, string value, string operationId)
+        internal void AttemptInfluence(string judgmentId, string rulerId, string value, string operationId, bool forceSuccess = false)
         {
             if (InfluenceReceipt(judgmentId, operationId) != null) return;
             var target = FindInfluenceTarget(judgmentId, rulerId);
@@ -166,16 +166,16 @@ namespace Reign.Client.WorldSimulation.Rulers
                 throw new InvalidOperationException("This ruler's judgment or requested verdict is no longer available.");
             Hero ruler = HeroById(rulerId);
             int relation = ruler.GetRelation(Hero.MainHero);
-            int roll = MBRandom.RandomInt(1, 101);
+            int roll = forceSuccess ? 1 : MBRandom.RandomInt(1, 101);
             var attempt = new RulerJudgmentInfluence
             {
                 OperationId = operationId,
                 RulerId = rulerId,
                 SubjectId = target.SubjectId,
                 Verdict = verdict,
-                Chance = ReignRulerPolicy.InfluenceChance(relation),
+                Chance = forceSuccess ? 100 : ReignRulerPolicy.InfluenceChance(relation),
                 Roll = roll,
-                Succeeded = ReignRulerPolicy.InfluenceSucceeds(relation, roll)
+                Succeeded = forceSuccess || ReignRulerPolicy.InfluenceSucceeds(relation, roll)
             };
             if (target.IsClanAppeal) target.Judgment.ClanInfluences.Add(target.ClanId, attempt);
             else target.Judgment.Influence = attempt;

@@ -35,6 +35,7 @@ namespace Reign.Client.Dialogue.Campaign
             public string Operation, AgreementId, Captor, Prisoner, Player, Holder, CapturedAt, Failure;
             public string Phase = "pledged";
             public bool Freed;
+            public bool Developer;
             public int? HeldAtPledge, HeldAfterRelease, NativeReleaseAttempts;
             [JsonIgnore] public bool Greeted;
             [JsonIgnore] public bool Pending => Phase == "pledged" || Phase == "freed" || Phase == "presenting" || Phase == "speak";
@@ -162,7 +163,9 @@ namespace Reign.Client.Dialogue.Campaign
         {
             if (_releases.Any(r => r.Operation == key)) return;
             string reason = CheckRelease(agreement, clause);
-            if (reason.Length != 0 || !agreement.HasRequiredConsents || !JToken.DeepEquals(JObject.Parse(snapshot), JObject.FromObject(clause)))
+            bool developer = ReignServices.Agreement?.HasDeveloperAuthorization(agreement) == true;
+            if (reason.Length != 0 || !(agreement.HasRequiredConsents || developer)
+                || !JToken.DeepEquals(JObject.Parse(snapshot), JObject.FromObject(clause)))
                 throw new InvalidOperationException(reason.Length == 0 ? "The captor has not agreed to these release terms." : reason);
             if (_releases.Count >= 32 && ReignServices.Agreement != null)
             {
@@ -177,7 +180,7 @@ namespace Reign.Client.Dialogue.Campaign
             }
             var prisoner = ReignActionService.HeroById(ReignActionService.Arg(clause, "prisonerId"));
             _releases.Add(new AgreedRelease { Operation = key, AgreementId = agreement.Id, Captor = clause.ActorId, Player = agreement.PlayerId,
-                Prisoner = prisoner.StringId, Holder = ReignActionService.Arg(clause, "custodianId"),
+                Prisoner = prisoner.StringId, Holder = ReignActionService.Arg(clause, "custodianId"), Developer = developer,
                 CapturedAt = ReignActionService.Arg(clause, "capturedAt"), NativeReleaseAttempts = 0,
                 HeldAtPledge = prisoner.PartyBelongedToAsPrisoner.PrisonRoster.GetTroopCount(prisoner.CharacterObject) });
             _releaseWork = true;
@@ -324,7 +327,8 @@ namespace Reign.Client.Dialogue.Campaign
                     return;
                 }
                 r.Freed = true;
-                r.Phase = "freed";
+                r.Phase = r.Developer ? "departed" : "freed";
+                if (r.Developer) return;
             }
             if (hero?.IsAlive != true || hero.IsPrisoner || Hero.MainHero.IsPrisoner)
             { r.Phase = "departed"; return; }

@@ -32,7 +32,8 @@ namespace Reign.Client.WorldSimulation.Economy
         // Player-directed establishment and native initial/quest factories retain their own rules.
         internal static bool CanEstablishNpcParty(Hero hero)
         {
-            if (hero == null) return false;
+            if (hero == null || ReignServices.TemporaryPartyGuest?.ReservesGuestService(hero) == true)
+                return false;
             var clan = hero.Clan;
             if (!IsNpcRealm(clan)) return true;
             if (!hero.CanLeadParty()) return false;
