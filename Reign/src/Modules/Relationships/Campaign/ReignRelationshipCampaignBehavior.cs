@@ -346,6 +346,7 @@ namespace Reign.Client.Relationships.Campaign
         public override void RegisterEvents()
         {
             ReignServices.Relationship = this;
+            ReignRulerRecruitmentNative.Install();
             RegisterMarketOpinions();
             CampaignEvents.TickEvent.AddNonSerializedListener(this, OnTick);
             CampaignEvents.HourlyTickEvent.AddNonSerializedListener(this, OnHourlyTick);
@@ -359,6 +360,7 @@ namespace Reign.Client.Relationships.Campaign
             dataStore.SyncData("_reignMarriageJournalV1", ref _marriageJournal);
             SyncWeddings(dataStore);
             SyncMarriageOffers(dataStore);
+            SyncRulerInvitations(dataStore);
             SyncMarriageOutbox(dataStore);
             dataStore.SyncData("_reignMarriageCapturePeriodV1", ref _lastDirectorCapturePeriod);
             dataStore.SyncData("_reignMarriageCaptureTimelineV1", ref _directorCaptureTimeline);
@@ -554,6 +556,7 @@ namespace Reign.Client.Relationships.Campaign
             float day = (float)CampaignTime.Now.ToDays;
             TrySchedulePassiveRelationshipSnapshots(day);
             TryScheduleAutonomousMail(day);
+            ScheduleRulerCorrespondence();
             if (_tickInFlight) return;
             double hour = CampaignTime.Now.ToHours;
             if (!CorrespondenceTransitPolicy.ShouldPollAtHour(hour, _lastCorrespondencePollHour)) return;
@@ -632,7 +635,7 @@ namespace Reign.Client.Relationships.Campaign
                     }
                     foreach (ReignLetter letter in result.DeliveredLetters ?? new List<ReignLetter>())
                     {
-                        if (letter.RecipientId != Hero.MainHero?.StringId) continue;
+                        if (letter.RecipientId != Hero.MainHero?.StringId || !ObserveRulerInvitationLetter(letter)) continue;
                         if (_announcedLetterIds.Contains(letter.LetterId)) continue;
                         _announcedLetterIds.Add(letter.LetterId);
                         _pendingMail.Enqueue(letter);

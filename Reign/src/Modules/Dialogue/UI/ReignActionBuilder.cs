@@ -90,6 +90,23 @@ namespace Reign.Client.Dialogue.UI
                     var receipt = ReignActionService.RunDeveloper(a, channel, participant, owner is ReignPartyChatScreenVM);
                     InformationManager.DisplayMessage(new InformationMessage(receipt.Message));
                 }
+                else if (a.NpcAcceptedHash == a.TermsHash()
+                    && a.Clauses.Any(clause => ReignRulerRecruitment.IsAction(clause.ActionId)))
+                {
+                    try
+                    {
+                        if (owner.ActionBusy || screen != ScreenManager.TopScreen || _owner != owner || channel != AgreementChannel.InPerson
+                            || campaign != TaleWorlds.CampaignSystem.Campaign.Current || agreements != ReignServices.Agreement)
+                            throw new InvalidOperationException("This audience has ended.");
+                        agreements.PrepareOffer(a, a.PlayerId, a.NpcId, a.ConversationId, out var receipt, channel);
+                        if (receipt != null) InformationManager.DisplayMessage(new InformationMessage(receipt.Message));
+                    }
+                    catch (InvalidOperationException ex)
+                    {
+                        InformationManager.DisplayMessage(new InformationMessage(ex.Message));
+                        return;
+                    }
+                }
                 else owner.Composer.Insert(a);
                 Close();
             }, Close, developer ? null : owner.Composer.State.Draft, correspondence,

@@ -96,6 +96,17 @@ namespace Reign.Client.WorldSimulation.Actions
             _offers[offer.Id] = ReignActionService.Copy(offer);
         }
 
+        internal void RegisterRulerRecruitmentOffer(ActionAgreement offer)
+        {
+            string invitationId = ReignActionService.Arg(offer.Clauses.Single(), "terms.invitationId");
+            foreach (var pending in _offers.Values.Where(candidate => candidate.Id != offer.Id
+                && (candidate.State == AgreementState.Counteroffered || candidate.State == AgreementState.Offered)
+                && candidate.Clauses.Any(clause => ReignRulerRecruitment.IsAction(clause.ActionId)
+                    && ReignActionService.Arg(clause, "terms.invitationId") == invitationId)))
+                pending.State = AgreementState.Cancelled;
+            _offers[offer.Id] = ReignActionService.Copy(offer);
+        }
+
         public ActionAgreement PrepareOffer(ActionAgreement draft, string playerId, string npcId, string conversationId, out ActionReceipt receipt,
             AgreementChannel channel = AgreementChannel.Unknown)
         {
@@ -231,7 +242,9 @@ namespace Reign.Client.WorldSimulation.Actions
                     ReignActionWording.Render(proposal);
                     proposal.NpcAcceptedHash = proposal.TermsHash();
                     if (TavernHouseVisitAction.Contains(offered)) _offers.Remove(offered.Id);
-                    _offers[proposal.Id] = proposal;
+                    if (proposal.Clauses.Any(clause => ReignRulerRecruitment.IsAction(clause.ActionId)))
+                        RegisterRulerRecruitmentOffer(proposal);
+                    else _offers[proposal.Id] = proposal;
                     return "Action offer: " + proposal.Sentence + " Open Alt+A to review, accept or counter.";
                 default: throw new InvalidOperationException("Unknown action decision.");
             }
