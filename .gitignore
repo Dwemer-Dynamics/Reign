@@ -19,17 +19,17 @@
 **/PortraitCache/
 
 # Approved shipped portrait seed content is part of the directly distributable module.
-!/ReignBeta/PortraitCache/
-!/ReignBeta/PortraitCache/shared-portrait-inventory.json
-!/ReignBeta/PortraitCache/_shared/
-!/ReignBeta/PortraitCache/_shared/**
+!/Reign/PortraitCache/
+!/Reign/PortraitCache/shared-portrait-inventory.json
+!/Reign/PortraitCache/_shared/
+!/Reign/PortraitCache/_shared/**
 
 # Runtime installation, deployment, campaign, and backup state
-/ReignBeta/staging/
-/ReignBeta/server/
-/ReignBetaServer/app/
-/ReignBetaServer/data/
-/ReignBetaServer/logs/
+/Reign/staging/
+/Reign/server/
+/ReignServer/app/
+/ReignServer/data/
+/ReignServer/logs/
 /server/app/data/logs/
 **/deployment-backups/
 **/verification_contracts/
@@ -71,8 +71,8 @@
 *.log
 *.tmp
 *.bak
-/reignbeta_*_stdout.txt
-/reignbeta_*_stderr.txt
+/reign_*_stdout.txt
+/reign_*_stderr.txt
 /test-results-*.txt
 
 # Generated root packaging artifact containing a machine-local absolute path
@@ -80,7 +80,7 @@
 
 # Server-owned junctions; commit changes in ../ReignServer.
 /ReignServer/tools/portrait-generator/
-/ReignBetaServer/
+/ReignServer/
 /ReignServer/shared/
 /ReignRelease/
 /ReignTools/

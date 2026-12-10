@@ -12,9 +12,9 @@ A conservative full-art Reign package candidate is **5.81 GB uncompressed**, or 
 
 ## Scope, evidence, and confidence
 
-Installed root: `D:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord\Modules\ReignBeta`.
+Installed root: `D:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord\Modules\Reign`.
 
-Configured data root: `C:\Users\speed\AppData\Local\Bannerlord Reign`. The installed `Start ReignBeta Server.cmd` sets `REIGN_DATA_ROOT` to this location and `REIGN_SAVE_SYNC_ROOT` to its `save-sync` child. The migration marker records copying from the module's `server\app\data` on 2026-07-31.
+Configured data root: `C:\Users\speed\AppData\Local\Bannerlord Reign`. The installed `Start Reign Server.cmd` sets `REIGN_DATA_ROOT` to this location and `REIGN_SAVE_SYNC_ROOT` to its `save-sync` child. The migration marker records copying from the module's `server\app\data` on 2026-07-31.
 
 Evidence directory: `C:\Users\speed\Documents\Bannerlord Events\.codex-build\installation-audit-20260906`.
 

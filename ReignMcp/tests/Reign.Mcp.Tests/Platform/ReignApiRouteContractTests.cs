@@ -61,17 +61,17 @@ public sealed class ReignApiRouteContractTests
             Path.Combine(workspace, "ReignServer"), "RulerDocketDialogue.cs",
             "/src/Modules/Court/")) + Environment.NewLine + TestSourceLocator.ServerModuleDataText(workspace, "Court");
         string art = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(workspace, "ReignBeta"), "ReignRulerPetitionSceneClient.cs",
+            Path.Combine(workspace, "Reign"), "ReignRulerPetitionSceneClient.cs",
             "/src/Modules/Court/"));
         string audience = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(workspace, "ReignBeta"), "ReignCourtPetitionScreenVM.cs",
+            Path.Combine(workspace, "Reign"), "ReignCourtPetitionScreenVM.cs",
             "/src/Modules/Court/"));
         string liveHost = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(workspace, "ReignBeta"), "ReignLiveInteractionRulerDocketHost.cs",
+            Path.Combine(workspace, "Reign"), "ReignLiveInteractionRulerDocketHost.cs",
             "/src/Modules/Court/"));
-        string assetManifest = File.ReadAllText(Path.Combine(workspace, "ReignBeta", "artwork",
+        string assetManifest = File.ReadAllText(Path.Combine(workspace, "Reign", "artwork",
             "ui-modern-style-kit", "asset-manifest.json"));
-        string generationProvenance = File.ReadAllText(Path.Combine(workspace, "ReignBeta", "artwork",
+        string generationProvenance = File.ReadAllText(Path.Combine(workspace, "Reign", "artwork",
             "ui-modern-style-kit", "generation-provenance.json"));
 
         Assert.Contains("phase != \"opening\" && phase != \"conversation\" && phase != \"closing\"", dialogue,
@@ -91,8 +91,8 @@ public sealed class ReignApiRouteContractTests
             StringComparison.Ordinal);
         Assert.Contains("[\"reputationChanges\"] = new ArrayList()", dialogue,
             StringComparison.Ordinal);
-        var artRequest = ReignBeta.Court.Integration.ReignCourtAudienceScene.BuildRequest(
-            new ReignBeta.Court.Integration.CourtSceneSnapshot
+        var artRequest = Reign.Client.Court.Integration.ReignCourtAudienceScene.BuildRequest(
+            new Reign.Client.Court.Integration.CourtSceneSnapshot
             {
                 CampaignId = "contract", TimelineId = "main", AudienceId = "petition", HostId = "host",
                 CultureId = "empire", PublicContext = "The petition", Hall = new byte[] { 1 },
@@ -117,7 +117,7 @@ public sealed class ReignApiRouteContractTests
         Assert.Equal("court_audience_all_cast_host_hall_v6", artRequest.Value<string>("renderContract"));
         Assert.Single(artRequest.Properties(), property => property.Name.EndsWith("Base64", StringComparison.Ordinal));
         foreach (string culture in new[] { "empire", "vlandia", "sturgia", "battania", "aserai", "khuzait" })
-            Assert.EndsWith("-" + culture + ".png", ReignBeta.Court.Integration.ReignCourtAudienceScene.HallReference(culture));
+            Assert.EndsWith("-" + culture + ".png", Reign.Client.Court.Integration.ReignCourtAudienceScene.HallReference(culture));
         var cultureReferenceHashes = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["empire"] = "62178f5c0ce9c12ef2f605f2bd158c8588c212baaf24101aac12719a5ad26c6e",
@@ -130,7 +130,7 @@ public sealed class ReignApiRouteContractTests
         foreach ((string cultureId, string expectedHash) in cultureReferenceHashes)
         {
             string fileName = "ruler-petition-throne-viewpoint-" + cultureId + ".png";
-            string compositionReferencePath = Path.Combine(workspace, "ReignBeta", "GUI", "UiCalibration",
+            string compositionReferencePath = Path.Combine(workspace, "Reign", "GUI", "UiCalibration",
                 "reference-scenes", fileName);
             Assert.True(File.Exists(compositionReferencePath),
                 "The " + cultureId + " petition composition reference must ship with the module.");
@@ -200,11 +200,11 @@ public sealed class ReignApiRouteContractTests
     {
         var workspace = TestOptions.FindWorkspace();
         string coordinator = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(workspace, "ReignBeta"),
+            Path.Combine(workspace, "Reign"),
             "ReignSaveSyncCoordinator.cs",
             "/src/Modules/Persistence/Integration/"));
         string subModule = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(workspace, "ReignBeta"),
+            Path.Combine(workspace, "Reign"),
             "SubModule.cs",
             "/src/Modules/Platform/"));
         string server = File.ReadAllText(TestSourceLocator.Unique(

@@ -1,6 +1,6 @@
 # Party chat continuation
 
-Requested 2026-10-30. Ordinary Party Chat offers **Continue** directly below **All**, with **View** directly below **Clear**. Both reuse the complete label-free Clear plate pixels, the same 120×36 hit target, ReignSerifDynamic 15 typography and sound-only behavior. The source crop includes the whole integrated frame at 126×40, offset (-4,-2) relative to the hit target. No resampling, replacement shell, eye icon, separately aligned frame or oversized View hit target remains. The palette's disabledNeutral identifies unavailable labels. Geometry, provenance and decoded RGBA equality are registered in `ReignBeta/artwork/ui-modern-style-kit/specs/party-chat-continuation.json`.
+Requested 2026-10-30. Ordinary Party Chat offers **Continue** directly below **All**, with **View** directly below **Clear**. Both reuse the complete label-free Clear plate pixels, the same 120×36 hit target, ReignSerifDynamic 15 typography and sound-only behavior. The source crop includes the whole integrated frame at 126×40, offset (-4,-2) relative to the hit target. No resampling, replacement shell, eye icon, separately aligned frame or oversized View hit target remains. The palette's disabledNeutral identifies unavailable labels. Geometry, provenance and decoded RGBA equality are registered in `Reign/artwork/ui-modern-style-kit/specs/party-chat-continuation.json`.
 
 ## Behavior and persistence
 

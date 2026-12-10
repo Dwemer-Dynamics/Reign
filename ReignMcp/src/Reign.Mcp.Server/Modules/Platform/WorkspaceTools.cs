@@ -18,7 +18,7 @@ public static class WorkspaceTools
     public static SourceSearchResult SearchSource(
         WorkspaceAccess workspace,
         [Description("Literal text to find, at most 300 characters.")] string query,
-        [Description("Optional workspace-relative directory such as ReignBetaServer or ReignBeta/src.")] string scope = "",
+        [Description("Optional workspace-relative directory such as ReignServer or Reign/src.")] string scope = "",
         [Description("Maximum matches from 1 through 200.")] int maxResults = 50,
         bool caseSensitive = false)
     {

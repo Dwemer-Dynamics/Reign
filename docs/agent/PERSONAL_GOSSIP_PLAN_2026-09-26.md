@@ -366,7 +366,7 @@ Impressions use a deterministic detail-free sentence after discretion passes. Re
 - `ReignServer/src/Modules/Relationships/Relationships.cs`: trait-read fallback and existing correspondence lifecycle.
 - `ReignServer/src/Modules/Relationships/MbtiRelationships.cs`: directional friendship/enmity thresholds.
 - `ReignServer/src/Modules/Relationships/ConversationRelationships.cs`: canonical per-exchange final deltas and directional authority.
-- `ReignBeta/src/Modules/Dialogue/Integration/ReignCorrespondenceClient.cs`: existing distance-based route equations; this feature deliberately overrides its local six-hour default to the selected one hour.
+- `Reign/src/Modules/Dialogue/Integration/ReignCorrespondenceClient.cs`: existing distance-based route equations; this feature deliberately overrides its local six-hour default to the selected one hour.
 - `ReignServer/src/Modules/Dialogue/CategorizedMemory.cs`, `MemoryContextV2.cs`, and `MemoryRouting.cs`: history storage, observer access, and the current player-source filtering that NPC-only gossip must handle explicitly.
 
 The initial source inspection found client HEAD `8c31c4d2b8cdafc32d60ea325ac44e99b74b4046` and server HEAD `3c6c08b5872231b73322e9f4c1a96897943c6a35`, both on `codex/publish-recent-reign-work` with substantial existing local changes. Implementation preserves unrelated work; shared dialogue/memory edits and one combined validation are coordinated with the active same-project tasks.

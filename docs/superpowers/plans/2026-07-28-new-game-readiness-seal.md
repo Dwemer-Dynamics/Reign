@@ -25,24 +25,24 @@
 
 ## File Structure
 
-- Create `ReignBeta/src/Integration/ReignCampaignReadinessState.cs`: pure stages, journal, queue observation, sealing policy, and diagnostics model.
-- Create `ReignBeta/src/Campaign/ReignCampaignPreparationCampaignBehavior.cs`: persisted coordinator and Bannerlord-facing pipeline owner.
-- Create `ReignBeta/src/Integration/ReignInitializationServerClient.cs`: initialization-only server calls and seal acknowledgement.
+- Create `Reign/src/Integration/ReignCampaignReadinessState.cs`: pure stages, journal, queue observation, sealing policy, and diagnostics model.
+- Create `Reign/src/Campaign/ReignCampaignPreparationCampaignBehavior.cs`: persisted coordinator and Bannerlord-facing pipeline owner.
+- Create `Reign/src/Integration/ReignInitializationServerClient.cs`: initialization-only server calls and seal acknowledgement.
 - Create `ReignServer/InitializationReadiness.cs`: server watermark validation and self-tests.
 - Create `ReignMcp/tests/Reign.Mcp.Tests/ReignCampaignReadinessStateTests.cs`: deterministic state-machine regression tests.
 - Modify `ReignMcp/tests/Reign.Mcp.Tests/Reign.Mcp.Tests.csproj`: link the pure readiness source into tests.
-- Modify `ReignBeta/src/Integration/ReignCampaignInitializationGate.cs`: generation-scoped initialization request permission and coordinator-only release token.
-- Modify `ReignBeta/src/Campaign/ReignCharacterEditorCampaignBehavior.cs`: expose idempotent personality preparation and stop owning popup/gate release.
-- Modify `ReignBeta/src/Campaign/ReignRelationshipCampaignBehavior.cs`: expose baseline, initial ambient snapshot, projection, receipt, and queue progress operations.
-- Modify `ReignBeta/src/Integration/ReignRelationshipRealtimeClient.cs`: provide coordinator-driven initialization pumping and stable queue diagnostics.
-- Modify `ReignBeta/src/Integration/ReignRelationshipDirectorClient.cs`: expose pending ambient-input count and explicit initial snapshot submission.
-- Modify `ReignBeta/src/Integration/ReignWorldHistoryClient.cs`: expose finite-watermark and quiescence observations.
-- Modify `ReignBeta/src/Campaign/ReignWorldHistoryCampaignBehavior.cs`: expose awaited timeline preparation and sequence state.
-- Modify `ReignBeta/src/Campaign/ReignAICampaignBehavior.cs`, `ReignRulerReputationCampaignBehavior.cs`, `ReignRebellionCampaignBehavior.cs`, `ReignWorldDiplomacyCampaignBehavior.cs`, `ReignSocialEventsCampaignBehavior.cs`, `ReignFamilyCampaignBehavior.cs`, `ReignCourtPersonalityReputationCampaignBehavior.cs`, and `ReignBeta/src/Court/ReignCourtCampaignBehavior.cs`: expose idempotent native/session foundation methods and stop scheduling them after gate release.
-- Modify `ReignBeta/src/UI/ReignNotableGenerationPopupManager.cs` and `ReignBeta/GUI/Prefabs/ReignNotableGenerationPopup.xml`: bind stage/progress/failure status while retaining the input lock.
-- Modify `ReignBeta/src/SubModule.cs`: register/tick the preparation behavior before gameplay-facing systems.
-- Modify `ReignBeta/src/Campaign/ReignSaveSyncCampaignBehavior.cs`: reject unsealed saves defensively and drain only the captured finite watermark after release.
-- Modify `ReignBeta/src/Integration/ReignLiveTestClient.cs` and `ReignBeta/src/Campaign/ReignLiveInteractionTestHost.cs`: publish seal and queue evidence.
+- Modify `Reign/src/Integration/ReignCampaignInitializationGate.cs`: generation-scoped initialization request permission and coordinator-only release token.
+- Modify `Reign/src/Campaign/ReignCharacterEditorCampaignBehavior.cs`: expose idempotent personality preparation and stop owning popup/gate release.
+- Modify `Reign/src/Campaign/ReignRelationshipCampaignBehavior.cs`: expose baseline, initial ambient snapshot, projection, receipt, and queue progress operations.
+- Modify `Reign/src/Integration/ReignRelationshipRealtimeClient.cs`: provide coordinator-driven initialization pumping and stable queue diagnostics.
+- Modify `Reign/src/Integration/ReignRelationshipDirectorClient.cs`: expose pending ambient-input count and explicit initial snapshot submission.
+- Modify `Reign/src/Integration/ReignWorldHistoryClient.cs`: expose finite-watermark and quiescence observations.
+- Modify `Reign/src/Campaign/ReignWorldHistoryCampaignBehavior.cs`: expose awaited timeline preparation and sequence state.
+- Modify `Reign/src/Campaign/ReignAICampaignBehavior.cs`, `ReignRulerReputationCampaignBehavior.cs`, `ReignRebellionCampaignBehavior.cs`, `ReignWorldDiplomacyCampaignBehavior.cs`, `ReignSocialEventsCampaignBehavior.cs`, `ReignFamilyCampaignBehavior.cs`, `ReignCourtPersonalityReputationCampaignBehavior.cs`, and `Reign/src/Court/ReignCourtCampaignBehavior.cs`: expose idempotent native/session foundation methods and stop scheduling them after gate release.
+- Modify `Reign/src/UI/ReignNotableGenerationPopupManager.cs` and `Reign/GUI/Prefabs/ReignNotableGenerationPopup.xml`: bind stage/progress/failure status while retaining the input lock.
+- Modify `Reign/src/SubModule.cs`: register/tick the preparation behavior before gameplay-facing systems.
+- Modify `Reign/src/Campaign/ReignSaveSyncCampaignBehavior.cs`: reject unsealed saves defensively and drain only the captured finite watermark after release.
+- Modify `Reign/src/Integration/ReignLiveTestClient.cs` and `Reign/src/Campaign/ReignLiveInteractionTestHost.cs`: publish seal and queue evidence.
 - Modify `ReignServer/Program.cs`: route `POST /initialization/readiness/seal`.
 - Modify `ReignServer/VerificationLab.cs`: include readiness self-tests in offline verification.
 - Modify `REIGN_ROADMAP.md`: add a dated completion note only after live acceptance.
@@ -52,7 +52,7 @@
 ### Task 1: Pure Readiness State Machine
 
 **Files:**
-- Create: `ReignBeta/src/Integration/ReignCampaignReadinessState.cs`
+- Create: `Reign/src/Integration/ReignCampaignReadinessState.cs`
 - Create: `ReignMcp/tests/Reign.Mcp.Tests/ReignCampaignReadinessStateTests.cs`
 - Modify: `ReignMcp/tests/Reign.Mcp.Tests/Reign.Mcp.Tests.csproj`
 
@@ -65,7 +65,7 @@
 - [ ] **Step 1: Link the missing source and write failing stage-order tests**
 
 ```xml
-<Compile Include="..\..\..\ReignBeta\src\Integration\ReignCampaignReadinessState.cs"
+<Compile Include="..\..\..\Reign\src\Integration\ReignCampaignReadinessState.cs"
          Link="Shared\ReignCampaignReadinessState.cs" />
 ```
 
@@ -145,7 +145,7 @@ Expected: the linked xUnit tests pass, with no warnings or unmanaged projects.
 - [ ] **Step 6: Commit the pure readiness model**
 
 ```powershell
-git add -- ReignBeta/src/Integration/ReignCampaignReadinessState.cs ReignMcp/tests/Reign.Mcp.Tests/ReignCampaignReadinessStateTests.cs ReignMcp/tests/Reign.Mcp.Tests/Reign.Mcp.Tests.csproj
+git add -- Reign/src/Integration/ReignCampaignReadinessState.cs ReignMcp/tests/Reign.Mcp.Tests/ReignCampaignReadinessStateTests.cs ReignMcp/tests/Reign.Mcp.Tests/Reign.Mcp.Tests.csproj
 git commit -m "feat: add campaign readiness state machine"
 ```
 
@@ -154,9 +154,9 @@ git commit -m "feat: add campaign readiness state machine"
 ### Task 2: Coordinator-Only Gate and Persistent Journal
 
 **Files:**
-- Create: `ReignBeta/src/Campaign/ReignCampaignPreparationCampaignBehavior.cs`
-- Modify: `ReignBeta/src/Integration/ReignCampaignInitializationGate.cs`
-- Modify: `ReignBeta/src/SubModule.cs`
+- Create: `Reign/src/Campaign/ReignCampaignPreparationCampaignBehavior.cs`
+- Modify: `Reign/src/Integration/ReignCampaignInitializationGate.cs`
+- Modify: `Reign/src/SubModule.cs`
 - Modify: `ReignMcp/tests/Reign.Mcp.Tests/ReignCampaignReadinessStateTests.cs`
 
 **Interfaces:**
@@ -218,7 +218,7 @@ Expected: coordinator authorization tests pass and the client builds with zero w
 - [ ] **Step 6: Commit the coordinator shell**
 
 ```powershell
-git add -- ReignBeta/src/Campaign/ReignCampaignPreparationCampaignBehavior.cs ReignBeta/src/Integration/ReignCampaignInitializationGate.cs ReignBeta/src/SubModule.cs ReignMcp/tests/Reign.Mcp.Tests/ReignCampaignReadinessStateTests.cs
+git add -- Reign/src/Campaign/ReignCampaignPreparationCampaignBehavior.cs Reign/src/Integration/ReignCampaignInitializationGate.cs Reign/src/SubModule.cs ReignMcp/tests/Reign.Mcp.Tests/ReignCampaignReadinessStateTests.cs
 git commit -m "feat: centralize campaign initialization ownership"
 ```
 
@@ -227,17 +227,17 @@ git commit -m "feat: centralize campaign initialization ownership"
 ### Task 3: Personality and Native Foundation Stages
 
 **Files:**
-- Modify: `ReignBeta/src/Campaign/ReignCharacterEditorCampaignBehavior.cs`
-- Modify: `ReignBeta/src/Campaign/ReignCampaignPreparationCampaignBehavior.cs`
-- Modify: `ReignBeta/src/Campaign/ReignRelationshipCampaignBehavior.cs`
-- Modify: `ReignBeta/src/Campaign/ReignAICampaignBehavior.cs`
-- Modify: `ReignBeta/src/Campaign/ReignRulerReputationCampaignBehavior.cs`
-- Modify: `ReignBeta/src/Campaign/ReignRebellionCampaignBehavior.cs`
-- Modify: `ReignBeta/src/Campaign/ReignWorldDiplomacyCampaignBehavior.cs`
-- Modify: `ReignBeta/src/Campaign/ReignSocialEventsCampaignBehavior.cs`
-- Modify: `ReignBeta/src/Campaign/ReignFamilyCampaignBehavior.cs`
-- Modify: `ReignBeta/src/Campaign/ReignCourtPersonalityReputationCampaignBehavior.cs`
-- Modify: `ReignBeta/src/Court/ReignCourtCampaignBehavior.cs`
+- Modify: `Reign/src/Campaign/ReignCharacterEditorCampaignBehavior.cs`
+- Modify: `Reign/src/Campaign/ReignCampaignPreparationCampaignBehavior.cs`
+- Modify: `Reign/src/Campaign/ReignRelationshipCampaignBehavior.cs`
+- Modify: `Reign/src/Campaign/ReignAICampaignBehavior.cs`
+- Modify: `Reign/src/Campaign/ReignRulerReputationCampaignBehavior.cs`
+- Modify: `Reign/src/Campaign/ReignRebellionCampaignBehavior.cs`
+- Modify: `Reign/src/Campaign/ReignWorldDiplomacyCampaignBehavior.cs`
+- Modify: `Reign/src/Campaign/ReignSocialEventsCampaignBehavior.cs`
+- Modify: `Reign/src/Campaign/ReignFamilyCampaignBehavior.cs`
+- Modify: `Reign/src/Campaign/ReignCourtPersonalityReputationCampaignBehavior.cs`
+- Modify: `Reign/src/Court/ReignCourtCampaignBehavior.cs`
 - Test: `ReignMcp/tests/Reign.Mcp.Tests/ReignCampaignReadinessStateTests.cs`
 
 **Interfaces:**
@@ -306,12 +306,12 @@ git commit -m "feat: prepare native campaign foundations before release"
 ### Task 4: Authoritative Timeline, Identity, and Initial Snapshots
 
 **Files:**
-- Create: `ReignBeta/src/Integration/ReignInitializationServerClient.cs`
-- Modify: `ReignBeta/src/Campaign/ReignCampaignPreparationCampaignBehavior.cs`
-- Modify: `ReignBeta/src/Campaign/ReignWorldHistoryCampaignBehavior.cs`
-- Modify: `ReignBeta/src/Integration/ReignServerClient.cs`
-- Modify: `ReignBeta/src/Campaign/ReignAICampaignBehavior.cs`
-- Modify: `ReignBeta/src/Campaign/ReignWorldDiplomacyCampaignBehavior.cs`
+- Create: `Reign/src/Integration/ReignInitializationServerClient.cs`
+- Modify: `Reign/src/Campaign/ReignCampaignPreparationCampaignBehavior.cs`
+- Modify: `Reign/src/Campaign/ReignWorldHistoryCampaignBehavior.cs`
+- Modify: `Reign/src/Integration/ReignServerClient.cs`
+- Modify: `Reign/src/Campaign/ReignAICampaignBehavior.cs`
+- Modify: `Reign/src/Campaign/ReignWorldDiplomacyCampaignBehavior.cs`
 - Test: `ReignMcp/tests/Reign.Mcp.Tests/ReignCampaignReadinessStateTests.cs`
 
 **Interfaces:**
@@ -358,11 +358,11 @@ git commit -m "feat: await authoritative campaign foundations"
 ### Task 5: Initial Relationship Reconciliation and Stable Drain
 
 **Files:**
-- Modify: `ReignBeta/src/Campaign/ReignRelationshipCampaignBehavior.cs`
-- Modify: `ReignBeta/src/Integration/ReignRelationshipRealtimeClient.cs`
-- Modify: `ReignBeta/src/Integration/ReignRelationshipDirectorClient.cs`
-- Modify: `ReignBeta/src/Integration/ReignWorldHistoryClient.cs`
-- Modify: `ReignBeta/src/Campaign/ReignCampaignPreparationCampaignBehavior.cs`
+- Modify: `Reign/src/Campaign/ReignRelationshipCampaignBehavior.cs`
+- Modify: `Reign/src/Integration/ReignRelationshipRealtimeClient.cs`
+- Modify: `Reign/src/Integration/ReignRelationshipDirectorClient.cs`
+- Modify: `Reign/src/Integration/ReignWorldHistoryClient.cs`
+- Modify: `Reign/src/Campaign/ReignCampaignPreparationCampaignBehavior.cs`
 - Test: `ReignMcp/tests/Reign.Mcp.Tests/ReignCampaignReadinessStateTests.cs`
 
 **Interfaces:**
@@ -431,11 +431,11 @@ git commit -m "feat: seal initialization at stable queue watermark"
 - Create: `ReignServer/InitializationReadiness.cs`
 - Modify: `ReignServer/Program.cs`
 - Modify: `ReignServer/VerificationLab.cs`
-- Modify: `ReignBeta/src/Integration/ReignInitializationServerClient.cs`
-- Modify: `ReignBeta/src/Campaign/ReignCampaignPreparationCampaignBehavior.cs`
-- Modify: `ReignBeta/src/Campaign/ReignSaveSyncCampaignBehavior.cs`
-- Modify: `ReignBeta/src/Integration/ReignLiveTestClient.cs`
-- Modify: `ReignBeta/src/Campaign/ReignLiveInteractionTestHost.cs`
+- Modify: `Reign/src/Integration/ReignInitializationServerClient.cs`
+- Modify: `Reign/src/Campaign/ReignCampaignPreparationCampaignBehavior.cs`
+- Modify: `Reign/src/Campaign/ReignSaveSyncCampaignBehavior.cs`
+- Modify: `Reign/src/Integration/ReignLiveTestClient.cs`
+- Modify: `Reign/src/Campaign/ReignLiveInteractionTestHost.cs`
 
 **Interfaces:**
 - Adds `POST /initialization/readiness/seal`.
@@ -491,9 +491,9 @@ git commit -m "feat: acknowledge and enforce campaign readiness seals"
 ### Task 7: Preparation Popup Progress and Retry
 
 **Files:**
-- Modify: `ReignBeta/src/UI/ReignNotableGenerationPopupManager.cs`
-- Modify: `ReignBeta/GUI/Prefabs/ReignNotableGenerationPopup.xml`
-- Modify: `ReignBeta/src/Campaign/ReignCampaignPreparationCampaignBehavior.cs`
+- Modify: `Reign/src/UI/ReignNotableGenerationPopupManager.cs`
+- Modify: `Reign/GUI/Prefabs/ReignNotableGenerationPopup.xml`
+- Modify: `Reign/src/Campaign/ReignCampaignPreparationCampaignBehavior.cs`
 
 **Interfaces:**
 - Produces `ReignNotableGenerationPopupManager.UpdateStatus(string title, string detail, int completed, int total, string error)`.
@@ -528,7 +528,7 @@ git commit -m "feat: show complete campaign preparation progress"
 **Files:**
 - Modify after successful live acceptance: `REIGN_ROADMAP.md`
 - Read evidence: `.codex-build/reign-mcp/validation/<run-id>/validation-report.json`
-- Backup installed artifacts under: `ReignBeta/staging/deployment-backups/<timestamp>-new-game-readiness-seal`
+- Backup installed artifacts under: `Reign/staging/deployment-backups/<timestamp>-new-game-readiness-seal`
 
 **Interfaces:**
 - Consumes all prior tasks.

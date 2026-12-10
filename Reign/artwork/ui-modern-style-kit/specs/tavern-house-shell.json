@@ -1,0 +1,100 @@
+{
+  "schema": "reign-fixed-region-composite-v1",
+  "assetId": "tavern-house-shell",
+  "authority": "User-approved image-model visual proposal, 2026-11-12; exact existing geometry and frozen Reign style tokens.",
+  "approvedReference": {
+    "path": "../approved-references/tavern-house.png",
+    "sha256": "77ae1f847128ee6bdf38b6ac2b7b4c403740c61778776c39d491baa94c6811f2"
+  },
+  "canvas": {
+    "width": 1672,
+    "height": 941
+  },
+  "sceneDependentMasks": [
+    {
+      "id": "town-name",
+      "shape": "rectangle",
+      "x": 350,
+      "y": 57,
+      "width": 1100,
+      "height": 26
+    },
+    {
+      "id": "madam-portrait",
+      "shape": "ellipse",
+      "x": 117,
+      "y": 92,
+      "width": 126,
+      "height": 154
+    },
+    {
+      "id": "madam-name",
+      "shape": "rectangle",
+      "x": 58,
+      "y": 252,
+      "width": 244,
+      "height": 24
+    },
+    {
+      "id": "madam-status",
+      "shape": "rectangle",
+      "x": 58,
+      "y": 278,
+      "width": 244,
+      "height": 20
+    },
+    {
+      "id": "worker-rail",
+      "shape": "rectangle",
+      "x": 350,
+      "y": 94,
+      "width": 1250,
+      "height": 227
+    },
+    {
+      "id": "scene",
+      "shape": "rectangle",
+      "x": 74,
+      "y": 354,
+      "width": 532,
+      "height": 532
+    },
+    {
+      "id": "conversation-and-agreements",
+      "shape": "rectangle",
+      "x": 674,
+      "y": 334,
+      "width": 928,
+      "height": 477
+    },
+    {
+      "id": "composer",
+      "shape": "rectangle",
+      "x": 688,
+      "y": 831,
+      "width": 565,
+      "height": 52
+    },
+    {
+      "id": "send-state",
+      "shape": "rectangle",
+      "x": 1280,
+      "y": 820,
+      "width": 126,
+      "height": 72
+    },
+    {
+      "id": "image-toggle",
+      "shape": "rectangle",
+      "x": 174,
+      "y": 890,
+      "width": 330,
+      "height": 25
+    }
+  ],
+  "productionComposite": {
+    "runtimePath": "../../../GUI/SpriteParts/ui_reign_tavern_house/reign_tavern_house_shell.png",
+    "expectedSha256": "c6561f93d51ac2844ae0c7df6ea893f588abfc9d58a240c3d6a06e218d76ed53"
+  },
+  "materializer": "../tools/materialize_tavern_house.ps1"
+}

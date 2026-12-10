@@ -159,8 +159,8 @@ public sealed class ReignDeploymentSourceTests
                 $review.ReviewedPaths=@();Reject {Assert-ReignCheckpointReview $content $review $candidate};$checks++;$review.ReviewedPaths=@('client/a.cs')
                 Add-Content $candidate ' ';Reject {Assert-ReignCheckpointReview $content $review $candidate};$checks++
                 $stage=Join-Path $Root 'stage';$helper=Join-Path $Root 'helper';[IO.Directory]::CreateDirectory((Join-Path $stage 'bin/Win64_Shipping_Client'))|Out-Null;[IO.Directory]::CreateDirectory($helper)|Out-Null
-                $dll=Join-Path $stage 'bin/Win64_Shipping_Client/ReignBeta.dll';[IO.File]::WriteAllText($dll,'qualified')
-                $authority=@{ClientArtifacts=@(@{path='ReignBeta.dll';sha256=Get-ReignFileSha $dll})}
+                $dll=Join-Path $stage 'bin/Win64_Shipping_Client/Reign.dll';[IO.File]::WriteAllText($dll,'qualified')
+                $authority=@{ClientArtifacts=@(@{path='Reign.dll';sha256=Get-ReignFileSha $dll})}
                 Assert-ReignStagedClient $authority $stage $helper;$checks++
                 [IO.File]::WriteAllText($dll,'stale');Reject {Assert-ReignStagedClient $authority $stage $helper};$checks++
                 [IO.File]::WriteAllText($dll,'qualified');[IO.File]::WriteAllText((Join-Path (Split-Path $dll) 'Unexpected.dll'),'extra');Reject {Assert-ReignStagedClient $authority $stage $helper};$checks++

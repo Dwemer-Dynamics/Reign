@@ -1,4 +1,4 @@
-using ReignBeta.Court.UI;
+using Reign.Client.Court.UI;
 
 namespace Reign.Mcp.Tests.Features.Court;
 

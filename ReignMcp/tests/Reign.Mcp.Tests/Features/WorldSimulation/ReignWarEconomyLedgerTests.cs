@@ -1,4 +1,4 @@
-using ReignBeta.WorldSimulation.Economy;
+using Reign.Client.WorldSimulation.Economy;
 using System.Text.Json;
 
 namespace Reign.Mcp.Tests;

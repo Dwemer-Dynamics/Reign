@@ -27,7 +27,7 @@ public sealed record PartyAgencyApprovedArtifactWitness(
     {
         if (Schema != WitnessSchema || RunId != runId || CampaignId != campaignId
             || CampaignTestRunId != campaignTestRunId
-            || Client is not { AssemblyName: "ReignBeta" } || Client.Mvid == Guid.Empty
+            || Client is not { AssemblyName: "Reign" } || Client.Mvid == Guid.Empty
             || Server is not { AssemblyName: "ReignServer" } || Server.Mvid == Guid.Empty)
             return false;
 
@@ -87,7 +87,7 @@ public sealed record PartyAgencyInstalledArtifactWitness(
 
 internal static class PartyAgencyApprovedArtifacts
 {
-    private const string ClientArtifact = "client/out/ReignBeta.dll";
+    private const string ClientArtifact = "client/out/Reign.dll";
     private const string ServerArtifact = "ReignServer.dll";
 
     internal static PartyAgencyApprovedArtifactWitness Capture(ReignMcpOptions options,
@@ -126,9 +126,9 @@ internal static class PartyAgencyApprovedArtifacts
 
         string clientHash = Digest(Property(clientReport.Root, "DeploymentArtifactHashes"), ClientArtifact);
         var approvedClientRows = Property(approved, "ClientArtifacts").EnumerateArray()
-            .Where(row => Text(row, "path") == "ReignBeta.dll").ToArray();
+            .Where(row => Text(row, "path") == "Reign.dll").ToArray();
         if (approvedClientRows.Length != 1 || Digest(approvedClientRows[0], "sha256") != clientHash)
-            throw new InvalidDataException("The approved client inventory does not bind the exact ReignBeta assembly.");
+            throw new InvalidDataException("The approved client inventory does not bind the exact Reign assembly.");
 
         string linuxManifestHash = Digest(approved, "LinuxManifestSha256");
         if (Digest(linuxReport.Root, "ArtifactManifestSha256") != linuxManifestHash)
@@ -142,7 +142,7 @@ internal static class PartyAgencyApprovedArtifacts
         string serverHash = Digest(Property(manifest.Root, "files"), ServerArtifact);
 
         PartyAgencyApprovedModule client = ReadManagedArtifact(
-            Path.Combine(Text(clientReport.Root, "ArtifactRoot"), ClientArtifact), "ReignBeta", clientHash);
+            Path.Combine(Text(clientReport.Root, "ArtifactRoot"), ClientArtifact), "Reign", clientHash);
         PartyAgencyApprovedModule server = ReadManagedArtifact(
             Path.Combine(linuxArtifactRoot, ServerArtifact), "ReignServer", serverHash);
         return new(PartyAgencyApprovedArtifactWitness.WitnessSchema, runId, campaignId, campaignTestRunId,
@@ -192,7 +192,7 @@ internal static class PartyAgencyApprovedArtifacts
         const string shipping = "Win64_Shipping_Client";
         string clientBin = Path.Combine(install.ModuleRoot, "bin", shipping);
         string gameBin = Path.Combine(install.BannerlordRoot, "bin", shipping);
-        var client = ReadManagedArtifact(Path.Combine(clientBin, "ReignBeta.dll"), "ReignBeta", approval.Client.Sha256);
+        var client = ReadManagedArtifact(Path.Combine(clientBin, "Reign.dll"), "Reign", approval.Client.Sha256);
         var server = ReadManagedArtifact(Path.Combine(install.ServerRoot, ServerArtifact), "ReignServer", approval.Server.Sha256);
         var campaignSystem = ReadManagedArtifact(Path.Combine(gameBin, "TaleWorlds.CampaignSystem.dll"), "TaleWorlds.CampaignSystem");
         var core = ReadManagedArtifact(Path.Combine(gameBin, "TaleWorlds.Core.dll"), "TaleWorlds.Core");

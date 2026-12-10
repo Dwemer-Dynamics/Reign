@@ -95,11 +95,11 @@ Use this root `.gitignore` baseline, retaining narrower nested `.gitignore` file
 /PortraitCache/
 
 # Runtime installation, deployment, campaign, and backup state
-/ReignBeta/staging/
-/ReignBeta/server/
-/ReignBetaServer/app/
-/ReignBetaServer/data/
-/ReignBetaServer/logs/
+/Reign/staging/
+/Reign/server/
+/ReignServer/app/
+/ReignServer/data/
+/ReignServer/logs/
 **/deployment-backups/
 **/verification_contracts/
 **/staging/
@@ -139,8 +139,8 @@ Use this root `.gitignore` baseline, retaining narrower nested `.gitignore` file
 *.log
 *.tmp
 *.bak
-/reignbeta_*_stdout.txt
-/reignbeta_*_stderr.txt
+/reign_*_stdout.txt
+/reign_*_stderr.txt
 /test-results-*.txt
 
 # Generated root packaging artifact containing a machine-local absolute path
@@ -186,7 +186,7 @@ The managed source roots are:
   ".codex",
   "BannerlordEditorMcp",
   "ReignServer", "tools", "portrait-generator",
-  "ReignBeta",
+  "Reign",
   "ReignServer",
   "ReignMcp",
   "ReignServer", "shared",
@@ -396,8 +396,8 @@ AGENTS.md
 BannerlordEditorMcp
 NativeCharacterImageGenerator
 REIGN_ROADMAP.md
-ReignBeta
-ReignBetaServer
+Reign
+ReignServer
 ReignMcp
 ReignModules
 ReignTools

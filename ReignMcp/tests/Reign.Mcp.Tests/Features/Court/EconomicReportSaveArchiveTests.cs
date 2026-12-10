@@ -1,6 +1,6 @@
 using System.Text;
 using System.Text.Json;
-using ReignBeta.Persistence.Save;
+using Reign.Client.Persistence.Save;
 
 namespace Reign.Mcp.Tests;
 
@@ -76,7 +76,7 @@ public sealed class EconomicReportSaveArchiveTests
     [Fact]
     public void Court_economic_adapter_migrates_legacy_and_chunks_without_discarding_shipments()
     {
-        string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "ReignBeta", "src", "Modules",
+        string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "Reign", "src", "Modules",
             "Court", "Campaign", "ReignCourtCampaignBehavior.cs"));
         Assert.Contains("_economicReportStateJson = string.Empty;", source);
         Assert.Contains("_economicReportStateChunks = ReignSavePayloadCodec.Encode(JsonConvert.SerializeObject(", source);

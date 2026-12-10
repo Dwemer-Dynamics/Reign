@@ -86,7 +86,7 @@ public sealed class NegotiatedReleaseHarnessTests
     public void NativeReleaseChecksUseTheEnabledStockOptionAndOriginalConversation()
     {
         string root = TestOptions.FindWorkspace();
-        string path = Path.Combine(root, "ReignBeta/src/Modules/WorldSimulation/Campaign/ReignLiveInteractionNegotiatedReleaseFixture.cs");
+        string path = Path.Combine(root, "Reign/src/Modules/WorldSimulation/Campaign/ReignLiveInteractionNegotiatedReleaseFixture.cs");
         string fixture = File.ReadAllText(path);
         Assert.Contains("manager.CurOptions", fixture);
         Assert.Contains("o.Id == listen && o.IsClickable", fixture);

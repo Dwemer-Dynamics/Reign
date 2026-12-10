@@ -8,11 +8,11 @@ public sealed class TrainingYardRulesTests
     public void InterfaceKeepsSelectedPortraitBehindItsShellOwnedAperture()
     {
         string root = TestOptions.FindWorkspace();
-        string xml = File.ReadAllText(Path.Combine(root, "ReignBeta", "GUI", "Prefabs",
+        string xml = File.ReadAllText(Path.Combine(root, "Reign", "GUI", "Prefabs",
             "ReignTrainingYardScreen.xml"));
-        string vm = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules", "Court",
+        string vm = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "Court",
             "TrainingYard", "ReignTrainingYardScreenVM.cs"));
-        string materializer = File.ReadAllText(Path.Combine(root, "ReignBeta", "artwork",
+        string materializer = File.ReadAllText(Path.Combine(root, "Reign", "artwork",
             "ui-modern-style-kit", "tools", "materialize_training_yard_shell.py"));
 
         int selectedPortrait = xml.IndexOf("PortraitCacheKey=\"@SelectedPortraitCacheKey\"", StringComparison.Ordinal);
@@ -40,7 +40,7 @@ public sealed class TrainingYardRulesTests
     public void TrainingUsesBannerlordsNativeSettlementWaitClock()
     {
         string root = TestOptions.FindWorkspace();
-        string manager = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules", "Court",
+        string manager = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "Court",
             "TrainingYard", "ReignTrainingYardScreenManager.cs"));
 
         Assert.Contains("TaleWorlds.CampaignSystem.GameMenus.GameMenu.SwitchToMenu(\"town_wait_menus\")",
@@ -58,15 +58,15 @@ public sealed class TrainingYardRulesTests
         string root = TestOptions.FindWorkspace();
         string[] paths =
         {
-            Path.Combine(root, "ReignBeta", "src", "Modules", "Court", "TrainingYard",
+            Path.Combine(root, "Reign", "src", "Modules", "Court", "TrainingYard",
                 "ReignTrainingYardSnapScrollPanel.cs"),
-            Path.Combine(root, "ReignBeta", "src", "Modules", "Court", "UI", "Widgets",
+            Path.Combine(root, "Reign", "src", "Modules", "Court", "UI", "Widgets",
                 "ReignAmbassadorSnapScrollPanel.cs"),
-            Path.Combine(root, "ReignBeta", "src", "Modules", "Court", "UI", "Widgets",
+            Path.Combine(root, "Reign", "src", "Modules", "Court", "UI", "Widgets",
                 "ReignDocketCardScrollPanel.cs"),
-            Path.Combine(root, "ReignBeta", "src", "Modules", "Government", "UI", "Widgets",
+            Path.Combine(root, "Reign", "src", "Modules", "Government", "UI", "Widgets",
                 "ReignGovernmentMemberScrollPanel.cs"),
-            Path.Combine(root, "ReignBeta", "src", "Modules", "UI", "Widgets",
+            Path.Combine(root, "Reign", "src", "Modules", "UI", "Widgets",
                 "ReignAutoScrollPanel.cs"),
         };
 
@@ -86,7 +86,7 @@ public sealed class TrainingYardRulesTests
             Assert.DoesNotContain("ContainsPointer()", source, StringComparison.Ordinal);
         }
 
-        string warCouncil = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules", "Court",
+        string warCouncil = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "Court",
             "UI", "Widgets", "ReignWarCouncilMapWidget.cs"));
         Assert.Contains("float delta = Context.EventManager.DeltaMouseScroll;", warCouncil,
             StringComparison.Ordinal);
@@ -108,9 +108,9 @@ public sealed class TrainingYardRulesTests
     public void EmptyOrUnavailableGeneratedPortraitNeverEntersNativeTextureRendering()
     {
         string root = TestOptions.FindWorkspace();
-        string widget = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules", "Portraits",
+        string widget = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "Portraits",
             "UI", "Widgets", "ReignPortraitWidget.cs"));
-        string factory = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules", "Portraits",
+        string factory = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "Portraits",
             "AIPortraits", "TextureFactory.cs"));
 
         Assert.Contains("string.IsNullOrWhiteSpace(_portraitCacheKey) || !TextureFactory.Has(_portraitCacheKey)",

@@ -27,18 +27,18 @@ def rejects(f):
         raise AssertionError('Expected review gate to reject')
 
 
-p='ReignBeta/src/Modules/Dialogue/UI/ReignActionBuilder.cs'
+p='Reign/src/Modules/Dialogue/UI/ReignActionBuilder.cs'
 q='ReignServer/src/Modules/Dialogue/NewPlayerAction.cs'
-r='ReignBeta/src/Modules/NewFeature/Behavior.cs'
-old={p:'aaa','ReignBeta/ModuleData/old.json':'old'}
+r='Reign/src/Modules/NewFeature/Behavior.cs'
+old={p:'aaa','Reign/ModuleData/old.json':'old'}
 new={p:'bbb',q:'new',r:'future'}
 rows=diff(old,new,cfg)
-ok({(x['path'],x['change']) for x in rows}=={(p,'modified'),('ReignBeta/ModuleData/old.json','removed'),(q,'added'),(r,'added')})
+ok({(x['path'],x['change']) for x in rows}=={(p,'modified'),('Reign/ModuleData/old.json','removed'),(q,'added'),(r,'added')})
 ok(next(x for x in rows if x['path']==p)['candidateChapters']==['your-first-conversation'])
 ok(next(x for x in rows if x['path']==r)['needsClassification'])
 ok(not diff(old,dict(old),cfg))
-ok(m['watched']('ReignBeta/src/Modules/WorldSimulation/Runtime/ReignCalendarPatches.cs'))
-ok(m['watched']('ReignBeta/src/Modules/NewFeature/Behavior.cs'))
+ok(m['watched']('Reign/src/Modules/WorldSimulation/Runtime/ReignCalendarPatches.cs'))
+ok(m['watched']('Reign/src/Modules/NewFeature/Behavior.cs'))
 ok(m['watched']('src/Modules/Dialogue/Behavior.cs',True))
 ok(m['watched']('ui/index.html',True))
 ok(not m['watched']('data/settings.json',True))

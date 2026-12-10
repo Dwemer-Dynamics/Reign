@@ -11,17 +11,17 @@ public sealed class SocialReputationHarnessContractTests
         string serverBridge = TestSourceLocator.ServerFileGroupText(TestSourceLocator.Unique(
             Path.Combine(root, "ReignServer"), "LiveInteractionTest.cs", "/src/"));
         string clientHost = TestSourceLocator.PartialTypeSourceText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignLiveInteractionSocialBalanceHost.cs", "/src/"));
+            Path.Combine(root, "Reign"), "ReignLiveInteractionSocialBalanceHost.cs", "/src/"));
         string clientHarness = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignSocialBalanceHarnessCampaignBehavior.cs", "/src/"));
+            Path.Combine(root, "Reign"), "ReignSocialBalanceHarnessCampaignBehavior.cs", "/src/"));
         string liveHost = TestSourceLocator.PartialTypeSourceText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignLiveInteractionTestHost.cs", "/src/"));
+            Path.Combine(root, "Reign"), "ReignLiveInteractionTestHost.cs", "/src/"));
         string individualVm = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignIndividualChatScreenVM.cs", "/src/"));
+            Path.Combine(root, "Reign"), "ReignIndividualChatScreenVM.cs", "/src/"));
         string serverClient = TestSourceLocator.PartialTypeText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignServerClient.cs", "/src/Modules/Platform/"));
+            Path.Combine(root, "Reign"), "ReignServerClient.cs", "/src/Modules/Platform/"));
         string courtProducer = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignCourtPersonalityReputationCampaignBehavior.cs", "/src/"));
+            Path.Combine(root, "Reign"), "ReignCourtPersonalityReputationCampaignBehavior.cs", "/src/"));
         string socialBalance = TestSourceLocator.ServerFileGroupText(TestSourceLocator.Unique(
             Path.Combine(root, "ReignServer"), "SocialBalanceTest.cs", "/src/"))
             + Environment.NewLine + TestSourceLocator.ServerModuleDataText(root, "Reputation");
@@ -181,7 +181,7 @@ public sealed class SocialReputationHarnessContractTests
         Assert.Contains("TryParseJsonObject(ReadString(row, \"evidence_json\", \"{}\"))", socialBalance, StringComparison.Ordinal);
         Assert.Contains("[\"player_favoring_dialogue\"]", socialBalance, StringComparison.Ordinal);
         Assert.Contains("ReignServer/src/Modules/Reputation/SocialBalanceTest.cs", socialBalance, StringComparison.Ordinal);
-        Assert.Contains("ReignBeta/src/Modules/Reputation/Campaign/ReignLiveInteractionSocialBalanceHost.cs", socialBalance, StringComparison.Ordinal);
+        Assert.Contains("Reign/src/Modules/Reputation/Campaign/ReignLiveInteractionSocialBalanceHost.cs", socialBalance, StringComparison.Ordinal);
         Assert.Contains("[\"harness\"] = \"80401068d76f4b87f8e8884e\"", socialBalance, StringComparison.Ordinal);
         Assert.Contains("[\"player_favoring_dialogue\"] = \"d887a6fa777b5bba3ec61d4a\"", socialBalance, StringComparison.Ordinal);
         Assert.Contains("FavoringProjectionProfileAsync", clientHost, StringComparison.Ordinal);
@@ -203,7 +203,7 @@ public sealed class SocialReputationHarnessContractTests
         Assert.Contains("social_profile_timeout_scope", serverBridge, StringComparison.Ordinal);
         // The interactive provider client lives in the shared HTTP transport.
         string transport = File.ReadAllText(TestSourceLocator.Unique(
-            Path.Combine(root, "ReignBeta"), "ReignHttpTransport.cs", "/src/Modules/Platform/"));
+            Path.Combine(root, "Reign"), "ReignHttpTransport.cs", "/src/Modules/Platform/"));
         Assert.Contains("InteractiveClient", transport, StringComparison.Ordinal);
         Assert.Contains("IsProviderBackedInteractiveRoute", transport, StringComparison.Ordinal);
         Assert.Contains("InteractiveProviderTimeoutSeconds = 900", transport, StringComparison.Ordinal);

@@ -137,10 +137,10 @@ def main() -> None:
     parser.add_argument("--inventory", type=Path)
     args = parser.parse_args()
     repository = Path(__file__).resolve().parents[1]
-    root = (args.root or repository / "ReignBeta" / "PortraitCache" / "_shared").resolve()
-    inventory = (args.inventory or repository / "ReignBeta" / "PortraitCache" / "shared-portrait-inventory.json").resolve()
-    expected_root = (repository / "ReignBeta" / "PortraitCache" / "_shared").resolve()
-    expected_inventory = (repository / "ReignBeta" / "PortraitCache" / "shared-portrait-inventory.json").resolve()
+    root = (args.root or repository / "Reign" / "PortraitCache" / "_shared").resolve()
+    inventory = (args.inventory or repository / "Reign" / "PortraitCache" / "shared-portrait-inventory.json").resolve()
+    expected_root = (repository / "Reign" / "PortraitCache" / "_shared").resolve()
+    expected_inventory = (repository / "Reign" / "PortraitCache" / "shared-portrait-inventory.json").resolve()
     if root != expected_root or inventory != expected_inventory:
         raise ValueError("The authoritative shared portrait source paths cannot be redirected")
     value = build(root)

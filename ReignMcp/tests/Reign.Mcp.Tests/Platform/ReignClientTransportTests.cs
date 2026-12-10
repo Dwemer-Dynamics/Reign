@@ -9,7 +9,7 @@ public sealed class ReignClientTransportTests
     {
         string workspace = TestOptions.FindWorkspace();
         string portraitClient = File.ReadAllText(Path.Combine(workspace,
-            "ReignBeta/src/Modules/Platform/Integration/ReignServerClient.Characters.cs"));
+            "Reign/src/Modules/Platform/Integration/ReignServerClient.Characters.cs"));
         // Bind the fake wire recovery to the shipped client's exception and ID handoff.
         Assert.Matches(@"(?s)bool unknownOutcome = ex is ReignHttpTransport\.UnknownMutationOutcomeException;\s*"
             + @"if \(portraitProduct && \(ex is OperationCanceledException \|\| unknownOutcome\)\s*"

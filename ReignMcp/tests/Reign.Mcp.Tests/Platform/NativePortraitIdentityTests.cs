@@ -129,9 +129,9 @@ public sealed class NativePortraitIdentityTests
     public void Production_registers_both_native_code_factories_and_binds_vm_metadata_before_texture_lookup()
     {
         string root = TestOptions.FindWorkspace();
-        string patch = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Portraits/AIPortraits/NativePortraitIdentityPatch.cs"));
-        string bootstrap = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Platform/SubModule.cs"));
-        string consumer = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Portraits/AIPortraits/PortraitPatch.cs"));
+        string patch = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Portraits/AIPortraits/NativePortraitIdentityPatch.cs"));
+        string bootstrap = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Platform/SubModule.cs"));
+        string consumer = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Portraits/AIPortraits/PortraitPatch.cs"));
         Assert.Contains("nameof(CampaignUIHelper.GetCharacterCode)", patch);
         Assert.Contains("typeof(BasicCharacterObject), typeof(Equipment)", patch);
         Assert.Contains("typeof(CharacterImageIdentifierVM), MethodType.Constructor", patch);

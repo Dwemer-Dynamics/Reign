@@ -1,6 +1,6 @@
 using System.Text;
 using Newtonsoft.Json.Linq;
-using ReignBeta.WorldSimulation.Runtime;
+using Reign.Client.WorldSimulation.Runtime;
 
 namespace Reign.Mcp.Tests;
 

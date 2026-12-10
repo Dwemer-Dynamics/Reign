@@ -1,6 +1,6 @@
 using Newtonsoft.Json;
-using ReignBeta.Dialogue.Runtime;
-using ReignBeta.Persistence.Save;
+using Reign.Client.Dialogue.Runtime;
+using Reign.Client.Persistence.Save;
 
 namespace Reign.Mcp.Tests.Features.WorldSimulation;
 

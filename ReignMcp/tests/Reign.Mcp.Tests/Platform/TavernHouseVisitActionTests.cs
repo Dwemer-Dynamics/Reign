@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Reign.Core.Contracts.Actions;
-using ReignBeta.Shared.Characters;
+using Reign.Shared.Characters;
 
 namespace Reign.Mcp.Tests;
 

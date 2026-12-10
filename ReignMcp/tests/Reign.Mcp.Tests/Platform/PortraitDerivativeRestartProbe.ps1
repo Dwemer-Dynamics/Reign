@@ -100,7 +100,7 @@ try {
                     $failure -is [Reflection.TargetInvocationException]) -and $null -ne $failure.InnerException) {
                 $failure = $failure.InnerException
             }
-            $transaction = [Reflection.Assembly]::LoadFrom([IO.Path]::Combine([IO.Path]::GetDirectoryName($clientPath), 'ReignBeta.Core.dll')).GetType('AIPortraits.PortraitProductTransaction', $true)
+            $transaction = [Reflection.Assembly]::LoadFrom([IO.Path]::Combine([IO.Path]::GetDirectoryName($clientPath), 'Reign.Core.dll')).GetType('AIPortraits.PortraitProductTransaction', $true)
             $hasJournal = $transaction.GetMethod('HasRecoveryJournal', $flags).Invoke($null, [object[]]@($hero))
             if ($failure.GetType() -eq [IO.IOException] -and $null -eq $failure.InnerException -and
                 $failure.Message -ceq 'The confirmed outfit portrait or its focus receipt changed during derivative preparation.' -and

@@ -13,7 +13,7 @@ Reign.Mcp.Server (.NET 10, optional development process)
    |                         |
    | fixed loopback HTTP     | confined source/build access
    v                         v
-ReignBetaServer :5101        Bannerlord Events workspace
+ReignServer :5101        Bannerlord Events workspace
    |
    v
 Campaign SQLite / bounded logs / Verification Lab

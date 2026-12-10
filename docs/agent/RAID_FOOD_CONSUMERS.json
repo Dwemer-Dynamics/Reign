@@ -2,18 +2,18 @@
   "schema": "reign-raid-food-consumers-v1",
   "status": "implementation inventory; Claude review and native acceptance tracked separately",
   "effectiveFood": [
-    {"path":"ReignBeta/src/Modules/WorldSimulation/Economy/ReignEconomyModels.cs","symbols":["CalculateDailyFoodProductionAmount","CalculateDailyProductionAmount:Item.IsFood","CalculateTownFoodStocksChange"],"rule":"minimum legacy/new recovery once; DLC outer food modifiers precede recovery"},
-    {"path":"ReignBeta/src/Modules/WorldSimulation/Economy/ReignRaidFoodDisruption.cs","symbols":["AddCatch","FishingDeparture","FishingHourly"],"rule":"new physical catch only; one existing voyage; post-unload home hold at zero; no cargo loss"},
-    {"path":"ReignBeta/src/Modules/Court/Campaign/ReignRulerDocketCampaignBehavior.cs","symbols":["CaptureSettlementSamples","HealthyVillageProduction"],"rule":"actual/potential model observations per recipe; no second recovery multiplication"},
-    {"path":"ReignBeta/src/Modules/Court/UI/ViewModels/ReignCourtEconomicReportVM.cs","symbols":["FoodDetails"],"rule":"show effective food, capacity and legacy recovery separately"},
-    {"path":"ReignBeta/src/Modules/Reputation/Campaign/ReignRulerReputationCampaignBehavior.cs","symbols":["village agriculture observation"],"rule":"recovery credit requires effective full recovery plus existing stability and observed hearth conditions"},
-    {"path":"ReignBeta/src/Modules/WorldSimulation/Integration/ReignWorldTestClient.cs","symbols":["war economy food penalty","daily town/castle food census"],"rule":"food uses effective recovery; security/recruitment remain legacy"},
-    {"path":"ReignBeta/src/Modules/WorldSimulation/Economy/ReignWarEconomyTestHost.cs","symbols":["VillageObservation","production probes"],"rule":"shared actual and potential recipe calculation; source-specific evidence"}
+    {"path":"Reign/src/Modules/WorldSimulation/Economy/ReignEconomyModels.cs","symbols":["CalculateDailyFoodProductionAmount","CalculateDailyProductionAmount:Item.IsFood","CalculateTownFoodStocksChange"],"rule":"minimum legacy/new recovery once; DLC outer food modifiers precede recovery"},
+    {"path":"Reign/src/Modules/WorldSimulation/Economy/ReignRaidFoodDisruption.cs","symbols":["AddCatch","FishingDeparture","FishingHourly"],"rule":"new physical catch only; one existing voyage; post-unload home hold at zero; no cargo loss"},
+    {"path":"Reign/src/Modules/Court/Campaign/ReignRulerDocketCampaignBehavior.cs","symbols":["CaptureSettlementSamples","HealthyVillageProduction"],"rule":"actual/potential model observations per recipe; no second recovery multiplication"},
+    {"path":"Reign/src/Modules/Court/UI/ViewModels/ReignCourtEconomicReportVM.cs","symbols":["FoodDetails"],"rule":"show effective food, capacity and legacy recovery separately"},
+    {"path":"Reign/src/Modules/Reputation/Campaign/ReignRulerReputationCampaignBehavior.cs","symbols":["village agriculture observation"],"rule":"recovery credit requires effective full recovery plus existing stability and observed hearth conditions"},
+    {"path":"Reign/src/Modules/WorldSimulation/Integration/ReignWorldTestClient.cs","symbols":["war economy food penalty","daily town/castle food census"],"rule":"food uses effective recovery; security/recruitment remain legacy"},
+    {"path":"Reign/src/Modules/WorldSimulation/Economy/ReignWarEconomyTestHost.cs","symbols":["VillageObservation","production probes"],"rule":"shared actual and potential recipe calculation; source-specific evidence"}
   ],
   "legacyOnly": [
-    {"path":"ReignBeta/src/Modules/WorldSimulation/Economy/ReignEconomyCampaignBehavior.cs","symbols":["GetRecoveryStep","GetRecoveryModifier","GetRecruitCapacity","OnDailyTickSettlement"],"reason":"existing eligibility, security, non-food and full-raid recovery semantics"},
-    {"path":"ReignBeta/src/Modules/WorldSimulation/Economy/ReignEconomyModels.cs","symbols":["CalculateSecurityChange","CalculateHearthChange","CalculateDailyProductionAmount:!Item.IsFood"],"reason":"no new direct military, security, hearth or unrelated commodity penalty"},
-    {"path":"ReignBeta/src/Modules/WorldSimulation/Economy/ReignWarEconomyTransactions.cs","symbols":["Stress:recruitment"],"reason":"existing recruitment stress definition retained; food stress uses real reserves"}
+    {"path":"Reign/src/Modules/WorldSimulation/Economy/ReignEconomyCampaignBehavior.cs","symbols":["GetRecoveryStep","GetRecoveryModifier","GetRecruitCapacity","OnDailyTickSettlement"],"reason":"existing eligibility, security, non-food and full-raid recovery semantics"},
+    {"path":"Reign/src/Modules/WorldSimulation/Economy/ReignEconomyModels.cs","symbols":["CalculateSecurityChange","CalculateHearthChange","CalculateDailyProductionAmount:!Item.IsFood"],"reason":"no new direct military, security, hearth or unrelated commodity penalty"},
+    {"path":"Reign/src/Modules/WorldSimulation/Economy/ReignWarEconomyTransactions.cs","symbols":["Stress:recruitment"],"reason":"existing recruitment stress definition retained; food stress uses real reserves"}
   ],
   "aidAudit": {
     "scope":["ReignGovernmentCampaignBehavior","ReignGovernmentEdicts","ReignGovernmentResolutions","ReignCourtCampaignBehavior","ReignRulerDocketCampaignBehavior"],

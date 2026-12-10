@@ -75,7 +75,7 @@ the original 1,117 profile objects and narratives remain preserved. DLC skill
 sets augment individual base skills rather than replacing entire templates.
 
 Use the guarded authoring and packaging procedures in
-`ReignBeta/tools/CourtNobles/README.md`. Accepted normal portraits use built-in
+`Reign/tools/CourtNobles/README.md`. Accepted normal portraits use built-in
 Codex text-only generation after inspection of each real native source. The
 Nord cultural layer includes Scandinavian facial appearance as well as clothing.
 Each selected master remains unchanged, with four production-derived images,
@@ -149,7 +149,7 @@ Observe `characterInitialization.startingChildren` through the existing `reign_g
 
 After manifest-selected `changed` validation, run the artifact-bound Lab checks through `reign_run_offline_verification`. Native acceptance remains separate: use an explicitly authorized disposable **new** campaign when the visible game is free, inspect actual parent links, clan/culture/home and native child state, advance a 17-year-old through normal coming of age, save/reload and compare identities, and verify an older save gains no children. Check pregnancies and birth-event history are unchanged by seeding. Never restart, replace installed files, or repurpose a loaded campaign owned by another task to perform this acceptance.
 
-Court-life provider-free interface verification uses the shared `ReignBeta/tools/GauntletXmlPreviewer` fallback because the MCP catalog has no preview command. Run `audit-preview-contract.mjs`, `test-court-life-preview-contract.mjs`, the existing portrait/layout contracts, the complete `audit-rendered-preview.mjs` matrix, then approved-reference fidelity. The Court Petition catalog now audits both production ViewModels and includes `court-life-international`, `court-life-family`, `court-life-patronage`, and `court-life-visitors` as browser-only states (`nativeInjection=false`). These checks consume no provider or campaign action.
+Court-life provider-free interface verification uses the shared `Reign/tools/GauntletXmlPreviewer` fallback because the MCP catalog has no preview command. Run `audit-preview-contract.mjs`, `test-court-life-preview-contract.mjs`, the existing portrait/layout contracts, the complete `audit-rendered-preview.mjs` matrix, then approved-reference fidelity. The Court Petition catalog now audits both production ViewModels and includes `court-life-international`, `court-life-family`, `court-life-patronage`, and `court-life-visitors` as browser-only states (`nativeInjection=false`). These checks consume no provider or campaign action.
 
 Historical patronage fixture selection first awaits `GET /court/patronage/public-history` (`reign-patronage-public-history-v1`). The production cache uses the exact campaign, timeline, kingdom, state instance and current day. Verified victory, release, death, settlement transfer and public peace subjects come only from completed native events whose global or own-kingdom news has arrived. Missing prerequisites remain explicit ineligibility; private family history or a ruler's unverified proclamation cannot manufacture a qualifying victory. Later acceptance should arrange real native events on the armed disposable branch and wait for their actual public-news delay before preparing these templates.
 

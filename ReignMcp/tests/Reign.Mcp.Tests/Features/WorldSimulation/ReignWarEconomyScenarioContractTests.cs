@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Reign.Mcp.Server;
-using ReignBeta.WorldSimulation.Economy;
+using Reign.Client.WorldSimulation.Economy;
 
 namespace Reign.Mcp.Tests;
 
@@ -9,7 +9,7 @@ public sealed class ReignWarEconomyScenarioContractTests
     [Fact]
     public void AControlledStanceIsRejectedBeforeAuthorizationOrMuster()
     {
-        string modules = Path.Combine(TestOptions.FindWorkspace(), "ReignBeta", "src", "Modules");
+        string modules = Path.Combine(TestOptions.FindWorkspace(), "Reign", "src", "Modules");
         string executor = File.ReadAllText(Path.Combine(modules, "Diplomacy", "World", "ReignDiplomacyExecutor.cs"));
         int guard = executor.IndexOf("ReignWarEconomyCohortControl.TryBlockKingdomDiplomacy", StringComparison.Ordinal);
         int authorization = executor.IndexOf("ReignGovernmentActionGate.TryAuthorize", StringComparison.Ordinal);
@@ -199,7 +199,7 @@ public sealed class ReignWarEconomyScenarioContractTests
         Assert.Equal(64, manifest.RootElement.GetProperty("limits").GetProperty("controlledReliefMaxHoldings").GetInt32());
         Assert.Equal(19, manifest.RootElement.GetProperty("limits").GetProperty("productionProbeHearths").GetArrayLength());
         string productionSource = File.ReadAllText(Path.Combine(root,
-            "ReignBeta/src/Modules/WorldSimulation/Economy/ReignWarEconomyTestHost.cs"));
+            "Reign/src/Modules/WorldSimulation/Economy/ReignWarEconomyTestHost.cs"));
         var productionInputs = System.Text.RegularExpressions.Regex.Match(productionSource,
             @"foreach \(float hearth in new\[\] \{([^}]+)\}");
         Assert.True(productionInputs.Success);
@@ -210,9 +210,9 @@ public sealed class ReignWarEconomyScenarioContractTests
         var balance = economy.GetProperty("balanceRevision");
         Assert.Equal(3, balance.GetProperty("productionCurveVersion").GetInt32());
         Assert.Equal(3, balance.GetProperty("recruitmentPriceVersion").GetInt32());
-        Assert.Equal(ReignBeta.WorldSimulation.Economy.ReignWarEconomyPolicy.ProductionCurveVersion,
+        Assert.Equal(Reign.Client.WorldSimulation.Economy.ReignWarEconomyPolicy.ProductionCurveVersion,
             balance.GetProperty("productionCurveVersion").GetInt32());
-        Assert.Equal(ReignBeta.WorldSimulation.Economy.ReignWarEconomyPolicy.RecruitmentPriceVersion,
+        Assert.Equal(Reign.Client.WorldSimulation.Economy.ReignWarEconomyPolicy.RecruitmentPriceVersion,
             balance.GetProperty("recruitmentPriceVersion").GetInt32());
         Assert.Equal(2, balance.GetProperty("healthyOutput").GetProperty("anchors").GetProperty("10").GetDouble());
         Assert.Equal(11, balance.GetProperty("healthyOutput").GetProperty("anchors").GetProperty("300").GetDouble());

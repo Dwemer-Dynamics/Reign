@@ -12,14 +12,14 @@ Update this file whenever a major system is added, extracted, or materially chan
 
 - Pure kernel: `ReignServer/shared/Reign.Relationships`
 - Server orchestration: `ReignServer/src/Modules/Relationships`
-- Bannerlord adapter: `ReignBeta/src/Modules/Relationships`
+- Bannerlord adapter: `Reign/src/Modules/Relationships`
 - Public kernel entry point: `RelationshipCompatibilityPolicy`
 - Invariants: all 256 MBTI pairings are present; values are directional and constrained to `[-1, 1]`; relationship percentage adjustment clamps to `[-100, 100]`.
 
 ## Persistence and Save Sync
 
 - Storage and Save Sync: `ReignServer/src/Modules/Persistence`
-- Bannerlord save adapter: `ReignBeta/src/Modules/Persistence`
+- Bannerlord save adapter: `Reign/src/Modules/Persistence`
 - Provider: PostgreSQL only in production; campaign and save-point state are schema-isolated.
 
 ## Feature subsystems

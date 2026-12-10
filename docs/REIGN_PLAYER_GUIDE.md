@@ -52,7 +52,7 @@ Reign is a Bannerlord single-player module backed by a local companion server. B
 
 ## Requirements and components
 
-The module ID is `ReignBeta`. It depends on Bannerlord's Native, SandBoxCore, and Sandbox modules, with StoryMode supported when present. It also uses Harmony, UIExtenderEx, and Mod Configuration Menu.
+The module ID is `Reign`. It depends on Bannerlord's Native, SandBoxCore, and Sandbox modules, with StoryMode supported when present. It also uses Harmony, UIExtenderEx, and Mod Configuration Menu.
 
 The running system has three user-facing pieces:
 
@@ -60,7 +60,7 @@ The running system has three user-facing pieces:
 - **Local Reign server:** AI requests, character records, memories, relationships, diplomacy, action planning, logs, and campaign snapshots.
 - **Dedicated Reign Control Center:** the visible app-style window for configuration, backups, character editing, diagnostics, and advanced tools.
 
-The supported server address is `http://127.0.0.1:5101`. Start it through the installed Reign shortcut or `Start ReignBeta Server.cmd`. The server console, Control Center, and vector worker form one lifetime group: closing either visible Reign window shuts down the group. The Control Center is intended to be the dedicated window opened by Reign, not an ordinary browser tab.
+The supported server address is `http://127.0.0.1:5101`. Start it through the installed Reign shortcut or `Start Reign Server.cmd`. The server console, Control Center, and vector worker form one lifetime group: closing either visible Reign window shuts down the group. The Control Center is intended to be the dedicated window opened by Reign, not an ordinary browser tab.
 
 ## First campaign load
 

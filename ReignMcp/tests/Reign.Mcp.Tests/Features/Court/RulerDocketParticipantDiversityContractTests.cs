@@ -6,7 +6,7 @@ public sealed class RulerDocketParticipantDiversityContractTests
     public void NobleFixtureVariesProductionParticipantsAndRetainsAuditMetadata()
     {
         string root = TestOptions.FindWorkspace();
-        string fixture = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules",
+        string fixture = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
             "Court", "Campaign", "ReignNobleDocketInGameTests.cs"));
         string mcp = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "ReignMcp"),
             "TestingTools.Court.cs"));
