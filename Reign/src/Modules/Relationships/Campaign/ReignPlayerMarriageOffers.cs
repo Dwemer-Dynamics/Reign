@@ -86,6 +86,39 @@ namespace Reign.Client.Relationships.Campaign
             => Wedding(id)?.State == WeddingState.Ceremony
                 || _marriageOffers.TryGetValue(id, out var offer) && offer.Open && offer.MeetingArrived && !offer.MeetingFinished;
 
+        private JObject CapturePlayerOfferContext()
+        {
+            var clan = Clan.PlayerClan;
+            if (!WeddingFeatureReady || clan == null) return null;
+
+            double day = WeddingNow;
+            string timeline = WeddingTimeline;
+            string campaign = ReignCampaignIdentity.CurrentCampaignId();
+            var offers = _marriageOffers.Values
+                .Where(offer => offer.CampaignId == campaign && offer.TimelineId == timeline).ToList();
+            var coolingPairs = offers.Where(offer =>
+            {
+                double closed = offer.State == "refused" ? offer.ResponseDay
+                    : offer.State == "expired" || offer.State == "open" && !offer.Open ? offer.ExpiresDay
+                    : double.NegativeInfinity;
+                return day >= closed && day - closed < ArrangedMarriagePolicy.PlayerOfferPairCooldownDays;
+            });
+            var hostileClans = Clan.All.Where(other => other != null && other != clan
+                && FactionManager.IsAtWarAgainstFaction(clan.MapFaction, other.MapFaction));
+            return new JObject
+            {
+                ["timelineId"] = timeline,
+                ["worldDay"] = day,
+                ["hasOutstandingOffer"] = offers.Any(offer => offer.Outstanding),
+                ["hostileClanIds"] = new JArray(hostileClans.Select(other => other.StringId)),
+                ["coolingPairs"] = new JArray(coolingPairs.Select(offer => new JObject
+                {
+                    ["recipientId"] = offer.PlayerMatchId,
+                    ["prospectId"] = offer.ProspectId
+                }))
+            };
+        }
+
         internal bool PreparePlayerMarriageOffer(string id, Hero foreign, Hero playerMatch, Hero leader)
         {
             if (_marriageOffers.ContainsKey(id)) return true;
