@@ -50,7 +50,7 @@ namespace ReignBeta.Characters.Integration
         {
             try
             {
-                if (!new[] { "respond", "confirm", "scene", "close" }.Contains(operation, StringComparer.Ordinal))
+                if (!new[] { "respond", "confirm", "scene", "close", "prepare-developer-visit" }.Contains(operation, StringComparer.Ordinal))
                     throw new InvalidOperationException("Unknown tavern operation.");
                 if (payload == null) throw new ArgumentNullException(nameof(payload));
                 if (ReignBetaSettings.Instance != null && !ReignBetaSettings.Instance.UseLocalServer)
