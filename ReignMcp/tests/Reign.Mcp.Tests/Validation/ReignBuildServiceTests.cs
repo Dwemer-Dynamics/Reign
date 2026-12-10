@@ -32,7 +32,7 @@ public sealed class ReignBuildServiceTests
         Assert.Equal(fixture.ExecutablePath, artifact.ExecutablePath);
         Assert.Equal(fixture.SourceFingerprint, artifact.SourceFingerprintSha256);
         Assert.Equal(fixture.ExecutableSha256, artifact.ExecutableSha256);
-        Assert.DoesNotContain(Path.Combine(fixture.Root, "ReignBeta", "server", "app"),
+        Assert.DoesNotContain(Path.Combine(fixture.Root, "Reign", "server", "app"),
             artifact.ExecutablePath, StringComparison.OrdinalIgnoreCase);
     }
 

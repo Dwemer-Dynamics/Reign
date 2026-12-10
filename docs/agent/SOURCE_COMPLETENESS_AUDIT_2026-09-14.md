@@ -6,9 +6,9 @@ The paired Reign repositories now own every identified first-party file required
 
 ## First-party source accounted for
 
-- `ReignBeta/PortraitCache/_shared`: 12,278 files in 1,228 character directories, totaling 5,034,854,753 bytes. This includes all 221 accepted portrait sets from the physique rebuild effort and is inside the directly distributable game module.
-- `ReignBeta/PortraitCache/shared-portrait-inventory.json`: repository-relative size and SHA-256 manifest for every shared portrait file.
-- `ReignBeta/artwork/cinematic-title`: the separately validated final title-card image and its generation prompt are tracked with the client source.
+- `Reign/PortraitCache/_shared`: 12,278 files in 1,228 character directories, totaling 5,034,854,753 bytes. This includes all 221 accepted portrait sets from the physique rebuild effort and is inside the directly distributable game module.
+- `Reign/PortraitCache/shared-portrait-inventory.json`: repository-relative size and SHA-256 manifest for every shared portrait file.
+- `Reign/artwork/cinematic-title`: the separately validated final title-card image and its generation prompt are tracked with the client source.
 - Client module, MCP/integration tooling and private documentation remain owned by the private Reign repository.
 - Server, shared contracts/helpers, native portrait pipeline and release tooling remain owned by the public ReignServer repository.
 
@@ -28,4 +28,4 @@ The remaining non-Git inputs are third-party dependencies rather than first-part
 
 ## Verification contract
 
-Before publication, run the inventory updater in `--check` mode, compare `Modules/ReignBeta/PortraitCache/_shared` to the tracked inventory, audit that every shipped first-party client file is under the module and every server file is under the server package, run both repository hygiene checks, and complete the canonical paired-repository validation. Publication must use the validated commits; deployment and packaging must report the same source fingerprint.
+Before publication, run the inventory updater in `--check` mode, compare `Modules/Reign/PortraitCache/_shared` to the tracked inventory, audit that every shipped first-party client file is under the module and every server file is under the server package, run both repository hygiene checks, and complete the canonical paired-repository validation. Publication must use the validated commits; deployment and packaging must report the same source fingerprint.

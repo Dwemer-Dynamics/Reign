@@ -1,5 +1,5 @@
-using ReignBeta.WorldSimulation.Domain;
-using ReignBeta.WorldSimulation.World;
+using Reign.Client.WorldSimulation.Domain;
+using Reign.Client.WorldSimulation.World;
 using Xunit;
 
 namespace Reign.Mcp.Tests.Features.WorldSimulation;
@@ -46,7 +46,7 @@ public sealed class RulerReleaseActionPolicyTests
     public void Native_validator_keeps_release_bulk_exchange_peace_and_execution_guards_separate()
     {
         string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(),
-            "ReignBeta/src/Modules/WorldSimulation/World/ReignActionValidator.cs"));
+            "Reign/src/Modules/WorldSimulation/World/ReignActionValidator.cs"));
         Assert.Contains("RulerReleaseActionPolicy.PrisonerId(action.Type", source);
         Assert.Contains("BlocksRelease(ReignObjectResolver.FindHero(releasePrisonerId))", source);
         Assert.DoesNotContain("if (ReignRulerCampaignBehavior.BlocksRelease(rulerTarget))", source);

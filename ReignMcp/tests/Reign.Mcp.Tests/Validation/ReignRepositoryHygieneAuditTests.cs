@@ -153,9 +153,9 @@ public sealed class ReignRepositoryHygieneAuditTests
         Directory.CreateDirectory(root);
         try
         {
-            string pack = Path.Combine(root, "ReignBeta", "PortraitCache", "_shared");
+            string pack = Path.Combine(root, "Reign", "PortraitCache", "_shared");
             Directory.CreateDirectory(pack);
-            string castPath = Path.Combine(root, "ReignBeta", "ModuleData", "reign_tavern_cast.json");
+            string castPath = Path.Combine(root, "Reign", "ModuleData", "reign_tavern_cast.json");
             Directory.CreateDirectory(Path.GetDirectoryName(castPath)!);
             var ids = Enumerable.Range(0, 284).Select(index => $"reign_tavern_test_{index:000}").ToArray();
             File.WriteAllText(castPath, JsonSerializer.Serialize(new
@@ -177,7 +177,7 @@ public sealed class ReignRepositoryHygieneAuditTests
                     File.WriteAllBytes(Path.Combine(folder, name), bytes);
                     files.Add(new { path = relative, bytes = bytes.Length,
                         sha256 = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant() });
-                    tracked.Add("ReignBeta/PortraitCache/_shared/" + relative);
+                    tracked.Add("Reign/PortraitCache/_shared/" + relative);
                 }
             }
             files.Add(new { path = "noble/portrait.png", bytes = 3, sha256 = "irrelevant_to_tavern_coverage" });
@@ -199,9 +199,9 @@ public sealed class ReignRepositoryHygieneAuditTests
             File.Delete(sample);
             Assert.Contains(Audit(), issue => issue.Category == "shipped-content-missing");
             File.WriteAllBytes(sample, [1, 2, 3]);
-            tracked.Remove("ReignBeta/PortraitCache/_shared/" + ids[0] + "/portrait.png");
+            tracked.Remove("Reign/PortraitCache/_shared/" + ids[0] + "/portrait.png");
             Assert.Contains(Audit(), issue => issue.Category == "required-path-not-tracked");
-            tracked.Add("ReignBeta/PortraitCache/_shared/" + ids[0] + "/portrait.png");
+            tracked.Add("Reign/PortraitCache/_shared/" + ids[0] + "/portrait.png");
             File.WriteAllText(castPath, JsonSerializer.Serialize(new
             {
                 Towns = new[] { new { People = ids.Skip(1).Select(id => new { Id = id }).ToArray() } }

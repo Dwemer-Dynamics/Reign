@@ -87,7 +87,7 @@ if ([IO.File]::Exists($navalPath)) {
     $navalInstance = [Runtime.Serialization.FormatterServices]::GetUninitializedObject($navalType)
     Require-Exception { $navalMethod.Invoke($navalInstance, [object[]]@($empty)) } ([ArgumentOutOfRangeException])
 }
-$patchType = $client.GetType('ReignBeta.Platform.Integration.ReignMapBarInputSafetyPatch', $true)
+$patchType = $client.GetType('Reign.Client.Platform.Integration.ReignMapBarInputSafetyPatch', $true)
 Record-ProbeStage 'applying-local-map-patch'
 $apply = $patchType.GetMethod('Apply', $flags)
 $unapply = $patchType.GetMethod('Unapply', $flags)
@@ -98,7 +98,7 @@ $recognizeChord = $patchType.GetMethod('IsCampaignShortcutPressed', $flags)
 $claimPress = $patchType.GetMethod('ClaimCampaignShortcutPress', $flags)
 $apply.Invoke($null, @()) | Out-Null
 $apply.Invoke($null, @()) | Out-Null
-$owner = 'com.bannerlordreign.reignbeta.mapbar.input_safety'
+$owner = 'com.bannerlordreign.reign.mapbar.input_safety'
 Require (@([HarmonyLib.Harmony]::GetPatchInfo($baseMethod).Transpilers | Where-Object owner -eq $owner).Count -eq 1) 'Base patch missing or registered twice.'
 Require (@([HarmonyLib.Harmony]::GetPatchInfo($mapNavigation).Transpilers | Where-Object owner -eq $owner).Count -eq 1) 'Map navigation press patch missing or registered twice.'
 if ($navalMethod) {
@@ -234,22 +234,22 @@ public sealed class MapBarInputFixture : RealProxy {
         $cases++
     }
 
-    $behavior = $client.GetType('ReignBeta.WorldSimulation.Campaign.ReignSocialEventsCampaignBehavior', $true)
+    $behavior = $client.GetType('Reign.Client.WorldSimulation.Campaign.ReignSocialEventsCampaignBehavior', $true)
     Record-ProbeStage 'checking-map-screen-types'
     $mapCheck = $behavior.GetMethod('IsCampaignMapScreen', $flags)
     $inventory = $sandbox.GetType('SandBox.GauntletUI.GauntletInventoryScreen', $true)
-    $social = $client.GetType('ReignBeta.WorldSimulation.UI.ReignSocialEventScreen', $true)
+    $social = $client.GetType('Reign.Client.WorldSimulation.UI.ReignSocialEventScreen', $true)
     Require ($mapCheck.Invoke($null, [object[]]@($mapScreenType))) 'Campaign map type rejected.'
     foreach ($screen in @($inventory, $social, $null)) {
         Require (!$mapCheck.Invoke($null, [object[]]@($screen))) 'A non-map screen was accepted for wilderness presentation.'
     }
 
-    $recordType = $client.GetType('ReignBeta.Events.SocialEventRecord', $true)
+    $recordType = $client.GetType('Reign.Client.Events.SocialEventRecord', $true)
     [Reflection.Assembly]::LoadFrom((Join-Path $gameBin 'Newtonsoft.Json.dll')) | Out-Null
     Record-ProbeStage 'checking-constructor-bypassed-social-and-wedding-records'
-    $sessionType=$client.GetType('ReignBeta.WorldSimulation.Runtime.ReignSocialEventSession',$true)
-    $vmType=$client.GetType('ReignBeta.WorldSimulation.UI.ReignSocialEventScreenVM',$true)
-    $catalogType=$client.GetType('ReignBeta.WorldSimulation.Events.SocialEventTemplateCatalog',$true)
+    $sessionType=$client.GetType('Reign.Client.WorldSimulation.Runtime.ReignSocialEventSession',$true)
+    $vmType=$client.GetType('Reign.Client.WorldSimulation.UI.ReignSocialEventScreenVM',$true)
+    $catalogType=$client.GetType('Reign.Client.WorldSimulation.Events.SocialEventTemplateCatalog',$true)
     $sessionConstructor=$sessionType.GetConstructor([Type[]]@($recordType))
     $vmConstructor=$vmType.GetConstructors()[0]
     $phaseSetter=$sessionType.GetProperty('CurrentPhaseIndex').GetSetMethod($true)
@@ -302,9 +302,9 @@ public sealed class MapBarInputFixture : RealProxy {
     # The catalog already supplies a valid fallback for retired template IDs.
     Require ($null -ne $catalogType.GetMethod('GetById').Invoke($null,[object[]]@('removed_fixture_template'))) 'Unknown event template lost its existing fallback.'
     Record-ProbeStage 'checking-unloaded-campaign-callbacks'
-    $government=$client.GetType('ReignBeta.Government.UI.ReignGovernmentScreenManager',$true)
+    $government=$client.GetType('Reign.Client.Government.UI.ReignGovernmentScreenManager',$true)
     $government.GetMethod('TryPresentPendingBusiness',$flags).Invoke($null,[object[]]@([single]1))|Out-Null
-    $accordsType=$client.GetType('ReignBeta.Diplomacy.ClanAccords.ReignClanAccordsCampaignBehavior',$true)
+    $accordsType=$client.GetType('Reign.Client.Diplomacy.ClanAccords.ReignClanAccordsCampaignBehavior',$true)
     $unloadedAccords=[Runtime.Serialization.FormatterServices]::GetUninitializedObject($accordsType)
     $accordsType.GetMethod('OnHourlyTick',$flags).Invoke($unloadedAccords,@())|Out-Null
     Record-ProbeStage 'checking-pending-record-save-fields'

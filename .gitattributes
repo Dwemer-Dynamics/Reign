@@ -5,16 +5,16 @@
 *.targets text eol=lf
 *.json text eol=lf
 # This deployment authority is hashed as raw bytes. Keep line-ending drift visible to Git.
-ReignBeta/GUI/UiCalibration/modern-style-contract.json -text !eol
+Reign/GUI/UiCalibration/modern-style-contract.json -text !eol
 *.md text eol=lf
 *.ps1 text eol=crlf
 *.cmd text eol=crlf
 *.xml text eol=lf
 # The generated runtime manifest hashes the sprite XML producer's exact CRLF bytes.
-ReignBeta/GUI/ReignBetaSpriteData.xml text eol=crlf
+Reign/GUI/ReignSpriteData.xml text eol=crlf
 *.fnt text eol=lf
-ReignBeta/artwork/ui-modern-style-kit/font-sources/*.txt text eol=lf
-ReignBeta/GUI/Fonts/**/*.txt text eol=lf
+Reign/artwork/ui-modern-style-kit/font-sources/*.txt text eol=lf
+Reign/GUI/Fonts/**/*.txt text eol=lf
 *.yml text eol=lf
 *.yaml text eol=lf
 *.toml text eol=lf
@@ -24,10 +24,10 @@ ReignBeta/GUI/Fonts/**/*.txt text eol=lf
 *.jpeg binary
 *.webp binary
 *.gif binary
-ReignBeta/PortraitCache/_shared/**/*.png filter=lfs diff=lfs merge=lfs -text
+Reign/PortraitCache/_shared/**/*.png filter=lfs diff=lfs merge=lfs -text
 *.woff binary
 *.woff2 binary
 
 # Preserve approved portrait prompt and provenance bytes, including their hash bindings.
-ReignBeta/PortraitCache/_shared/**/*.json -text whitespace=cr-at-eol
-ReignBeta/PortraitCache/_shared/**/*.txt -text whitespace=cr-at-eol
+Reign/PortraitCache/_shared/**/*.json -text whitespace=cr-at-eol
+Reign/PortraitCache/_shared/**/*.txt -text whitespace=cr-at-eol

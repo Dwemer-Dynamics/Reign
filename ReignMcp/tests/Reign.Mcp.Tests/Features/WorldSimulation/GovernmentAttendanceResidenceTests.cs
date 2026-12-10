@@ -1,5 +1,5 @@
 using System.Text.Json;
-using ReignBeta.Government.Domain;
+using Reign.Client.Government.Domain;
 
 namespace Reign.Mcp.Tests;
 

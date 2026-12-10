@@ -1,6 +1,6 @@
 # Reign architecture
 
-Reign is a Bannerlord mod (`ReignBeta`, C# net472) that talks to a separate Linux server (`ReignServer`, C# net10, sibling
+Reign is a Bannerlord mod (`Reign`, C# net472) that talks to a separate Linux server (`ReignServer`, C# net10, sibling
 checkout reached through the `ReignServer` junction). The client turns TaleWorlds campaign state into requests, and applies
 the commands, dialogue and art the server returns. `reign.modules.json` is the machine-readable authority for module
 ownership and validation routing. This document explains the layout, the rules every change must keep, and the direction
@@ -11,8 +11,8 @@ of the current restructuring programme.
 ```mermaid
 flowchart LR
     subgraph Client["Reign (this repository)"]
-        RB["ReignBeta.dll<br/>Bannerlord mod, net472"]
-        AO["ArenaOverhaul.csproj<br/>vendored, referenced by ReignBeta"]
+        RB["Reign.dll<br/>Bannerlord mod, net472"]
+        AO["ArenaOverhaul.csproj<br/>vendored, referenced by Reign"]
         MCP["ReignMcp<br/>MCP server, validator, tests (net10)"]
         BEM["BannerlordEditorMcp<br/>editor tooling"]
     end
@@ -29,7 +29,7 @@ flowchart LR
     MCP -- "builds, validates" --> RS
 ```
 
-- `ReignBeta/ReignBeta.csproj` is SDK-style: it compiles every `ReignBeta/**/*.cs` file except ArenaOverhaul (its own
+- `Reign/Reign.csproj` is SDK-style: it compiles every `Reign/**/*.cs` file except ArenaOverhaul (its own
   project, built to `ArenaOverhaul.1.4.6.dll`) and the deployment-only `server/` and `staging/` trees. It references the
   `Reign.Core.Contracts` project and links `ReignServer/shared/Reign.Shared.Source/**` plus a few other server-owned
   shared files. `ExcludeCourt=true` compiles Court and Spymaster out and defines `REIGN_EXCLUDE_COURT`.
@@ -41,14 +41,14 @@ flowchart LR
 
 ## Client composition
 
-`ReignBeta/SubModule.xml` loads two submodules: `ReignBeta.SubModule` (`ReignBeta.dll`) and `ArenaOverhaul.SubModule`
+`Reign/SubModule.xml` loads two submodules: `Reign.Client.SubModule` (`Reign.dll`) and `ArenaOverhaul.SubModule`
 (`ArenaOverhaul.1.4.6.dll`).
 
-`ReignBeta/src/Modules/Platform/SubModule.cs` is the Reign entry point. It applies the Harmony patches and the
+`Reign/src/Modules/Platform/SubModule.cs` is the Reign entry point. It applies the Harmony patches and the
 UIExtenderEx prefabs, and registers every Reign campaign behaviour with `campaignStarter.AddBehavior(...)`. ArenaOverhaul
 registers its own `AOArenaBehavior` in `Arena/ArenaOverhaul/SubModule.cs`.
 
-Bannerlord discovers save definitions by reflection: `Persistence/Save/ReignBetaSaveDefiner.cs` for Reign, and
+Bannerlord discovers save definitions by reflection: `Persistence/Save/ReignSaveDefiner.cs` for Reign, and
 `ArenaOverhaulSaveableTypeDefiner` inside the ArenaOverhaul DLL. Nothing registers them explicitly.
 
 Cross-cutting services in `Platform/Integration`:
@@ -62,45 +62,45 @@ Cross-cutting services in `Platform/Integration`:
 Modules reach each other through `ReignServices` (`Platform/Runtime/ReignServices.cs`), a typed static registry with one
 slot per campaign behaviour (41) plus `CourtWorld`. Each behaviour writes its slot exactly where it used to set its static
 `Instance`, and keeps an `Instance` property that forwards to the slot; slots are never filled or cleared on game start
-or end. `ReignXpCampaignBehavior` (lazy lookup), `AIEventsSettings`, `ReignBetaSettings`, `PortraitRequestScope` and
+or end. `ReignXpCampaignBehavior` (lazy lookup), `AIEventsSettings`, `ReignSettings`, `PortraitRequestScope` and
 `ReignTestHarness.Current` stay outside the registry. Court depends on World Simulation, not the reverse: World
 Simulation product code reaches Court only through `ICourtWorldBridge` (`WorldSimulation/Domain`), which
 `ReignCourtCampaignBehavior` implements and publishes as `ReignServices.CourtWorld` (null when Court is absent), and
 reads the household-migration flag from `ReignHouseholdClanMigration`. Only World Simulation test hosts in
-`ReignBeta.Testing` still name Court types. Some modules extend another module's behaviour through `partial class` (Spymaster and Government extend `ReignCourtCampaignBehavior`; see each module README).
+`Reign.Testing` still name Court types. Some modules extend another module's behaviour through `partial class` (Spymaster and Government extend `ReignCourtCampaignBehavior`; see each module README).
 
 ## Modules
 
-Each folder under `ReignBeta/src/Modules` is one logical module and has a README that lists its layout, public surface,
+Each folder under `Reign/src/Modules` is one logical module and has a README that lists its layout, public surface,
 dependencies and shipped test-harness files.
 
 | Module | Role |
 |---|---|
-| [Platform](../../ReignBeta/src/Modules/Platform/README.md) | entry point, server transport, settings, compatibility |
-| [Persistence](../../ReignBeta/src/Modules/Persistence/README.md) | save definer, Save Sync |
-| [Characters](../../ReignBeta/src/Modules/Characters/README.md) | hero identity, family, knowledge, NPC lives |
-| [Relationships](../../ReignBeta/src/Modules/Relationships/README.md) | relationship director, player approach |
-| [Reputation](../../ReignBeta/src/Modules/Reputation/README.md) | combat, ruler and court reputation |
-| [Dialogue](../../ReignBeta/src/Modules/Dialogue/README.md) | conversations, party chat, letters, gossip |
-| [Diplomacy](../../ReignBeta/src/Modules/Diplomacy/README.md) | world diplomacy, clan accords |
-| [Government](../../ReignBeta/src/Modules/Government/README.md) | governments, parties, hearings |
-| [Court](../../ReignBeta/src/Modules/Court/README.md) | court life, dockets, ambassadors, war council |
-| [Spymaster](../../ReignBeta/src/Modules/Spymaster/README.md) | spymaster office |
-| [KingdomEvents](../../ReignBeta/src/Modules/KingdomEvents/README.md) | kingdom events |
-| [Rebellion](../../ReignBeta/src/Modules/Rebellion/README.md) | rebellions |
-| [WorldSimulation](../../ReignBeta/src/Modules/WorldSimulation/README.md) | world actions, economy, news, arrests |
-| [Portraits](../../ReignBeta/src/Modules/Portraits/README.md) | AI portraits, native portrait patches |
-| [UI](../../ReignBeta/src/Modules/UI/README.md) | shared widgets, calibration, art |
-| [Arena](../../ReignBeta/src/Modules/Arena/README.md) | ArenaOverhaul and tournaments |
+| [Platform](../../Reign/src/Modules/Platform/README.md) | entry point, server transport, settings, compatibility |
+| [Persistence](../../Reign/src/Modules/Persistence/README.md) | save definer, Save Sync |
+| [Characters](../../Reign/src/Modules/Characters/README.md) | hero identity, family, knowledge, NPC lives |
+| [Relationships](../../Reign/src/Modules/Relationships/README.md) | relationship director, player approach |
+| [Reputation](../../Reign/src/Modules/Reputation/README.md) | combat, ruler and court reputation |
+| [Dialogue](../../Reign/src/Modules/Dialogue/README.md) | conversations, party chat, letters, gossip |
+| [Diplomacy](../../Reign/src/Modules/Diplomacy/README.md) | world diplomacy, clan accords |
+| [Government](../../Reign/src/Modules/Government/README.md) | governments, parties, hearings |
+| [Court](../../Reign/src/Modules/Court/README.md) | court life, dockets, ambassadors, war council |
+| [Spymaster](../../Reign/src/Modules/Spymaster/README.md) | spymaster office |
+| [KingdomEvents](../../Reign/src/Modules/KingdomEvents/README.md) | kingdom events |
+| [Rebellion](../../Reign/src/Modules/Rebellion/README.md) | rebellions |
+| [WorldSimulation](../../Reign/src/Modules/WorldSimulation/README.md) | world actions, economy, news, arrests |
+| [Portraits](../../Reign/src/Modules/Portraits/README.md) | AI portraits, native portrait patches |
+| [UI](../../Reign/src/Modules/UI/README.md) | shared widgets, calibration, art |
+| [Arena](../../Reign/src/Modules/Arena/README.md) | ArenaOverhaul and tournaments |
 
 Inside a module, folders name a layer: `Campaign` (campaign behaviours), `Integration` (server clients and adapters),
 `Domain` (game-free rules), `UI` (Gauntlet view models and widgets), `Runtime` (Harmony patches and runtime services),
-`World`, `Actions` and similar feature folders. Namespaces follow `ReignBeta.<Module>.<Layer>` (for example
-`ReignBeta.Court.Campaign`, `ReignBeta.WorldSimulation.Economy`, `ReignBeta.Platform.Runtime`). Exceptions keep their
+`World`, `Actions` and similar feature folders. Namespaces follow `Reign.<Module>.<Layer>` (for example
+`Reign.Client.Court.Campaign`, `Reign.Client.WorldSimulation.Economy`, `Reign.Client.Platform.Runtime`). Exceptions keep their
 namespace: partial groups take their owner's namespace wherever the file lives (so some files under Characters declare
-`ReignBeta.WorldSimulation.Campaign`); save-registered types (for example `ReignBeta.World`, `ReignBeta.Court`,
-`ReignBeta.Events`), prefab-referenced Gauntlet widgets (`ReignBeta.UI...`), `ReignBeta.SubModule`,
-`ReignBeta.Actions.ReignActionService` and `AIEventsSettings` keep their old namespaces; third-party code
+`Reign.Client.WorldSimulation.Campaign`); save-registered types (for example `Reign.Client.World`, `Reign.Client.Court`,
+`Reign.Client.Events`), prefab-referenced Gauntlet widgets (`Reign.Client.UI...`), `Reign.Client.SubModule`,
+`Reign.Client.Actions.ReignActionService` and `AIEventsSettings` keep their old namespaces; third-party code
 (`ArenaOverhaul`, `AIPortraits`) is unchanged.
 Each module README lists the namespaces it uses.
 
@@ -119,11 +119,11 @@ Each module README lists the namespaces it uses.
 
 ## Source locations
 
-- Bannerlord client: `ReignBeta/src/Modules/<Module>`.
+- Bannerlord client: `Reign/src/Modules/<Module>`.
 - Server: `ReignServer/src/Modules/<Module>` (server repository).
 - Live-test harness on the server: `ReignServer/tests/ReignLiveTest/Features/<Module>`.
 - MCP tools and tests: `ReignMcp/src/Reign.Mcp.Server/Modules/<Module>` and `ReignMcp/tests/Reign.Mcp.Tests/Features/<Module>`.
-- Developer tools: `tools/` (repository level) and `ReignBeta/tools/` (Gauntlet previewer, sprite-sheet builder).
+- Developer tools: `tools/` (repository level) and `Reign/tools/` (Gauntlet previewer, sprite-sheet builder).
 
 ## Restructuring direction (2026-11 programme)
 
@@ -136,7 +136,7 @@ change:
    replacing source-text tests where it covers them.
 3. The in-game test harness (`ReignLiveInteractionTestHost`, `ReignActionGauntlet`, `*/Testing/`, fixtures, calibration
    hosts) leaves the shipped product path; product code reaches it through an interface.
-4. Module namespaces `ReignBeta.<Module>.<Layer>` (C10a, done) and the `ReignServices` registry replacing the
+4. Module namespaces `Reign.<Module>.<Layer>` (C10a, done) and the `ReignServices` registry replacing the
    `.Instance` mesh, with the Court and World Simulation cycle broken through `ICourtWorldBridge` (C10b, done). Saveable
    types keep their identities. Some `X.Instance` call sites stay verbatim because ReignServer checks quote them; they
    move once the server quotes are updated.

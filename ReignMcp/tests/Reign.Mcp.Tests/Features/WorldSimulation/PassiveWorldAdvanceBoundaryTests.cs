@@ -1,4 +1,4 @@
-using ReignBeta.WorldSimulation.Domain;
+using Reign.Client.WorldSimulation.Domain;
 using System.Text.Json;
 
 namespace Reign.Mcp.Tests;
@@ -61,8 +61,8 @@ public sealed class PassiveWorldAdvanceBoundaryTests
     public void ProductionTickAndAsyncContinuationUseTheSameOwnedBoundary()
     {
         var root = TestOptions.FindWorkspace();
-        var host = TestSourceLocator.PartialTypeSourceText(Path.Combine(root, "ReignBeta/src/Modules/WorldSimulation/Campaign/ReignLiveInteractionTestHost.cs"));
-        var advance = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/WorldSimulation/Campaign/ReignLiveInteractionPassiveWorldHost.cs"));
+        var host = TestSourceLocator.PartialTypeSourceText(Path.Combine(root, "Reign/src/Modules/WorldSimulation/Campaign/ReignLiveInteractionTestHost.cs"));
+        var advance = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/WorldSimulation/Campaign/ReignLiveInteractionPassiveWorldHost.cs"));
         Assert.Contains("EnforcePassiveWorldAdvanceBoundary(campaign);", host);
         Assert.Contains("boundary.Owns(campaign, _activeRunId)", advance);
         Assert.Contains("if (startResult.Status == \"completed\")", advance);

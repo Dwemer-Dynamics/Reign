@@ -1,4 +1,4 @@
-using ReignBeta.WorldSimulation.World;
+using Reign.Client.WorldSimulation.World;
 using TaleWorlds.MountAndBlade;
 
 namespace Reign.Mcp.Tests

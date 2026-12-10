@@ -1,4 +1,4 @@
-using ReignBeta.Shared;
+using Reign.Shared;
 
 namespace Reign.Mcp.Tests;
 

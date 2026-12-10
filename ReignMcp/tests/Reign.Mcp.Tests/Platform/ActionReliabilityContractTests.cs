@@ -1,6 +1,6 @@
 using Newtonsoft.Json.Linq;
-using ReignBeta.Platform.Integration;
-using ReignBeta.WorldSimulation.PartyAgency;
+using Reign.Client.Platform.Integration;
+using Reign.Client.WorldSimulation.PartyAgency;
 using Xunit;
 
 namespace Reign.Mcp.Tests.Platform;

@@ -37,7 +37,7 @@ public sealed class ConversationClockNativeTests
     public void ProbeCannotBeActivatedByNormalConversationOrConfiguration()
     {
         string root = TestOptions.FindWorkspace();
-        string clientRoot = Path.Combine(root, "ReignBeta", "src");
+        string clientRoot = Path.Combine(root, "Reign", "src");
         var users = Directory.EnumerateFiles(clientRoot, "*.cs", SearchOption.AllDirectories)
             .Where(path => File.ReadAllText(path).Contains("ReignConversationClockProbe", StringComparison.Ordinal))
             .Select(Path.GetFileName).Order(StringComparer.Ordinal).ToArray();

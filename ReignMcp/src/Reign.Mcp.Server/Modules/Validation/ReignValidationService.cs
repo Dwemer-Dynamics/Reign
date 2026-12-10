@@ -224,7 +224,7 @@ public sealed partial class ReignValidationService(
                         environment: new Dictionary<string, string>
                         {
                             ["REIGN_VALIDATION_MODE"] = "1",
-                            ["REIGN_VERIFICATION_CLIENT_ASSEMBLY"] = Path.Combine(runRoot, "client", "out", "ReignBeta.dll"),
+                            ["REIGN_VERIFICATION_CLIENT_ASSEMBLY"] = Path.Combine(runRoot, "client", "out", "Reign.dll"),
                             ["REIGN_DB_NAME"] = "ReignValidation"
                         },
                         cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -276,7 +276,7 @@ public sealed partial class ReignValidationService(
                         environment: new Dictionary<string, string>
                         {
                             ["REIGN_VALIDATION_MODE"] = "1",
-                            ["REIGN_VERIFICATION_CLIENT_ASSEMBLY"] = Path.Combine(runRoot, "client", "out", "ReignBeta.dll"),
+                            ["REIGN_VERIFICATION_CLIENT_ASSEMBLY"] = Path.Combine(runRoot, "client", "out", "Reign.dll"),
                             ["REIGN_DB_NAME"] = "ReignValidation"
                         },
                         cancellationToken: cancellationToken).ConfigureAwait(false);

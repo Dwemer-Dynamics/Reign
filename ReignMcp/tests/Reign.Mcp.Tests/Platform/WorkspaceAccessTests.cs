@@ -75,8 +75,8 @@ public sealed class WorkspaceAccessTests
 
     [Theory]
     [InlineData("../REIGN_ROADMAP.md")]
-    [InlineData("ReignBeta/server/app/data/settings.json")]
-    [InlineData("ReignBeta/staging/anything.txt")]
+    [InlineData("Reign/server/app/data/settings.json")]
+    [InlineData("Reign/staging/anything.txt")]
     [InlineData("logs/verification-offline.json")]
     public void RefusesTraversalAndSensitiveGeneratedData(string path)
     {

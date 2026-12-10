@@ -10,10 +10,10 @@ The visual target is the restrained black-marble and antique-gold court style sh
 
 Use these authorities in this order:
 
-1. `ReignBeta/artwork/ui-modern-style-kit/asset-manifest.json` identifies the one latest approved reference for every interface and records its SHA-256. Rejected or superseded concepts are not design authority.
-2. `ReignBeta/GUI/UiCalibration/modern-style-contract.json` defines fixed/dynamic composition, portrait apertures, typography, protected content, fidelity, and acceptance thresholds.
-3. `ReignBeta/artwork/ui-modern-style-kit/palette.json` defines the only permitted base RGBA tokens for modern neutral materials, lines, ornaments, semantic states, and live text.
-4. The applicable PNG in `ReignBeta/artwork/ui-modern-style-kit/approved-references/` is the exact authority for that screen's fixed geometry, visual hierarchy, ornament density, spacing, and material treatment.
+1. `Reign/artwork/ui-modern-style-kit/asset-manifest.json` identifies the one latest approved reference for every interface and records its SHA-256. Rejected or superseded concepts are not design authority.
+2. `Reign/GUI/UiCalibration/modern-style-contract.json` defines fixed/dynamic composition, portrait apertures, typography, protected content, fidelity, and acceptance thresholds.
+3. `Reign/artwork/ui-modern-style-kit/palette.json` defines the only permitted base RGBA tokens for modern neutral materials, lines, ornaments, semantic states, and live text.
+4. The applicable PNG in `Reign/artwork/ui-modern-style-kit/approved-references/` is the exact authority for that screen's fixed geometry, visual hierarchy, ornament density, spacing, and material treatment.
 
 Do not estimate a color from a screenshot when a token exists. Do not use a visually similar hex value. Do not copy styling from a legacy XML brush, old baked frame, rejected concept, or temporary mockup. If the authorities conflict, stop and correct the machine-readable contract or manifest deliberately; never create a silent local exception.
 
@@ -147,7 +147,7 @@ These examples define different layouts within one shared visual system. Use the
 
 ### Spymaster operational screen
 
-Authority: `ReignBeta/artwork/ui-modern-style-kit/approved-references/spymaster.png` (`90ea63e898de5e677002ea94f7ea4d50b6406310c540fbd2b9b10eca9d6fb109`).
+Authority: `Reign/artwork/ui-modern-style-kit/approved-references/spymaster.png` (`90ea63e898de5e677002ea94f7ea4d50b6406310c540fbd2b9b10eca9d6fb109`).
 
 - Tall full-body identity card on the left.
 - One continuous top tab bar.
@@ -157,7 +157,7 @@ Authority: `ReignBeta/artwork/ui-modern-style-kit/approved-references/spymaster.
 
 ### Correspondence
 
-Authority: `ReignBeta/artwork/ui-modern-style-kit/approved-references/correspondence.png` (`7fa74e25cdf023d352da036afffa58a17d9e21053da8681559ecd54eb81850df`).
+Authority: `Reign/artwork/ui-modern-style-kit/approved-references/correspondence.png` (`7fa74e25cdf023d352da036afffa58a17d9e21053da8681559ecd54eb81850df`).
 
 - Narrow searchable/scrollable contact rail on the left; wide conversation and composer region on the right.
 - Circular contact portraits with complete frames and compact metadata.
@@ -166,7 +166,7 @@ Authority: `ReignBeta/artwork/ui-modern-style-kit/approved-references/correspond
 
 ### Memories Book
 
-Authority: `ReignBeta/artwork/ui-modern-style-kit/approved-references/memories-book.png` (`ab16c728c6a01749a7d51db01d82fc734767fc22077fed5ce250b7a84d166858`).
+Authority: `Reign/artwork/ui-modern-style-kit/approved-references/memories-book.png` (`ab16c728c6a01749a7d51db01d82fc734767fc22077fed5ce250b7a84d166858`).
 
 - Memory list on the left; dominant approved scene aperture and caption on the right.
 - Navigation is quiet and distributed along the bottom edge.
@@ -174,7 +174,7 @@ Authority: `ReignBeta/artwork/ui-modern-style-kit/approved-references/memories-b
 
 ### Diplomacy announcement
 
-Authority: `ReignBeta/artwork/ui-modern-style-kit/approved-references/diplomacy-announcement-readable.png` (`1a80ede7b3033814fbd494e7e9bbb7e195683430f461205133c7da6b17bbf736`). The prior reference is retained as history.
+Authority: `Reign/artwork/ui-modern-style-kit/approved-references/diplomacy-announcement-readable.png` (`1a80ede7b3033814fbd494e7e9bbb7e195683430f461205133c7da6b17bbf736`). The prior reference is retained as history.
 
 - Ceremonial symmetry: actor card left, recipient card right, declaration centered.
 - Large vertical oval portraits, banners below, and one uninterrupted reading column; the 2026-10-15 user request removes the central divider and watermark behind long reports.
@@ -183,7 +183,7 @@ Authority: `ReignBeta/artwork/ui-modern-style-kit/approved-references/diplomacy-
 
 ### Family Chambers
 
-Authority: `ReignBeta/artwork/ui-modern-style-kit/approved-references/family-chambers.png` (`d47619f8af70a534def34a56cf2fadb95c42a5e41b2110e95f34f9ea79b98e1c`).
+Authority: `Reign/artwork/ui-modern-style-kit/approved-references/family-chambers.png` (`d47619f8af70a534def34a56cf2fadb95c42a5e41b2110e95f34f9ea79b98e1c`).
 
 - Complete individual noble cards scroll in the left rail; children use the matching right rail.
 - Center panel is reserved for the family scene/empty state and primary action.
@@ -192,7 +192,7 @@ Authority: `ReignBeta/artwork/ui-modern-style-kit/approved-references/family-cha
 
 ### Royal Council
 
-Authority: `ReignBeta/artwork/ui-modern-style-kit/approved-references/royal-council.png` (`1b08360102f624d2051371db436ed356ea0b0297c9eab32f05deaac771f7c1bb`).
+Authority: `Reign/artwork/ui-modern-style-kit/approved-references/royal-council.png` (`1b08360102f624d2051371db436ed356ea0b0297c9eab32f05deaac771f7c1bb`).
 
 - Four large advisor portrait-and-label stations frame the central transcript: two left, two right.
 - Central transcript is the dominant reading surface; the composer and compact send control sit below it.

@@ -6,7 +6,7 @@ namespace Reign.Mcp.Tests.Features.Court;
 
 public sealed class NordHouseholdContentTests
 {
-    private static string Data => Path.Combine(TestOptions.FindWorkspace(), "ReignBeta", "ModuleData");
+    private static string Data => Path.Combine(TestOptions.FindWorkspace(), "Reign", "ModuleData");
 
     [Fact]
     public void EveryAuthoredNordHoldingHasAnIndependentSixAdultFamilyWithRealKinship()
@@ -69,7 +69,7 @@ public sealed class NordHouseholdContentTests
     public void NewCampaignRosterUsesExpandedCountsWithoutReplayingCompletedMigrationsOrGrantingResources()
     {
         string root = TestOptions.FindWorkspace();
-        string legacy = File.ReadAllText(Path.Combine(root, "ReignBeta/src/Modules/Court/Campaign/ReignCourtNobleCampaignBehavior.cs"));
+        string legacy = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Court/Campaign/ReignCourtNobleCampaignBehavior.cs"));
         Assert.Contains("AuthoredHouseholdCount = 133", legacy, StringComparison.Ordinal);
         Assert.Contains("AuthoredCourtNobleCount = AuthoredHouseholdCount * 6", legacy, StringComparison.Ordinal);
         Assert.Contains("if (_householdClanMigrationVersion >= HouseholdClanMigrationVersion)", legacy, StringComparison.Ordinal);
@@ -86,7 +86,7 @@ public sealed class NordHouseholdContentTests
         using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(Data, "reign_nord_households.json")));
         using var current = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "ReignServer/profiles/profile_catalog.json")));
         using var preserved = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "ReignServer/profiles/profile_catalog_v4.json")));
-        using var inventory = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "ReignBeta/PortraitCache/shared-portrait-inventory.json")));
+        using var inventory = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "Reign/PortraitCache/shared-portrait-inventory.json")));
         var currentRows = current.RootElement.GetProperty("profiles").EnumerateArray().ToDictionary(p => p.GetProperty("heroStringId").GetString()!);
         var preservedRows = preserved.RootElement.GetProperty("profiles").EnumerateArray().ToDictionary(p => p.GetProperty("heroStringId").GetString()!);
         var files = inventory.RootElement.GetProperty("files").EnumerateArray().ToDictionary(p => p.GetProperty("path").GetString()!);
@@ -116,7 +116,7 @@ public sealed class NordHouseholdContentTests
             Assert.True(narrative.RootElement.GetProperty("items").GetArrayLength() >= 20);
             Assert.True(lives.Add(narrative.RootElement.GetProperty("life").GetProperty("summary").GetString()!));
             string key = name.Replace(' ', '_') + " (" + id + ")";
-            string folder = Path.Combine(root, "ReignBeta/PortraitCache/_shared", key);
+            string folder = Path.Combine(root, "Reign/PortraitCache/_shared", key);
             foreach (string file in new[] { "portrait.png", "portrait_chest.png", "thumbnail.png", "thumbnail_wide.png", "zoom.png", ".portrait_derivatives.json", "formal_outfit.json", "portrait_input.json", "prompt.txt", ".ai_generation.json" })
             {
                 JsonElement entry = files[key + "/" + file];

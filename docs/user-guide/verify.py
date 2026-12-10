@@ -139,13 +139,13 @@ def main():
     }.items():
         text = next(t["text"] for t in topics if t["id"]==topic_id)
         assert all(key in text for key in keys), "Missing in-context shortcut: " + topic_id
-    action_source=(root/"ReignBeta/src/Modules/Dialogue/UI/ReignActionBuilder.cs").read_text(encoding="utf-8")
+    action_source=(root/"Reign/src/Modules/Dialogue/UI/ReignActionBuilder.cs").read_text(encoding="utf-8")
     assert "InputKey.LeftAlt" in action_source and "InputKey.RightAlt" in action_source and "IsKeyReleased(InputKey.A)" in action_source
-    correspondence_source=(root/"ReignBeta/src/Modules/Dialogue/UI/ReignCorrespondenceScreenManager.cs").read_text(encoding="utf-8")
+    correspondence_source=(root/"Reign/src/Modules/Dialogue/UI/ReignCorrespondenceScreenManager.cs").read_text(encoding="utf-8")
     assert "IsCampaignShortcutPressed(InputKey.M)" in correspondence_source
-    party_source=(root/"ReignBeta/src/Modules/Dialogue/UI/ReignPartyChatScreenManager.cs").read_text(encoding="utf-8")
+    party_source=(root/"Reign/src/Modules/Dialogue/UI/ReignPartyChatScreenManager.cs").read_text(encoding="utf-8")
     assert "IsCampaignShortcutPressed(InputKey.P)" in party_source
-    duel_source = (root / "ReignBeta/src/Modules/Characters/Campaign/ReignDuelMissionBehavior.cs").read_text(encoding="utf-8")
+    duel_source = (root / "Reign/src/Modules/Characters/Campaign/ReignDuelMissionBehavior.cs").read_text(encoding="utf-8")
     assert "InputKey.Tab" in duel_source and "IsTrainingTogether(CombatMode)" in duel_source
     assert "only through a qualifying intimate event" in manual
     assert len(config["aliases"]) >= 90

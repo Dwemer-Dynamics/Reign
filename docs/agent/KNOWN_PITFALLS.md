@@ -17,7 +17,7 @@ Record compact, recurring hazards that can cause data loss, invalid evidence, un
 
 - Hazard: creating a newborn and backdating it leaves `HeroCreated` observers initially seeing age zero; activating a minor can bypass the native coming-of-age skill/equipment initialization. Native parent setters also append to each parent's child list on every assignment.
 - Implementation: use `HeroCreator.CreateChild` with the final integer age; normalize its randomized birthday only within that same age bucket; retain `NotSpawned` until normal adulthood; assign each parent only once. A native allocation exception with no returned identity fails closed rather than allocating another child on retry. Existing saves never seed or resume partial seeding.
-- Evidence: installed-API client compilation and 11 provider-free planner/receipt checks passed in `.codex-build/reign-mcp/validation/20260905-221832-01bf00e5/validation-report.json`. Adapter: `ReignBeta/src/Modules/Characters/Campaign/ReignStartingChildrenCampaignBehavior.cs`.
+- Evidence: installed-API client compilation and 11 provider-free planner/receipt checks passed in `.codex-build/reign-mcp/validation/20260905-221832-01bf00e5/validation-report.json`. Adapter: `Reign/src/Modules/Characters/Campaign/ReignStartingChildrenCampaignBehavior.cs`.
 - Follow-up: native family-tree, 17-to-adult transition and save/reload acceptance require a disposable new campaign; offline checks do not prove native runtime behavior.
 
 ### 2026-09-05 — Portraits — Native physique units and source provenance

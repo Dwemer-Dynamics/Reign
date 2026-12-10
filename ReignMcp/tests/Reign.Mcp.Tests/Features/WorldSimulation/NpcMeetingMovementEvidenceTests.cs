@@ -1,4 +1,4 @@
-using ReignBeta.Characters.Domain;
+using Reign.Client.Characters.Domain;
 
 namespace Reign.Mcp.Tests;
 

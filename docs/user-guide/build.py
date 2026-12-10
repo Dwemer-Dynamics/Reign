@@ -135,7 +135,7 @@ def render_guide() -> dict:
     (HERE / "assets").mkdir(exist_ok=True)
     illustration_records = []
     for name in config["referenceImages"]:
-        source = ROOT / "ReignBeta/artwork/ui-modern-style-kit/approved-references" / f"{name}.png"
+        source = ROOT / "Reign/artwork/ui-modern-style-kit/approved-references" / f"{name}.png"
         dest = HERE / "assets" / source.name
         shutil.copyfile(source, dest)
         illustration_records.append({"file": f"assets/{dest.name}", "type": "approved-layout-reference", "source": source.relative_to(ROOT).as_posix(), "sha256": hashlib.sha256(source.read_bytes()).hexdigest(), "liveGameplayEvidence": False})

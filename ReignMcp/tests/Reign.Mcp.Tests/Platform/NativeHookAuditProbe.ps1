@@ -65,7 +65,7 @@ try {
     # Static native lookup audit. Dynamic receivers/target factories are reported
     # separately; existing feature probes remain the behavioral proof for them.
     $pattern='(?<kind>AccessTools\.(?:Method|DeclaredMethod|PropertyGetter|PropertySetter)|HarmonyPatch|Add|Bind|Patch|Required)\s*\(\s*(?:(?:_weddings|harmony)\s*,\s*)?(?:typeof\((?<type>[^)]+)\)|"(?<qualified>[^"\r\n]+:[^"\r\n]+)")\s*(?:,\s*(?:"(?<name>[^"\r\n]+)"|nameof\((?<named>[^)]+)\)))?'
-    foreach($file in Get-ChildItem (Join-Path $SourceRoot 'ReignBeta/src') -Filter '*.cs' -Recurse){
+    foreach($file in Get-ChildItem (Join-Path $SourceRoot 'Reign/src') -Filter '*.cs' -Recurse){
         if($file.Name -like 'ReignRbm*'){continue} # RBM is explicitly outside this task.
         $source=[IO.File]::ReadAllText($file.FullName)
         foreach($m in [regex]::Matches($source,$pattern)){
@@ -126,7 +126,7 @@ public static class NativeGarrisonQuoteFixture {
     [NativeGarrisonQuoteFixture]::ExpectedInstance=$behavior
     [NativeGarrisonQuoteFixture]::ExpectedTown=$town
     $garrisonHarmony=[HarmonyLib.Harmony]::new($garrisonOwner)
-    $bridge=$client.GetType('ReignBeta.WorldSimulation.Economy.ReignEconomyPatches',$true).GetMethod('NativeGarrisonChange',$flags)
+    $bridge=$client.GetType('Reign.Client.WorldSimulation.Economy.ReignEconomyPatches',$true).GetMethod('NativeGarrisonChange',$flags)
     if(!$bridge){throw 'Compiled native garrison quote bridge missing'}
     foreach($automatic in @($true,$false)){
         $name=if($automatic){'GetAutoRecruitmentGarrisonChangeExplainedNumber'}else{'GetBaseGarrisonChangeExplainedNumber'}
@@ -147,7 +147,7 @@ public static class NativeGarrisonQuoteFixture {
     }
     if([NativeGarrisonQuoteFixture]::Calls -ne 6 -or !$legacyGarrisonArityRejected){throw 'Native garrison invocation proof incomplete'}
     $garrisonHarmony.UnpatchAll($garrisonOwner)
-    $resident=$client.GetType('ReignBeta.Characters.Campaign.ReignEncounteredResidentPatches',$true)
+    $resident=$client.GetType('Reign.Client.Characters.Campaign.ReignEncounteredResidentPatches',$true)
     $bindings=@($resident.GetMethod('ResolveNativeTargets',$flags).Invoke($null,@()))
     if($bindings.Count -ne 9 -or @($bindings|Where-Object {$null -eq $_}).Count){throw 'Resident target set is incomplete'}
     if($bindings[3].GetParameters().Count -ne 4){throw 'Resident SpawnAgent must bind the actual four-parameter native method'}

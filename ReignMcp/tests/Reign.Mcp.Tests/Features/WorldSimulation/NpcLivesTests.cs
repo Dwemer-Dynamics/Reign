@@ -1,4 +1,4 @@
-using ReignBeta.Shared.Characters;
+using Reign.Shared.Characters;
 using Reign.Core.Contracts.Actions;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -12,7 +12,7 @@ public sealed class NpcLivesTests
     public void PersonalStoryControlsJoinTheNativeLogLayout()
     {
         string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(),
-            "ReignBeta/src/Modules/Characters/UI/ReignPersonalStoryQuestsMixin.cs"));
+            "Reign/src/Modules/Characters/UI/ReignPersonalStoryQuestsMixin.cs"));
         var target = Regex.Match(source,
             "\\[PrefabExtension\\(\"QuestsScreen\", \"(?<xpath>[^\"]+)\"\\)\\]\\s*internal sealed class ReignPersonalStoryQuestActions");
         Assert.True(target.Success);

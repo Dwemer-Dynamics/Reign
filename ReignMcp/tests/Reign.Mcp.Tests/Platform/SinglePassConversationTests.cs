@@ -25,7 +25,7 @@ public sealed class SinglePassConversationTests
     [Fact]
     public void RuntimeClockPulseIsRejectedBeforeMainThreadDispatch()
     {
-        string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "ReignBeta/src/Modules/Dialogue/Campaign/ReignLiveInteractionConversationClockHost.cs"));
+        string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "Reign/src/Modules/Dialogue/Campaign/ReignLiveInteractionConversationClockHost.cs"));
         int guard = source.IndexOf("if (command.Value<string>(\"profile\") != \"observe\")", StringComparison.Ordinal);
         int dispatch = source.IndexOf("result = await ReignMainThread.InvokeAsync", StringComparison.Ordinal);
         Assert.True(guard >= 0 && dispatch > guard);
@@ -34,7 +34,7 @@ public sealed class SinglePassConversationTests
     [Theory]
     [InlineData("ReignServer/src/Modules/Court/ReignFamilyVisits.cs", "ProcessFamilyReconciliationReply(", "IsDelimitedSpeechOnlyResponse(response)) return;", "LlmProviderService.ChatWithLlm(")]
     [InlineData("ReignServer/src/Modules/Characters/TavernHouseConversation.cs", "private static void FinalizeTavernHouseTerms(", "IsDelimitedSpeechOnlyResponse(response)) return;", "ExtractTavernHouseQuote(state,")]
-    [InlineData("ReignBeta/src/Modules/Court/UI/ViewModels/ReignCourtLifeScreenVM.cs", "ReignServerClient.IsDelimitedSpeechOnlyResponse(raw)", "if (needsInterpretation && !_matter.CompletedInterpretationKeys.Contains(key))", "\"/court/life/interpret\"")]
+    [InlineData("Reign/src/Modules/Court/UI/ViewModels/ReignCourtLifeScreenVM.cs", "ReignServerClient.IsDelimitedSpeechOnlyResponse(raw)", "if (needsInterpretation && !_matter.CompletedInterpretationKeys.Contains(key))", "\"/court/life/interpret\"")]
     public void FallbackGuardsPrecedeSecondaryInterpretation(string path, string entry, string guard, string dispatch)
     {
         string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), path));

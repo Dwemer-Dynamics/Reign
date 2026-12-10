@@ -1,4 +1,4 @@
-using ReignBeta.WorldSimulation.CampaignCommands;
+using Reign.Client.WorldSimulation.CampaignCommands;
 using Xunit;
 
 namespace Reign.Mcp.Tests.Features.WorldSimulation;

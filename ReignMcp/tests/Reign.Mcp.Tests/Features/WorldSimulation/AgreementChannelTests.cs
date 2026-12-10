@@ -89,7 +89,7 @@ public sealed class AgreementChannelTests
     public void NamedPrisonerHandoffPinsAControlledDungeonAndVerifiesNativeCustody()
     {
         var root = TestOptions.FindWorkspace();
-        string source = File.ReadAllText(Path.Combine(root, "ReignBeta", "src", "Modules",
+        string source = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
             "WorldSimulation", "Actions", "ReignAssetTransfer.cs"));
         Assert.Contains("settlement == from.CurrentSettlement", source);
         Assert.Contains("receiverClan.Kingdom?.Leader == to && settlement.OwnerClan?.Kingdom == receiverClan.Kingdom", source);

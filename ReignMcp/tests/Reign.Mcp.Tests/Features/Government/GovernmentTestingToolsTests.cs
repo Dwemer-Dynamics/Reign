@@ -241,15 +241,15 @@ public sealed class GovernmentTestingToolsTests
         Assert.Equal(0, certification.GetProperty("thresholds")
             .GetProperty("falsePositiveConsentTolerance").GetInt32());
 
-        string host = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(workspace, "ReignBeta"),
+        string host = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(workspace, "Reign"),
             "ReignLiveInteractionGovernmentHost.cs", "/src/Modules/Government/"));
-        string tests = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(workspace, "ReignBeta"),
+        string tests = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(workspace, "Reign"),
             "ReignGovernmentInGameTests.cs", "/src/Modules/Government/"));
-        string certificationTests = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(workspace, "ReignBeta"),
+        string certificationTests = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(workspace, "Reign"),
             "ReignGovernmentCertificationTests.cs", "/src/Modules/Government/"));
-        string nativeDecisions = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(workspace, "ReignBeta"),
+        string nativeDecisions = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(workspace, "Reign"),
             "ReignGovernmentNativeDecisions.cs", "/src/Modules/Government/"));
-        string liveHost = TestSourceLocator.PartialTypeSourceText(TestSourceLocator.Unique(Path.Combine(workspace, "ReignBeta"),
+        string liveHost = TestSourceLocator.PartialTypeSourceText(TestSourceLocator.Unique(Path.Combine(workspace, "Reign"),
             "ReignLiveInteractionTestHost.cs", "/src/Modules/WorldSimulation/"));
         string serverLive = TestSourceLocator.ServerFileGroupText(TestSourceLocator.Unique(Path.Combine(workspace, "ReignServer"),
             "LiveInteractionTest.cs", "/src/Modules/WorldSimulation/"));

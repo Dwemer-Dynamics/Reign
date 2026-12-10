@@ -8,7 +8,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$appRoot = 'D:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord\Modules\ReignBeta\server\app'
+$appRoot = 'D:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord\Modules\Reign\server\app'
 $baseCasePath = Join-Path $appRoot 'data\tests\cases\action_gate\gate_transfer_gold.json'
 $verificationRoot = Join-Path $appRoot 'data\tests\verification'
 $campaignRoot = Join-Path $appRoot 'data\campaigns'

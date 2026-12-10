@@ -1,5 +1,5 @@
 using Newtonsoft.Json.Linq;
-using ReignBeta.Rebellion.Campaign;
+using Reign.Client.Rebellion.Campaign;
 
 namespace Reign.Mcp.Tests;
 

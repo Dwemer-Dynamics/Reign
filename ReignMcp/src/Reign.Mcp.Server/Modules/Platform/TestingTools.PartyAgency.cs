@@ -1122,7 +1122,7 @@ public static partial class TestingTools
                 continue;
 
             JsonElement modules = PartyAgencySaveProperty(original, "clientModuleIds");
-            string observedClient = PartyAgencySaveText(modules, "ReignBeta");
+            string observedClient = PartyAgencySaveText(modules, "Reign");
             string observedServer = PartyAgencySaveText(original, "serverModuleId");
             string observedCampaign = PartyAgencySaveText(modules, "TaleWorlds.CampaignSystem");
             string observedCore = PartyAgencySaveText(modules, "TaleWorlds.Core");
@@ -1131,7 +1131,7 @@ public static partial class TestingTools
                 ["commandId"] = PartyAgencySaveText(command, "commandId"),
                 ["originalLeaseId"] = lease,
                 ["retryGeneration"] = originalRetry,
-                ["reignBetaMvid"] = Compare(observedClient, witness.Client.Mvid),
+                ["ReignMvid"] = Compare(observedClient, witness.Client.Mvid),
                 ["reignServerMvid"] = Compare(observedServer, witness.Server.Mvid),
                 ["licensedMvidsObserved"] = Observed(observedCampaign, out _) && Observed(observedCore, out _)
             };
@@ -1140,7 +1140,7 @@ public static partial class TestingTools
             {
                 var matches = new Dictionary<string, string>(StringComparer.Ordinal)
                 {
-                    ["ReignBeta"] = Compare(observedClient, boundInstalled.Client.Mvid),
+                    ["Reign"] = Compare(observedClient, boundInstalled.Client.Mvid),
                     ["ReignServer"] = Compare(observedServer, boundInstalled.Server.Mvid),
                     ["TaleWorlds.CampaignSystem"] = Compare(observedCampaign, boundInstalled.CampaignSystem.Mvid),
                     ["TaleWorlds.Core"] = Compare(observedCore, boundInstalled.Core.Mvid)

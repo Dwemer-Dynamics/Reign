@@ -122,7 +122,7 @@ public sealed record ReignMcpOptions
             for (var depth = 0; cursor is not null && depth < 12; depth++, cursor = cursor.Parent)
             {
                 if (File.Exists(Path.Combine(cursor.FullName, "REIGN_ROADMAP.md"))
-                    && Directory.Exists(Path.Combine(cursor.FullName, "ReignBeta"))
+                    && Directory.Exists(Path.Combine(cursor.FullName, "Reign"))
                     && Directory.Exists(Path.Combine(cursor.FullName, "ReignServer")))
                 {
                     return cursor.FullName;
@@ -137,7 +137,7 @@ public sealed record ReignMcpOptions
     private static void ValidateWorkspace(string path)
     {
         if (!File.Exists(Path.Combine(path, "REIGN_ROADMAP.md"))
-            || !Directory.Exists(Path.Combine(path, "ReignBeta"))
+            || !Directory.Exists(Path.Combine(path, "Reign"))
             || !Directory.Exists(Path.Combine(path, "ReignServer")))
         {
             throw new InvalidOperationException(

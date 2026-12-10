@@ -94,7 +94,7 @@ namespace Reign.Mcp.Tests
         public void ApplicantGenerationSharesGuardAndRecognizesCompanions()
         {
             string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(),
-                "ReignBeta/src/Modules/Arena/ArenaOverhaul/Tournament/AbstractTournamentApplicantManager.cs"));
+                "Reign/src/Modules/Arena/ArenaOverhaul/Tournament/AbstractTournamentApplicantManager.cs"));
             Assert.Contains("TournamentHeroEligibility.CanParticipate(hero, allowNotables)", source);
             Assert.Contains("hero.IsLord || hero.IsWanderer || hero.CompanionOf != null", source);
         }
@@ -198,7 +198,7 @@ namespace Reign.Mcp.Tests
         [Fact]
         public void NativeAdaptersUseActualPartyRosterAndExcludeMainPartyTroopSource()
         {
-            string root = Path.Combine(TestOptions.FindWorkspace(), "ReignBeta/src/Modules/Arena/ArenaOverhaul/TeamTournament");
+            string root = Path.Combine(TestOptions.FindWorkspace(), "Reign/src/Modules/Arena/ArenaOverhaul/TeamTournament");
             string selection = File.ReadAllText(Path.Combine(root, "TeamTournamentInfo.cs"));
             Assert.Contains("!x.IsWounded && x.Troop.CanJoinPlayerTeam()", selection);
             string generation = File.ReadAllText(Path.Combine(root, "TeamTournamentBehavior.cs"));

@@ -20,7 +20,7 @@ public sealed class ActionCoverageTests
     }
     [Fact] public void EveryWorldActionHasAnExposedAdapterOrAnExplicitRetirementOrAlias()
     {
-        string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "ReignBeta", "src", "Modules", "WorldSimulation", "World", "ReignWorldActionType.cs"));
+        string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "Reign", "src", "Modules", "WorldSimulation", "World", "ReignWorldActionType.cs"));
         var native = Regex.Matches(source, @"(?m)^\s*(\w+)\s*=").Select(m => m.Groups[1].Value).Order().ToArray();
         var registered = ReignActionCatalog.All.Select(a => a.Adapter).Where(a => !a.Contains(':')).Distinct().ToArray();
         var classified = registered.Concat(ReignActionCatalog.WorldActionExclusions.Keys).Order().ToArray();

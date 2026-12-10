@@ -1,0 +1,87 @@
+<Prefab>
+  <Window>
+    <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="BlankWhiteSquare" Color="#030303FF">
+      <Children>
+        <Widget Id="ReputationLogCanvas" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="1671" SuggestedHeight="941"
+                HorizontalAlignment="Center" VerticalAlignment="Center" DoNotUseCustomScaleAndChildren="true" DoNotAcceptEvents="true">
+          <Children>
+            <ImageWidget Id="ReputationLogShell" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Sprite="reign_reputation_log_shell" DoNotAcceptEvents="true" />
+            <ListPanel Id="LogPages" DataSource="{OpenPages}" WidthSizePolicy="CoverChildren" HeightSizePolicy="Fixed" SuggestedHeight="556"
+                       MarginLeft="171" MarginTop="202" StackLayout.LayoutMethod="HorizontalLeftToRight">
+              <ItemTemplate>
+                <Widget WidthSizePolicy="Fixed" HeightSizePolicy="StretchToParent" SuggestedWidth="613" MarginRight="113">
+                  <Children>
+                    <TextWidget Id="PageStatus" Text="@Status" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="30"
+                                Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="18" Brush.FontColor="#C5AC83FF"
+                                Brush.TextHorizontalAlignment="Center" Brush.TextVerticalAlignment="Center" DoNotAcceptEvents="true" />
+                    <Widget Id="EntriesPane" IsVisible="@ShowsEntries" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
+                      <Children>
+                        <ReignDocketCardScrollPanel Type="Reign.Client.UI.ReignDocketCardScrollPanel" Id="EntriesViewport"
+                            WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="591" SuggestedHeight="480" MarginTop="32"
+                            ItemCount="@EntryCount" ClipRect="EntriesClip" InnerPanel="EntriesClip\EntriesList"
+                            VerticalScrollbar="..\EntriesScrollbar" MouseScrollAxis="Vertical" OnlyAcceptScrollEventIfCanScroll="true" AutoHideScrollBars="true">
+                          <Children>
+                            <Widget Id="EntriesClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
+                              <Children>
+                                <ListPanel Id="EntriesList" DataSource="{Entries}" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" StackLayout.LayoutMethod="VerticalTopToBottom">
+                                  <ItemTemplate>
+                                    <ButtonWidget Command.Click="ExecuteRead" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="120" DoNotPassEventsToChildren="true">
+                                      <Children>
+                                        <TextWidget Text="@Heading" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="27" MarginLeft="8" MarginRight="8"
+                                            Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="19" Brush.FontColor="#C5AC83FF" Brush.TextHorizontalAlignment="Left" DoNotAcceptEvents="true" />
+                                        <TextWidget Text="@Description" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="58" MarginTop="29" MarginLeft="8" MarginRight="8"
+                                            Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="21" Brush.FontColor="#C5BDAFFF" Brush.TextHorizontalAlignment="Left" DoNotAcceptEvents="true" />
+                                        <TextWidget Text="@Provenance" WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="24" MarginTop="89" MarginLeft="8" MarginRight="8"
+                                            Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="17" Brush.FontColor="#8A8883FF" Brush.TextHorizontalAlignment="Left" DoNotAcceptEvents="true" />
+                                        <Widget WidthSizePolicy="StretchToParent" HeightSizePolicy="Fixed" SuggestedHeight="1" MarginTop="118" MarginLeft="8" MarginRight="8"
+                                                Sprite="BlankWhiteSquare" Color="#352C20FF" DoNotAcceptEvents="true" />
+                                      </Children>
+                                    </ButtonWidget>
+                                  </ItemTemplate>
+                                </ListPanel>
+                              </Children>
+                            </Widget>
+                          </Children>
+                        </ReignDocketCardScrollPanel>
+                        <ScrollbarWidget Id="EntriesScrollbar" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="12" SuggestedHeight="480"
+                            MarginTop="32" HorizontalAlignment="Right" AlignmentAxis="Vertical" Handle="Handle" MinValue="0" MaxValue="100">
+                          <Children><Widget Id="Handle" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="5" SuggestedHeight="60" HorizontalAlignment="Center" Sprite="BlankWhiteSquare" Color="#7E6A4DFF" /></Children>
+                        </ScrollbarWidget>
+                        <ButtonWidget IsVisible="@CanGoNewer" Command.Click="ExecuteNewer" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="150" SuggestedHeight="38" MarginTop="516" DoNotPassEventsToChildren="true">
+                          <Children><TextWidget Text="Newer" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="19" Brush.FontColor="#C5AC83FF" Brush.TextHorizontalAlignment="Left" Brush.TextVerticalAlignment="Center" DoNotAcceptEvents="true" /></Children>
+                        </ButtonWidget>
+                        <ButtonWidget Command.Click="ExecuteRefresh" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="150" SuggestedHeight="38" MarginTop="516" HorizontalAlignment="Center" DoNotPassEventsToChildren="true">
+                          <Children><TextWidget Text="Refresh" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="19" Brush.FontColor="#C5AC83FF" Brush.TextHorizontalAlignment="Center" Brush.TextVerticalAlignment="Center" DoNotAcceptEvents="true" /></Children>
+                        </ButtonWidget>
+                        <ButtonWidget IsVisible="@CanGoOlder" Command.Click="ExecuteOlder" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="150" SuggestedHeight="38" MarginTop="516" HorizontalAlignment="Right" DoNotPassEventsToChildren="true">
+                          <Children><TextWidget Text="Older" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="19" Brush.FontColor="#C5AC83FF" Brush.TextHorizontalAlignment="Right" Brush.TextVerticalAlignment="Center" DoNotAcceptEvents="true" /></Children>
+                        </ButtonWidget>
+                      </Children>
+                    </Widget>
+                    <Widget IsVisible="@ShowsDetail" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent">
+                      <Children>
+                        <ScrollablePanel WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="591" SuggestedHeight="480" MarginTop="32" ClipRect="DetailClip" InnerPanel="DetailClip\FullAccount" VerticalScrollbar="..\DetailScroll" MouseScrollAxis="Vertical" AutoHideScrollBars="true">
+                          <Children><Widget Id="DetailClip" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" ClipContents="true">
+                            <Children><TextWidget Id="FullAccount" Text="@Detail" WidthSizePolicy="StretchToParent" HeightSizePolicy="CoverChildren" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="22" Brush.FontColor="#C5BDAFFF" Brush.TextHorizontalAlignment="Left" DoNotAcceptEvents="true" /></Children>
+                          </Widget></Children>
+                        </ScrollablePanel>
+                        <ScrollbarWidget Id="DetailScroll" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="12" SuggestedHeight="480" MarginTop="32" HorizontalAlignment="Right" AlignmentAxis="Vertical" Handle="Handle" MinValue="0" MaxValue="100">
+                          <Children><Widget Id="Handle" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="5" SuggestedHeight="60" HorizontalAlignment="Center" Sprite="BlankWhiteSquare" Color="#7E6A4DFF" /></Children>
+                        </ScrollbarWidget>
+                        <ButtonWidget Command.Click="ExecuteBack" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="180" SuggestedHeight="38" MarginTop="516" HorizontalAlignment="Center" DoNotPassEventsToChildren="true">
+                          <Children><TextWidget Text="Back to entries" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="19" Brush.FontColor="#C5AC83FF" Brush.TextHorizontalAlignment="Center" Brush.TextVerticalAlignment="Center" DoNotAcceptEvents="true" /></Children>
+                        </ButtonWidget>
+                      </Children>
+                    </Widget>
+                  </Children>
+                </Widget>
+              </ItemTemplate>
+            </ListPanel>
+            <ButtonWidget Id="CloseLog" Command.Click="ExecuteClose" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="230" SuggestedHeight="60"
+                MarginLeft="720" MarginTop="852" DoNotPassEventsToChildren="true" />
+          </Children>
+        </Widget>
+      </Children>
+    </Widget>
+  </Window>
+</Prefab>

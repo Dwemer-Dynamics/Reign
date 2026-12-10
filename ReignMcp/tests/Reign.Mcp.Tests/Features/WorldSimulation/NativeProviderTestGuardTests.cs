@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Reign.Mcp.Server;
-using ReignBetaServer;
+using ReignServer;
 
 namespace Reign.Mcp.Tests;
 

@@ -69,8 +69,8 @@ try {
     $update = $richText.GetMethods() | Where-Object { $_.Name -eq 'Update' -and $_.GetParameters().Length -eq 7 }
     if ($update.GetParameters()[2].ParameterType -ne $vector) { throw 'Native Size and RichText.Update vector identities disagree.' }
     $client = [Reflection.Assembly]::LoadFrom($clientPath)
-    # The in-game test harness lives in ReignBeta.Testing.dll next to the client assembly.
-    $testing = [Reflection.Assembly]::LoadFrom((Join-Path ([IO.Path]::GetDirectoryName($clientPath)) 'ReignBeta.Testing.dll'))
+    # The in-game test harness lives in Reign.Testing.dll next to the client assembly.
+    $testing = [Reflection.Assembly]::LoadFrom((Join-Path ([IO.Path]::GetDirectoryName($clientPath)) 'Reign.Testing.dll'))
     $reference = @($client.GetReferencedAssemblies() | Where-Object Name -eq 'System.Numerics.Vectors')
     if ($reference.Count -ne 1 -or $reference[0].FullName -ne $vector.Assembly.FullName) {
         throw 'Compiled client does not reference the exact installed native vector assembly.'
@@ -78,10 +78,10 @@ try {
     $flags = [Reflection.BindingFlags]'Instance,Static,NonPublic,Public,DeclaredOnly'
     # Invoke only the compiled managed lifecycle helper. These are isolated saved
     # records: no campaign, government, native clan mutation or live save exists.
-    $rebellionType = $client.GetType('ReignBeta.Rebellion.Campaign.ReignRebellionCampaignBehavior', $true)
+    $rebellionType = $client.GetType('Reign.Client.Rebellion.Campaign.ReignRebellionCampaignBehavior', $true)
     $closePlots = $rebellionType.GetMethod('CloseResolvedPreparationPlots', $flags)
-    $plotType = $client.GetType('ReignBeta.World.ReignRebellionPlotRecord', $true)
-    $movementType = $client.GetType('ReignBeta.World.ReignRebellionMovementRecord', $true)
+    $plotType = $client.GetType('Reign.Client.World.ReignRebellionPlotRecord', $true)
+    $movementType = $client.GetType('Reign.Client.World.ReignRebellionMovementRecord', $true)
     foreach ($case in @(
         @('applied', 'active_rebellion', 'civil_war', $true, 'movement', 'hero', 'clan', 10, $true),
         @('resolved_stage', 'active_rebellion', 'resolved', $false, 'movement', 'hero', 'clan', 10, $true),
@@ -157,9 +157,9 @@ public sealed class ReignRebellionSavedRecordDataStore : TaleWorlds.CampaignSyst
         if ($plot.Status -ne $expected) { throw 'Saved preparation cleanup is not idempotent.' }
         $rebellionSavedLoadChecks++
     }
-    foreach ($typeName in @('ReignBeta.Dialogue.UI.ReignActionEditableTextWidget',
-        'ReignBeta.UI.Widgets.ReignPortraitWidget', 'ReignBeta.Characters.Campaign.ReignHeroKnowledge',
-        'ReignBeta.UI.Calibration.ReignUiCalibrationSession', 'ReignBeta.UI.Calibration.ReignUiCalibrationSession+WidgetGeometry')) {
+    foreach ($typeName in @('Reign.Client.Dialogue.UI.ReignActionEditableTextWidget',
+        'Reign.Client.UI.Widgets.ReignPortraitWidget', 'Reign.Client.Characters.Campaign.ReignHeroKnowledge',
+        'Reign.Client.UI.Calibration.ReignUiCalibrationSession', 'Reign.Client.UI.Calibration.ReignUiCalibrationSession+WidgetGeometry')) {
         $type = $client.GetType($typeName, $true)
         $members = @($type.GetMethods($flags) | Where-Object { !$_.ContainsGenericParameters }) + @($type.GetConstructors($flags))
         foreach ($method in $members) {
@@ -169,7 +169,7 @@ public sealed class ReignRebellionSavedRecordDataStore : TaleWorlds.CampaignSyst
             $prepared.Add($typeName + '.' + $method.Name)
         }
     }
-    $editor = $client.GetType('ReignBeta.Dialogue.UI.ReignActionEditableTextWidget', $true)
+    $editor = $client.GetType('Reign.Client.Dialogue.UI.ReignActionEditableTextWidget', $true)
     $fieldsCompatible = $editor.GetProperty('IsNativeTextCompatible').GetValue($null, $null)
     if (!$fieldsCompatible) { throw 'Native visible text fields are incompatible.' }
     # Execute the actual managed key path, with the game's empty input manager
@@ -189,7 +189,7 @@ public sealed class ReignRebellionSavedRecordDataStore : TaleWorlds.CampaignSyst
     $priorInput = $inputField.GetValue($null)
     $emptyInput = [Activator]::CreateInstance($inputAssembly.GetType('TaleWorlds.InputSystem.EmptyInputManager', $true), $true)
     $inputField.SetValue($null, $emptyInput)
-    $composerType = $client.GetType('ReignBeta.Dialogue.UI.ReignActionComposerVM', $true)
+    $composerType = $client.GetType('Reign.Client.Dialogue.UI.ReignActionComposerVM', $true)
     $composer = [Activator]::CreateInstance($composerType, @([Action] {}))
     try {
         $textWidget = [Runtime.Serialization.FormatterServices]::GetUninitializedObject($editor)
@@ -219,7 +219,7 @@ public sealed class ReignRebellionSavedRecordDataStore : TaleWorlds.CampaignSyst
         catch { $rejected = $true }
         if (!$rejected) { throw 'Disposed mailbox composer was accepted.' }
         $mailboxEditorChecks++
-        $mailboxType = $client.GetType('ReignBeta.Dialogue.UI.ReignCorrespondenceScreenVM', $true)
+        $mailboxType = $client.GetType('Reign.Client.Dialogue.UI.ReignCorrespondenceScreenVM', $true)
         $mailbox = [Runtime.Serialization.FormatterServices]::GetUninitializedObject($mailboxType)
         $cancellation = [Threading.CancellationTokenSource]::new()
         $mailboxType.GetField('_loadCancellation', $flags).SetValue($mailbox, $cancellation)
@@ -233,7 +233,7 @@ public sealed class ReignRebellionSavedRecordDataStore : TaleWorlds.CampaignSyst
         $inputField.SetValue($null, $priorInput)
     }
     # Actual compiled clipping, lazy binding and cancellation; no engine upload.
-    $portraitType = $client.GetType('ReignBeta.UI.Widgets.ReignPortraitWidget', $true)
+    $portraitType = $client.GetType('Reign.Client.UI.Widgets.ReignPortraitWidget', $true)
     $intersects = $portraitType.GetMethod('Intersects', $flags)
     foreach ($case in @(
         @(0, 0, 75, 75, $true), @(0, 619, 75, 75, $false),
@@ -289,7 +289,7 @@ public sealed class ReignKnownHeroProbeState
     public void Meet() { Met = true; Meetings++; Date = 999; }
 }
 '@
-    $knowledgeType = $client.GetType('ReignBeta.Characters.Campaign.ReignHeroKnowledge', $true)
+    $knowledgeType = $client.GetType('Reign.Client.Characters.Campaign.ReignHeroKnowledge', $true)
     $applyKnowledge = $knowledgeType.GetMethod('ApplyKnownState', $flags)
     foreach ($met in @($false, $true)) { foreach ($known in @($false, $true)) {
         $knowledgeState = [ReignKnownHeroProbeState]::new()
@@ -309,7 +309,7 @@ public sealed class ReignKnownHeroProbeState
     } }
     # Exercise only managed selector helpers on an uninitialized fixture: no
     # campaign constructor, entity lookup, selection callback or widget runs.
-    $builderType = $client.GetType('ReignBeta.Dialogue.UI.ReignActionBuilderVM', $true)
+    $builderType = $client.GetType('Reign.Client.Dialogue.UI.ReignActionBuilderVM', $true)
     $builder = [Runtime.Serialization.FormatterServices]::GetUninitializedObject($builderType)
     $clauseField = $builderType.GetField('_clause', $flags)
     $wageCheck = $builderType.GetMethod('IsUnusedWageDetail', $flags)
@@ -343,7 +343,7 @@ public sealed class ReignKnownHeroProbeState
     # struct. No roster, campaign constructor, hero or game callback is invoked.
     $campaignAssembly = [Reflection.Assembly]::LoadFrom((Join-Path $gameBin 'TaleWorlds.CampaignSystem.dll'))
     $rowType = $campaignAssembly.GetType('TaleWorlds.CampaignSystem.Roster.TroopRosterElement', $true)
-    $assetType = $client.GetType('ReignBeta.WorldSimulation.Actions.ReignAssetTransfer', $true)
+    $assetType = $client.GetType('Reign.Client.WorldSimulation.Actions.ReignAssetTransfer', $true)
     $snapshot = $assetType.GetMethod('RosterRowState', $flags)
     $emptyRow = [Activator]::CreateInstance($rowType)
     $emptyState = $snapshot.Invoke($null, @($emptyRow))
@@ -374,7 +374,7 @@ public sealed class ReignKnownHeroProbeState
     # compiled allowlisted reader with a constructor-free native Hero fixture.
     $heroType = $campaignAssembly.GetType('TaleWorlds.CampaignSystem.Hero', $true)
     $heroFixture = [Runtime.Serialization.FormatterServices]::GetUninitializedObject($heroType)
-    $nativeConsole = $client.GetType('ReignBeta.WorldSimulation.Actions.ReignNativeActionConsole', $true)
+    $nativeConsole = $client.GetType('Reign.Client.WorldSimulation.Actions.ReignNativeActionConsole', $true)
     $observeMember = $nativeConsole.GetMethod('ObservePublicMember', $flags)
     foreach ($pregnant in @($false, $true)) {
         $heroType.GetField('IsPregnant').SetValue($heroFixture, $pregnant)
@@ -498,7 +498,7 @@ public sealed class ReignKnownHeroProbeState
     # These compiled helpers observe isolated agreements and validate supplied
     # context facts only. They never access a campaign, sign a live offer or invoke
     # a native action. Proposal IDs must come from the saved client, not its server preview.
-    $hostType = $testing.GetType('ReignBeta.WorldSimulation.Campaign.ReignLiveInteractionTestHost', $true)
+    $hostType = $testing.GetType('Reign.Client.WorldSimulation.Campaign.ReignLiveInteractionTestHost', $true)
     $observeOffers = $hostType.GetMethod('ObservePendingNpcOffers', $flags)
     $agreementType = $observeOffers.GetParameters()[0].ParameterType.GetGenericArguments()[0]
     function New-ObservedOffer([string]$id, [string]$npc = 'lord_1_1') {
@@ -580,7 +580,7 @@ public sealed class ReignKnownHeroProbeState
     $prepared.Add($hostType.FullName + '.' + $playerEncounterFixture.Name)
     $contextGuard = $nativeConsole.GetMethod('ValidateContext', $flags)
     [Runtime.CompilerServices.RuntimeHelpers]::PrepareMethod($contextGuard.MethodHandle)
-    $prepared.Add('ReignBeta.WorldSimulation.Actions.ReignNativeActionConsole.ValidateContext')
+    $prepared.Add('Reign.Client.WorldSimulation.Actions.ReignNativeActionConsole.ValidateContext')
     if ($fault['errorStack'].ToString() -ne '' -or [bool]::Parse($fault['errorStackTruncated'].ToString())) {
         throw 'A stackless exception invented diagnostic frames.'
     }
@@ -598,11 +598,11 @@ public sealed class ReignKnownHeroProbeState
     $nativeFaultChecks++
     # Exercise the compiled balance projection, including partial/clamped transfers
     # and overflow. These supplied balances are contract fixtures, not native payment proof.
-    $diplomacyExecutor = $client.GetType('ReignBeta.Diplomacy.World.ReignDiplomacyExecutor', $true)
+    $diplomacyExecutor = $client.GetType('Reign.Client.Diplomacy.World.ReignDiplomacyExecutor', $true)
     $goldObservation = $diplomacyExecutor.GetMethod('ObserveGoldTransferBalances', $flags)
     foreach ($method in @($goldObservation, $diplomacyExecutor.GetMethod('ApplyGoldTransfer', $flags))) {
         [Runtime.CompilerServices.RuntimeHelpers]::PrepareMethod($method.MethodHandle)
-        $prepared.Add('ReignBeta.Diplomacy.World.ReignDiplomacyExecutor.' + $method.Name)
+        $prepared.Add('Reign.Client.Diplomacy.World.ReignDiplomacyExecutor.' + $method.Name)
     }
     foreach ($goldCase in @(
         @{ args = @(917, 1000, 83, 100, 1017, $true, $true); debit = 917L; credit = 917L; exact = $true; conserved = $true },
@@ -637,12 +637,12 @@ public sealed class ReignKnownHeroProbeState
     $secondRealm = [Runtime.Serialization.FormatterServices]::GetUninitializedObject($kingdomType)
     $otherRealm = [Runtime.Serialization.FormatterServices]::GetUninitializedObject($kingdomType)
     $allianceModel = [Activator]::CreateInstance($campaignAssembly.GetType('TaleWorlds.CampaignSystem.GameComponents.DefaultAllianceModel', $true))
-    $durationPatches = $client.GetType('ReignBeta.Diplomacy.Runtime.ReignDiplomacyPatches', $true)
+    $durationPatches = $client.GetType('Reign.Client.Diplomacy.Runtime.ReignDiplomacyPatches', $true)
     $scopeMethod = $durationPatches.GetMethod('UseAcceptedAllianceDuration', $flags)
     $durationMethod = $durationPatches.GetMethod('ResolveAllianceDuration', $flags)
     foreach ($method in @($scopeMethod, $durationMethod, $durationPatches.GetMethod('StartAcceptedAlliance', $flags))) {
         [Runtime.CompilerServices.RuntimeHelpers]::PrepareMethod($method.MethodHandle)
-        $prepared.Add('ReignBeta.Diplomacy.Runtime.ReignDiplomacyPatches.' + $method.Name)
+        $prepared.Add('Reign.Client.Diplomacy.Runtime.ReignDiplomacyPatches.' + $method.Name)
     }
     function Assert-AllianceDuration($a, $b, [double]$expected) {
         $time = $durationMethod.Invoke($null, @($allianceModel, $a, $b))

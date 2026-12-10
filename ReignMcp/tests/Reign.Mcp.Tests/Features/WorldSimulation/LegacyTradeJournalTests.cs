@@ -1,7 +1,7 @@
 using System;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ReignBeta.WorldSimulation.World;
+using Reign.Client.WorldSimulation.World;
 using Xunit;
 
 namespace Reign.Mcp.Tests.Features.WorldSimulation;

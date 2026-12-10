@@ -6,46 +6,46 @@
   <ItemGroup>
     <Compile Include="..\..\..\ReignServer\src\Modules\Platform\NativeProviderTestGuard.cs" Link="Shared\NativeProviderTestGuard.cs" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
-    <Compile Include="..\..\..\ReignBeta\src\Modules\WorldSimulation\Campaign\ReignBattleReceipts.cs"
+    <Compile Include="..\..\..\Reign\src\Modules\WorldSimulation\Campaign\ReignBattleReceipts.cs"
              Link="Shared\ReignBattleReceipts.cs" />
-    <Compile Include="..\..\..\ReignBeta\src\Modules\Reputation\Campaign\ReignSiegeOutcomeReceipt.cs"
+    <Compile Include="..\..\..\Reign\src\Modules\Reputation\Campaign\ReignSiegeOutcomeReceipt.cs"
              Link="Shared\ReignSiegeOutcomeReceipt.cs" />
-    <Compile Include="..\..\..\ReignBeta\src\Modules\WorldSimulation\Campaign\ReignRelationshipNativePullWire.cs"
+    <Compile Include="..\..\..\Reign\src\Modules\WorldSimulation\Campaign\ReignRelationshipNativePullWire.cs"
              Link="Shared\ReignRelationshipNativePullWire.cs" />
-    <Compile Include="..\..\..\ReignBeta\src\Modules\Platform\Integration\ReignActionPollRows.cs"
+    <Compile Include="..\..\..\Reign\src\Modules\Platform\Integration\ReignActionPollRows.cs"
              Link="Shared\ReignActionPollRows.cs" />
-    <Compile Include="..\..\..\ReignBeta\src\Modules\Rebellion\Campaign\ReignWeeklyRebellion.cs"
+    <Compile Include="..\..\..\Reign\src\Modules\Rebellion\Campaign\ReignWeeklyRebellion.cs"
              Link="Shared\ReignWeeklyRebellion.cs" />
-    <Compile Include="..\..\..\ReignBeta\src\Modules\Arena\ArenaOverhaul\Tournament\TournamentHeroEligibility.cs"
+    <Compile Include="..\..\..\Reign\src\Modules\Arena\ArenaOverhaul\Tournament\TournamentHeroEligibility.cs"
              Link="Shared\TournamentHeroEligibility.cs" />
-    <Compile Include="..\..\..\ReignBeta\src\Modules\Arena\ArenaOverhaul\TeamTournament\TeamTournamentHelpers.cs"
+    <Compile Include="..\..\..\Reign\src\Modules\Arena\ArenaOverhaul\TeamTournament\TeamTournamentHelpers.cs"
              Link="Shared\TeamTournamentHelpers.cs" />
-    <Compile Include="..\..\..\ReignBeta\src\Modules\Arena\ArenaOverhaul\TeamTournament\TeamTournamentRosterPolicy.cs"
+    <Compile Include="..\..\..\Reign\src\Modules\Arena\ArenaOverhaul\TeamTournament\TeamTournamentRosterPolicy.cs"
              Link="Shared\TeamTournamentRosterPolicy.cs" />
     <ProjectReference Include="..\..\src\Reign.Mcp.Server\Reign.Mcp.Server.csproj" />
     <ProjectReference Include="..\..\..\ReignServer\shared\Reign.Core.Contracts\Reign.Core.Contracts.csproj" />
     <!-- Resolve Core's Contracts reference through the same path as the references above, so a single
          Reign.Core.Contracts project instance is built (two paths raced on its obj folder: CS2012). -->
-    <ProjectReference Include="..\..\..\ReignBeta\Core\ReignBeta.Core.csproj"
+    <ProjectReference Include="..\..\..\Reign\Core\Reign.Core.csproj"
                       AdditionalProperties="ReignServerRoot=$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\..\ReignServer'))" />
     <Compile Include="..\..\..\ReignServer\tests\ReignLiveTest\Features\WorldSimulation\PassiveWorldCheckpointPolicy.cs"
              Link="Shared\PassiveWorldCheckpointPolicy.cs" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
-    <Compile Include="..\..\..\ReignBeta\src\Modules\WorldSimulation\World\ReignSceneTeamSafety.cs"
+    <Compile Include="..\..\..\Reign\src\Modules\WorldSimulation\World\ReignSceneTeamSafety.cs"
              Link="Shared\ReignSceneTeamSafety.cs" />
-    <Compile Include="..\..\..\ReignBeta\src\Modules\WorldSimulation\Runtime\ReignCalendarStore.cs"
+    <Compile Include="..\..\..\Reign\src\Modules\WorldSimulation\Runtime\ReignCalendarStore.cs"
              Link="Shared\ReignCalendarStore.cs" />
-    <Compile Include="..\..\..\ReignBeta\src\Modules\Court\Integration\ReignCourtAudienceScene.cs"
+    <Compile Include="..\..\..\Reign\src\Modules\Court\Integration\ReignCourtAudienceScene.cs"
              Link="Shared\ReignCourtAudienceScene.cs" />
-    <Compile Include="..\..\..\ReignBeta\src\Modules\Court\Campaign\ReignRulerDocketDomain.cs"
+    <Compile Include="..\..\..\Reign\src\Modules\Court\Campaign\ReignRulerDocketDomain.cs"
              Link="Shared\ReignRulerDocketDomain.cs" />
-    <Compile Include="..\..\..\ReignBeta\src\Modules\Court\Campaign\ReignCourtLifeDomain.cs"
+    <Compile Include="..\..\..\Reign\src\Modules\Court\Campaign\ReignCourtLifeDomain.cs"
              Link="Shared\ReignCourtLifeDomain.cs" />
-    <Compile Include="..\..\..\ReignBeta\src\Modules\WorldSimulation\Arrests\ReignArrestEvidenceResponse.cs"
+    <Compile Include="..\..\..\Reign\src\Modules\WorldSimulation\Arrests\ReignArrestEvidenceResponse.cs"
              Link="Shared\ReignArrestEvidenceResponse.cs" />
-    <Compile Include="..\..\..\ReignBeta\src\Modules\Rebellion\World\ReignRebellionMovementRecord.cs"
+    <Compile Include="..\..\..\Reign\src\Modules\Rebellion\World\ReignRebellionMovementRecord.cs"
              Link="Shared\ReignRebellionMovementRecord.cs" />
-    <Compile Include="..\..\..\ReignBeta\src\Modules\Spymaster\Campaign\ReignForeignAgentRecords.cs"
+    <Compile Include="..\..\..\Reign\src\Modules\Spymaster\Campaign\ReignForeignAgentRecords.cs"
              Link="Shared\ReignForeignAgentRecords.cs" />
     <Compile Include="..\..\..\ReignServer\shared\Reign.Shared.Source\Portraits\PngEncoder.cs"
              Link="Shared\PngEncoder.cs" />

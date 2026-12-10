@@ -443,7 +443,7 @@ The later read-only native-history query retained in `ulagara-finished-evidence.
 
 Source inspection identifies a concrete supply gap:
 
-- `ReignBeta/src/Modules/Platform/Integration/ReignServerClient.cs:2785–2797,3027–3077`: `current_settlement_facts` returns a settlement summary with ownership, siege status, governor and local conditions, but **no roster of people present**. Adding this pull alone would not supply the missing attendance evidence.
+- `Reign/src/Modules/Platform/Integration/ReignServerClient.cs:2785–2797,3027–3077`: `current_settlement_facts` returns a settlement summary with ownership, siege status, governor and local conditions, but **no roster of people present**. Adding this pull alone would not supply the missing attendance evidence.
 - The same file's `BuildSceneParticipants` at `3438–3495` describes the supplied conversation members plus the player. It includes each participant's location and parents' IDs/names, but does not verify those parents' attendance. Conversation participants are not a census of the town.
 - `ReignPartyChatSession.cs:242–317` already uses location characters, `HeroesWithoutParty`, local parties and native settlement checks when finding potential attendees. These offer reusable native inputs. Eligibility to join a hall conversation is not proof of actual room presence or hearing a private exchange.
 
@@ -611,7 +611,7 @@ Primary implementation ownership is in sibling `D:\Projects\ReignServer`:
 - `src/Modules/Platform/Program.cs` for current packet assembly/query/budget integration.
 - Existing server-owned isolated verification/replay facilities and narrowly necessary settings/schema migrations.
 
-Client-side task documentation, `reign.testing.json`, owning testing procedures and any required MCP wrapper/contracts remain in `D:\Projects\Reign`. Section 3D identifies missing occupancy evidence in `ReignBeta/src/Modules/Platform/Integration/ReignServerClient.cs`; a native snapshot extension there and a shared location adapter are likely required. Reuse verified location inputs from `ReignPartyChatSession.cs` where appropriate, without equating potential attendees with actual witnesses. Confirm the exact client/server paths before implementation; this expands the earlier server-focused forecast and may require paired client/server artifacts, validation and native acceptance.
+Client-side task documentation, `reign.testing.json`, owning testing procedures and any required MCP wrapper/contracts remain in `D:\Projects\Reign`. Section 3D identifies missing occupancy evidence in `Reign/src/Modules/Platform/Integration/ReignServerClient.cs`; a native snapshot extension there and a shared location adapter are likely required. Reuse verified location inputs from `ReignPartyChatSession.cs` where appropriate, without equating potential attendees with actual witnesses. Confirm the exact client/server paths before implementation; this expands the earlier server-focused forecast and may require paired client/server artifacts, validation and native acceptance.
 
 A preliminary validation-plan query for the five existing core implementation files selects **changed / Release / Tier 3**, with complete ownership coverage. This is a scope forecast, not build evidence. Requery with the exact final changed paths before implementation/validation, including tests, schema, settings and tools. Shared ownership/routing/validator changes use the required broader plan. Unknown paths block until classified.
 

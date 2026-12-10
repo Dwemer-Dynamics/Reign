@@ -20,7 +20,7 @@ public sealed class WarEconomyCohortControlTests
     public void SessionIsolationRemainsEphemeralAndHasIndependentNativeObservations()
     {
         string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(),
-            "ReignBeta/src/Modules/WorldSimulation/Economy/ReignWarEconomyCohortControl.cs"));
+            "Reign/src/Modules/WorldSimulation/Economy/ReignWarEconomyCohortControl.cs"));
         Assert.DoesNotContain("SyncData(", source);
         Assert.DoesNotContain("ChangeHeroGold(", source);
         Assert.DoesNotContain("MakePeaceAction.Apply", source);
