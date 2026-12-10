@@ -37,7 +37,7 @@ namespace ReignBeta.WorldSimulation.Actions
                 && (worldActionStatus == "Accepted" || worldActionStatus == "Executing" || worldActionStatus == "Cancelled")
                 && step.Reserved && step.Started && !step.Completed && !step.Returned
                 && journal.CommittedHash == a.TermsHash()
-                && (a.HasRequiredConsents || journal.OperatorAuthorized && a.Origin == ActionOrigin.Console)
+                && (a.HasRequiredConsents || journal.OperatorAuthorized && AgreementRules.IsOperatorOrigin(a.Origin))
                 && (a.State == AgreementState.Waiting || a.State == AgreementState.InTransit || a.State == AgreementState.Cancelled);
         }
 
@@ -52,7 +52,7 @@ namespace ReignBeta.WorldSimulation.Actions
                 && step.Reserved && !step.Returned && step.Started && !step.Completed
                 && installment >= 0 && installment == step.Installment && step.FulfilledInstallments <= installment
                 && journal.CommittedHash == agreement.TermsHash()
-                && (agreement.HasRequiredConsents || journal.OperatorAuthorized && agreement.Origin == ActionOrigin.Console)
+                && (agreement.HasRequiredConsents || journal.OperatorAuthorized && AgreementRules.IsOperatorOrigin(agreement.Origin))
                 && (agreement.State == AgreementState.Waiting || agreement.State == AgreementState.InTransit);
         }
 
@@ -67,7 +67,7 @@ namespace ReignBeta.WorldSimulation.Actions
                 || !(step.Started && installment == step.Installment || installment < step.FulfilledInstallments)
                 || journal.CommittedHash != agreement.TermsHash()
                 || !(agreement.HasRequiredConsents
-                    || journal.OperatorAuthorized && agreement.Origin == ActionOrigin.Console)
+                    || journal.OperatorAuthorized && AgreementRules.IsOperatorOrigin(agreement.Origin))
                 || (agreement.State != AgreementState.Waiting && agreement.State != AgreementState.InTransit
                     && agreement.State != AgreementState.Completed)
                 || IsUncertainExecutionHeld(worldActionStatus, failureReason)) return false;

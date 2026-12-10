@@ -6,6 +6,8 @@ using AIPortraits;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Newtonsoft.Json.Serialization;
+using Reign.Core.Contracts.Actions;
+using ReignBeta.Characters.Actions;
 using ReignBeta.Campaign;
 using ReignBeta.Shared.Characters;
 using ReignBeta.UI.EventArt;
@@ -240,6 +242,54 @@ namespace ReignBeta.Characters.UI
             if (_receipt?.Paid == true) _ = ConfirmAsync();
         }
 
+        internal void ExecuteDeveloperVisit(ActionAgreement prepared)
+        {
+            if (ActionBusy || TavernActionContext == null || prepared?.Origin != ActionOrigin.Developer)
+                throw new InvalidOperationException("Dev Mode requires the current Tavern House negotiation.");
+            var quote = TavernHouseVisitAction.Quote(prepared, TavernActionContext, allowDeveloper: true);
+            if (Hero.MainHero.Gold < quote.TotalGold)
+                throw new InvalidOperationException("You do not have the booking payment.");
+            _ = ExecuteDeveloperVisitAsync(prepared);
+        }
+
+        private async Task ExecuteDeveloperVisitAsync(ActionAgreement prepared)
+        {
+            bool confirm = false;
+            _busy = true;
+            _statusText = "Preparing the Dev Mode booking…";
+            Refresh();
+            try
+            {
+                var fence = ReignServerClient.RequestFence.Capture();
+                JObject request = ReignTavernHouseClient.BuildTavernHousePayload(Town, _conversationId);
+                request["agreement"] = JObject.FromObject(prepared);
+                JObject response = await ReignTavernHouseClient.PostTavernHouseAsync("prepare-developer-visit", request)
+                    .ConfigureAwait(false);
+                confirm = await ReignMainThread.InvokeAsync(() =>
+                {
+                    if (_finalized || !fence.IsCurrent() || TavernActionContext == null) return false;
+                    if (response.Value<bool?>("ok") != true) { _statusText = Error(response); return false; }
+                    ReignTavernHouseAction.RegisterPrepared(response);
+                    var agreements = ReignServices.Agreement ?? throw new InvalidOperationException("Agreement execution is unavailable.");
+                    ActionReceipt result = agreements.Commit(prepared, true);
+                    _receipt = _house.GetOpenVisit(Town);
+                    if (_receipt?.Paid == true) return true;
+                    _statusText = result.Message;
+                    return false;
+                }).ConfigureAwait(false);
+            }
+            catch (Exception ex) { await SetErrorAsync(ex.Message).ConfigureAwait(false); }
+            finally
+            {
+                await ReignMainThread.InvokeAsync(() =>
+                {
+                    _busy = false;
+                    Refresh();
+                    if (confirm && !_finalized) _ = ConfirmAsync();
+                }).ConfigureAwait(false);
+            }
+        }
+
         private async Task ConfirmAsync()
         {
             bool resumePending = false;
@@ -252,21 +302,24 @@ namespace ReignBeta.Characters.UI
                 receipt["nativePaymentConfirmed"] = _receipt.Paid;
                 request["receipt"] = receipt;
                 JObject response = await ReignTavernHouseClient.PostTavernHouseAsync("confirm", request).ConfigureAwait(false);
+                bool developer = response["receipt"]?.Value<bool?>("developer") == true;
                 bool confirmed = await ReignMainThread.InvokeAsync(() =>
                 {
                     if (_finalized) return false;
                     if (response.Value<bool?>("ok") != true) { _statusText = Error(response); return false; }
                     _house.MarkServerConfirmed(_receipt.VisitId, _conversationId);
-                    _statusText = "";
+                    _statusText = developer ? "Dev Mode booking confirmed." : "";
                     if (ChatLines.Count == 0 && response["transcript"] is JArray transcript)
                         foreach (JObject line in transcript.OfType<JObject>())
                             AddLine(line.Value<string>("name") ?? "", line.Value<string>("text") ?? "", line.Value<string>("role") ?? "system");
-                    AddLine("Visit", "Your agreed company joins you. Payment: " + _receipt.PaidGold + " denars.", "system");
+                    if (!developer)
+                        AddLine("Visit", "Your agreed company joins you. Payment: " + _receipt.PaidGold + " denars.", "system");
                     _transcriptRevision = response.Value<int?>("transcriptRevision") ?? _transcriptRevision;
                     resumePending = RestorePendingTurn(response["pendingTurn"] as JObject);
                     return true;
                 }).ConfigureAwait(false);
-                if (confirmed) await ReignMainThread.InvokeAsync(() => { if (ImagesEnabled) _ = GenerateSceneAsync("arrival"); }).ConfigureAwait(false);
+                if (confirmed && !developer)
+                    await ReignMainThread.InvokeAsync(() => { if (ImagesEnabled) _ = GenerateSceneAsync("arrival"); }).ConfigureAwait(false);
             }
             catch (Exception ex) { await SetErrorAsync(ex.Message).ConfigureAwait(false); }
             finally

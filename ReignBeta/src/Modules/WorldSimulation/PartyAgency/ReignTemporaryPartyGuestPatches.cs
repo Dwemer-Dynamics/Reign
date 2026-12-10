@@ -10,6 +10,7 @@ using TaleWorlds.CampaignSystem.CampaignBehaviors;
 using TaleWorlds.CampaignSystem.GameComponents;
 using TaleWorlds.CampaignSystem.MapEvents;
 using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.CampaignSystem.ViewModelCollection.ClanManagement;
 using TaleWorlds.CampaignSystem.ViewModelCollection.ClanManagement.Categories;
 using TaleWorlds.Core;
@@ -23,6 +24,7 @@ namespace ReignBeta.WorldSimulation.PartyAgency
     internal static class ReignTemporaryPartyGuestPatches
     {
         private const string HarmonyId = "com.bannerlordreign.reignbeta.temporary-party-guests";
+        private const int RequiredHookCount = 22;
         private static readonly HashSet<string> PatchedHooks = new HashSet<string>(StringComparer.Ordinal);
         private static readonly List<MethodBase> HookTargets = new List<MethodBase>();
         private static Harmony _harmony;
@@ -67,6 +69,10 @@ namespace ReignBeta.WorldSimulation.PartyAgency
                 Patch(typeof(RecruitmentCampaignBehavior), "HourlyTickParty", nameof(ProtectedPartyPrefix), null);
                 Patch(typeof(DefaultClanFinanceModel), "AddExpenseFromLeaderParty", nameof(LeaderPartyExpensePrefix), null);
                 Patch(typeof(DefaultClanFinanceModel), "AddPartyExpense", nameof(ProtectedPartyExpensePrefix), null);
+                Patch(typeof(DefaultClanPoliticsModel), nameof(DefaultClanPoliticsModel.CanHeroBeGovernor),
+                    nameof(GovernorEligibilityPrefix), new[] { typeof(Hero) });
+                Patch(typeof(ChangeGovernorAction), nameof(ChangeGovernorAction.Apply),
+                    nameof(GovernorAppointmentPrefix), new[] { typeof(Town), typeof(Hero) });
                 InstallGuestRoleHooks();
                 ReignLog.Info("Temporary noble guest camp protections loaded hooks=" + PatchedHooks.Count + ".");
             }
@@ -174,7 +180,7 @@ namespace ReignBeta.WorldSimulation.PartyAgency
             {
                 ["active"] = _harmony != null,
                 ["ready"] = VerifyReady(),
-                ["requiredHookCount"] = 20,
+                ["requiredHookCount"] = RequiredHookCount,
                 ["patchedHookCount"] = PatchedHooks.Count,
                 ["patchedHooks"] = new JArray(PatchedHooks.OrderBy(x => x)),
                 ["lastPatchError"] = _lastPatchError ?? string.Empty,
@@ -233,8 +239,19 @@ namespace ReignBeta.WorldSimulation.PartyAgency
             HookTargets.Add(target);
         }
 
-        internal static bool VerifyReady() => _harmony != null && PatchedHooks.Count == 20 && HookTargets.Count == 20
+        internal static bool VerifyReady() => _harmony != null && PatchedHooks.Count == RequiredHookCount
+            && HookTargets.Count == RequiredHookCount
             && HookTargets.All(t => Harmony.GetPatchInfo(t)?.Prefixes.Any(p => p.owner == HarmonyId) == true);
+
+        private static bool GovernorEligibilityPrefix(Hero __0, ref bool __result)
+        {
+            if (ReignServices.TemporaryPartyGuest?.ReservesGuestService(__0) != true) return true;
+            __result = false;
+            return false;
+        }
+
+        private static bool GovernorAppointmentPrefix(Hero __1)
+            => ReignServices.TemporaryPartyGuest?.ReservesGuestService(__1) != true;
 
         private static bool ProtectedPartyPrefix(MobileParty __0)
         {
