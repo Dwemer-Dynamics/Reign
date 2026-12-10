@@ -691,7 +691,7 @@ namespace Reign.Client.Dialogue.UI
                 string label = mercenary ? "Denars per influence" : "Signing grant in denars";
                 if (_agreement.NpcAcceptedHash == _agreement.TermsHash())
                     Choice("Decline these terms", () => { ReignServices.Agreement.DeclineOffer(_agreement.Id, _agreement.TermsHash()); _cancel(); });
-                Choice("Counter with different termsâ€¦", () =>
+                Choice("Make a counteroffer", () =>
                 {
                     string prior = ReignActionService.Arg(clause, key);
                     ReignRulerRecruitment.TryReadNumber(prior, 0, int.MaxValue, out int amount);
