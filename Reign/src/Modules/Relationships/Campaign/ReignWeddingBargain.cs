@@ -13,6 +13,12 @@ namespace Reign.Client.Relationships.Campaign
 {
     internal static class ReignWeddingBargain
     {
+        internal sealed class Rejection : InvalidOperationException
+        {
+            internal string ReasonCode { get; }
+            internal Rejection(string reasonCode, string message) : base(message) => ReasonCode = reasonCode;
+        }
+
         internal const string ReleasePrisoner = "marriage.release_prisoner";
         internal static bool IsAsset(string action) => action == "give.gold" || action == "give.item"
             || action == "give.prisoner" || action == "give.settlement" || action == ReleasePrisoner;
@@ -48,24 +54,26 @@ namespace Reign.Client.Relationships.Campaign
                 || c.ActorId == c.RecipientId || !trustedConsideration
                     && ((c.ActorId != terms.PlayerId && c.ActorId != terms.NpcId)
                         || (c.RecipientId != terms.PlayerId && c.RecipientId != terms.NpcId))))
-                throw new InvalidOperationException("The bargain contains an unsupported transfer.");
+                throw new Rejection("unsupported_transfer", "The bargain contains an unsupported transfer.");
             var repeated = terms.Clauses.Where(c => c.ActionId == ReleasePrisoner || c.ActionId == "give.prisoner")
                 .GroupBy(c => ReignActionService.Arg(c, "assetId")).Any(g => g.Count() > 1);
-            if (repeated) throw new InvalidOperationException("The same captive appears twice in this bargain.");
+            if (repeated) throw new Rejection("duplicate_captive", "The same captive appears twice in this bargain.");
             var errors = ReignAssetTransfer.CheckAggregate(terms).ToList();
-            if (errors.Count != 0) throw new InvalidOperationException(string.Join(" ", errors));
+            if (errors.Count != 0) throw new Rejection("asset_preflight_failed", string.Join(" ", errors));
             foreach (var leg in terms.Clauses)
             {
                 var giver = ReignActionService.HeroById(leg.ActorId);
                 var receiver = ReignActionService.HeroById(leg.RecipientId);
-                if (giver?.IsAlive != true || receiver?.IsAlive != true || giver.IsPrisoner || receiver.IsPrisoner)
-                    throw new InvalidOperationException("A participant cannot deliver the agreed consideration.");
+                const string unavailable = "A participant cannot deliver the agreed consideration.";
+                if (giver?.IsAlive != true || receiver?.IsAlive != true) throw new Rejection("transfer_participant_unavailable", unavailable);
+                if (giver.IsPrisoner) throw new Rejection("transfer_giver_prisoner", unavailable);
+                if (receiver.IsPrisoner) throw new Rejection("transfer_receiver_prisoner", unavailable);
                 var finalClan = TaleWorlds.CampaignSystem.Campaign.Current.Models.MarriageModel.GetClanAfterMarriage(first, second);
                 bool GiverLeaves() => (giver == first || giver == second) && giver.Clan != finalClan;
                 bool ReceiverLeaves() => (receiver == first || receiver == second) && receiver.Clan != finalClan;
                 if ((leg.ActionId == "give.prisoner" || leg.ActionId == "give.settlement" || leg.ActionId == "give.ship" || leg.ActionId == ReleasePrisoner)
                     && (GiverLeaves() || ReceiverLeaves()))
-                    throw new InvalidOperationException("The wedding would change custody of a promised asset.");
+                    throw new Rejection("asset_custody_changed", "The wedding would change custody of a promised asset.");
                 if (leg.ActionId == ReleasePrisoner) ReleaseCandidate(leg);
             }
         }

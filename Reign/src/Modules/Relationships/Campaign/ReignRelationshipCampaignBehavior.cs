@@ -844,13 +844,21 @@ namespace Reign.Client.Relationships.Campaign
             if (action == null) return new JObject();
             if (action.ActionType == "player_marriage_offer")
             {
+                string reason = "weddings_unavailable";
                 bool offered = WeddingFeatureReady && PreparePlayerMarriageOffer(action.DirectorActionId,
-                    FindHero(action.ActorId), FindHero(action.TargetId), FindHero(action.Payload?.Value<string>("leaderAId")));
-                return new JObject
+                    FindHero(action.ActorId), FindHero(action.TargetId), FindHero(action.Payload?.Value<string>("leaderAId")), out reason);
+                var receipt = new JObject
                 {
                     ["directorActionId"] = action.DirectorActionId, ["worldDay"] = CampaignTime.Now.ToDays,
                     ["status"] = offered ? "wedding_offer_pending" : "obsolete", ["timelineId"] = WeddingTimeline
                 };
+                if (!offered)
+                {
+                    receipt["stage"] = "offer_preparation";
+                    receipt["reasonCode"] = reason;
+                    receipt["scheduledWorldDay"] = action.Payload?["scheduledWorldDay"];
+                }
+                return receipt;
             }
             if(action.ActionType=="marriage"&&action.Payload?.Value<string>("route")=="arranged") return ApplyArrangedMarriage(action);
             if (action.ActionType == "marriage" && WeddingFeatureReady)

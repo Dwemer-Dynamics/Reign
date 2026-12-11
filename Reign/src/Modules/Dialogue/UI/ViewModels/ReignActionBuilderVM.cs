@@ -540,12 +540,28 @@ namespace Reign.Client.Dialogue.UI
                 foreach (var r in rows.Where(r => r.Available && ReignActionService.CanSelect(_clause, p, r.Id)))
                     Choice(r.Label, () => { if (p.Kind == "item") foreach (string key in new[] { "variantId", "equipmentSet", "equipmentSlot" }) _clause.Arguments.Remove(key); foreach (var kv in r.Arguments) _clause.Arguments[kv.Key] = kv.Value; Pick(p, r.Id, r.Label); }, r.Available,
                         r.Available ? r.Quantity > 0 ? r.Quantity + " available" : "" : r.Reason);
+                ExplainEmptyClanSelection(p);
             });
 #if !REIGN_EXCLUDE_COURT
             if (p.Kind == "spySocialItem" && ReignServices.Court != null)
                 _ = LoadSocialChoicesAsync(_clause, _renderStep);
 #endif
         }
+        private void ExplainEmptyClanSelection(ActionParameter parameter)
+        {
+            if (Choices.Count != 0 || _clause.ActionId != "join_clan" || !parameter.Required
+                || parameter.Key != "targetClanId" || parameter.Kind != "clan") return;
+
+            // Choice() would filter out the hint itself when a search has no matches.
+            bool searching = _search.Length > 0;
+            string detail = searching ? "Clear the search to see available clans."
+                : _clause.ActorId == _agreement.PlayerId
+                    ? "To join a clan, ask its leader. To recruit someone, go back and choose “I would like you…”."
+                    : "You must lead a clan they don’t already belong to.";
+            Choices.Add(new ReignActionChoiceVM(searching ? "No eligible clan matches your search" : "No eligible clan",
+                detail, false, () => { }));
+        }
+
         private bool GuestServiceTerm => _clause?.ActionId == "accept_temporary_party_guest"
             || _clause?.ActionId == "renew_temporary_party_guest";
 

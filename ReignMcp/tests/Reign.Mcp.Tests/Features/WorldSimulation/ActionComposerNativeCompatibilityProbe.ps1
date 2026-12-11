@@ -370,6 +370,57 @@ public sealed class ReignKnownHeroProbeState
     $unspecified.Invoke($builder, @($parameter)) | Out-Null
     if ($choices.Count -ne 0) { throw 'A required parameter became skippable.' }
     $selectionChecks++
+    # Exercise the final, post-filter hint without querying a campaign or executing a choice.
+    $hint = $builderType.GetMethod('ExplainEmptyClanSelection', $flags)
+    $searchField = $builderType.GetField('_search', $flags)
+    $agreementField = $builderType.GetField('_agreement', $flags)
+    $draft = [Activator]::CreateInstance($agreementField.FieldType)
+    $draft.PlayerId = 'player'
+    $agreementField.SetValue($builder, $draft)
+    $clause = [Activator]::CreateInstance($clauseField.FieldType)
+    $clauseField.SetValue($builder, $clause)
+    $clause.ActionId = 'join_clan'
+    $clause.Arguments['targetClanId'] = 'previous-selection'
+    $parameter.Key = 'targetClanId'
+    $parameter.Kind = 'clan'
+    foreach ($case in @(
+        @('player', '', 'I would like you'),
+        @('guest', '', 'You must lead a clan'),
+        @('guest', 'no-clan-match', 'Clear the search')
+    )) {
+        $choices.Clear()
+        $clause.ActorId = $case[0]
+        $searchField.SetValue($builder, $case[1])
+        $hint.Invoke($builder, @($parameter)) | Out-Null
+        if ($choices.Count -ne 1 -or $choices[0].Enabled -or -not $choices[0].Disabled -or
+            -not $choices[0].Detail.Contains($case[2]) -or $clause.Arguments['targetClanId'] -ne 'previous-selection') {
+            throw "Missing or actionable clan hint, or changed draft for $($case[0]) / $($case[1])."
+        }
+        $selectionChecks++
+    }
+    $choices.Clear()
+    $searchField.SetValue($builder, '')
+    $builderType.GetMethod('Choice', $flags).Invoke($builder, @('Available clan', $null, $true, '')) | Out-Null
+    $hint.Invoke($builder, @($parameter)) | Out-Null
+    if ($choices.Count -ne 1 -or -not $choices[0].Enabled -or $choices[0].Label -ne 'Available clan') {
+        throw 'Clan hint displaced an available choice after clearing search.'
+    }
+    $selectionChecks++
+    $choices.Clear()
+    foreach ($case in @(
+        @('other_action', 'targetClanId', 'clan', $true),
+        @('join_clan', 'actorClanId', 'clan', $true),
+        @('join_clan', 'targetClanId', 'hero', $true),
+        @('join_clan', 'targetClanId', 'clan', $false)
+    )) {
+        $clause.ActionId = $case[0]
+        $parameter.Key = $case[1]
+        $parameter.Kind = $case[2]
+        $parameter.Required = $case[3]
+        $hint.Invoke($builder, @($parameter)) | Out-Null
+        if ($choices.Count -ne 0) { throw "Clan hint escaped the required join selector for $case." }
+        $selectionChecks++
+    }
     # IsPregnant is a public native field, not a property. Exercise the actual
     # compiled allowlisted reader with a constructor-free native Hero fixture.
     $heroType = $campaignAssembly.GetType('TaleWorlds.CampaignSystem.Hero', $true)
