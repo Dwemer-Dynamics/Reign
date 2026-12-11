@@ -16,11 +16,13 @@ Provider-free proof: the canonical policy tests exercise all 128 switch combinat
 
 ## Attention and neglect
 
-Successful in-person Reign individual, party, castle and social-event exchanges produce a generic internal attention event for every other living named hero in the same party, army or settlement. These records inform NPC prompts and jealousy counters; they are never visible conversation-history turns, including observations already saved. Deduplicate by timeline, observer, recipient and campaign day; use presence at the actual exchange. Never share conversation contents. Opening a screen, letters, failed replies and technical notices are excluded. Successful invited NPC openings count. Credit actual group participants and reset their neglect at the group's end so the exchange cannot itself manufacture exclusion among speakers.
+Successful in-person Reign individual, party, castle and social-event exchanges produce a generic internal attention event for every other living named hero in the same party, army or settlement. These records inform NPC prompts and jealousy counters and never appear as conversation-history turns. Deduplicate by timeline, player, observer, recipient and campaign day using presence at the actual exchange. Never share conversation contents. Opening a screen, letters, failed replies and technical notices are excluded. Credit actual group participants and reset their neglect at the group's end so the exchange cannot itself manufacture exclusion among speakers.
+
+From 2026-12-11, an accepted jealousy invitation (`kind=shared`) resets the speaker's contact and cadence on each successful turn without creating witnessed attention for others. This covers the opening and all follow-ups in that individual session, even across campaign days. The server matches the accepted request to the timeline, player and speaker and binds the opening's NPC source. Follow-ups use the original accepted opening in the stored session even when current invitation metadata is missing or stale. Older openings can use their saved authoritative kind and heard receipt. A separate ordinary conversation on the same day can still count once. Other successful invited openings keep their existing behavior.
 
 Acquainted, free adults may approach because of observed neglect. Each rival has a separate distinct-day counter since the observer's last successful player conversation. Successful conversation clears current counters and restarts cadence; history remains. Separation pauses cadence; it does not erase neglect. Repeated same-day conversations can reset neglect without duplicating daily observations.
 
-Jealousy and neglect approaches require at least +15 recorded affinity from the NPC toward the player, including exactly +15. Check the threshold before advancing cadence or rolling. Native relation and the player's reverse affinity never substitute for that measurement. Answering a pending invitation rechecks both the recorded invitation affinity and the current directional affinity. A stale or ineligible invitation cancels without a refusal penalty. Committed decisions and conversations retain their existing receipts.
+Jealousy and neglect approaches require at least +15 recorded affinity from the NPC toward the player, including exactly +15. Check the threshold before advancing cadence or rolling. Native relation and the player's reverse affinity never substitute for that measurement. At each due check, the primary rival must individually have at least **three distinct witnessed days** since the NPC's last successful contact. Other rivals still influence severity but cannot contribute days to that minimum. Answering a pending invitation rechecks the frozen primary rival's eligibility, the contact baseline, the recorded invitation affinity and the current directional affinity. A stale or ineligible invitation cancels without a refusal penalty. Committed decisions and conversations retain their existing receipts.
 
 All traits are 0–100, unresolved values default to 50, integer halves round away from zero:
 
@@ -28,17 +30,21 @@ All traits are 0–100, unresolved values default to 50, integer halves round aw
 - Rival score `s_i=days_i*F`; aggregate `S=max(s_i)+0.25*(sum(s_i)-max(s_i))`.
 - Levels: 0 for S=0; slight for 0<S<3; moderate for 3<=S<6; strong for 6<=S<10; huge for S>=10.
 - Cadence `clamp(round(6+0.04*Patience-0.04*Jealousy),2,10)` unique shared days. Each due check consumes the interval, including no-neglect or missed checks.
-- Chance is zero without neglect; otherwise `clamp(round(20+0.25*Jealousy+0.15*Boldness-0.20*Patience+5*Level+0.10*max(Affinity,0)),5,80)%`. Roll d100 <= chance.
+- Chance is zero without neglect or below the three-day minimum. An ineligible due check still consumes the interval.
+- First calculate the integer basis `B=clamp(round(20+0.25*Jealousy+0.15*Boldness-0.20*Patience+5*Level+0.10*max(Affinity,0)),5,80)`.
+- Round the scaled basis again, with halves away from zero. Use `B/4` for slight, `B/3` for moderate, `2*B/5` for strong and `B/2` for huge (extreme). The five-percent floor applies only to the basis. A d100 roll at or below the final percentage succeeds.
 - Refusal loss `clamp(round(base*F),1,8)`, with bases 1,2,4,6 by level.
 
 Concrete examples, all using Boldness 50 unless stated:
 
 | Jealousy / Patience | Cadence | Sensitivity | Witnessed days for one rival | Neglect | Affinity | Approach chance | Refusal loss |
 |---|---:|---:|---:|---|---:|---:|---:|
-| 0 / 100 | 10 shared days | 0.25 | 8 | slight (S=2) | 15 | 14% | 1 |
-| 50 / 50 | 6 shared days | 1 | 4 | moderate (S=4) | 20 | 42% | 2 |
-| 100 / 0, Boldness 75 | 2 shared days | 2.25 | 4 | strong (S=9) | 20 | 73% | 8 |
-| 100 / 0, Boldness 100 | 2 shared days | 2.25 | 5 | huge (S=11.25) | 100 | 80% cap | 8 cap |
+| 0 / 100 | 10 shared days | 0.25 | 8 | slight (S=2) | 15 | 4% | 1 |
+| 50 / 50 | 6 shared days | 1 | 4 | moderate (S=4) | 20 | 14% | 2 |
+| 100 / 0, Boldness 75 | 2 shared days | 2.25 | 4 | strong (S=9) | 20 | 29% | 8 |
+| 100 / 0, Boldness 100 | 2 shared days | 2.25 | 5 | huge (S=11.25) | 100 | 40% cap | 8 cap |
+
+At jealousy 61, patience 42, boldness 50 and affinity 28, the interval is five shared days. The eligible rates by severity are 11%, 16%, 21% and 29%. With individual rival counts of 2, 1, 1 and 1, the score is 3.2967 (moderate) and the approach chance is zero because the primary rival has only two days.
 
 At neutral traits, four days with each of two rivals produce `S=4+0.25*4=5` (moderate); eight days with one rival produce `S=8` (strong). The prompt retains both individual four-day counts. Sharing a location on days 1 and 8 contributes two shared days, even after six absent days. Multiple hourly checks on one day contribute one day.
 

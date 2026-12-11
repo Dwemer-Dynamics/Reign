@@ -336,7 +336,14 @@ namespace Reign.Client.Dialogue.Integration
             return result;
         }
 
-        internal static async Task<bool> SendMarriageLetterAsync(string source, string id, Hero sender, Hero recipient,
+        internal static Task<bool> SendMarriageLetterAsync(string source, string id, Hero sender, Hero recipient,
+            string body, double dispatchDay) => SendEventLetterAsync(source, id, sender, recipient, body, dispatchDay);
+
+        internal static Task<bool> SendRulerInvitationAsync(string id, Hero sender, Hero recipient,
+            string body, double dispatchDay) => SendEventLetterAsync(
+                Reign.Core.Contracts.Actions.ReignRulerRecruitment.LetterSource, id, sender, recipient, body, dispatchDay);
+
+        private static async Task<bool> SendEventLetterAsync(string source, string id, Hero sender, Hero recipient,
             string body, double dispatchDay)
         {
             var route = CalculateLetterRoute(sender, recipient, dispatchDay);
@@ -355,7 +362,7 @@ namespace Reign.Client.Dialogue.Integration
                 }).ConfigureAwait(false);
                 return response.Value<bool?>("ok") == true;
             }
-            catch (Exception ex) { ReignLog.Warn("Marriage correspondence failed: " + ex.Message); return false; }
+            catch (Exception ex) { ReignLog.Warn("Event correspondence failed (" + source + "): " + ex.Message); return false; }
             finally { Interlocked.Decrement(ref _correspondenceTickInFlight); }
         }
 

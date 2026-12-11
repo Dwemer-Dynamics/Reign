@@ -151,9 +151,15 @@ namespace Reign.Client.Characters.Campaign
         }
         internal void AcceptPregnancyKnowledge(JArray rows)
         {
-            foreach (JObject row in rows?.OfType<JObject>() ?? Enumerable.Empty<JObject>())
+            if (rows == null || rows.Count == 0) return;
+            // Resolve native mothers only for the requested identity. Keep managed records
+            // first and recheck pregnancy at acceptance, even when an earlier match ended.
+            var candidates = _conceptions.Concat(_nativePregnancyContexts)
+                .Where(r => r != null && r.Status == "active")
+                .ToLookup(r => r.ConceptionId, StringComparer.Ordinal);
+            foreach (JObject row in rows.OfType<JObject>())
             {
-                var record = PregnancyRecords.FirstOrDefault(r => r.ConceptionId == row.Value<string>("pregnancyId"));
+                var record = candidates[row.Value<string>("pregnancyId")].FirstOrDefault(IsActivePregnancyRecord);
                 if (record != null && row["knowledge"] is JObject knowledge) record.KnowledgeJson = knowledge.ToString(Formatting.None);
             }
         }

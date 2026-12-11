@@ -45,7 +45,7 @@ public sealed class ActionComposerNativeCompatibilityTests
         Assert.Equal(6, report.RootElement.GetProperty("mailboxEditorChecks").GetInt32());
         Assert.Equal(10, report.RootElement.GetProperty("mailboxPortraitChecks").GetInt32());
         Assert.Equal(4, report.RootElement.GetProperty("heroKnowledgeChecks").GetInt32());
-        Assert.Equal(29, report.RootElement.GetProperty("managedSelectionChecks").GetInt32());
+        Assert.Equal(37, report.RootElement.GetProperty("managedSelectionChecks").GetInt32());
         Assert.Equal(2, report.RootElement.GetProperty("custodySnapshotChecks").GetInt32());
         Assert.Equal(4, report.RootElement.GetProperty("nativeObservationChecks").GetInt32());
         Assert.Equal(2, report.RootElement.GetProperty("bribeObservationChecks").GetInt32());
