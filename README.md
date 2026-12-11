@@ -8,7 +8,7 @@
 <p align="center"><b>AI Kingdom Framework for Mount &amp; Blade II: Bannerlord.</b></p>
 
 <p align="center">
-  <a href="https://www.nexusmods.com/mountandblade2bannerlord/mods/15175?tab=files"><img src="https://img.shields.io/badge/Download%20Reign-Nexus%20Mods-d98f40?style=for-the-badge" alt="Download Reign on Nexus Mods"></a>
+  <a href="https://www.nexusmods.com/mountandblade2bannerlord/mods/15175?tab=files"><img src="https://img.shields.io/badge/Download%20REIGN-Nexus%20Mods-d98f40?style=for-the-badge" alt="Download REIGN on Nexus Mods"></a>
   <a href="https://dwemerdynamics.com/reign/getting-started/"><img src="https://img.shields.io/badge/Player%20guide-dwemerdynamics.com-555?style=for-the-badge" alt="Player guide"></a>
   <a href="https://discord.gg/NDn9qud2ug"><img src="https://img.shields.io/badge/Discord-Join-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a>
   <a href="https://www.patreon.com/DwemerDynamics"><img src="https://img.shields.io/badge/Patreon-Support-F96854?style=for-the-badge&logo=patreon&logoColor=white" alt="Patreon"></a>
@@ -18,9 +18,9 @@
   <a href="https://github.com/Dwemer-Dynamics/DwemerDistro-Installer/releases/latest"><img src="assets/readme/download-dwemerdistro.png" alt="Download DwemerDistro" width="440"></a>
 </p>
 
-## What is Reign?
+## What is REIGN?
 
-Reign is a powerful AI roleplay mod for Mount &amp; Blade II: Bannerlord. NPCs remember you, talk their way to real agreements and act on them, in a social and political world that keeps moving.
+REIGN is a powerful AI roleplay mod for Mount &amp; Blade II: Bannerlord. NPCs remember you, talk their way to real agreements and act on them, in a social and political world that keeps moving.
 
 - **Conversations that matter.** NPCs have personalities, interests, private concerns and their own knowledge. A talk can end in a real deal and a game action.
 - **Relationships and households.** Court, marry, raise a family and run a keep with people who remember how you treated them.
@@ -32,11 +32,11 @@ Reign is a powerful AI roleplay mod for Mount &amp; Blade II: Bannerlord. NPCs r
 
 You need Mount &amp; Blade II: Bannerlord on Windows and an account with a cloud AI provider.
 
-1. **Install [DwemerDistro](https://github.com/Dwemer-Dynamics/DwemerDistro-Installer/releases/latest).** It runs the Reign server. Check the [requirements](https://dwemerdynamics.com/reign/requirements/) first.
-2. **Install the Reign server.** In the DwemerDistro **Quickstart**, click **Update Distro**, select **Reign**, click **Install Selected Mods**, then **Continue to Start Server**.
-3. **Set up your AI.** On the **Mods** page, click **Open REIGN**. In the Control Center, choose your dialogue provider and save its key.
+1. **Install [DwemerDistro](https://github.com/Dwemer-Dynamics/DwemerDistro-Installer/releases/latest).** It runs the REIGN server. Check the [requirements](https://dwemerdynamics.com/reign/requirements/) first.
+2. **Install the REIGN server.** In the DwemerDistro **Quickstart**, click **Update Distro**, select **REIGN**, click **Install Selected Mods**, then **Continue to Start Server**.
+3. **Set up your AI.** In the DwemerDistro launcher, open the **API Keys** tab and add a key for OpenRouter, NanoGPT or Ollama Cloud. Then on the **Mods** page, click **Open REIGN** and finish **Quick Install** in the Control Center.
 4. **Install the required mods:** Harmony, ButterLib, UIExtenderEx and Mod Configuration Menu. The [first session guide](https://dwemerdynamics.com/reign/getting-started/) lists them.
-5. **Install Reign and play.** Download Reign from [Nexus Mods](https://www.nexusmods.com/mountandblade2bannerlord/mods/15175?tab=files) and install it. Enable Reign and its dependencies in the Bannerlord launcher, load your campaign and let Reign finish preparing.
+5. **Install REIGN and play.** Download REIGN from [Nexus Mods](https://www.nexusmods.com/mountandblade2bannerlord/mods/15175?tab=files) and install it. Enable REIGN and its dependencies in the Bannerlord launcher, load your campaign and let REIGN finish preparing.
 
 ## Help
 
