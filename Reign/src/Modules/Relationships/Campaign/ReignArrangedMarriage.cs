@@ -204,9 +204,15 @@ namespace Reign.Client.Relationships.Campaign
                     fee.Id = "arranged_fee";
                     package.Clauses.Add(fee);
                 }
-                if (!RequestWedding(action.DirectorActionId, a, b, package, "", 0, out var match,
+                if (!RequestWedding(action.DirectorActionId, a, b, package, "", 0, out var match, out string reason,
                     trustedConsideration: consideration != null))
-                    return Receipt("invalid", "The approved couple could not be reserved for a wedding.");
+                {
+                    var rejected = Receipt("invalid", "The approved couple could not be reserved for a wedding.");
+                    rejected["stage"] = "wedding_reservation";
+                    rejected["reasonCode"] = reason;
+                    rejected["scheduledWorldDay"] = action.Payload["scheduledWorldDay"];
+                    return rejected;
+                }
                 if (action.DirectorActionId.StartsWith("director_action_", StringComparison.Ordinal))
                     match.DirectorAction = true;
                 return WeddingDirectorReceipt(match);

@@ -186,6 +186,20 @@ namespace Reign.Client.Dialogue.UI
                         () => Forward(() => ChooseMarriageMember(leader), ShowOpening));
             }
             var channel = _correspondence ? AgreementChannel.Correspondence : AgreementChannel.InPerson;
+            if (!_developer && coordinator != null)
+            {
+                foreach (var ruler in _participants)
+                    foreach (var invitation in coordinator.RulerInvitationsFor(ruler, !_correspondence))
+                    {
+                        if (ReignServices.Agreement.Offers.Any(offer => offer.State == AgreementState.Counteroffered
+                            && offer.Clauses.Any(clause => ReignRulerRecruitment.IsAction(clause.ActionId)
+                                && ReignActionService.Arg(clause, "terms.invitationId") == invitation.Id)) && !_correspondence)
+                            continue;
+                        string service = invitation.ActionId == ReignRulerRecruitment.Mercenary ? "mercenary service" : "vassalage";
+                        Choice(ruler.Name + "'s invitation to discuss " + service,
+                            () => Forward(() => ReviewRulerInvitation(coordinator, invitation, ruler), ShowOpening));
+                    }
+            }
             foreach (var pending in ReignServices.Agreement?.Offers.Where(a => a.State == AgreementState.Counteroffered
                 && a.PlayerId == Hero.MainHero.StringId && _participants.Any(h => h.StringId == a.NpcId)
                 && (!_developer || a.Clauses.All(c => c.ActionId.StartsWith("npc_life.", StringComparison.Ordinal))
@@ -194,6 +208,24 @@ namespace Reign.Client.Dialogue.UI
                 Choice("Review offer from " + ReignActionService.HeroById(pending.NpcId)?.Name,
                     () => Forward(() => { _agreement = ReignActionService.Copy(pending); ShowReview(); }, ShowOpening), true, pending.Sentence);
         });
+        private void ReviewRulerInvitation(ReignRelationshipCampaignBehavior coordinator, ReignRulerInvitation invitation, Hero ruler)
+        {
+            Step("Invitation from " + ruler.Name, () =>
+            {
+                Choices.Clear();
+                if (!_correspondence)
+                    Choice("Review the ruler's standard terms", () =>
+                    {
+                        var offer = coordinator.StandardRulerOffer(invitation, ruler);
+                        if (offer == null) { ShowError("The ruler cannot offer service under the current circumstances."); return; }
+                        _agreement = ReignActionService.Copy(offer);
+                        ShowReview();
+                    });
+                else Choice("Speak to " + ruler.Name + " in person to negotiate", () => { }, false);
+                Choice("Decline the invitation", () => { coordinator.DeclineRulerInvitation(invitation); _cancel(); });
+            });
+        }
+
         private void ShowMarriageOffer(ReignPlayerMarriageOffer offer)
         {
             _agreement.NpcId = offer.LeaderId;
@@ -358,7 +390,8 @@ namespace Reign.Client.Dialogue.UI
         private static readonly string[] SupportActions = { "government.join_party", "government.back_platform", "government.support_vote", "government.support_nomination",
             "government.endorse_petition", "government.sponsor_petition", "government.seek_petition_adoption", "government.present_petition",
             "government.transfer_mandate", "government.nominate_leader", "government.vote_leader", "pledge_rebellion_support" };
-        private bool IsAvailable(ActionDefinition definition) => !TavernHouseVisitAction.Contains(_agreement)
+        private bool IsAvailable(ActionDefinition definition) => !ReignRulerRecruitment.IsAction(definition.Id)
+            && !TavernHouseVisitAction.Contains(_agreement)
             && (!_correspondence || definition.Id != AgreementRules.RulerInfluenceActionId)
             && ReignActionService.CanBuild(definition, _agreement, _playerActs, _tavern);
         // Keep campaign aliases available to tooling without listing the same objective twice.
@@ -507,12 +540,28 @@ namespace Reign.Client.Dialogue.UI
                 foreach (var r in rows.Where(r => r.Available && ReignActionService.CanSelect(_clause, p, r.Id)))
                     Choice(r.Label, () => { if (p.Kind == "item") foreach (string key in new[] { "variantId", "equipmentSet", "equipmentSlot" }) _clause.Arguments.Remove(key); foreach (var kv in r.Arguments) _clause.Arguments[kv.Key] = kv.Value; Pick(p, r.Id, r.Label); }, r.Available,
                         r.Available ? r.Quantity > 0 ? r.Quantity + " available" : "" : r.Reason);
+                ExplainEmptyClanSelection(p);
             });
 #if !REIGN_EXCLUDE_COURT
             if (p.Kind == "spySocialItem" && ReignServices.Court != null)
                 _ = LoadSocialChoicesAsync(_clause, _renderStep);
 #endif
         }
+        private void ExplainEmptyClanSelection(ActionParameter parameter)
+        {
+            if (Choices.Count != 0 || _clause.ActionId != "join_clan" || !parameter.Required
+                || parameter.Key != "targetClanId" || parameter.Kind != "clan") return;
+
+            // Choice() would filter out the hint itself when a search has no matches.
+            bool searching = _search.Length > 0;
+            string detail = searching ? "Clear the search to see available clans."
+                : _clause.ActorId == _agreement.PlayerId
+                    ? "To join a clan, ask its leader. To recruit someone, go back and choose “I would like you…”."
+                    : "You must lead a clan they don’t already belong to.";
+            Choices.Add(new ReignActionChoiceVM(searching ? "No eligible clan matches your search" : "No eligible clan",
+                detail, false, () => { }));
+        }
+
         private bool GuestServiceTerm => _clause?.ActionId == "accept_temporary_party_guest"
             || _clause?.ActionId == "renew_temporary_party_guest";
 
@@ -648,6 +697,30 @@ namespace Reign.Client.Dialogue.UI
                     return;
                 }
                 Choice("Declared when you send this message", () => { }, false, "The ruler cannot veto it. You can still go Back or Cancel.");
+                return;
+            }
+            if (_agreement.Clauses.Count == 1 && ReignRulerRecruitment.IsAction(_agreement.Clauses[0].ActionId))
+            {
+                var clause = _agreement.Clauses[0];
+                bool mercenary = clause.ActionId == ReignRulerRecruitment.Mercenary;
+                string key = mercenary ? "terms.awardMultiplier" : "terms.signingGrant";
+                string label = mercenary ? "Denars per influence" : "Signing grant in denars";
+                if (_agreement.NpcAcceptedHash == _agreement.TermsHash())
+                    Choice("Decline these terms", () => { ReignServices.Agreement.DeclineOffer(_agreement.Id, _agreement.TermsHash()); _cancel(); });
+                Choice("Make a counteroffer", () =>
+                {
+                    string prior = ReignActionService.Arg(clause, key);
+                    ReignRulerRecruitment.TryReadNumber(prior, 0, int.MaxValue, out int amount);
+                    Forward(() => NumberEntry(label, amount, value =>
+                    {
+                        if (value != Math.Floor(value) || value < (mercenary ? 1 : 0) || value > int.MaxValue)
+                        { ShowError("Enter a valid whole amount."); return; }
+                        string updated = ((int)value).ToString(CultureInfo.InvariantCulture);
+                        if (updated == prior) { ShowError("Change the amount to make a counteroffer."); return; }
+                        clause.Arguments[key] = updated;
+                        ChangedTerm();
+                    }), ShowReview);
+                });
                 return;
             }
             if (_agreement.Clauses.Any(c => c.ActionId == "marriage.appeal")) return;

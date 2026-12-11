@@ -90,6 +90,11 @@ namespace Reign.Client.Dialogue.Integration
             if (offer == null && receipt == null && npc is { IsDead: false, IsChild: false } && playerId != npcId
                 && !string.IsNullOrEmpty(playerId))
                 context["npcOfferGuide"] = NpcOfferGuide(behavior, npc, playerId, contextId, channel);
+            if (channel == AgreementChannel.InPerson && !partyChat)
+            {
+                var invitations = ReignServices.Relationship?.RulerNegotiationFacts(npc);
+                if (invitations?.Count > 0) context["rulerInvitations"] = invitations;
+            }
             payload["structuredActionProtocolVersion"] = ActionNegotiation.ProtocolVersion;
             payload["structuredActionContext"] = context;
         }

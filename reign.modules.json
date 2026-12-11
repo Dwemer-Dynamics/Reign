@@ -15,6 +15,9 @@
     ".version_number.txt",
     "reign.repositories.json",
     "ReignServer/release/**",
+    "ReignServer/.version.txt",
+    "ReignServer/.version_number.txt",
+    "ReignServer/distro-product.json",
     ".gitattributes",
     "ReignServer/.gitattributes",
     ".gitignore",
@@ -29,6 +32,22 @@
     "ReignMcp/tests/Reign.Mcp.Tests/Validation/**"
   ],
   "nonCodePaths": [
+    {
+      "pattern": "LICENSE",
+      "reason": "Repository license or README artwork without runtime behavior."
+    },
+    {
+      "pattern": "ReignServer/LICENSE",
+      "reason": "Repository license or README artwork without runtime behavior."
+    },
+    {
+      "pattern": "assets/readme/*.png",
+      "reason": "Repository license or README artwork without runtime behavior."
+    },
+    {
+      "pattern": "ReignServer/assets/readme/*.png",
+      "reason": "Repository license or README artwork without runtime behavior."
+    },
     {
       "pattern": "AGENTS.md",
       "reason": "Agent policy changes require instruction review but no product compilation."

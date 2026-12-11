@@ -83,7 +83,7 @@ namespace Reign.Client.Dialogue.UI
         [DataSourceProperty]
         public string BusyText
         {
-            get { return string.IsNullOrEmpty(_busyText) && CanOpenMarriageOffer ? "View marriage offer (or select the sender again)" : _busyText; }
+            get { return string.IsNullOrEmpty(_busyText) && CanOpenMarriageOffer ? "View offer (or select the sender again)" : _busyText; }
             set
             {
                 if (value == _busyText) return;
@@ -94,14 +94,15 @@ namespace Reign.Client.Dialogue.UI
         }
 
         [DataSourceProperty]
-        public bool CanOpenMarriageOffer => !_finalized && !ActionBusy
-            && ReignRelationshipCampaignBehavior.WeddingFeatureReady
-            && ReignServices.Relationship.OpenMarriageOffers(ActionParticipants).Any();
+        public bool CanOpenMarriageOffer => !_finalized && !ActionBusy && ReignServices.Relationship != null
+            && (ReignRelationshipCampaignBehavior.WeddingFeatureReady
+                    && ReignServices.Relationship.OpenMarriageOffers(ActionParticipants).Any()
+                || ActionParticipants.Any(hero => ReignServices.Relationship.RulerInvitationsFor(hero, false).Any()));
 
         public void ExecuteOpenMarriageOffer()
         {
             if (CanOpenMarriageOffer && ReignActionBuilder.RequestOpenForHost(ScreenManager.TopScreen, this))
-                ReignLog.Info("Correspondence requested marriage offer actions.");
+                ReignLog.Info("Correspondence requested offer actions.");
         }
 
         [DataSourceProperty]

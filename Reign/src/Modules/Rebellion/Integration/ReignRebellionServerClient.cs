@@ -90,6 +90,59 @@ namespace Reign.Client.Rebellion.Integration
                 && JToken.DeepEquals(response["movementIds"], movementIds);
         }
 
+        // Capture on the campaign thread. Only a saved commitment can contribute to the
+        // report. The native realm and fiefs describe where that clan is *now*.
+        internal static JObject ActiveReport(ReignRebellionMovementRecord movement,
+            IEnumerable<ReignRebellionMembershipRecord> members, ILookup<string, Clan> clans)
+        {
+            if (!ReignRebellionCampaignBehavior.CanMutateLiveCivilWar(movement)
+                || movement.ExecutionPhase != "verified" || movement.JudgmentsPending) return null;
+            var rows = new JArray();
+            foreach (var member in members.Where(x => x.IsCommitted))
+            {
+                var matches = clans[member.ClanStringId];
+                if (matches.Count() != 1) return null;
+                var clan = matches.First();
+                if (clan.IsEliminated || clan.IsMinorFaction || clan.IsUnderMercenaryService || clan.IsClanTypeMercenary) continue;
+                string realm = clan.Kingdom?.StringId;
+                if (realm != movement.RebelKingdomStringId && realm != movement.ParentKingdomStringId) continue;
+                rows.Add(new JObject
+                {
+                    ["clanId"] = clan.StringId, ["leaderHeroId"] = clan.Leader?.StringId ?? member.LeaderHeroStringId,
+                    ["nativeKingdomId"] = realm, ["committedSide"] = member.Side,
+                    ["clanPower"] = clan.CurrentTotalStrength, ["fortificationCount"] = clan.Fiefs.Count,
+                    ["supportScore"] = member.SupportScore, ["switchCount"] = member.SwitchCount,
+                    ["lastSwitchDay"] = member.LastSwitchDay, ["playerChoiceRequired"] = member.PlayerChoiceRequired
+                });
+            }
+            return new JObject
+            {
+                ["movementId"] = movement.MovementId, ["stage"] = movement.Stage,
+                ["parentKingdomId"] = movement.ParentKingdomStringId, ["rebelKingdomId"] = movement.RebelKingdomStringId,
+                ["leaderClanId"] = movement.LeaderClanStringId, ["memberships"] = rows
+            };
+        }
+
+        internal static async Task<HashSet<string>> MirrorActiveReportsAsync(string origin, string generation,
+            double worldDay, JArray reports, Func<bool> requestOwner)
+        {
+            // A server predating this intent must see no evaluable movements or kingdoms.
+            var payload = new JObject
+            {
+                ["intent"] = "mirror_active_report", ["activeReports"] = reports,
+                ["campaignId"] = GetCampaignId(), ["timelineId"] = ReignServices.WorldHistory.TimelineId,
+                ["sharedActivityGeneration"] = generation, ["worldDay"] = worldDay
+            };
+            JObject response = await SendPinnedJsonAsync(origin, "/rebellions/evaluate", payload, requestOwner).ConfigureAwait(false);
+            if (response["ok"]?.Type != JTokenType.Boolean || !(bool)response["ok"]
+                || response.Value<string>("status") != "active_reports_mirrored"
+                || !MatchesRebellionEvaluationOwner(response["ownership"] as JObject, payload)
+                || !(response["movementIds"] is JArray ids)) return null;
+            var accepted = new HashSet<string>(ids.Values<string>(), StringComparer.Ordinal);
+            return accepted.Count == ids.Count && accepted.IsSubsetOf(reports.Select(x => x.Value<string>("movementId")))
+                ? accepted : null;
+        }
+
         public static Task<JObject> CreateNegotiationDraftAsync(JObject draft)
         {
             JObject payload = draft == null ? new JObject() : (JObject)draft.DeepClone();
@@ -246,18 +299,19 @@ namespace Reign.Client.Rebellion.Integration
             IReadOnlyList<ReignRebellionMembershipRecord> memberships)
         {
             JArray movementRows = new JArray();
+            ILookup<string, Clan> clans = null;
             foreach (ReignRebellionMovementRecord movement in movements ?? Array.Empty<ReignRebellionMovementRecord>())
             {
                 if (movement == null) continue;
-                JArray memberRows = new JArray((memberships ?? Array.Empty<ReignRebellionMembershipRecord>())
-                    .Where(x => x != null && string.Equals(x.MovementId, movement.MovementId, StringComparison.OrdinalIgnoreCase))
-                    .Select(x => new JObject
+                var members = (memberships ?? Array.Empty<ReignRebellionMembershipRecord>())
+                    .Where(x => x != null && string.Equals(x.MovementId, movement.MovementId, StringComparison.OrdinalIgnoreCase)).ToList();
+                JArray memberRows = new JArray(members.Select(x => new JObject
                     {
                         ["clanId"] = x.ClanStringId ?? string.Empty, ["leaderHeroId"] = x.LeaderHeroStringId ?? string.Empty,
                         ["side"] = x.Side ?? "loyalist", ["supportScore"] = x.SupportScore, ["switchCount"] = x.SwitchCount,
                         ["lastSwitchDay"] = x.LastSwitchDay, ["playerChoiceRequired"] = x.PlayerChoiceRequired
                     }));
-                movementRows.Add(new JObject
+                var row = new JObject
                 {
                     ["movementId"] = movement.MovementId, ["parentKingdomId"] = movement.ParentKingdomStringId,
                     ["rebelKingdomId"] = movement.RebelKingdomStringId, ["leaderClanId"] = movement.LeaderClanStringId,
@@ -280,7 +334,13 @@ namespace Reign.Client.Rebellion.Integration
                     , ["backingRequestDay"] = movement.BackingRequestDay
                     , ["backingActionId"] = movement.BackingActionId ?? string.Empty
                     , ["backingTerminalReason"] = movement.BackingTerminalReason ?? string.Empty
-                });
+                };
+                if (movement.Stage == "civil_war")
+                {
+                    if (clans == null) clans = Clan.All.Where(x => x != null).ToLookup(x => x.StringId, StringComparer.OrdinalIgnoreCase);
+                    row["activeReport"] = ActiveReport(movement, members, clans);
+                }
+                movementRows.Add(row);
             }
 
             return movementRows;

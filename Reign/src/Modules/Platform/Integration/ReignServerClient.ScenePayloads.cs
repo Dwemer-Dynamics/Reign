@@ -687,41 +687,43 @@ namespace Reign.Client.Platform.Integration
             }
 
             List<Hero> heroes = new List<Hero>();
-            AddHeroIfMissing(heroes, Hero.MainHero);
-            AddHeroIfMissing(heroes, speaker);
-            AddHeroRelations(heroes, Hero.MainHero);
-            AddHeroRelations(heroes, speaker);
+            // Keep the first native instance and its position without rescanning the world roster.
+            var seenHeroIds = new HashSet<string>(StringComparer.Ordinal);
+            AddHeroIfMissing(heroes, seenHeroIds, Hero.MainHero);
+            AddHeroIfMissing(heroes, seenHeroIds, speaker);
+            AddHeroRelations(heroes, seenHeroIds, Hero.MainHero);
+            AddHeroRelations(heroes, seenHeroIds, speaker);
             // Known local residents are valid named action targets (for example
             // asking their commander to release them), even without a clan.
             // Resolver references do not add them to the conversation hearing set.
             foreach (Hero resident in ReignServices.EncounteredResidents?.ResidentsAt(currentSettlement)
-                ?? new List<Hero>()) AddHeroIfMissing(heroes, resident);
+                ?? new List<Hero>()) AddHeroIfMissing(heroes, seenHeroIds, resident);
             foreach (Hero hero in activeHeroList)
             {
-                AddHeroIfMissing(heroes, hero);
-                AddHeroRelations(heroes, hero);
+                AddHeroIfMissing(heroes, seenHeroIds, hero);
+                AddHeroRelations(heroes, seenHeroIds, hero);
             }
 
             if (includeWorldCatalog)
             {
                 foreach (Kingdom kingdom in Kingdom.All.Where(x => x != null))
                 {
-                    AddHeroIfMissing(heroes, kingdom.Leader);
+                    AddHeroIfMissing(heroes, seenHeroIds, kingdom.Leader);
                 }
 
                 foreach (Clan clan in Clan.All.Where(x => x != null))
                 {
-                    AddHeroIfMissing(heroes, clan.Leader);
+                    AddHeroIfMissing(heroes, seenHeroIds, clan.Leader);
                 }
 
                 foreach (Town town in Town.AllTowns.Where(x => x != null))
                 {
-                    AddHeroIfMissing(heroes, town.Governor);
+                    AddHeroIfMissing(heroes, seenHeroIds, town.Governor);
                 }
 
                 foreach (Hero hero in Hero.AllAliveHeroes.Where(x => x != null && (x.IsLord || x.IsNotable || x.IsWanderer || x.IsPrisoner)))
                 {
-                    AddHeroIfMissing(heroes, hero);
+                    AddHeroIfMissing(heroes, seenHeroIds, hero);
                 }
             }
 
@@ -819,21 +821,21 @@ namespace Reign.Client.Platform.Integration
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         }
 
-        private static void AddHeroRelations(List<Hero> heroes, Hero hero)
+        private static void AddHeroRelations(List<Hero> heroes, HashSet<string> seenHeroIds, Hero hero)
         {
             if (hero == null)
             {
                 return;
             }
 
-            AddHeroIfMissing(heroes, hero.Spouse);
-            AddHeroIfMissing(heroes, hero.Father);
-            AddHeroIfMissing(heroes, hero.Mother);
+            AddHeroIfMissing(heroes, seenHeroIds, hero.Spouse);
+            AddHeroIfMissing(heroes, seenHeroIds, hero.Father);
+            AddHeroIfMissing(heroes, seenHeroIds, hero.Mother);
             if (hero.Children != null)
             {
                 foreach (Hero child in hero.Children)
                 {
-                    AddHeroIfMissing(heroes, child);
+                    AddHeroIfMissing(heroes, seenHeroIds, child);
                 }
             }
 
@@ -841,19 +843,17 @@ namespace Reign.Client.Platform.Integration
             {
                 foreach (Hero sibling in hero.Siblings)
                 {
-                    AddHeroIfMissing(heroes, sibling);
+                    AddHeroIfMissing(heroes, seenHeroIds, sibling);
                 }
             }
         }
 
-        private static void AddHeroIfMissing(List<Hero> heroes, Hero hero)
+        private static void AddHeroIfMissing(List<Hero> heroes, HashSet<string> seenHeroIds, Hero hero)
         {
-            if (hero == null || string.IsNullOrWhiteSpace(hero.StringId) || heroes.Any(x => x.StringId == hero.StringId))
-            {
-                return;
-            }
-
-            heroes.Add(hero);
+            if (hero == null) return;
+            string id = hero.StringId;
+            if (!string.IsNullOrWhiteSpace(id) && seenHeroIds.Add(id))
+                heroes.Add(hero);
         }
 
         private static Settlement KingdomCapital(Kingdom kingdom)

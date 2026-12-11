@@ -97,6 +97,13 @@ namespace Reign.Client.WorldSimulation.World
             }
             if (ReignRulerCampaignBehavior.Restricted(joiningClan, joiningRealm))
             { reason = "This clan's exile prevents kingdom membership or mercenary service until its term ends."; return false; }
+            if (joiningClan != null && joiningClan == Clan.PlayerClan
+                && (action.Type == ReignWorldActionType.RegularJoinKingdom || action.Type == ReignWorldActionType.RegularHireMercenaryClan)
+                && !HasOperatorAuthorization(action))
+            {
+                reason = "Use the current ruler's in-person recruitment offer or Bannerlord's service dialogue for your own clan.";
+                return false;
+            }
 
             if (!ValidateActionShape(action, out reason))
             {
@@ -790,22 +797,9 @@ namespace Reign.Client.WorldSimulation.World
             {
                 case ReignWorldActionType.RegularHirePlayerAsMercenary:
                 case ReignWorldActionType.RegularOfferPlayerVassalage:
-                {
-                    Kingdom kingdom = ReignObjectResolver.FindKingdom(action.TargetKingdomStringId) ?? ReignObjectResolver.FindKingdom(action.ActorKingdomStringId);
-                    if (!IsLiveKingdom(kingdom))
-                    {
-                        reason = "A live target kingdom is required.";
-                        return false;
-                    }
-
-                    if (Clan.PlayerClan == null)
-                    {
-                        reason = "Player clan is missing.";
-                        return false;
-                    }
-
-                    return true;
-                }
+                    reason = ReignServices.Relationship?.CheckRulerRecruitmentRecord(action, out _, out _, out _, out _)
+                        ?? "Ruler recruitment is unavailable.";
+                    return reason.Length == 0;
                 case ReignWorldActionType.RegularDismissPlayerMercenary:
                     if (Clan.PlayerClan == null || !Clan.PlayerClan.IsUnderMercenaryService)
                     {
