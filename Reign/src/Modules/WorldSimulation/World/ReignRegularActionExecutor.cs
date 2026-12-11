@@ -105,11 +105,11 @@ namespace Reign.Client.WorldSimulation.World
                 case ReignWorldActionType.RegularTransferPrisoner:
                     return TransferPrisoner(action, actor);
                 case ReignWorldActionType.RegularHirePlayerAsMercenary:
-                    return HirePlayerAsMercenary(action);
+                case ReignWorldActionType.RegularOfferPlayerVassalage:
+                    return ReignServices.Relationship?.ApplyRulerRecruitment(action)
+                        ?? ReignActionResult.ValidationFailed("Ruler recruitment is unavailable.");
                 case ReignWorldActionType.RegularDismissPlayerMercenary:
                     return DismissPlayerMercenary();
-                case ReignWorldActionType.RegularOfferPlayerVassalage:
-                    return OfferPlayerVassalage(action);
                 case ReignWorldActionType.RegularDismissPlayerVassal:
                     return DismissPlayerVassal();
                 case ReignWorldActionType.RegularJoinClan:
@@ -361,30 +361,11 @@ namespace Reign.Client.WorldSimulation.World
                 .WithChangedEntity("hero", prisoner.StringId, prisoner.Name.ToString(), "released_from_captivity");
         }
 
-        private static ReignActionResult HirePlayerAsMercenary(ReignWorldActionRecord action)
-        {
-            Kingdom kingdom = ReignObjectResolver.FindKingdom(action.TargetKingdomStringId) ?? ReignObjectResolver.FindKingdom(action.ActorKingdomStringId);
-            int awardMultiplier = ReadIntTerm(action.TermsJson, "awardMultiplier", 50);
-            ChangeKingdomAction.ApplyByJoinFactionAsMercenary(Clan.PlayerClan, kingdom, CampaignTime.Now + CampaignTime.Days(ReadFloatTerm(action.TermsJson, "minimumStayDays", 30f)), awardMultiplier, true);
-            return ReignActionResult.Done("The player clan entered mercenary service for " + kingdom.InformalName + ".")
-                .WithEffect("mercenary_service_started", "kingdom", kingdom.StringId, kingdom.InformalName.ToString(), "clanId=" + Clan.PlayerClan.StringId)
-                .WithChangedEntity("clan", Clan.PlayerClan.StringId, Clan.PlayerClan.Name.ToString(), "kingdom_changed");
-        }
-
         private static ReignActionResult DismissPlayerMercenary()
         {
             ChangeKingdomAction.ApplyByLeaveKingdomAsMercenary(Clan.PlayerClan, true);
             return ReignActionResult.Done("The player clan left mercenary service.")
                 .WithEffect("mercenary_service_ended", "clan", Clan.PlayerClan.StringId, Clan.PlayerClan.Name.ToString(), "dismissed=true")
-                .WithChangedEntity("clan", Clan.PlayerClan.StringId, Clan.PlayerClan.Name.ToString(), "kingdom_changed");
-        }
-
-        private static ReignActionResult OfferPlayerVassalage(ReignWorldActionRecord action)
-        {
-            Kingdom kingdom = ReignObjectResolver.FindKingdom(action.TargetKingdomStringId) ?? ReignObjectResolver.FindKingdom(action.ActorKingdomStringId);
-            ChangeKingdomAction.ApplyByJoinToKingdom(Clan.PlayerClan, kingdom, CampaignTime.Now + CampaignTime.Days(ReadFloatTerm(action.TermsJson, "minimumStayDays", 30f)), true);
-            return ReignActionResult.Done("The player clan became a vassal of " + kingdom.InformalName + ".")
-                .WithEffect("vassalage_started", "kingdom", kingdom.StringId, kingdom.InformalName.ToString(), "clanId=" + Clan.PlayerClan.StringId)
                 .WithChangedEntity("clan", Clan.PlayerClan.StringId, Clan.PlayerClan.Name.ToString(), "kingdom_changed");
         }
 

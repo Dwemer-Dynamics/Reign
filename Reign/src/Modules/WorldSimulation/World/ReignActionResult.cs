@@ -47,9 +47,11 @@ namespace Reign.Client.WorldSimulation.World
             return new ReignActionResult(true, true, message, "completed", "completed", string.Empty, false, 0f);
         }
 
-        public static ReignActionResult Progress(string message)
+        public static ReignActionResult Progress(string message) => Progress(message, 0.25f);
+
+        public static ReignActionResult Progress(string message, float nextAttemptDelayDays)
         {
-            return new ReignActionResult(true, false, message, "in_progress", "progress", string.Empty, true, 0.25f);
+            return new ReignActionResult(true, false, message, "in_progress", "progress", string.Empty, true, nextAttemptDelayDays);
         }
 
         public static ReignActionResult NoOp(string message)

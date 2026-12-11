@@ -28,7 +28,7 @@ namespace Reign.Client.Relationships.Campaign
     internal sealed class ReignPlayerMarriageOffer
     {
         public string Id = "", LeaderId = "", PlayerMatchId = "", ProspectId = "", CampaignId = "", TimelineId = "",
-            State = "courier", Response = "", MeetingTown = "";
+            State = "courier", Response = "", MeetingTown = "", UnavailableReason = "";
         public ActionAgreement Terms;
         public double OfferedDay, DeliveredDay, ExpiresDay, ResponseDay, MeetingDispatch, ArrivalDay;
         public bool LetterSent, ResponseSent, MeetingDispatched, MeetingSent, MeetingArrived, MeetingFinished, DirectorReported;
@@ -120,13 +120,22 @@ namespace Reign.Client.Relationships.Campaign
         }
 
         internal bool PreparePlayerMarriageOffer(string id, Hero foreign, Hero playerMatch, Hero leader)
+            => PreparePlayerMarriageOffer(id, foreign, playerMatch, leader, out _);
+
+        private bool PreparePlayerMarriageOffer(string id, Hero foreign, Hero playerMatch, Hero leader, out string reason)
         {
+            reason = "";
             if (_marriageOffers.ContainsKey(id)) return true;
-            if (_marriageOffers.Values.Any(o => o.Outstanding) || leader?.Clan == null || leader.Clan.Leader != leader
-                || foreign?.Clan != leader.Clan || playerMatch?.Clan != Clan.PlayerClan || leader.Clan == Clan.PlayerClan
-                || !SuitableWeddingPair(playerMatch, foreign)) return false;
+            if (_marriageOffers.Values.Any(o => o.Outstanding)) { reason = "outstanding_offer"; return false; }
+            if (leader?.Clan == null || leader.Clan.Leader != leader) { reason = "leader_unavailable"; return false; }
+            if (foreign?.Clan != leader.Clan || playerMatch?.Clan != Clan.PlayerClan || leader.Clan == Clan.PlayerClan)
+            {
+                reason = "clan_mismatch";
+                return false;
+            }
+            if (!SuitableWeddingPair(playerMatch, foreign, out reason)) return false;
             var terms = QuotePlayerMarriage(id, playerMatch, foreign, leader);
-            if (terms == null) return false;
+            if (terms == null) { reason = "no_feasible_terms"; return false; }
             var offer = new ReignPlayerMarriageOffer
             {
                 Id = id, LeaderId = leader.StringId, PlayerMatchId = playerMatch.StringId, ProspectId = foreign.StringId,
@@ -297,8 +306,10 @@ namespace Reign.Client.Relationships.Campaign
             bool correctLeader = leader != null && leader.Clan?.Leader == leader && second?.Clan == leader.Clan;
             bool accepted = offer.Response == "accept";
             ReignWedding wedding = null;
+            string reason = correctLeader ? "clan_mismatch" : "leader_unavailable";
             bool booked = accepted && correctLeader && first?.Clan == Clan.PlayerClan
-                && RequestWedding(offer.Id, first, second, offer.Terms, offer.LeaderId, ArrangedMarriagePolicy.SuccessRelation, out wedding);
+                && RequestWedding(offer.Id, first, second, offer.Terms, offer.LeaderId, ArrangedMarriagePolicy.SuccessRelation, out wedding, out reason);
+            if (accepted && !booked) offer.UnavailableReason = reason;
             if (booked) wedding.DirectorAction = offer.DirectorOffer && !offer.DirectorReported;
             offer.State = booked ? "accepted" : accepted ? "unavailable" : "refused";
             if (!accepted && leader != null) ApplyPlayerMarriageRelation(offer.LeaderId, ArrangedMarriagePolicy.PlayerRefusalRelation);

@@ -62,6 +62,16 @@ namespace Reign.Client.WorldSimulation.Actions
                     c.DisplayText = subject + "support me when I declare rebellion against "
                         + Label(d.Parameters.First(p => p.Key == "terms.challengedRulerId"), c) + ", ruler of "
                         + Label(d.Parameters.First(p => p.Key == "actorKingdomId"), c);
+                else if (ReignRulerRecruitment.IsAction(c.ActionId))
+                {
+                    var realm = Label(d.Parameters.First(p => p.Key == "targetKingdomId"), c);
+                    var grant = ReignActionService.Arg(c, "terms.signingGrant", "0");
+                    c.DisplayText = c.ActionId == ReignRulerRecruitment.Mercenary
+                        ? "Mercenary service for " + realm + " at "
+                            + ReignActionService.Arg(c, "terms.awardMultiplier") + " denars per influence"
+                        : "Oath of fealty to " + realm
+                            + (grant == "0" ? "" : " with a signing grant of " + grant + " denars");
+                }
                 else if (c.ActionId.StartsWith("give.", StringComparison.Ordinal))
                 {
                     string quantity = ReignActionService.Arg(c, "quantity", "1");

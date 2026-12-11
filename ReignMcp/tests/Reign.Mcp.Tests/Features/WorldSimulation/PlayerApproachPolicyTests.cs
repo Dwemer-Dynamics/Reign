@@ -110,6 +110,38 @@ public sealed class PlayerApproachPolicyTests
         Assert.Equal(3, PlayerApproachPolicy.NeglectLevel(8));
     }
     [Theory]
+    [InlineData(1, 11)]
+    [InlineData(2, 16)]
+    [InlineData(3, 21)]
+    [InlineData(4, 29)]
+    public void JealousyScalesTheRoundedChanceBySeverity(int level, int expected)
+    {
+        Assert.Equal(5, PlayerApproachPolicy.SharedDayInterval(61, 42));
+        Assert.Equal(expected, PlayerApproachPolicy.NeglectApproachChance(61, 42, 50, level, 28, 3));
+        Assert.Equal(0, PlayerApproachPolicy.NeglectApproachChance(61, 42, 50, level, 28, 2));
+    }
+
+    [Theory]
+    [InlineData(91109, 6.2937, 3, 16, 20, 20, true)]
+    [InlineData(91114, 10.4895, 5, 19, 50, 28, false)]
+    [InlineData(91119, 3.2967, 2, 28, 40, 0, false)]
+    public void TemurtaiChecksUseTheRecordedPrimaryDaysAndAffinity(int day, double score, int primaryDays,
+        int affinity, int roll, int expected, bool approached)
+    {
+        int chance = PlayerApproachPolicy.NeglectApproachChance(61, 42, 50, PlayerApproachPolicy.NeglectLevel(score), affinity, primaryDays);
+        Assert.Equal(expected, chance);
+        Assert.True((roll <= chance) == approached, $"Unexpected approach outcome on day {day}.");
+    }
+
+    [Fact] public void DifferentRivalsCannotSupplyTheMinimumForEachOther()
+    {
+        int[] days = { 2, 1, 1, 1 };
+        double score = PlayerApproachPolicy.NeglectScore(days, 61, 42);
+        Assert.Equal(3.2967, score, 6);
+        Assert.Equal(2, PlayerApproachPolicy.NeglectLevel(score));
+        Assert.Equal(0, PlayerApproachPolicy.NeglectApproachChance(61, 42, 50, 2, 28, days.Max()));
+    }
+    [Theory]
     [InlineData(0, 20)] [InlineData(19, 20)] [InlineData(50, 20)]
     [InlineData(99, 20)] [InlineData(100, 25)] [InlineData(200, 25)]
     public void HealthyPartySizeHasExactPatrolThresholds(int members, int chance) => Assert.Equal(chance, PlayerApproachPolicy.PatrolApproachChance(members));
@@ -143,8 +175,10 @@ public sealed class PlayerApproachPolicyTests
     }
     [Fact] public void NeglectAndPassingConsequencesRespectCaps()
     {
-        Assert.Equal(0, PlayerApproachPolicy.NeglectApproachChance(100, 0, 100, 0, 100));
-        Assert.Equal(80, PlayerApproachPolicy.NeglectApproachChance(100, 0, 100, 4, 100));
+        Assert.Equal(0, PlayerApproachPolicy.NeglectApproachChance(100, 0, 100, 0, 100, 3));
+        Assert.Equal(40, PlayerApproachPolicy.NeglectApproachChance(100, 0, 100, 4, 100, 5));
+        Assert.Equal(1, PlayerApproachPolicy.NeglectApproachChance(0, 100, 0, 1, 0, 3));
+        Assert.Equal(4, PlayerApproachPolicy.NeglectApproachChance(0, 100, 47, 1, 15, 3)); // 13.55 rounds to 14, then 3.5 to 4.
         Assert.Equal(8, PlayerApproachPolicy.NeglectRefusalPenalty(4, 100, 0));
         Assert.Equal(1, PlayerApproachPolicy.NeglectRefusalPenalty(1, 0, 100));
         Assert.Equal(5, PlayerApproachPolicy.PassingPenalty(100, 100, 0));

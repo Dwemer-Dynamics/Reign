@@ -1,5 +1,6 @@
 using Reign.Core.Contracts.Actions;
 using Reign.Core.Contracts.Family;
+using System.Diagnostics;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Text.Json;
@@ -120,6 +121,103 @@ public sealed class PregnancyContextTests
         Assert.Empty(PregnancyContextPolicy.SelfPrompt(f)); Assert.NotEmpty(PregnancyContextPolicy.ExposureError(f, Knowledge(true), "mother", true));
         Assert.Equal("father", f.BiologicalFatherId); Assert.Equal("husband", f.LegalFatherId);
     }
+
+    [Fact]
+    public async Task KnowledgeAcceptanceResolvesOnlyMatchingMothersAndPreservesFirstActiveRecord()
+    {
+        // Exercise the client method and active predicate with a counting substitute for the native roster.
+        string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(),
+            "Reign/src/Modules/Characters/Campaign/ReignFamilyPregnancyContext.cs"));
+        string Slice(string from, string until)
+        {
+            int start = source.IndexOf(from, StringComparison.Ordinal);
+            Assert.True(start >= 0, "Missing " + from);
+            int end = source.IndexOf(until, start, StringComparison.Ordinal);
+            Assert.True(end > start, "Missing " + until);
+            return source[start..end];
+        }
+        string probe = $$$"""
+            using System;
+            using System.Collections.Generic;
+            using System.Linq;
+            using Newtonsoft.Json;
+            using Newtonsoft.Json.Linq;
+            public class KnowledgeProbe
+            {
+                internal class ReignConceptionRecord
+                {
+                    public string ConceptionId, MotherId, Status = "active", KnowledgeJson = "unchanged";
+                }
+                static class ReignActionService
+                {
+                    public static int Calls;
+                    public static KnowledgeProbe HeroById(string id)
+                    {
+                        Calls++;
+                        return id == "gone" ? null : new KnowledgeProbe { IsPregnant = id != "delivered" };
+                    }
+                }
+                public bool IsPregnant { get; set; }
+                readonly List<ReignConceptionRecord> _conceptions = new List<ReignConceptionRecord>();
+                readonly List<ReignConceptionRecord> _nativePregnancyContexts = new List<ReignConceptionRecord>();
+                {{{Slice("internal IEnumerable<ReignConceptionRecord> PregnancyRecords", "internal bool IsPregnancyStatusVisible")}}}
+                {{{Slice("internal void AcceptPregnancyKnowledge(", "internal List<ReignActionOption> PregnancyExposureOptions")}}}
+                public void Run()
+                {
+                    var rows = new JArray();
+                    for (int i = 0; i < 256; i++)
+                    {
+                        _conceptions.Add(new ReignConceptionRecord { ConceptionId = "p" + i, MotherId = "m" + i });
+                        rows.Add(new JObject { ["pregnancyId"] = "p" + i, ["knowledge"] = new JObject { ["observer"] = i } });
+                    }
+                    AcceptPregnancyKnowledge(rows);
+                    if (ReignActionService.Calls != 256 || _conceptions.Where((r, i) =>
+                        JObject.Parse(r.KnowledgeJson).Value<int>("observer") != i).Any()) throw new Exception("Roster lookup budget or row identity");
+
+                    var managed = _conceptions[0];
+                    var native = new ReignConceptionRecord { ConceptionId = "p0", MotherId = "other" };
+                    _nativePregnancyContexts.Add(native);
+                    _conceptions.Insert(0, null);
+                    AcceptPregnancyKnowledge(JArray.Parse(@"[{'pregnancyId':'P0','knowledge':{}}, {'knowledge':{}}]"));
+                    if (ReignActionService.Calls != 256) throw new Exception("Unrelated or missing identity reached the roster");
+                    AcceptPregnancyKnowledge(JArray.Parse(@"[{'pregnancyId':'p0','knowledge':{'first':true}},
+                        {'pregnancyId':'p0','knowledge':{'last':true}},
+                        {'pregnancyId':'p0','knowledge':null}]"));
+                    if (managed.KnowledgeJson != "{\"last\":true}" || native.KnowledgeJson != "unchanged")
+                        throw new Exception("Managed precedence or observer replacement");
+                    managed.MotherId = "delivered";
+                    AcceptPregnancyKnowledge(new JArray(rows[0]));
+                    managed.MotherId = "gone";
+                    native.Status = "ended";
+                    AcceptPregnancyKnowledge(JArray.Parse(@"[{'pregnancyId':'p0','knowledge':{}}]"));
+                    if (managed.KnowledgeJson != "{\"last\":true}" || native.KnowledgeJson != "{\"observer\":0}")
+                        throw new Exception("Stale or ended pregnancy");
+                }
+            }
+            """;
+        var startInfo = new ProcessStartInfo("pwsh")
+        {
+            UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true,
+            RedirectStandardOutput = true, RedirectStandardError = true
+        };
+        foreach (string argument in new[] { "-NoProfile", "-NonInteractive", "-Command", """
+            $ErrorActionPreference = 'Stop'
+            $refs = @((Get-ChildItem -LiteralPath (Join-Path $PSHOME 'ref') -Filter '*.dll' -File).FullName)
+            $refs += (Join-Path $PSHOME 'Newtonsoft.Json.dll')
+            Add-Type -TypeDefinition ([Console]::In.ReadToEnd()) -ReferencedAssemblies $refs -CompilerOptions '/nowarn:CS1701'
+            [KnowledgeProbe]::new().Run()
+            """ })
+            startInfo.ArgumentList.Add(argument);
+        using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("Could not start the knowledge probe.");
+        Task<string> output = process.StandardOutput.ReadToEndAsync(), error = process.StandardError.ReadToEndAsync();
+        await process.StandardInput.WriteAsync(probe);
+        process.StandardInput.Close();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+        try { await process.WaitForExitAsync(timeout.Token); }
+        catch (OperationCanceledException) { process.Kill(true); await process.WaitForExitAsync(); throw new TimeoutException("Knowledge probe timed out."); }
+        Assert.True(process.ExitCode == 0, (await output) + (await error));
+    }
+
     [Fact]
     public void LicensedNativeAssemblyRetainsReadOnlyScheduleBinding()
     {

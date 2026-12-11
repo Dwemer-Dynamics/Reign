@@ -106,39 +106,59 @@ namespace Reign.Client.Relationships.Campaign
         }
 
         private bool SuitableWeddingPair(Hero first, Hero second, string owner = "")
+            => SuitableWeddingPair(first, second, out _, owner);
+
+        private bool SuitableWeddingPair(Hero first, Hero second, out string reason, string owner = "")
         {
-            if (first == null || second == null || !first.IsAlive || !second.IsAlive || first.IsPrisoner || second.IsPrisoner
-                || first.Spouse != null || second.Spouse != null || first.Clan == null || second.Clan == null
-                || first.Clan.IsEliminated || second.Clan.IsEliminated
-                || FactionManager.IsAtWarAgainstFaction(first.MapFaction, second.MapFaction)) return false;
+            if (first == null || second == null) { reason = "missing_spouse_candidate"; return false; }
+            if (!first.IsAlive || !second.IsAlive) { reason = "candidate_not_alive"; return false; }
+            if (first.IsPrisoner) { reason = "first_candidate_prisoner"; return false; }
+            if (second.IsPrisoner) { reason = "second_candidate_prisoner"; return false; }
+            if (first.Spouse != null || second.Spouse != null) { reason = "already_married"; return false; }
+            if (first.Clan == null || second.Clan == null) { reason = "missing_clan"; return false; }
+            if (first.Clan.IsEliminated || second.Clan.IsEliminated) { reason = "clan_eliminated"; return false; }
+            if (FactionManager.IsAtWarAgainstFaction(first.MapFaction, second.MapFaction)) { reason = "factions_at_war"; return false; }
             string previous = _completingWedding;
             try
             {
                 _completingWedding = owner;
-                return TaleWorlds.CampaignSystem.Campaign.Current.Models.MarriageModel.IsCoupleSuitableForMarriage(first, second);
+                bool eligible = TaleWorlds.CampaignSystem.Campaign.Current.Models.MarriageModel.IsCoupleSuitableForMarriage(first, second);
+                reason = eligible ? "" : "native_model_rejected";
+                return eligible;
             }
             finally { _completingWedding = previous; }
         }
 
         internal bool RequestWedding(string id, Hero first, Hero second, ActionAgreement terms, string leaderId, int leaderGain, out ReignWedding match, bool trustedConsideration = false, bool legacyPreparation = false)
+            => RequestWedding(id, first, second, terms, leaderId, leaderGain, out match, out _, trustedConsideration, legacyPreparation);
+
+        private bool RequestWedding(string id, Hero first, Hero second, ActionAgreement terms, string leaderId, int leaderGain,
+            out ReignWedding match, out string reason, bool trustedConsideration = false, bool legacyPreparation = false)
         {
+            reason = "";
             match = Wedding(id);
             if (match != null)
-                return match.FirstId == first?.StringId && match.SecondId == second?.StringId
+            {
+                bool same = match.FirstId == first?.StringId && match.SecondId == second?.StringId
                     && match.TermsHash == (terms?.TermsHash() ?? "");
-            if (!WeddingFeatureReady || string.IsNullOrWhiteSpace(id)) return false;
+                if (!same) reason = "booking_identity_mismatch";
+                return same;
+            }
+            if (!WeddingFeatureReady) { reason = "weddings_unavailable"; return false; }
+            if (string.IsNullOrWhiteSpace(id)) { reason = "missing_booking_id"; return false; }
             if (legacyPreparation)
             {
                 if (first?.Clan == null || second?.Clan == null || first.Clan != Clan.PlayerClan
                     || !first.IsAlive || !second.IsAlive || first.Spouse != null || second.Spouse != null
-                    || ReservedForWedding(first) || ReservedForWedding(second)) return false;
+                    || ReservedForWedding(first) || ReservedForWedding(second)) { reason = "legacy_pair_unavailable"; return false; }
             }
-            else if (!SuitableWeddingPair(first, second)) return false;
+            else if (!SuitableWeddingPair(first, second, out reason)) return false;
             var receivingClan = TaleWorlds.CampaignSystem.Campaign.Current.Models.MarriageModel.GetClanAfterMarriage(first, second);
-            if (receivingClan == null) return false;
+            if (receivingClan == null) { reason = "missing_receiving_clan"; return false; }
             try { ReignWeddingBargain.Check(terms, first, second, trustedConsideration); }
             catch (InvalidOperationException ex)
             {
+                reason = (ex as ReignWeddingBargain.Rejection)?.ReasonCode ?? "consideration_unavailable";
                 ReignLog.Warn("Wedding bargain preflight rejected " + id + ": " + ex.Message);
                 return false;
             }
@@ -453,7 +473,10 @@ namespace Reign.Client.Relationships.Campaign
                 var receipts = new JArray(pending.Select(WeddingDirectorReceipt));
                 foreach (var offer in offers)
                     receipts.Add(new JObject { ["directorActionId"] = offer.Id, ["status"] = offer.State == "refused" ? "player_refused" : "obsolete",
-                        ["worldDay"] = WeddingNow, ["timelineId"] = timeline });
+                        ["worldDay"] = WeddingNow, ["timelineId"] = timeline, ["offeredDay"] = offer.OfferedDay,
+                        ["stage"] = offer.State == "unavailable" ? "wedding_reservation" : "offer_response",
+                        ["reasonCode"] = offer.State == "unavailable" ? (string.IsNullOrEmpty(offer.UnavailableReason)
+                            ? "match_unavailable" : offer.UnavailableReason) : offer.State });
                 var result = await ReignRelationshipDirectorClient.ReportRelationshipDirectorActionsAsync(receipts).ConfigureAwait(false);
                 await ReignMainThread.InvokeAsync(() =>
                 {

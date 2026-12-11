@@ -62,6 +62,7 @@ namespace Reign.Client.Rebellion.Campaign
         private readonly List<ForeignBackingBatch> _pendingBackingUpdates = new List<ForeignBackingBatch>();
         private const int ResolvedProjectionBatchSize = 32;
         private readonly Dictionary<string, float> _mirroredResolutions = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, JObject> _mirroredActiveReports = new Dictionary<string, JObject>(StringComparer.OrdinalIgnoreCase);
         private Func<bool> _resolvedProjectionOwner;
         private volatile bool _resolvedProjectionPending;
         private DateTime _nextResolvedProjectionAttempt;
@@ -153,6 +154,7 @@ namespace Reign.Client.Rebellion.Campaign
             {
                 _resolvedProjectionOwner = null;
                 _mirroredResolutions?.Clear();
+                _mirroredActiveReports?.Clear();
                 _nextResolvedProjectionAttempt = DateTime.MinValue;
                 CloseResolvedPreparationPlots(_plots, _movements);
             }
@@ -224,6 +226,7 @@ namespace Reign.Client.Rebellion.Campaign
             if (_resolvedProjectionOwner == null || !_resolvedProjectionOwner())
             {
                 _mirroredResolutions.Clear();
+                _mirroredActiveReports.Clear();
                 _resolvedProjectionOwner = null;
                 var fence = ReignServerClient.RequestFence.Capture();
                 string origin = ResolvedProjectionOrigin();
@@ -233,19 +236,67 @@ namespace Reign.Client.Rebellion.Campaign
             }
 
             float worldDay = CurrentDay();
-            var ready = _movements.Where(movement => !string.IsNullOrWhiteSpace(movement?.MovementId))
+            var unique = _movements.Where(movement => !string.IsNullOrWhiteSpace(movement?.MovementId))
                 .GroupBy(movement => movement.MovementId, StringComparer.OrdinalIgnoreCase)
-                .Where(group => group.Count() == 1).Select(group => group.Single())
+                .Where(group => group.Count() == 1).Select(group => group.Single()).ToList();
+            var ready = unique
                 .Where(movement => Same(movement.Stage, "resolved") && Same(movement.ExecutionPhase, "verified")
                     && movement.ResolutionApplied && !movement.JudgmentsPending
                     && movement.UpdatedDay >= 0f && movement.UpdatedDay <= worldDay
                     && movement.CooldownUntilDay >= movement.UpdatedDay && !float.IsInfinity(movement.CooldownUntilDay)
                     && (!_mirroredResolutions.TryGetValue(movement.MovementId, out float day) || day != movement.UpdatedDay))
                 .Take(ResolvedProjectionBatchSize).ToList();
-            if (ready.Count == 0) return;
-
             _resolvedProjectionPending = true;
-            _ = MirrorResolvedRebellionsAsync(ready, worldDay, _resolvedProjectionOwner);
+            if (ready.Count > 0)
+                _ = MirrorResolvedRebellionsAsync(ready, worldDay, _resolvedProjectionOwner);
+            else
+                _ = MirrorActiveReportsAsync(unique, _resolvedProjectionOwner);
+        }
+
+        // A terminal backing decision can stop normal evaluations permanently. Reuse the
+        // save-aligned, single-flight projection tick without requesting another decision.
+        private async Task MirrorActiveReportsAsync(List<ReignRebellionMovementRecord> movements, Func<bool> ownsProjection)
+        {
+            try
+            {
+                var active = movements.Where(IsCivilWar).ToList();
+                foreach (string id in _mirroredActiveReports.Keys.Where(id => !active.Any(x => Same(x.MovementId, id))).ToList())
+                    _mirroredActiveReports.Remove(id);
+                if (active.Count == 0) return;
+                var clans = Clan.All.Where(x => x != null).ToLookup(x => x.StringId, StringComparer.OrdinalIgnoreCase);
+                var reports = new JArray();
+                foreach (var movement in active)
+                {
+                    JObject report = ReignRebellionServerClient.ActiveReport(movement, MembersOf(movement), clans);
+                    if (report == null || (_mirroredActiveReports.TryGetValue(movement.MovementId, out var prior)
+                        && JToken.DeepEquals(report, prior))) continue;
+                    reports.Add(report);
+                    if (reports.Count == ResolvedProjectionBatchSize) break;
+                }
+                if (reports.Count == 0) return;
+                var accepted = await ReignRebellionServerClient.MirrorActiveReportsAsync(ResolvedProjectionOrigin(),
+                    ReignServices.WorldHistory.SharedActivityGeneration, CampaignTime.Now.ToDays, reports, ownsProjection)
+                    .ConfigureAwait(false);
+                if (accepted == null || accepted.Count == 0) return;
+                await ReignMainThread.InvokeAsync(() =>
+                {
+                    if (!ReferenceEquals(_resolvedProjectionOwner, ownsProjection) || !ownsProjection()) return;
+                    foreach (JObject report in reports)
+                    {
+                        string id = report.Value<string>("movementId");
+                        if (accepted.Contains(id)) _mirroredActiveReports[id] = (JObject)report.DeepClone();
+                    }
+                }).ConfigureAwait(false);
+            }
+            catch (ReignRequestOwnerAbandonedException) { }
+            catch (Exception ex)
+            {
+                ReignLog.Warn("Active rebellion report projection failed: " + ex.Message);
+            }
+            finally
+            {
+                _resolvedProjectionPending = false;
+            }
         }
 
         private static string ResolvedProjectionOrigin() => ReignSaveSyncCoordinator.CurrentVerifiedLoad?.Origin

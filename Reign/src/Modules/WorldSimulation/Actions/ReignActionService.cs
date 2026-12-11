@@ -164,6 +164,12 @@ namespace Reign.Client.Actions
             ReignServices.NpcLives?.BindMeetingArrival(agreement);
             var errors = AgreementRules.Validate(agreement, ReignActionCatalog.Find, Now);
             if (errors.Count > 0) return errors;
+            if (agreement.Clauses.Any(c => ReignRulerRecruitment.IsAction(c.ActionId)))
+            {
+                string error = ReignServices.Relationship?.PreviewRulerAgreement(agreement)
+                    ?? "Ruler recruitment is unavailable.";
+                return error.Length == 0 ? new List<string>() : new List<string> { error };
+            }
             if (agreement.Clauses.Any(c => c.ActionId.StartsWith("marriage.", StringComparison.Ordinal)))
                 return ReignServices.Relationship?.CheckMarriageAction(agreement)
                     ?? new List<string> { "Marriage services are unavailable." };
