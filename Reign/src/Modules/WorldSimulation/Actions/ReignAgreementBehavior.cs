@@ -199,7 +199,7 @@ namespace Reign.Client.WorldSimulation.Actions
 
         private string ReceiveDecisionCore(ActionAgreement offered, ActionDecision decision, string player, string npc, string conversation, AgreementChannel channel)
         {
-            var errors = ActionNegotiation.ValidateDecision(offered, decision, player, npc, conversation, ReignActionService.Now);
+            var errors = ActionNegotiation.ValidateDecision(offered, decision, player, npc, conversation, ReignActionService.Now, channel);
             if (errors.Count > 0) throw new InvalidOperationException(string.Join(" ", errors));
             if (offered != null)
             {
@@ -226,8 +226,8 @@ namespace Reign.Client.WorldSimulation.Actions
             }
             switch (decision.Kind)
             {
-                case "none": return offered == null ? "" : "The NPC has not accepted the proposed action.";
-                case "reject": _offers[offered.Id].State = AgreementState.Rejected; return "Action declined. " + decision.Reason;
+                case "none": return offered == null ? "" : "The offer is still open.";
+                case "reject": _offers[offered.Id].State = AgreementState.Rejected; return "Offer declined.";
                 case "accept":
                     var receipt = ReignActionService.AcceptNpcDecision(offered, "accept", decision.TermsHash);
                     _offers.Remove(offered.Id); return receipt.Message;
@@ -245,7 +245,9 @@ namespace Reign.Client.WorldSimulation.Actions
                     if (proposal.Clauses.Any(clause => ReignRulerRecruitment.IsAction(clause.ActionId)))
                         RegisterRulerRecruitmentOffer(proposal);
                     else _offers[proposal.Id] = proposal;
-                    return "Action offer: " + proposal.Sentence + " Open Alt+A to review, accept or counter.";
+                    string name = ReignActionService.HeroById(npc)?.Name?.ToString() ?? "Your counterpart";
+                    return name + (decision.Kind == "counter" ? " made a counteroffer." : " made an offer.")
+                        + " Press Alt+A to review the terms, accept, decline or counter.";
                 default: throw new InvalidOperationException("Unknown action decision.");
             }
         }

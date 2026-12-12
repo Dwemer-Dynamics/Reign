@@ -4,25 +4,24 @@ namespace Reign.Client.Characters.Campaign
 {
     internal static class ReignDuelModePolicy
     {
-        internal const float DamageMultiplier = 0.05f;
+        private const float TrainingDamageMultiplier = 0.05f;
         internal const float BlockedXpMultiplier = 0.05f;
         internal const float HitXpMultiplier = 0.15f;
 
         internal static float ScaleExperience(float normalXp, bool blocked)
             => IsPositiveFinite(normalXp) ? normalXp * (blocked ? BlockedXpMultiplier : HitXpMultiplier) : 0f;
 
-        internal static float HealthMultiplier(string mode) => IsPractice(mode) ? 1f : DamageMultiplier;
+        internal static float HealthMultiplier(string mode) => IsTrainingTogether(mode) ? TrainingDamageMultiplier : 1f;
 
         internal static float HealthAfterHit(string mode, float health, float nativeNextHealth, float normalDamage)
-            => IsPractice(mode) ? nativeNextHealth : HealthAfterHit(health, nativeNextHealth, normalDamage);
-
-        internal static float HealthAfterHit(float health, float nativeNextHealth, float normalDamage)
         {
+            float multiplier = HealthMultiplier(mode);
+            if (multiplier == 1f) return nativeNextHealth;
             // Preserve native invulnerability/no-damage decisions. Scale before the
             // remaining-health cap, and keep fractional damage for light strikes.
             if (!IsPositiveFinite(health) || !IsPositiveFinite(normalDamage)
                 || float.IsNaN(nativeNextHealth) || nativeNextHealth >= health) return nativeNextHealth;
-            return Math.Max(0f, health - normalDamage * DamageMultiplier);
+            return Math.Max(0f, health - normalDamage * multiplier);
         }
 
         private static bool IsPositiveFinite(float value) => value > 0f && !float.IsInfinity(value);

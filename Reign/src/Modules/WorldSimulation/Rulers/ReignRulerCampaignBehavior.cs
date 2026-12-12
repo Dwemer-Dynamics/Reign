@@ -54,6 +54,7 @@ namespace Reign.Client.WorldSimulation.Rulers
             CampaignEvents.OnSettlementOwnerChangedEvent.AddNonSerializedListener(this, OwnerChanged);
             CampaignEvents.HeroPrisonerTaken.AddNonSerializedListener(this, PrisonerTaken);
             CampaignEvents.HeroPrisonerReleased.AddNonSerializedListener(this, PrisonerReleased);
+            CampaignEvents.AiHourlyTickEvent.AddNonSerializedListener(this, PreferRulerHandover);
             CampaignEvents.HeroKilledEvent.AddNonSerializedListener(this, HeroKilled);
             CampaignEvents.HeroRelationChanged.AddNonSerializedListener(this, NativeExecutionRelationChanged);
         }
@@ -63,6 +64,8 @@ namespace Reign.Client.WorldSimulation.Rulers
             dataStore.SyncData("ReignRulerSystemV1", ref _chunks);
             if (!dataStore.IsLoading) return;
             _captureControls.Clear();
+            _handoverParties.Clear();
+            _nextHandoverParties.Clear();
             _epoch++; _initialized = _networkBusy = _presenting = false; _tick = 0;
             if (_chunks == null || _chunks.Count == 0) { State = new RulerState(); return; }
             var saved = JObject.Parse(ReignSavePayloadCodec.Decode(_chunks));
@@ -98,6 +101,7 @@ namespace Reign.Client.WorldSimulation.Rulers
             OptionsChanged();
             if (!_initialized) { InitializeWorld(); _initialized = true; }
             ReconcileHostileRulerCustody();
+            _nextHandoverParties.Clear();
             if (_relationOutbox.Count > 0 && !_networkBusy) SendRelations(_relationOutbox[0]);
             foreach (var j in State.Judgments.ToList())
             {
@@ -114,7 +118,15 @@ namespace Reign.Client.WorldSimulation.Rulers
                 { CancelForLostCustody(j, prisoner.IsAlive, "cancelled"); continue; }
                 if (j.Stage == RulerJudgmentStage.AwaitingAuthority)
                 {
-                    if (!JudgmentRealmsAtWar(j) || !IsSovereignCustody(holder, victorRealm)) continue;
+                    if (!HandoverWarActive(j))
+                    { ReignRulerPolicy.Cancel(j, "war_ended_before_handover", Day); continue; }
+                    if (Realm(j.DefeatedKingdomId)?.Leader != prisoner)
+                    { ReignRulerPolicy.Cancel(j, "prisoner_no_longer_sovereign", Day); continue; }
+                    if (!IsSovereignCustody(holder, victorRealm))
+                    {
+                        AdvanceRulerHandover(j, prisoner, holder, victorRealm);
+                        continue;
+                    }
                     StartSovereignCustody(j, authority);
                 }
                 if (j.Stage == RulerJudgmentStage.AwaitingDecision && !j.DecisionCustodyConfirmed
@@ -127,6 +139,7 @@ namespace Reign.Client.WorldSimulation.Rulers
                 }
                 if (ReignRulerPolicy.SentenceDue(j, Day) || j.Stage == RulerJudgmentStage.Applying) ApplyJudgment(j);
             }
+            (_handoverParties, _nextHandoverParties) = (_nextHandoverParties, _handoverParties);
         }
         private void InitializeWorld()
         {
@@ -291,7 +304,7 @@ namespace Reign.Client.WorldSimulation.Rulers
             if (prisoner.PartyBelongedToAsPrisoner == custody) QueueRulerJudgment(custody, prisoner);
         }
         private void PrisonerTaken(PartyBase captor, Hero prisoner)
-            => QueueRulerJudgment(captor, prisoner);
+            => QueueRulerJudgment(captor, prisoner, requestHandover: true);
 
         private void ReconcileHostileRulerCustody()
         {
@@ -316,7 +329,7 @@ namespace Reign.Client.WorldSimulation.Rulers
             => realm?.Leader?.IsAlive == true && holder?.MapFaction == realm
                 && (holder.Settlement?.IsFortification == true || holder.MobileParty?.LeaderHero == realm.Leader);
 
-        private void QueueRulerJudgment(PartyBase captor, Hero prisoner)
+        private void QueueRulerJudgment(PartyBase captor, Hero prisoner, bool requestHandover = false)
         {
             if (!Enabled(RulerOptions.Judgments) || ApplyingNative || !Sovereign(prisoner)
                 || !(captor?.MapFaction is Kingdom victor) || victor.IsEliminated || victor.Leader?.IsAlive != true) return;
@@ -329,6 +342,7 @@ namespace Reign.Client.WorldSimulation.Rulers
             if (waiting != null)
             {
                 if (!awaitingHandover) StartSovereignCustody(waiting, victor.Leader);
+                else if (requestHandover) RequestNewCaptureHandover(waiting, prisoner, captor.MobileParty);
                 return;
             }
 
@@ -344,6 +358,7 @@ namespace Reign.Client.WorldSimulation.Rulers
             if (jnew.CivilWar && !Enabled(RulerOptions.CivilWars)) return;
             if (!awaitingHandover) StartSovereignCustody(jnew, victor.Leader);
             State.Judgments.Add(jnew);
+            if (requestHandover && awaitingHandover) RequestNewCaptureHandover(jnew, prisoner, captor.MobileParty);
         }
 
         private bool HasJudgmentForCustody(string prisonerId, string warId, double capturedDay)

@@ -357,6 +357,7 @@ namespace Reign.Client.Dialogue.Integration
                     ["senderId"] = sender.StringId, ["senderName"] = sender.Name.ToString(),
                     ["recipientId"] = recipient.StringId, ["recipientName"] = recipient.Name.ToString(),
                     ["body"] = body, ["source"] = source, ["reason"] = id,
+                    ["composeMarriageInvitation"] = source == "reign_marriage_offer",
                     ["dispatchDay"] = dispatchDay, ["deliveryDay"] = route.DeliveryDay,
                     ["originId"] = route.OriginId, ["destinationId"] = route.DestinationId
                 }).ConfigureAwait(false);

@@ -9,7 +9,7 @@ public sealed class PartyChatSessionRequestTests
     [Theory]
     [InlineData("main", 1)]
     [InlineData("main_recovered_branch", 2)]
-    [InlineData("main_recovered_branch", 8)]
+    [InlineData("main_recovered_branch", 10)]
     public void SerializedSessionRetainsItsTimelineAndEntireAudience(string timeline, int npcCount)
     {
         string[] npcs = Enumerable.Range(0, npcCount).Select(i => "npc_" + i).ToArray();

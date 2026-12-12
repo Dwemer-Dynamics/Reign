@@ -53,6 +53,9 @@ namespace Reign.Client.Dialogue.Integration
                 ReignServices.WorldHistory?.TimelineId ?? "main", npcId);
             if (draft != null && npc?.IsChild == true) throw new InvalidOperationException("Gameplay bargaining requires an adult participant.");
             var behavior = ReignServices.Agreement ?? throw new InvalidOperationException("The explicit action service is unavailable.");
+            // PrepareOffer replaces the saved row when a player sends revised terms.
+            // Retain the predecessor only for explaining that exact exchange.
+            var previous = draft == null ? null : behavior.Offers.FirstOrDefault(a => a.Id == draft.Id);
             ActionAgreement offer;
             ActionReceipt receipt;
             using (partyChat ? ReignDuelService.BindPartyChatDuelAgreement(draft, npc) : null)
@@ -60,6 +63,8 @@ namespace Reign.Client.Dialogue.Integration
             var context = new JObject { ["playerId"] = playerId, ["npcId"] = npcId, ["conversationId"] = contextId,
                 ["worldDay"] = ReignActionService.Now, ["adultParticipant"] = npc?.IsChild != true, ["channel"] = (int)channel };
             if (offer != null) { context["proposal"] = JObject.FromObject(offer); context["termsHash"] = offer.TermsHash(); }
+            if (previous != null && offer != null && ActionNegotiation.IsReplyTo(previous, offer, ReignActionService.Now))
+                context["priorNpcOffer"] = OfferReference(previous);
             if (receipt != null) context["nativeReceipt"] = JObject.FromObject(receipt);
             context["fulfilledPaymentHistory"] = CaptureFulfilledPaymentHistory(playerId, npcId);
             // Actual saved journals, distinct from model proposals and queue rows.
@@ -82,14 +87,26 @@ namespace Reign.Client.Dialogue.Integration
             };
             if (draft != null && AgreementRules.IsPlayerDeclaration(draft) && receipt != null)
                 context["playerDeclaration"] = draft.Sentence;
-            if (npc?.IsChild != true) context["appraisals"] = ReignActionQuotes.Context(playerId, npcId, offer,
-                payload.Value<string>("playerText") ?? payload.Value<string>("text") ?? payload.Value<string>("message") ?? "");
+            string text = payload.Value<string>("playerText") ?? payload.Value<string>("text") ?? payload.Value<string>("message")
+                ?? payload.Value<string>("body") ?? "";
+            if (npc?.IsChild != true) context["appraisals"] = ReignActionQuotes.Context(playerId, npcId, offer, text);
             if (npc?.IsChild != true)
                 context["governmentPetitions"] = ReignServices.Government
                     ?.PetitionNegotiationContext(npc, Hero.MainHero, offer);
             if (offer == null && receipt == null && npc is { IsDead: false, IsChild: false } && playerId != npcId
                 && !string.IsNullOrEmpty(playerId))
+            {
                 context["npcOfferGuide"] = NpcOfferGuide(behavior, npc, playerId, contextId, channel);
+                string request = ActionProposalCues.CurrentRequest(text);
+                if (request.Length > 0)
+                {
+                    context["currentRequestCue"] = true;
+                    var index = payload["actionResolutionIndex"] as JObject;
+                    if (index != null)
+                        context["namedTargets"] = new JArray(ActionProposalCues.NamedTargets(request, TargetRows(index))
+                            .Select(row => new JObject { ["kind"] = row.Kind, ["name"] = row.Name, ["id"] = row.Id }));
+                }
+            }
             if (channel == AgreementChannel.InPerson && !partyChat)
             {
                 var invitations = ReignServices.Relationship?.RulerNegotiationFacts(npc);
@@ -97,6 +114,25 @@ namespace Reign.Client.Dialogue.Integration
             }
             payload["structuredActionProtocolVersion"] = ActionNegotiation.ProtocolVersion;
             payload["structuredActionContext"] = context;
+        }
+
+        private static IEnumerable<(string Kind, string Name, string Id)> TargetRows(JObject index)
+        {
+            foreach (var source in new[] { ("heroes", "hero", "heroStringId"), ("settlements", "settlement", "settlementId"),
+                ("clans", "clan", "clanId"), ("kingdoms", "kingdom", "kingdomId"), ("parties", "party", "partyId") })
+                if (index[source.Item1] is JArray rows)
+                    foreach (var row in rows.OfType<JObject>())
+                        yield return (source.Item2, row.Value<string>("name") ?? "", row.Value<string>(source.Item3) ?? "");
+        }
+
+        private static JObject OfferReference(ActionAgreement offer)
+        {
+            // No reusable signatures or decision identity. Never show a truncated
+            // sentence as a complete set of terms.
+            string terms = ActionComposer.ReviewedTerms(offer);
+            return new JObject { ["revision"] = offer.Revision, ["advancePayment"] = offer.AdvancePayment,
+                ["playerPerspective"] = terms.Length <= 1200 && terms != "." ? terms : "",
+                ["actionIds"] = new JArray(offer.Clauses.Select(clause => clause.ActionId).Distinct().Take(6)) };
         }
 
         // Offer discovery is read-only. Preview throws away the representative draft;
@@ -133,8 +169,9 @@ namespace Reign.Client.Dialogue.Integration
             if (npc.Gold > 0) Discover("give.gold", "quantity", "1");
             var pending = behavior.Offers.Where(offer => ActionNegotiation.IsPendingNpcOffer(offer,
                     playerId, npc.StringId, conversationId, channel, now))
+                .Where(offer => !TavernHouseVisitAction.Contains(offer))
                 .OrderByDescending(offer => offer.CreatedDay).ThenBy(offer => offer.Id, StringComparer.Ordinal).Take(4)
-                .Select(offer => new JObject { ["actionIds"] = new JArray(offer.Clauses.Select(clause => clause.ActionId).Distinct().Take(6)) });
+                .Select(OfferReference);
             return new JObject { ["schema"] = "reign-npc-offer-guide-v1", ["opportunities"] = opportunities,
                 ["pendingActionPackages"] = new JArray(pending) };
         }
@@ -193,7 +230,8 @@ namespace Reign.Client.Dialogue.Integration
                     throw new InvalidOperationException("The conversation participants changed.");
                 var pendingTavern = context["proposal"]?.ToObject<ActionAgreement>();
                 var candidate = decision.Kind == "propose" || decision.Kind == "counter"
-                    ? ActionNegotiation.CreateProposal(pendingTavern, decision, context.Value<string>("playerId"), context.Value<string>("npcId"), context.Value<string>("conversationId"), ReignActionService.Now)
+                    ? ActionNegotiation.CreateProposal(pendingTavern, decision, context.Value<string>("playerId"), context.Value<string>("npcId"), context.Value<string>("conversationId"), ReignActionService.Now,
+                        (AgreementChannel)(context.Value<int?>("channel") ?? 0))
                     : pendingTavern;
                 if ((TavernHouseVisitAction.Contains(candidate) || TavernHouseVisitAction.Contains(pendingTavern)) && !tavernActions)
                     throw new InvalidOperationException("Visit actions are unavailable outside the dedicated Tavern House conversation.");

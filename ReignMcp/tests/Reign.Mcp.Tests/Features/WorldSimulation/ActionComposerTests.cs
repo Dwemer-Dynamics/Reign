@@ -12,6 +12,84 @@ public sealed class ActionComposerTests
     };
 
     [Fact]
+    public void ReviewingAnNpcOfferProtectsTheWholeReplyAndPreservesSavedTerms()
+    {
+        var offer = Gift();
+        offer.ProposerId = offer.NpcId;
+        offer.State = AgreementState.Counteroffered;
+        offer.Channel = AgreementChannel.Correspondence;
+        offer.Clauses.Add(new() { ActionId = "give.item", ActorId = "npc", RecipientId = "player",
+            DisplayText = "and you will give me 2 Fine Wool on or after campaign day 42",
+            Arguments = new() { ["quantity"] = "2", ["assetId"] = "wool" }, DueDay = 42 });
+        string hash = offer.NpcAcceptedHash = offer.TermsHash();
+        const string expected = "Agreed. I'll give you 100 denars and you will give me 2 Fine Wool on or after campaign day 42.";
+        Assert.Equal(expected, ActionComposer.PlayerSentence(offer));
+        Assert.False(offer.HasBothConsents);
+        Assert.True(AgreementRules.Accept(offer, "player", hash));
+        for (int offset = 0; offset < expected.Length; offset++)
+        {
+            var editor = new ActionComposer();
+            editor.SetText("Before after"); editor.Select(6, 6, 6); editor.Insert(offer);
+            Assert.Equal("Before " + expected + " after", editor.Text);
+            Assert.True(editor.HasValidAttachment);
+            editor.Replace(editor.ActionStart + offset, 1, "");
+            Assert.Null(editor.Draft);
+            Assert.Equal("Before  after", editor.Text);
+        }
+        Assert.Equal(hash, offer.TermsHash());
+        Assert.True(offer.HasBothConsents);
+        Assert.StartsWith("I wish to give you", offer.Sentence);
+    }
+
+    [Fact]
+    public void NpcPaysPlayerAndRevisionCannotReadAsAcceptance()
+    {
+        var offer = Gift();
+        offer.ProposerId = offer.NpcId;
+        offer.Clauses[0].ActorId = "npc";
+        offer.Clauses[0].RecipientId = "player";
+        offer.Clauses[0].DisplayText = "I would like you to give me 100 denars";
+        offer.NpcAcceptedHash = offer.TermsHash();
+        var editor = new ActionComposer();
+        editor.Insert(offer);
+        Assert.Equal("I accept your offer to give me 100 denars.", editor.Text);
+        offer.Revise();
+        Assert.False(editor.HasValidAttachment);
+        Assert.Null(editor.Draft);
+        offer.Clauses[0].Arguments["quantity"] = "120";
+        offer.Clauses[0].DisplayText = "I would like you to give me 120 denars";
+        editor.Insert(offer);
+        Assert.Equal("Could you give me 120 denars instead?", editor.Text);
+        Assert.True(editor.HasValidAttachment);
+        Assert.Empty(offer.NpcAcceptedHash);
+        Assert.Empty(offer.PlayerAcceptedHash);
+    }
+
+    [Fact]
+    public void DiplomaticReplyNamesThePaidKingdomWithoutChangingSignedTerms()
+    {
+        var offer = Gift();
+        offer.ProposerId = offer.NpcId;
+        var first = offer.Clauses[0];
+        first.ActionId = "pay_to_join_war";
+        first.DisplayText = "I wish to pay to join war (Kingdom: Vlandia; Enemy: Battania; Gold: 1200)";
+        offer.Clauses.Add(new() { ActionId = "pay_to_stay_neutral", ActorId = "npc", RecipientId = "player",
+            DisplayText = "and you will pay to stay neutral (Kingdom: Sturgia; Gold: 500) for 30 days" });
+        string hash = offer.NpcAcceptedHash = offer.TermsHash();
+        var editor = new ActionComposer();
+        editor.Insert(offer);
+        Assert.Equal("Agreed. I'll pay the other kingdom to join the war (Kingdom: Vlandia; Enemy: Battania; Gold: 1200) " +
+            "and you will pay the other kingdom to remain neutral (Kingdom: Sturgia; Gold: 500) for 30 days.", editor.Text);
+        Assert.True(editor.HasValidAttachment);
+        Assert.Equal(hash, offer.TermsHash());
+        Assert.StartsWith("I wish to pay to join war", offer.Sentence);
+        Assert.Equal("Pay the other kingdom to join the war", ReignActionLanguage.ChoiceLabel(ReignActionCatalog.Find(first.ActionId)!, true));
+        first.DisplayText = "The envoy wrote 'pay to join war' in the treaty";
+        Assert.StartsWith(first.DisplayText, ActionComposer.ReviewedTerms(offer));
+        Assert.Null(editor.Draft);
+    }
+
+    [Fact]
     public void EveryCharacterDeletionRemovesOnlyTheAttachedSentence()
     {
         string sentence = Gift().Sentence;

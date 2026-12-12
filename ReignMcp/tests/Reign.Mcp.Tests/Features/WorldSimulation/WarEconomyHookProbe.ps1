@@ -38,6 +38,29 @@ function Test-WarProceedsBoundary($instruction,$snapshot) {
     }
     return $true
 }
+function Assert-CommercialGuardCallSites($target,$hook,[string]$nativeName,[string]$wrapperName,[int]$count) {
+    $before=[HarmonyLib.PatchProcessor]::GetOriginalInstructions($target)
+    $after=@($hook.Invoke($null,[object[]]@(,$before)))
+    $rewrites=0
+    for($i=0;$i -lt $before.Count;$i++){
+        $from=$before[$i]
+        $to=$after[$i+$rewrites]
+        if($from.operand -is [Reflection.MethodInfo] -and $from.operand.Name -eq $nativeName){
+            $rewrites++
+            $call=$after[$i+$rewrites]
+            if($to.opcode -ne [Reflection.Emit.OpCodes]::Ldarg_1 -or
+                $call.opcode -ne [Reflection.Emit.OpCodes]::Call -or $call.operand.Name -ne $wrapperName -or
+                $to.labels.Count -ne $from.labels.Count){
+                throw ('Commercial pricing lost the native recipient or a branch at '+$target.Name)
+            }
+        } elseif(-not [object]::ReferenceEquals($from,$to)){
+            throw ('Commercial pricing rewrote unrelated native IL at '+$target.Name)
+        }
+    }
+    if($rewrites -ne $count -or $after.Count -ne ($before.Count+$count)){
+        throw ('Wrong commercial guard quote count at '+$target.Name)
+    }
+}
 $medicalBinding=$false;$medicalRosterConservation=$false
 $caravanSettlementBinding=$false;$caravanQuarantineScope=$false;$quietTownTradeBinding=$false;$siegeUpkeepBinding=$false
 $nativeRewriteNegativeControls=$false
@@ -121,7 +144,20 @@ try {
     [ordered]@{schema='reign-market-opinion-binding-v1';nativeCallEdges=3;marketEquipmentOverload=$true;volunteerSentinel=-101;fixtureLoaded=$true;nativeCampaignObserved=$false} |
         ConvertTo-Json | Set-Content -LiteralPath (Join-Path $EvidenceDirectory 'market-opinion-hooks.json') -Encoding UTF8
     $registered=$patches.GetField('HookTargets',$static).GetValue($null)
-    if($registered.Count -ne 63){throw 'Expected 63 exact economy hooks; setup failed.'}
+    if($registered.Count -ne 67){throw 'Expected 67 exact economy hooks; setup failed.'}
+    $recruitment=$campaign.GetType('TaleWorlds.CampaignSystem.CampaignBehaviors.RecruitmentCampaignBehavior',$true)
+    $upgradeBehavior=$campaign.GetType('TaleWorlds.CampaignSystem.CampaignBehaviors.PartyUpgraderCampaignBehavior',$true)
+    $upgradeModel=$campaign.GetType('TaleWorlds.CampaignSystem.GameComponents.DefaultPartyTroopUpgradeModel',$true)
+    $guardSites=@(
+        @{Target=$recruitment.GetMethod('CheckRecruiting',$instance); Hook='CaravanRecruitmentQuoteTranspiler'; Native='GetTroopRecruitmentCost'; Wrapper='RecruitmentPriceForParty'; Count=2}
+        @{Target=$recruitment.GetMethod('ApplyInternal',$instance); Hook='CaravanRecruitmentPaymentTranspiler'; Native='GetTroopRecruitmentCost'; Wrapper='RecruitmentPriceForParty'; Count=1}
+        @{Target=$upgradeModel.GetMethod('GetGoldCostForUpgrade',$instance); Hook='CaravanUpgradeQuoteTranspiler'; Native='GetTroopRecruitmentCost'; Wrapper='UpgradeRecruitmentPriceForParty'; Count=2}
+        @{Target=$upgradeBehavior.GetMethod('GetPossibleUpgradeTargets',$instance); Hook='CaravanUpgradeBudgetTranspiler'; Native='GetCharacterWage'; Wrapper='UpgradeBudgetUnitWage'; Count=4}
+    )
+    foreach($site in $guardSites){
+        if($registered[$site.Hook] -ne $site.Target){throw ('Commercial pricing is missing '+$site.Hook)}
+        Assert-CommercialGuardCallSites $site.Target ($patches.GetMethod($site.Hook,$static)) $site.Native $site.Wrapper $site.Count
+    }
     $siegeFoodBehavior=$campaign.GetType('TaleWorlds.CampaignSystem.CampaignBehaviors.FoodConsumptionBehavior',$true)
     $siegeMobileParty=$campaign.GetType('TaleWorlds.CampaignSystem.Party.MobileParty',$true)
     $feedingMethod=$siegeFoodBehavior.GetMethod('PartyConsumeFood',$instance)
@@ -975,7 +1011,7 @@ public static class ReignFinanceStanceFixture
         [ordered]@{schema='reign-naval-funding-binding-v1';binding=$navalFundingBinding;hooks=$navalFundingHooks;nativeShipReferenceContainer=$navalAcquisitionIdentity;campaignMutations=0;nativeGameplayAcceptance=$false;medicalDischargeBinding=$medicalBinding;medicalRosterConservation=$medicalRosterConservation} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $EvidenceDirectory 'naval-funding.json') -Encoding UTF8
         $patches.GetMethod('ApplyNavalRecruitment',$static).Invoke($null,@()) | Out-Null
         $navalTarget=$naval.GetType('NavalDLC.CampaignBehaviors.ShipTradeCampaignBehavior',$true).GetMethod('OnSettlementEntered',$instance)
-        if($registered.Count -ne 68 -or $registered['NavalGarrisonTranspiler'] -ne $navalTarget){throw 'Late naval economy bindings are incomplete.'}
+        if($registered.Count -ne 73 -or $registered['NavalGarrisonTranspiler'] -ne $navalTarget){throw 'Late naval economy bindings are incomplete.'}
         $navalWageMethod=$naval.GetType('NavalDLC.GameComponents.NavalDLCClanFinanceModel',$true).GetMethod('AddPartyExpense',$instance)
         if($registered['NavalLeaderlessWageStoreTranspiler'] -ne $navalWageMethod){throw 'Late naval leaderless wage source is uncovered.'}
         Test-LeaderlessStoreRewrite $navalWageMethod
@@ -1029,13 +1065,20 @@ public static class ReignFinanceStanceFixture
         if(@($info.Transpilers | Where-Object {$_.owner -eq $owner -and $_.PatchMethod.Name -eq 'NavalGarrisonTranspiler'}).Count -ne 1){throw 'Naval hook duplicated or missing.'}
         $targets+=,$navalTarget;$bound++
         $navalDiagnostics=$patches.GetMethod('BuildDiagnostics',$static).Invoke($null,@())
-        if(-not [bool]$navalDiagnostics['allHooksHealthy'].Value -or [int]$navalDiagnostics['expectedHookCount'].Value -ne 68 -or
-           -not [bool]$navalDiagnostics['kingdomWageModifierHook'].Value){throw 'Late naval hook diagnostics are stale.'}
+        if(-not [bool]$navalDiagnostics['allHooksHealthy'].Value -or [int]$navalDiagnostics['expectedHookCount'].Value -ne 73 -or
+           -not [bool]$navalDiagnostics['kingdomWageModifierHook'].Value -or
+           -not [bool]$navalDiagnostics['commercialGuardPricingHook'].Value){throw 'Late naval hook diagnostics are stale.'}
         $navalWageTarget=$naval.GetType('NavalDLC.GameComponents.NavalDLCPartyWageModel',$true).GetMethod('GetTotalWage',$instance)
         $wageInfo=[HarmonyLib.Harmony]::GetPatchInfo($navalWageTarget)
         $wageHooks=@($wageInfo.Postfixes | Where-Object {$_.owner -eq $owner -and $_.PatchMethod.Name -eq 'NavalKingdomWagePostfix'})
         if($registered['NavalKingdomWagePostfix'] -ne $navalWageTarget -or $wageHooks.Count -ne 1 -or $wageHooks[0].priority -ne [HarmonyLib.Priority]::Last){throw 'Kingdom wage adjustment missed the final War Sails wage quote.'}
         $targets+=,$navalWageTarget;$bound++
+        $navalGuardHooks=@($wageInfo.Transpilers | Where-Object {$_.owner -eq $owner -and $_.PatchMethod.Name -eq 'NavalCommercialWageTranspiler'})
+        if($registered['NavalCommercialWageTranspiler'] -ne $navalWageTarget -or $navalGuardHooks.Count -ne 1){
+            throw 'The War Sails perk composition still reads Reign unit rates for commercial parties.'
+        }
+        Assert-CommercialGuardCallSites $navalWageTarget $navalGuardHooks[0].PatchMethod 'get_TroopWage' 'CommercialOrExistingUnitWage' 1
+        $bound++
         $perkType=$naval.GetType('NavalDLC.CharacterDevelopment.NavalPerks+Boatswain',$true)
         if($null -eq $perkType.GetProperty('ShipwrightsHand',$static)){throw 'Naval fixture perk binding changed.'}
         $navalName='NavalDLCVillageProductionCalculatorModel'
@@ -1160,6 +1203,90 @@ public static class ReignFinanceStanceFixture
     $fieldUnit=$client.GetType('Reign.Client.WorldSimulation.Economy.ReignWarEconomyOptions',$true).GetMethod('UnitWage',$static)
     $fieldSites=@(for($qi=0;$qi -lt $quarterRewritten.Count;$qi++){if($quarterRewritten[$qi].operand -eq $fieldUnit){$qi}})
     if($fieldSites.Count -ne 1 -or $quarterRewritten[$fieldSites[0]-1].opcode -ne [Reflection.Emit.OpCodes]::Ldarg_1 -or $quarterRewritten[$fieldSites[0]+3].opcode -ne [Reflection.Emit.OpCodes]::Mul){throw 'Field wage helper did not replace only the regular quote before count multiplication.'}
+    # Exercise the actual stock and Reign quote methods with synthetic objects.
+    # Only Campaign-backed tier lookup and the ambient legacy getter are stubbed.
+    Add-Type -TypeDefinition @'
+public static class ReignCommercialGuardFixture
+{
+    public static int Tier;
+    public static int AmbientUnitWage;
+    public static bool ReadTier(ref int __result) { __result = Tier; return false; }
+    public static bool ReadAmbientWage(ref int __result) { __result = AmbientUnitWage; return false; }
+}
+'@
+    $guardOwner=[HarmonyLib.Harmony]::new('com.bannerlordreign.isolated.commercial-guard-prices')
+    $gameTextField=[TaleWorlds.Core.GameTexts].GetField('_gameTextManager',$static)
+    $beforeTexts=$gameTextField.GetValue($null)
+    try {
+        $gameTextField.SetValue($null,[TaleWorlds.Core.GameTextManager]::new())
+        $guardType=[TaleWorlds.CampaignSystem.CharacterObject]
+        $guardOwner.Patch($guardType.GetProperty('Tier').GetGetMethod(),
+            [HarmonyLib.HarmonyMethod]::new([ReignCommercialGuardFixture].GetMethod('ReadTier')),$null,$null,$null) | Out-Null
+        $guardOwner.Patch($quarterGetter,
+            [HarmonyLib.HarmonyMethod]::new([ReignCommercialGuardFixture].GetMethod('ReadAmbientWage')),$null,$null,$null) | Out-Null
+        $guard=[Runtime.Serialization.FormatterServices]::GetUninitializedObject($guardType)
+        $guardType.GetField('_occupation',$instance).SetValue($guard,[TaleWorlds.CampaignSystem.Occupation]::CaravanGuard)
+        $nativeWage=[TaleWorlds.CampaignSystem.GameComponents.DefaultPartyWageModel]::new()
+        $reignWage=[Runtime.Serialization.FormatterServices]::GetUninitializedObject($reignWageTarget.DeclaringType)
+        $commercial=[Runtime.Serialization.FormatterServices]::GetUninitializedObject($siegeMobileParty)
+        $siegeMobileParty.GetProperty('IsCaravan',$instance).SetValue($commercial,$true,$null)
+        $military=[Runtime.Serialization.FormatterServices]::GetUninitializedObject($siegeMobileParty)
+        $siegeMobileParty.GetProperty('IsGarrison',$instance).SetValue($military,$true,$null)
+        $partyBaseType=[TaleWorlds.CampaignSystem.Party.PartyBase]
+        $commercialBase=[Runtime.Serialization.FormatterServices]::GetUninitializedObject($partyBaseType)
+        $partyBaseType.GetProperty('MobileParty',$instance).SetValue($commercialBase,$commercial,$null)
+        $militaryBase=[Runtime.Serialization.FormatterServices]::GetUninitializedObject($partyBaseType)
+        $partyBaseType.GetProperty('MobileParty',$instance).SetValue($militaryBase,$military,$null)
+        $wageOptions=$fieldUnit.DeclaringType
+        $navalUnit=$wageOptions.GetMethod('CommercialOrExistingUnitWage',$static)
+        $upgradeBudget=$wageOptions.GetMethod('UpgradeBudgetUnitWage',$static)
+        $hirePrice=$patches.GetMethod('RecruitmentPriceForParty',$static)
+        $upgradePrice=$patches.GetMethod('UpgradeRecruitmentPriceForParty',$static)
+        if(-not $patches.GetMethod('AutomaticUpgradePrefix',$static).Invoke($null,[object[]]@($commercialBase,$null))){
+            throw 'A commercial upgrade was blocked by the military reserve.'
+        }
+        foreach($guardCase in @(@(21,4,8,600),@(26,5,12,1200))){
+            # CharacterObject overrides only the getter. Non-heroes read BasicCharacterObject.Level.
+            [TaleWorlds.Core.BasicCharacterObject].GetProperty('Level').SetValue($guard,[int]$guardCase[0],$null)
+            if ($guard.Level -ne $guardCase[0]) { throw 'The native guard did not retain its fixture level.' }
+            [ReignCommercialGuardFixture]::Tier=[int]$guardCase[1]
+            $stockWage=[int]$guardCase[2]
+            $nativeHire=[int]$guardCase[3]
+            [ReignCommercialGuardFixture]::AmbientUnitWage=$reignWage.GetCharacterWage($guard)
+            if($nativeWage.GetCharacterWage($guard) -ne $stockWage -or
+                $fieldUnit.Invoke($null,[object[]]@($guard,$commercial)) -ne $stockWage -or
+                $navalUnit.Invoke($null,[object[]]@($guard,$commercial)) -ne $stockWage -or
+                $upgradeBudget.Invoke($null,[object[]]@($reignWage,$guard,$commercialBase)) -ne $stockWage -or
+                $fieldUnit.Invoke($null,[object[]]@($guard,$military)) -le $stockWage -or
+                $navalUnit.Invoke($null,[object[]]@($guard,$military)) -ne [ReignCommercialGuardFixture]::AmbientUnitWage -or
+                $upgradeBudget.Invoke($null,[object[]]@($reignWage,$guard,$militaryBase)) -ne [ReignCommercialGuardFixture]::AmbientUnitWage){
+                throw 'Commercial wages differ from stock, or the military control lost its existing wage.'
+            }
+            if($nativeWage.GetTroopRecruitmentCost($guard,$null,$false).RoundedResultNumber -ne $nativeHire -or
+                $hirePrice.Invoke($null,[object[]]@($reignWage,$guard,$null,$false,$commercial)).RoundedResultNumber -ne $nativeHire -or
+                $upgradePrice.Invoke($null,[object[]]@($reignWage,$guard,$null,$true,$commercialBase)).RoundedResultNumber -ne $nativeHire -or
+                $hirePrice.Invoke($null,[object[]]@($reignWage,$guard,$null,$false,$military)).RoundedResultNumber -le $nativeHire -or
+                $upgradePrice.Invoke($null,[object[]]@($reignWage,$guard,$null,$true,$militaryBase)).RoundedResultNumber -le $nativeHire){
+                throw 'The leaderless commercial quote differs from stock, or the military premium leaked away.'
+            }
+        }
+        try {
+            $hirePrice.Invoke($null,[object[]]@($null,$guard,$null,$false,$commercial)) | Out-Null
+            throw 'The quote fixture did not fail.'
+        } catch {
+            if($_.Exception.InnerException -isnot [NullReferenceException]){throw}
+        }
+        if($patches.GetProperty('UseNativeRecruitmentPrice',$static).GetValue($null,$null)){
+            throw 'A failed commercial quote left the enlistment exemption active.'
+        }
+        if(-not [bool]$diagnostics['commercialGuardPricingHook'].Value){throw 'Commercial pricing diagnostics are incomplete.'}
+        [ordered]@{schema='reign-commercial-guard-price-probe-v1';nativePriceCases=2;militaryControl=$true;
+            failedQuoteRestoredScope=$true;nativeCampaignObserved=$false} |
+            ConvertTo-Json | Set-Content -LiteralPath (Join-Path $EvidenceDirectory 'commercial-guard-pricing.json') -Encoding UTF8
+    } finally {
+        $guardOwner.UnpatchAll($guardOwner.Id)
+        $gameTextField.SetValue($null,$beforeTexts)
+    }
     $optionsType=[Reign.Core.Contracts.Economy.WarEconomyOptions]
     $fieldOptions=$optionsType::Defaults
     $fieldExpected=@(3,6,12,18,24,40,68,92)

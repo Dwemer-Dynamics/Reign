@@ -66,6 +66,9 @@ namespace Reign.Client.Dialogue.UI
             if (!developer && !Dialogue.UI.ReignActionEditableTextWidget.IsNativeTextCompatible)
                 throw new InvalidOperationException("The native text editor is incompatible with protected Reign action sentences.");
             bool correspondence = owner is ReignCorrespondenceScreenVM;
+#if !REIGN_EXCLUDE_COURT
+            correspondence |= owner is Reign.Client.Court.UI.ReignWarCouncilScreenVM;
+#endif
             var channel = correspondence ? AgreementChannel.Correspondence : AgreementChannel.InPerson;
             var campaign = TaleWorlds.CampaignSystem.Campaign.Current;
             var agreements = ReignServices.Agreement;

@@ -22,6 +22,7 @@ namespace Reign.Client.Dialogue.Integration
         private static string _communicationScope = "", _communicationGeneration = "";
         internal static string _communicationCampaign = "", _communicationTimeline = "";
         internal static readonly ReignCommunicationPollHold CommunicationPollHold = new ReignCommunicationPollHold();
+        private static readonly CommunicationIdleWindow IdleWindow = new CommunicationIdleWindow();
         private static int _communicationPulseRequested;
         internal static string CommunicationPollScope() => GetCampaignId() + "|"
             + (ReignServices.WorldHistory?.TimelineId ?? "main") + "|"
@@ -69,17 +70,28 @@ namespace Reign.Client.Dialogue.Integration
             if ((!requested && DateTime.UtcNow < _communicationNextPoll) || ReignSaveSyncCoordinator.IsAlignmentPending
                 || ReignSaveSyncCampaignBehavior.IsNativeSaveInProgress || ReignCampaignInitializationGate.IsPending
                 || TaleWorlds.CampaignSystem.Campaign.Current == null || Hero.MainHero == null || Interlocked.CompareExchange(ref _communicationInFlight, 1, 0) != 0) return;
-            Interlocked.Exchange(ref _communicationPulseRequested, 0);
+            requested = Interlocked.Exchange(ref _communicationPulseRequested, 0) != 0;
             ReignPersonalGossipClient.PersonalGossipPresenceSnapshot snapshot = null;
             try
             {
+                var owner = TaleWorlds.CampaignSystem.Campaign.Current;
+                var now = DateTime.UtcNow;
+                _communicationNextPoll = now.AddSeconds(10);
+                string scope = CommunicationPollScope();
+                if (IdleWindow.CanProbe(owner, scope, _communicationGeneration, Hero.MainHero.StringId,
+                    CampaignTime.Now.ToDays, now, requested, ReignServices.NpcLives?.HasPendingCommunicationReceipts == true))
+                {
+                    var probe = ReignNpcLivesClient.CaptureNpcLivesContext(_communicationGeneration);
+                    probe["checkIdle"] = true;
+                    _ = ProbeCommunicationAsync(owner, scope, probe);
+                    return;
+                }
+                IdleWindow.Clear();
                 snapshot = ReignPersonalGossipClient.CapturePersonalGossipPresence();
-                string scope = snapshot.CampaignId + "|" + snapshot.Timeline + "|" + snapshot.Generation;
                 if (_communicationScope != scope) { _communicationScope = scope; _communicationGeneration = ""; }
                 _communicationCampaign = snapshot.CampaignId; _communicationTimeline = snapshot.Timeline;
-                _communicationNextPoll = DateTime.UtcNow.AddSeconds(10);
                 var context = ReignNpcLivesClient.CaptureNpcLivesContext(_communicationGeneration);
-                _ = PumpCommunicationAsync(snapshot, context, scope);
+                _ = PumpCommunicationAsync(snapshot, context, scope, owner);
             }
             catch
             {
@@ -89,23 +101,59 @@ namespace Reign.Client.Dialogue.Integration
             }
         }
 
-        private static async Task PumpCommunicationAsync(ReignPersonalGossipClient.PersonalGossipPresenceSnapshot snapshot, JObject payload, string scope)
+        private static async Task ProbeCommunicationAsync(object owner, string scope, JObject probe)
         {
+            bool Current() => ReferenceEquals(owner, TaleWorlds.CampaignSystem.Campaign.Current)
+                && !ReignCampaignInitializationGate.IsPending && !ReignSaveSyncCoordinator.IsAlignmentPending
+                && !ReignSaveSyncCampaignBehavior.IsNativeSaveInProgress && CommunicationPollScope() == scope;
+            JObject response = null;
+            try
+            {
+                response = await PostJsonAsync("/communications/scope", probe,
+                    () => ReignMainThread.InvokeAsync(Current)).ConfigureAwait(false);
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Reign communication scope: " + ex.Message); }
+            finally
+            {
+                try
+                {
+                    await ReignMainThread.InvokeAsync(() =>
+                    {
+                        if (Current() && response?.Value<bool?>("ok") == true
+                            && response.Value<string>("generation") == _communicationGeneration
+                            && response.Value<bool?>("communicationIdle") == true
+                            && IdleWindow.CanProbe(owner, scope, _communicationGeneration, Hero.MainHero?.StringId,
+                                CampaignTime.Now.ToDays, DateTime.UtcNow, false, ReignServices.NpcLives?.HasPendingCommunicationReceipts == true))
+                            return;
+                        // Re-enter the normal gated path on the next frame. Never
+                        // dispatch with an old snapshot or consume a concurrent pulse.
+                        IdleWindow.Clear();
+                        _communicationNextPoll = DateTime.MinValue;
+                    }).ConfigureAwait(false);
+                }
+                finally { Interlocked.Exchange(ref _communicationInFlight, 0); }
+            }
+        }
+
+        private static async Task PumpCommunicationAsync(ReignPersonalGossipClient.PersonalGossipPresenceSnapshot snapshot, JObject payload, string scope, object owner)
+        {
+            bool Current() => ReferenceEquals(owner, TaleWorlds.CampaignSystem.Campaign.Current)
+                && _communicationScope == scope && ReignPersonalGossipClient.PersonalGossipSnapshotCurrent(snapshot);
             try
             {
                 if (string.IsNullOrEmpty(payload.Value<string>("generation")))
                 {
                     var boot = await PostJsonAsync("/communications/scope", payload,
-                        () => ReignMainThread.InvokeAsync(() => ReignPersonalGossipClient.PersonalGossipSnapshotCurrent(snapshot))).ConfigureAwait(false);
+                        () => ReignMainThread.InvokeAsync(Current)).ConfigureAwait(false);
                     if (boot.Value<bool?>("ok") != true) return;
                     payload["generation"] = boot.Value<string>("generation") ?? "";
                 }
                 payload["gossipPresence"] = await ReignPersonalGossipClient.EncodePersonalGossipPresenceAsync(snapshot).ConfigureAwait(false);
                 var response = await PostJsonAsync("/communications/tick", payload,
-                    () => ReignMainThread.InvokeAsync(() => ReignPersonalGossipClient.PersonalGossipSnapshotCurrent(snapshot))).ConfigureAwait(false);
+                    () => ReignMainThread.InvokeAsync(Current)).ConfigureAwait(false);
                 await ReignMainThread.InvokeAsync(() =>
                 {
-                    if (_communicationScope != scope || !ReignPersonalGossipClient.PersonalGossipSnapshotCurrent(snapshot)) return;
+                    if (!Current()) return;
                     if (response.Value<string>("generation") is string generation) _communicationGeneration = generation;
                     if (response.Value<bool?>("ok") != true) return;
                     var lives = ReignServices.NpcLives;
@@ -113,6 +161,11 @@ namespace Reign.Client.Dialogue.Integration
                     if (response["hostReservations"] is JArray hosts) lives.ReconcileCommunicationHosts(hosts);
                     foreach (var work in (response["summons"] as JArray ?? new JArray()).Children<JObject>())
                         lives.StartCommunicationSummons(work);
+                    if (response.Value<bool?>("communicationIdle") == true
+                        && payload.Value<string>("generation") == _communicationGeneration
+                        && response["hostReservations"] is JArray { Count: 0 } && response["summons"] is JArray { Count: 0 })
+                        IdleWindow.Acknowledge(owner, scope, _communicationGeneration, payload.Value<string>("playerId"),
+                            snapshot.WorldDay, DateTime.UtcNow);
                 }).ConfigureAwait(false);
             }
             catch (Exception ex)

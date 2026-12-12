@@ -89,8 +89,8 @@ namespace Reign.Client.Characters.Campaign
                 : blow.InflictedDamage;
             float damage = Math.Min(normalDamage, affectedAgent.HealthLimit);
             if (damage <= 0 || affectedAgent.HealthLimit <= 0) return;
-            // The native blow retains normal damage for XP; actual health damage is
-            // reduced separately. Scale final weapon/Athletics/Riding awards once,
+            // The native blow retains normal damage for XP, independently of health scaling.
+            // Scale final weapon/Athletics/Riding awards once,
             // before native focus/learning factors, including fractional XP.
             using (new ReignDuelCombatPatches.ExperienceScope(attackingCharacter.HeroObject, isBlocked))
             SkillLevelingManager.OnCombatHit(attackingCharacter, targetCharacter, null, null,

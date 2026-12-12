@@ -27,3 +27,9 @@ Record compact, recurring hazards that can cause data loss, invalid evidence, un
 - Implementation: the native worker reports the actual resolved body properties; the generator returns source-hash-bound `reign-native-physique-v1` metadata. The server appends the editable body layer after source resolution to both initial portraits and clothing edits. Physique defaults retain explicit provenance. Shared source reuse requires matching physique metadata.
 - Evidence: `.codex-build/reign-mcp/validation/20260905-191549-df3c47fb/validation-report.json` (Tier 3 Release, 95/95 quick checks); `.codex-build/portrait-physique-20260905/result.json` (installed native render and actual weight/build/hash verification).
 - Follow-up: paid-provider and human body-shape acceptance remain separate from deterministic prompt/transport validation; this layer is not an automatic body-measurement gate.
+
+### 2026-12-11 — Political pressure — Reasoning can exhaust the selector budget
+
+GLM 5.3 can require low reasoning even when the selector disables optional reasoning. One archived response spent 130 of 220 completion tokens on reasoning and returned `{}` with `finish_reason=length`. The provider call succeeded, but neither ruler had three usable traits. Check the finish reason and usage before changing the accepted IDs or fallback rules.
+
+The selector now allows 1,024 tokens for reasoning and six trait objects in one attempt. The diplomacy suite passed all 16 selector cases in `.codex-build/reign-mcp/validation/20261212-025454-abe9c7f6/validation-report.json`. Measure the fallback rate and token use again after deployment. Match attempts by incident and time because reloads can repeat the same incident ID.
