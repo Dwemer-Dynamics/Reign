@@ -332,7 +332,16 @@ namespace Reign.Client.Government.Campaign
             blockedResult = null;
             Kingdom kingdom = ResolveActorKingdom(action);
             ReignGovernmentActionKind kind = MapActionKind(action?.Type ?? ReignWorldActionType.Unknown);
-            if (kingdom == null || kind == ReignGovernmentActionKind.Advice || kingdom.Leader == null || EnsureGovernment(kingdom) == null) return true;
+            bool directorTreaty = action?.Source == TreatyHearingRecovery.Director
+                && (action.Type == ReignWorldActionType.DiplomacySignTradeAgreement
+                    || action.Type == ReignWorldActionType.DiplomacySignDefensivePact);
+            if (kingdom == null || kind == ReignGovernmentActionKind.Advice || kingdom.Leader == null || EnsureGovernment(kingdom) == null)
+            {
+                if (!directorTreaty) return true;
+                blockedResult = ReignActionResult.FailTerminal("The treaty government is unavailable.",
+                    "government_unavailable", "government_authority");
+                return false;
+            }
             string payload = GovernmentActionIdentity(action);
             var record = _business.FirstOrDefault(x => Same(x.ActionCorrelationId, action.ActionId) && string.IsNullOrEmpty(x.CounterpartOfBusinessId));
             if (record == null)
@@ -367,11 +376,28 @@ namespace Reign.Client.Government.Campaign
             }
             if (!string.Equals(record.ActionPayloadJson, payload, StringComparison.Ordinal))
             { blockedResult = ReignActionResult.FailTerminal("The action's actors, targets, or terms changed after its hearing.", "government_terms_changed", "government_authority"); return false; }
+            if (directorTreaty && (record.Status == "authorized" || record.ExecutedOptionId == "accept")
+                && !ReignGovernmentNativeSafety.HasTreatyApprovals(record, _business,
+                    action.ActorKingdomStringId, action.TargetKingdomStringId))
+            {
+                blockedResult = ReignActionResult.FailTerminal("Both unused treaty authorizations could not be verified.",
+                    "government_treaty_review_required", "government_authority");
+                return false;
+            }
             if (record.Status == "authorized") return true;
             if (record.Status == "decided" && record.ExecutedOptionId == "accept")
             { blockedResult = ReignActionResult.NoOp("This government-authorized action already completed."); return false; }
             if (HasRecordedAuthorizationRefusal(record))
             { blockedResult = RecordedAuthorizationRefusal(record); return false; }
+            if (directorTreaty && action.AttemptCount == 0
+                && action.ExecutionPhase == "idle" && action.ExecutionSnapshotJson == "{}"
+                && ReignGovernmentNativeSafety.IsMissingTreatyHearing(record, _business))
+            {
+                blockedResult = ReignActionResult.Obsolete(record.Outcome, TreatyHearingRecovery.ResultCode)
+                    .WithDiagnostic("governmentBusinessId", record.BusinessId)
+                    .WithDiagnostic("governmentStatus", record.Status);
+                return false;
+            }
             if (GovernmentBusinessRules.IsClosed(record.Status))
             { blockedResult = ReignActionResult.FailTerminal("The government process did not authorize this action.", "government_refused", "government_authority"); return false; }
             // Progress holds the existing campaign queue without spending its finite execution retry budget.
@@ -441,15 +467,18 @@ namespace Reign.Client.Government.Campaign
                 if (string.Equals(record.ActionPayloadJson, GovernmentActionIdentity(action), StringComparison.Ordinal)) FinishBusiness(record, "accept", record.RulerOverrode);
         }
 
+        internal IEnumerable<ReignGovernmentBusinessRecord> InvalidatedTreatyHearings() =>
+            _business.Where(record => ReignGovernmentNativeSafety.IsMissingTreatyHearing(record, _business));
+
         private void ObserveGovernmentActionQueue(ReignGovernmentBusinessRecord record)
         {
             if (record.Kind != "world_action" || GovernmentBusinessRules.IsClosed(record.Status)) return;
             var queue = ReignServices.AI;
-            if (queue == null) return;
+            if (queue == null || !queue.WorldLedgerReady) return;
             var action = queue.Actions.FirstOrDefault(x => Same(x.ActionId, record.ActionCorrelationId));
             if (action == null)
             {
-                if (CurrentDay() > record.CreatedDay + 1f) CloseInvalidBusiness(record, "The originating action is no longer in the campaign queue.");
+                if (CurrentDay() > record.CreatedDay + 1f) CloseInvalidBusiness(record, ReignGovernmentNativeSafety.MissingActionReason);
                 return;
             }
             if (!action.IsTerminal) return;

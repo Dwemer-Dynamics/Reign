@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Reign.Core.Contracts.Dialogue;
 using static Reign.Client.Platform.Domain.ReignNumeric;
 
 namespace Reign.Client.Dialogue.Runtime
@@ -23,6 +24,9 @@ namespace Reign.Client.Dialogue.Runtime
         public List<string> SelectedIds { get; set; } = new List<string>();
         public List<ReignPartyChatSavedLine> DisplayLines { get; set; } = new List<ReignPartyChatSavedLine>();
         public List<ReignPartyChatSavedLine> ContextLines { get; set; } = new List<ReignPartyChatSavedLine>();
+
+        internal IEnumerable<string> RestoredSelectedIds() =>
+            PartyChatAudience.SelectNpcIds(SelectedIds.Count > 0 ? SelectedIds : ParticipantIds, PlayerId);
 
         public string UnavailableReason(string campaign, string player, string location, string room,
             double x, double y, IEnumerable<string> available)

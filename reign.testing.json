@@ -1,5 +1,6 @@
 {
   "validationDepthPolicy": {
+    "reportReuse": "ReignValidationServiceTests requires identical ordered module and project operations, arguments and filters before reusing matching source and hygiene evidence.",
     "personalGossipCaseReceipts": "The artifact-bound quick personal_gossip suite returns at most 512 case IDs and pass flags under contracts.personal_gossip. Retain the caseResultsTotal, caseResultsTruncated and caseResultsInvalidIds alongside individual named-inquiry, message, silence, battle and siege cases.",
     "fieldBattleSourceIdentity": "The personal_gossip contract checks distinct field commanders, retries, old-format outcomes and inherited witness boundaries. ReignWorldHistoryEventProofTests checks native reference isolation and checkpoint binding. For protected in-game save/reload and matching the first native witnesses, follow FEATURE_HARNESSES.md under Witnessed opinion and native rumor time.",
     "ordinaryWitnessNewsAndGuestRoles": "The personal_gossip contract checks the symmetric 65 percent battle boundary, upsets, and a native group source with no named listener. The guarded native acceptance procedure covers battle, tournament, feast and workshop group delivery, plus assignment and cleanup through the native Clan Parties screen. See FEATURE_HARNESSES.md under Ordinary witness news and temporary guest roles.",
@@ -168,7 +169,7 @@
     "schema": "reign-duel-combat-hook-probe-v1",
     "entry": "reign_validate; changed paths select Tier 3 client and MCP tests",
     "procedure": "docs/agent/testing/FEATURE_HARNESSES.md#duel-training-2026-11-02",
-    "contracts": "DuelModePolicyTests and DuelCombatHookProbe.ps1: five-percent fractional health damage, unreduced normal-hit XP reference, fifteen-percent unblocked/five-percent blocked attacker awards, participant boundaries, compiled native hook binding, exact health-setter IL replacement, copied blocked collision, nested/foreign/cleared XP scopes and unpatching",
+    "contracts": "DuelModePolicyTests and DuelCombatHookProbe.ps1: Training Together five-percent fractional health damage and scaled notices, native damage and notices in other modes, unreduced normal-hit XP reference, fifteen-percent unblocked/five-percent blocked attacker awards, participant boundaries, compiled native hook binding, exact health-setter IL replacement, copied blocked collision, nested/foreign/cleared XP scopes and unpatching",
     "isolation": "Same-run compiled client and licensed assemblies in a fresh subprocess. No Bannerlord launch, campaign/native time/save changes, providers, listeners or deployment.",
     "acceptance": "After separately authorized deployment, observe both duelists with blocked/unblocked hits, actual health and before/after HeroDeveloper XP; ordinary combat controls, private/nonlethal return and native save/reload remain required. Offline hooks do not establish native gameplay acceptance."
   },
@@ -4576,7 +4577,7 @@
         "player volunteer card final native added-unit wage",
         "generic troop tooltip final added-unit main-party wage, native Wage caption retained"
       ],
-      "hookCoverage": "63 base hooks, 68 with installed NavalDLC; production troop schedule, full-roster peace wage, native field capacity and intake binding, and final-quote tooltip checks",
+      "hookCoverage": "67 base hooks, 73 with installed NavalDLC; production military troop schedule, commercial guard prices, full-roster peace wage, native field capacity and intake binding, and final-quote tooltip checks",
       "troopWageScope": "military_including_garrisons",
       "uiQuoteVersion": 2
     },

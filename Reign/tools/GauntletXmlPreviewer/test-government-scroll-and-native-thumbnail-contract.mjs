@@ -31,7 +31,7 @@ for (const [, attributes, body] of scrollbarDeclarations) {
 }
 
 assert.match(governmentXml,
-  /<ReignGovernmentMemberScrollPanel[^>]*Type="Reign\.UI\.ReignGovernmentMemberScrollPanel"[^>]*ItemCount="@MemberCount"[^>]*>/,
+  /<ReignGovernmentMemberScrollPanel[^>]*Type="Reign\.Client\.UI\.ReignGovernmentMemberScrollPanel"[^>]*ItemCount="@MemberCount"[^>]*>/,
   "government members must use the card-boundary snap panel with a live item count");
 assert.match(governmentVm, /\[DataSourceProperty\]\s+public int MemberCount => Members\.Count;/,
   "government must expose its current member count");
@@ -55,7 +55,7 @@ assert.match(governmentWidget, /SetVerticalScrollTarget\(target, 0f\)/,
   "resolved positions must be applied to the panel");
 
 assert.match(thumbnailPatch,
-  /ReignGameMenuPartyPortrait\\" Type=\\"Reign\.UI\.Widgets\.ReignPortraitWidget\\"[\s\S]*?WidthSizePolicy=\\"StretchToParent\\" HeightSizePolicy=\\"StretchToParent\\"/,
+  /ReignGameMenuPartyPortrait\\" Type=\\"Reign\.Client\.UI\.Widgets\.ReignPortraitWidget\\"[\s\S]*?WidthSizePolicy=\\"StretchToParent\\" HeightSizePolicy=\\"StretchToParent\\"/,
   "native settlement portraits must fill the measured wide portrait slot");
 assert.match(thumbnailPatch, /TargetAspect=\\"1\.3764706\\" UsePartyThumbnail=\\"true\\"/,
   "native settlement portraits must request the authored party-wide derivative at the native 117x85 aspect");

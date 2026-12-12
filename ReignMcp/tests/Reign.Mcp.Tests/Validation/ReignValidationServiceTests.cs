@@ -26,6 +26,51 @@ public sealed class ReignValidationServiceTests
     }
 
     [Fact]
+    public void ReuseRequiresMatchingSuiteArgumentsAndFilters()
+    {
+        var op = new ModuleValidationOperation
+        {
+            ModuleId = "diplomacy", ProjectId = "server", Kind = "facet",
+            Arguments = ["--run-diplomacy-tests", "--json"]
+        };
+        bool Matches(ModuleValidationOperation other) =>
+            ReignValidationService.SameVerificationOperations([op], [other]);
+        Assert.True(Matches(op with { Arguments = op.Arguments.ToArray() }));
+        Assert.False(Matches(op with { ModuleId = "dialogue" }));
+        Assert.False(Matches(op with { Kind = "boundary" }));
+        Assert.False(Matches(op with { ProjectId = "client" }));
+        Assert.False(Matches(op with { Arguments = ["--run-motive-conversation-tests", "--json"] }));
+        Assert.False(Matches(op with { Arguments = ["--json", "--run-diplomacy-tests"] }));
+        Assert.False(Matches(op with { TestFilter = "Class=DifferentFixture" }));
+        Assert.False(ReignValidationService.SameVerificationOperations([], [op]));
+        Assert.False(ReignValidationService.SameVerificationOperations(null, [op]));
+    }
+
+    [Fact]
+    public async Task UnrelatedModuleReceiptCannotSatisfySameProjectValidation()
+    {
+        using var fixture = new PortraitFixture();
+        var first = await fixture.Validate();
+        Assert.True(first.Ok);
+        var historical = JsonNode.Parse(File.ReadAllText(first.ReportPath))!.AsObject();
+        historical["Plan"]!["VerificationOperations"] = JsonSerializer.SerializeToNode(new[]
+        {
+            new ModuleValidationOperation
+            {
+                ModuleId = "portraits", ProjectId = "portrait", Kind = "facet",
+                Arguments = ["--different-suite"]
+            }
+        });
+        File.WriteAllText(first.ReportPath, historical.ToJsonString());
+
+        var next = await fixture.Validate();
+        Assert.True(next.Ok);
+        Assert.False(next.Reused);
+        Assert.NotEqual(first.RunId, next.RunId);
+        Assert.Equal(next.RunId, (await fixture.Validate()).ReusedFromRunId);
+    }
+
+    [Fact]
     public async Task ReportWithoutFinalFingerprintRemainsHistorical()
     {
         using var fixture = new PortraitFixture();

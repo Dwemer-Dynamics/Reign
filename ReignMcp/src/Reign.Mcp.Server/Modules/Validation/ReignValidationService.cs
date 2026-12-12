@@ -365,6 +365,7 @@ public sealed partial class ReignValidationService(
                         StringComparison.OrdinalIgnoreCase)
                     || !string.Equals(candidate.Plan.VerificationTier, plan.VerificationTier,
                         StringComparison.OrdinalIgnoreCase)
+                    || !SameVerificationOperations(candidate.Plan.VerificationOperations, plan.VerificationOperations)
                     || !Directory.Exists(candidate.ArtifactRoot)
                     || (candidate.Plan.Profile is "product" or "all"
                         && candidate.DeploymentArtifactHashes.Count == 0)
@@ -397,6 +398,17 @@ public sealed partial class ReignValidationService(
         }
         return null;
     }
+
+    // A single server project can run many distinct module suites on identical source.
+    internal static bool SameVerificationOperations(
+        IReadOnlyList<ModuleValidationOperation>? recorded,
+        IReadOnlyList<ModuleValidationOperation>? requested) =>
+        recorded is not null && requested is not null && recorded.Count == requested.Count
+        && recorded.Zip(requested).All(pair =>
+            pair.First is { Arguments: not null } prior && pair.Second is { Arguments: not null } next
+            && prior.ModuleId == next.ModuleId && prior.ProjectId == next.ProjectId
+            && prior.Kind == next.Kind && prior.TestFilter == next.TestFilter
+            && prior.Arguments.SequenceEqual(next.Arguments, StringComparer.Ordinal));
 
     private static bool HygieneSnapshotsMatch(
         RepositoryHygieneReport left,

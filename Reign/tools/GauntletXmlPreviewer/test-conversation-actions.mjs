@@ -33,8 +33,21 @@ test("safe_dom", () => {
 for (const name of ["ReignIndividualChatScreen", "ReignPartyChatScreen", "ReignCastleChatScreen", "ReignSocialEventScreen"]) {
   test(`surface_${name}`, () => {
     const xml = read(`Reign/GUI/Prefabs/${name}.xml`);
-    assert.match(xml, /<RichTextWidget[^>]*Brush="Reign.Chat.ActionText.\d+"[^>]*Text="@RichText"/);
-    assert.doesNotMatch(xml, /<TextWidget[^>]*Text="@Text"/);
+    const speech = xml.match(/<RichTextWidget\b[^>]*\bText="@RichText"[^>]*>/g) || [];
+    assert(speech.length > 0);
+    for (const widget of speech) {
+      assert.match(widget, /Brush="Reign\.Chat\.ActionText\.(15|16|17)"/);
+      assert.match(widget, /Brush\.Font="ReignSerifDynamic"/);
+    }
+    const captions = xml.match(/<TextWidget\b[^>]*\bText="@Text"[^>]*>/g) || [];
+    const hasScene = ["ReignIndividualChatScreen", "ReignPartyChatScreen"].includes(name);
+    assert.equal(captions.length, hasScene ? 1 : 0, "Plain text is reserved for the scene caption");
+    if (hasScene) {
+      const scene = xml.match(/<Widget Id="ChatViewImageEntry"[^>]*IsVisible="@IsViewLine">[\s\S]*?<\/ButtonWidget>\s*(<TextWidget\b[^>]*>)\s*<\/Children>\s*<\/Widget>/);
+      assert.equal(scene?.[1], captions[0], "Caption must be the scene image's sibling");
+      assert.match(captions[0], /MarginTop="@SceneCaptionTop"/);
+      assert.match(captions[0], /Brush="DefaultText" Brush\.Font="ReignSerifDynamic"/);
+    }
     const data = getSampleDataForPrefab(`${name}.xml`);
     assert(data.ChatLines.length > 0 && data.ChatLines.every(x => typeof x.RichText === "string"));
   });
@@ -42,7 +55,16 @@ for (const name of ["ReignIndividualChatScreen", "ReignPartyChatScreen", "ReignC
 test("genuine_italic_font_and_atlas", () => {
   const provenance = JSON.parse(read("Reign/artwork/ui-modern-style-kit/font-sources/action-italic-provenance.json"));
   for (const [file, expected] of Object.entries(provenance.sha256)) assert.equal(createHash("sha256").update(fs.readFileSync(path.join(root, file))).digest("hex"), expected);
-  assert.match(read("Reign/GUI/Fonts/ReignSerifActionItalic/ReignSerifActionItalic.fnt"), /italic="1"/);
+  const definition = read("Reign/GUI/Fonts/ReignSerifActionItalic/ReignSerifActionItalic.fnt");
+  assert.match(definition, /italic="1"/);
+  assert.equal(provenance.runtimePage.file, "ReignSerifActionItalic.png");
+  assert.match(definition, /<page file="ReignSerifActionItalic\.png" id="0"\/>/);
+  assert.match(read("Reign/GUI/ReignSpriteData.xml"), /<GenericSprite><Name>ReignSerifActionItalic<\/Name><SpritePartName>ReignSerifActionItalic<\/SpritePartName>/);
+  const authority = JSON.parse(read("Reign/artwork/ui-modern-style-kit/asset-manifest.json")).conversationActions;
+  assert.deepEqual(authority.runtimeFiles.map(asset => asset.path).sort(),
+    ["GUI/Brushes/ReignChatActions.xml", "GUI/Fonts/ReignSerifActionItalic/ReignSerifActionItalic.fnt"]);
+  for (const asset of authority.runtimeFiles)
+    assert.equal(createHash("sha256").update(fs.readFileSync(path.join(root, "Reign", asset.path))).digest("hex"), asset.sha256);
   const manifest = JSON.parse(read("Reign/GUI/RuntimeSpriteSheets/manifest.json"));
   const category = manifest.categories.ui_reign_action_fonts;
   assert.equal(category.parts.ReignSerifActionItalic.width, 2048);

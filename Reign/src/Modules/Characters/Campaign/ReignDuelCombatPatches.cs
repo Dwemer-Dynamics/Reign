@@ -71,7 +71,7 @@ namespace Reign.Client.Characters.Campaign
             var source = instructions.ToList();
             MethodInfo setter = AccessTools.PropertySetter(typeof(Agent), nameof(Agent.Health));
             if (source.Count(i => i.Calls(setter)) != 1)
-                throw new InvalidOperationException("Duel training requires exactly one native HandleBlow health assignment.");
+                throw new InvalidOperationException("Reign duels require exactly one native HandleBlow health assignment.");
             foreach (CodeInstruction original in source)
             {
                 var copy = new CodeInstruction(original);
@@ -127,10 +127,16 @@ namespace Reign.Client.Characters.Campaign
         {
             var behavior = ForHit(victimAgent, attackerAgent);
             if (behavior == null || attackCollisionData.AttackBlockedWithShield) return;
-            float multiplier = ReignDuelModePolicy.HealthMultiplier(behavior.CombatMode);
+            ApplyCombatNotice(behavior.CombatMode, victimAgent.Health, attackCollisionData.InflictedDamage, ref combatLog);
+        }
+
+        private static void ApplyCombatNotice(string mode, float health, int normalDamage, ref CombatLogData combatLog)
+        {
+            float multiplier = ReignDuelModePolicy.HealthMultiplier(mode);
+            if (multiplier == 1f) return;
             combatLog.InflictedDamage = TaleWorlds.Library.MathF.Round(combatLog.InflictedDamage * multiplier);
             combatLog.ModifiedDamage = TaleWorlds.Library.MathF.Round(combatLog.ModifiedDamage * multiplier);
-            combatLog.IsFatalDamage = victimAgent.Health - attackCollisionData.InflictedDamage * multiplier < 1f;
+            combatLog.IsFatalDamage = health - normalDamage * multiplier < 1f;
         }
 
         private static void ScaleSkillXp(Hero __instance, ref float xpAmount)

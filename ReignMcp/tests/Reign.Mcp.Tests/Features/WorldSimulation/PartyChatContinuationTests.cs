@@ -1,6 +1,7 @@
 using Newtonsoft.Json;
 using Reign.Client.Dialogue.Runtime;
 using Reign.Client.Persistence.Save;
+using Reign.Core.Contracts.Dialogue;
 
 namespace Reign.Mcp.Tests.Features.WorldSimulation;
 
@@ -79,6 +80,34 @@ public sealed class PartyChatContinuationTests
         var saved = Fixture(); saved.SelectedIds.Clear();
         Assert.Equal("", Reason(saved)); Assert.Equal(2, saved.ParticipantIds.Count);
         Assert.Single(saved.DisplayLines);
+    }
+    [Fact] public void FillKeepsExistingSelectionsAndAllowsRotationAtTenNpcs()
+    {
+        var eligible = Enumerable.Range(1, 11).Select(i => "npc_" + i).ToArray();
+        var initial = new[] { "npc_11", "NPC_11", "Player" }.Concat(eligible);
+        var selected = PartyChatAudience.SelectNpcIds(initial, "player").ToArray();
+
+        Assert.Equal(new[] { "npc_11" }.Concat(eligible.Take(9)), selected);
+        Assert.DoesNotContain("npc_10", selected);
+        var rotated = PartyChatAudience.SelectNpcIds(selected.Where(id => id != "npc_1").Append("npc_10"), "player");
+        Assert.Equal(selected.Skip(2).Prepend("npc_11").Append("npc_10"), rotated);
+    }
+
+    [Fact] public void ResumePreservesTenSelectionsAndKeepsLegacyOverflowInHistory()
+    {
+        var saved = Fixture();
+        saved.ParticipantIds = Enumerable.Range(1, 12).Select(i => "npc_" + i).ToList();
+        var chosen = saved.ParticipantIds.AsEnumerable().Reverse().Take(10).ToList();
+        saved.SelectedIds = chosen;
+        var restored = JsonConvert.DeserializeObject<ReignPartyChatContinuation>(JsonConvert.SerializeObject(saved))!;
+
+        Assert.Equal("", Reason(restored, available: saved.ParticipantIds.ToArray()));
+        Assert.Equal(chosen, restored.RestoredSelectedIds());
+
+        restored.SelectedIds = new List<string>(restored.ParticipantIds) { "NPC_1" };
+        Assert.Equal(restored.ParticipantIds.Take(10), restored.RestoredSelectedIds());
+        Assert.Equal(12, restored.ParticipantIds.Count);
+        Assert.Single(restored.ContextLines);
     }
     [Fact] public void MissingOrUnsupportedSnapshotFailsClosed()
     {

@@ -67,6 +67,93 @@ public sealed class GovernmentPoliticalRefreshCycleTests
     }
 
     [Fact]
+    public void PausedCampaignChecksReflectionsAndBoundsNativeRepublishing()
+    {
+        var cycle = new GovernmentPoliticalRefreshCycle();
+        const double day = 91125.44968132986;
+        Assert.False(cycle.Observe(Start, 10, day));
+        Assert.True(cycle.Active);
+        Assert.True(cycle.CompleteIfAcknowledged(new DateTime?[] { Start }, Start));
+        for (int minutes = 5; minutes < 30; minutes += 5)
+        {
+            var now = Start.AddMinutes(minutes);
+            Assert.False(cycle.Observe(now.AddTicks(-1), 10, day));
+            Assert.True(cycle.Observe(now, 10, day));
+            cycle.FinishProbe(now, complete: true);
+            Assert.False(cycle.Observe(now, 10, day));
+            Assert.False(cycle.NeedsRefresh(Start));
+            Assert.True(cycle.NeedsRefresh(null));
+            Assert.True(cycle.NeedsRefresh(Start, required: true));
+        }
+        Assert.False(cycle.Observe(Start.AddMinutes(30), 10, day));
+        Assert.True(cycle.NeedsRefresh(Start));
+    }
+
+    [Theory]
+    [InlineData(10, 20.000001, true)]
+    [InlineData(10, 19.999999, true)]
+    [InlineData(11, 20, true)]
+    [InlineData(10, 20, false)]
+    public void MovementIntervalChangeOrIncompleteProbeRestoresFullCoverage(int interval, double day, bool complete)
+    {
+        var cycle = new GovernmentPoliticalRefreshCycle();
+        cycle.Observe(Start, 10, 20);
+        Assert.True(cycle.CompleteIfAcknowledged(new DateTime?[] { Start }, Start));
+        var due = Start.AddMinutes(5);
+        Assert.True(cycle.Observe(due, 10, 20));
+        cycle.FinishProbe(due, complete);
+        Assert.False(cycle.Observe(due.AddSeconds(1), interval, day));
+        Assert.True(cycle.Active);
+        Assert.True(cycle.NeedsRefresh(Start));
+    }
+
+    [Fact]
+    public void OnlyExplicitCompleteScopedReflectionResultsDeferTheSweep()
+    {
+        var response = new JObject { ["ok"] = true, ["campaignId"] = "c", ["timelineId"] = "t", ["profiles"] = new JArray() };
+        bool Valid() => GovernmentPoliticalRefreshCycle.TryReadReflections(response, "c", "t", out _);
+        Assert.False(Valid()); // successful empty response from a legacy server
+        response["reflectionProbeComplete"] = true;
+        response["reflections"] = new JArray();
+        Assert.True(Valid());
+        var row = new JObject { ["heroId"] = "h", ["receiptId"] = "r" };
+        response["reflections"] = new JArray(row);
+        Assert.True(GovernmentPoliticalRefreshCycle.TryReadReflections(response, "c", "t", out var receipts));
+        Assert.Equal(new KeyValuePair<string, string>("h", "r"), Assert.Single(receipts));
+        Assert.False(GovernmentPoliticalRefreshCycle.TryReadReflections(response, "c", "other", out _));
+        Assert.False(GovernmentPoliticalRefreshCycle.TryReadReflections(response, "other", "t", out _));
+        response["reflectionProbeComplete"] = false;
+        Assert.False(Valid());
+        response["reflectionProbeComplete"] = true;
+        response["reflections"] = new JArray(Enumerable.Repeat(row, 513));
+        Assert.False(Valid());
+        response["reflections"] = new JArray(new JObject());
+        Assert.False(Valid());
+    }
+
+    [Fact]
+    public void AProbeOnlyInvalidatesTheUnseenSpeakerAndCannotApplyOrReplayEvidence()
+    {
+        var known = Profile("known");
+        var changed = Profile("changed");
+        var other = Profile("other");
+        known.SeenEvidence.Add("old");
+        var profiles = new[] { known, changed, other };
+        var last = profiles.ToDictionary(p => p.HeroId, _ => Start);
+        var receipts = new KeyValuePair<string, string>[] { new("known", "old"), new("changed", "new"), new("changed", "new") };
+        GovernmentPoliticalRefreshCycle.InvalidateUnseen(receipts, profiles, last);
+        Assert.False(last.ContainsKey("changed"));
+        Assert.Equal(Start, last["known"]);
+        Assert.Equal(Start, last["other"]);
+        Assert.Empty(changed.SeenEvidence);
+        Assert.Equal(1, changed.Revision);
+        changed.SeenEvidence.Add("new");
+        last["changed"] = Start.AddSeconds(1);
+        GovernmentPoliticalRefreshCycle.InvalidateUnseen(receipts, profiles, last);
+        Assert.Equal(Start.AddSeconds(1), last["changed"]);
+    }
+
+    [Fact]
     public void SlowFiveThousandCharacterSweepFinishesWithoutRefreshingItsFirstBatchesAgain()
     {
         var cycle = new GovernmentPoliticalRefreshCycle();

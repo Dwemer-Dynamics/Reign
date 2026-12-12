@@ -45,7 +45,7 @@ namespace Reign.Client.WorldSimulation.Economy
             try { return quote(); }
             finally { _quarteringCounterfactual--; }
         }
-        internal static bool IsRansomQuote => _ransomQuoteDepth > 0;
+        internal static bool UseNativeRecruitmentPrice => _ransomQuoteDepth > 0 || _commercialRecruitmentQuoteDepth > 0;
         [ThreadStatic] private static AiPrisonerTransfer _aiPrisonerTransfer;
         [ThreadStatic] private static (Hero Owner, Settlement Locality) _nativeAiSpawn;
         internal static bool IsObservedRecruitment => _recruitmentDepth > 0;
@@ -85,6 +85,10 @@ namespace Reign.Client.WorldSimulation.Economy
                 Patch(typeof(RecruitmentCampaignBehavior), "ApplyInternal", nameof(AiRecruitmentPrefix), prefix: true);
                 Patch(typeof(RecruitmentCampaignBehavior), "ApplyInternal", nameof(AiRecruitmentPostfix), prefix: false);
                 PatchFinalizer(typeof(RecruitmentCampaignBehavior), "ApplyInternal", nameof(AiRecruitmentFinalizer));
+                PatchFinanceTranspiler(typeof(RecruitmentCampaignBehavior), "CheckRecruiting", nameof(CaravanRecruitmentQuoteTranspiler));
+                PatchFinanceTranspiler(typeof(RecruitmentCampaignBehavior), "ApplyInternal", nameof(CaravanRecruitmentPaymentTranspiler));
+                PatchFinanceTranspiler(typeof(DefaultPartyTroopUpgradeModel), nameof(DefaultPartyTroopUpgradeModel.GetGoldCostForUpgrade), nameof(CaravanUpgradeQuoteTranspiler));
+                PatchFinanceTranspiler(typeof(PartyUpgraderCampaignBehavior), "GetPossibleUpgradeTargets", nameof(CaravanUpgradeBudgetTranspiler));
                 Patch(typeof(RecruitPrisonersCampaignBehavior), "RecruitPrisonersAi", nameof(AiPrisonerTransferPrefix), prefix: true);
                 PatchFinalizer(typeof(RecruitPrisonersCampaignBehavior), "RecruitPrisonersAi", nameof(AiPrisonerTransferFinalizer));
                 Patch(typeof(GarrisonTroopsCampaignBehavior), "TakeTroopsFromGarrison", nameof(PeacetimeGarrisonIntakePrefix), prefix: true);
@@ -184,8 +188,13 @@ namespace Reign.Client.WorldSimulation.Economy
             if (_harmony != null && finance != null && !HookTargets.ContainsKey(nameof(NavalLeaderlessWageStoreTranspiler)))
                 PatchFinanceTranspiler(finance, "AddPartyExpense", nameof(NavalLeaderlessWageStoreTranspiler));
             var wage = NativeNavalWageType;
-            if (_harmony != null && wage != null && !HookTargets.ContainsKey(nameof(NavalKingdomWagePostfix)))
-                PatchKingdomWage(wage, nameof(NavalKingdomWagePostfix));
+            if (_harmony != null && wage != null)
+            {
+                if (!HookTargets.ContainsKey(nameof(NavalKingdomWagePostfix)))
+                    PatchKingdomWage(wage, nameof(NavalKingdomWagePostfix));
+                if (!HookTargets.ContainsKey(nameof(NavalCommercialWageTranspiler)))
+                    PatchFinanceTranspiler(wage, nameof(PartyWageModel.GetTotalWage), nameof(NavalCommercialWageTranspiler));
+            }
             var type = NavalRecruitmentType;
             if (_harmony == null || type == null || HookTargets.ContainsKey(nameof(NavalGarrisonTranspiler))) return;
             var target = AccessTools.Method(type, "OnSettlementEntered",
@@ -199,9 +208,9 @@ namespace Reign.Client.WorldSimulation.Economy
         internal static Type NativeFishingType => AccessTools.TypeByName("NavalDLC.CampaignBehaviors.FishingPartyCampaignBehavior");
         internal static Type NativeNavalFinanceType => AccessTools.TypeByName("NavalDLC.GameComponents.NavalDLCClanFinanceModel");
         private static Type NativeNavalWageType => AccessTools.TypeByName("NavalDLC.GameComponents.NavalDLCPartyWageModel");
-        private static int ExpectedEconomyHooks => 63 + (NavalRecruitmentType == null ? 0 : 1)
+        private static int ExpectedEconomyHooks => 67 + (NavalRecruitmentType == null ? 0 : 1)
             + (NativeFishingType == null ? 0 : 2) + (NativeNavalFinanceType == null ? 0 : 1)
-            + (NativeNavalWageType == null ? 0 : 1);
+            + (NativeNavalWageType == null ? 0 : 2);
 
         private static void PatchKingdomWage(Type type, string patchName)
         {
@@ -436,6 +445,11 @@ namespace Reign.Client.WorldSimulation.Economy
                 ["recruitmentPriceVersion"] = ReignWarEconomyPolicy.RecruitmentPriceVersion,
                 ["civilianConsumptionHook"] = IsInstalled(nameof(CivilianConsumptionPrefix)) && IsInstalled(nameof(CivilianConsumptionPostfix)),
                 ["ransomPricingHook"] = IsInstalled(nameof(RansomQuotePrefix)) && IsInstalled(nameof(RansomQuoteFinalizer)),
+                ["commercialGuardPricingHook"] = IsInstalled(nameof(RegularTroopWageTranspiler))
+                    && (NativeNavalWageType == null || IsInstalled(nameof(NavalCommercialWageTranspiler)))
+                    && IsInstalled(nameof(CaravanRecruitmentQuoteTranspiler)) && IsInstalled(nameof(CaravanRecruitmentPaymentTranspiler))
+                    && IsInstalled(nameof(CaravanUpgradeQuoteTranspiler)) && IsInstalled(nameof(CaravanUpgradeBudgetTranspiler))
+                    && IsInstalled(nameof(AutomaticUpgradePrefix)),
                 ["ransomModel"] = models?.RansomValueCalculationModel?.GetType().AssemblyQualifiedName ?? "unavailable",
                 ["modelOwners"] = modelOwners,
                 ["allModelsHealthy"] = modelOwners.Properties().All(x => x.Value.Value<bool>("healthy")),

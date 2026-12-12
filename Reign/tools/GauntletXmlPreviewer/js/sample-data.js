@@ -1224,16 +1224,23 @@ const PREFAB_SAMPLE_OVERRIDES = {
     ShowLifeControls: true, ShowPartyRecords: true, ShowStandardComposer: false, ComposerWidth: 890, SendButtonLeft: 1084, SendButtonWidth: 240,
     CanAnnounce: true, InputText: "We leave at dawn. Gather by the eastern gate.", SendLabel: "Send",
     IsHomesMode: false, IsHomeDirectory: false, HasChatSession: true, AllowGroupSelection: true,
-    RosterTitle: "Available Characters", ClearSelectionText: "Clear", HomeDirectoryText: "", InputEnabled: true,
+    RosterTitle: "Available Characters", SelectAllText: "Fill", ClearSelectionText: "Clear", HomeDirectoryText: "", InputEnabled: true,
     Title: "Council Before the Lords of Calradia",
     LocationText: "Great Hall of Amitatys",
-    SelectedSummary: "3 characters selected · 2 active · 7 available",
+    SelectedSummary: "11/11 active (including you) — Mengus, Ira, Corein, Adalindis, Caladog +5",
     BusyText: "",
-    PartyMembers: SAMPLE_DATA.PartyMembers.map((member, index) => ({
+    PartyMembers: [
+      ...SAMPLE_DATA.PartyMembers,
+      ...[
+        ["Caladog", "caladog"], ["Rhagaea", "rhagaea"], ["Derthert", "derthert"],
+        ["Abagai", "abagai"], ["Aeron", "aeron"], ["Lucon", "lucon"]
+      ].map(([Name, asset]) => ({ Name, ...portraitFields(asset + "_portrait", ASSETS[asset]) })),
+      { Name: "Monchug", ...portraitFields("monchug_portrait", portrait("Monchug (lord_6_1)")) }
+    ].map((member, index) => ({
       ...member,
       CanVisitInPerson: false, DisplayStatus: member.Status, StatusTop: 65, StatusHeight: 28,
-      IsActive: index < 2,
-      IsInactive: index >= 2
+      IsActive: index < 10,
+      IsInactive: index >= 10
     })),
     ChatLines: [
       {
@@ -1709,7 +1716,7 @@ export function getSampleDataForPrefab(fileName, preset = "") {
       IsHomesMode: true, IsHomeDirectory: !atHome, HasChatSession: atHome, AllowGroupSelection: false,
       ShowLifeControls: false, ShowPartyRecords: false, ShowStandardComposer: true, ComposerWidth: 1192, SendButtonLeft: 1388, SendButtonWidth: 202, CanAnnounce: false,
       Title: "Homes — Zeonica", LocationText: atHome ? "At home with Livia Bellori" : "People you have met here",
-      RosterTitle: "Known residents", ClearSelectionText: "Homes", InputEnabled: atHome,
+      RosterTitle: "Known residents", SelectAllText: "All", ClearSelectionText: "Homes", InputEnabled: atHome,
       SelectedSummary: atHome ? "Private visit · only you and Livia Bellori can hear" : `${empty ? 0 : people.length} known residents at home`,
       HomeDirectoryText: empty ? "You have not met anyone living here yet. Speak with people in the settlement to get to know them."
         : "Select a resident's card to chat at their home, or choose Visit in person to meet them in the settlement.",
@@ -1752,7 +1759,11 @@ export function getSampleDataForPrefab(fileName, preset = "") {
     if (preset.startsWith("continue-")) {
       const available = preset === "continue-available", restored = preset === "continue-restored";
       Object.assign(result, { ShowPartyContinuation: true, CanContinuePartyChat: available, InputText: "", SendLabel: "Approach", IsBusy: false,
-        SelectedSummary: restored ? "Selected: Ira, Rhagaea" : "No characters selected",
+        SelectedSummary: restored ? "3/11 active (including you) — Ira, Rhagaea" : "1/11 active (including you)",
+        PartyMembers: result.PartyMembers.map((member, index) => {
+          const active = restored && (index === 1 || member.Name === "Rhagaea");
+          return { ...member, IsActive: active, IsInactive: !active };
+        }),
         ChatLines: restored ? [
           { Speaker: "You", Text: "We agreed to meet at dawn. Shall we continue with the eastern road?", IsPlayerLine: true, IsNpcLine: false },
           { Speaker: "Rhagaea", Text: "The eastern road, then. We were deciding who should ride ahead.", IsPlayerLine: false, IsNpcLine: true }

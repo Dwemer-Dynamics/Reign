@@ -810,7 +810,9 @@ namespace Reign.Client.Platform.Integration
                 text,
                 @"\b(attack|assault|raid|besiege|capture|conquer|kill|execute|duel|fight|escort|patrol|recruit|hire|dismiss|transfer|give|gift|pay|buy|sell|trade|loan|subsid|tribute|reparation|marry|wed|divorce|declare|peace|war|ally|alliance|vassal|mercenar|defect|rebel|exile|restore|surrender|release|imprison|take prisoner|hand over|deliver)\b",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-            if (strongAction)
+            if (strongAction || Regex.IsMatch(Reign.Core.Contracts.Actions.ActionProposalCues.CurrentRequest(text),
+                @"\b(summon|invite|bring|meet|send|guide|take me|defend|guard|scout|relieve|support|endorse|sponsor|vote for|join|follow|free)\b",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
             {
                 return true;
             }

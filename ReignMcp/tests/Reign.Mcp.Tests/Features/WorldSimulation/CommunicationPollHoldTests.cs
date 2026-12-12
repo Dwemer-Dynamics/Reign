@@ -7,6 +7,44 @@ public sealed class CommunicationPollHoldTests
 {
     private static readonly DateTime Start = new(2026, 11, 5, 0, 0, 0, DateTimeKind.Utc);
 
+    [Fact]
+    public void OnlyAnAcknowledgedUnchangedClockMayUseAProbe()
+    {
+        var campaign = new object();
+        var idle = new CommunicationIdleWindow();
+        bool Probe(double day = 10, bool pulse = false, bool pending = false) =>
+            idle.CanProbe(campaign, "scope", "generation", "player", day, Start.AddSeconds(10), pulse, pending);
+        Assert.False(Probe());
+        idle.Acknowledge(campaign, "scope", "generation", "player", 10, Start);
+        Assert.True(Probe());
+        Assert.False(Probe(10.000001));
+        Assert.False(Probe(9.999999));
+        Assert.False(Probe(pulse: true));
+        Assert.False(Probe(pending: true));
+        Assert.False(idle.CanProbe(new object(), "scope", "generation", "player", 10, Start, false, false));
+        Assert.False(idle.CanProbe(campaign, "restored", "generation", "player", 10, Start, false, false));
+        Assert.False(idle.CanProbe(campaign, "scope", "new", "player", 10, Start, false, false));
+        Assert.False(idle.CanProbe(campaign, "scope", "generation", "heir", 10, Start, false, false));
+        idle.Clear();
+        Assert.False(Probe());
+    }
+
+    [Fact]
+    public void IdleProbesDoNotExtendTheFullSnapshotDeadline()
+    {
+        var campaign = new object();
+        var idle = new CommunicationIdleWindow();
+        int full = 0;
+        for (int poll = 0; poll < 842; poll++)
+        {
+            DateTime now = Start.AddSeconds(10 * poll);
+            if (idle.CanProbe(campaign, "scope", "generation", "player", 10, now, false, false)) continue;
+            idle.Acknowledge(campaign, "scope", "generation", "player", 10, now);
+            full++;
+        }
+        Assert.Equal(71, full);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]

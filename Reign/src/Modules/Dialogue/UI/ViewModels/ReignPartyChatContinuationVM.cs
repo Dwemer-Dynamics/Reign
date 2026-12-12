@@ -122,8 +122,7 @@ namespace Reign.Client.Dialogue.UI
             try
             {
                 RefreshPartyMembers();
-                var selected = new HashSet<string>(saved.SelectedIds.Count > 0 ? saved.SelectedIds : saved.ParticipantIds,
-                    StringComparer.OrdinalIgnoreCase);
+                var selected = new HashSet<string>(saved.RestoredSelectedIds(), StringComparer.OrdinalIgnoreCase);
                 foreach (var member in PartyMembers) member.IsActive = selected.Contains(member.Hero.StringId);
                 _conversationHeroes.Clear();
                 foreach (string id in saved.ParticipantIds)

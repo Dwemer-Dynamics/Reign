@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Reign.Core.Contracts.Government;
 
 namespace Reign.Client.Government.Domain
@@ -7,6 +9,56 @@ namespace Reign.Client.Government.Domain
     internal static class ReignGovernmentNativeSafety
     {
         internal const int CaptureVersion = 1;
+
+        internal const string MissingActionReason = "The originating action is no longer in the campaign queue.";
+
+        // This is positive evidence of an invalidation before either government voted.
+        // Age, missing heartbeat rows and a lack of attempts alone never establish this.
+        internal static bool IsMissingTreatyHearing(ReignGovernmentBusinessRecord record,
+            IEnumerable<ReignGovernmentBusinessRecord> business) =>
+            record != null && record.Kind == "world_action" && record.Status == "invalidated"
+            && record.ActionKindValue == (int)ReignGovernmentActionKind.Treaty
+            && record.Outcome == MissingActionReason && record.ResolvedDay >= record.CreatedDay
+            && !string.IsNullOrWhiteSpace(record.BusinessId) && !string.IsNullOrWhiteSpace(record.ActionCorrelationId)
+            && !string.IsNullOrWhiteSpace(record.ActionPayloadJson)
+            && record.CounterpartBusinessId == "" && record.CounterpartOfBusinessId == ""
+            && record.WinningOptionId == "" && record.ExecutedOptionId == "" && record.VotesJson == "[]"
+            && record.DecisionRulerHeroStringId == "" && record.AuthorityLevelAtDecision == 0 && !record.RulerOverrode
+            && record.CrownVoteStatus == "unrecorded" && record.CrownOptionId == "" && record.CrownActorHeroId == ""
+            && !record.ExecutionApplied && !record.ConsequencesApplied && record.ConsequenceReceiptsJson == "[]"
+            && record.NativeDecisionType == "" && !record.NativeEffectStarted && record.NativeEffectInvocationCount == 0
+            && record.NativeQuarantineReason == ""
+            && !business.Any(other => other != record && (SameId(other.ActionCorrelationId, record.ActionCorrelationId)
+                || SameId(other.BusinessId, record.BusinessId) || SameId(other.CounterpartOfBusinessId, record.BusinessId)
+                || SameId(other.CounterpartBusinessId, record.BusinessId)));
+
+        private static bool SameId(string first, string second) =>
+            string.Equals(first, second, StringComparison.OrdinalIgnoreCase);
+
+        // World-action approval is bilateral. A single restored "authorized" flag cannot
+        // grant the missing government's consent or establish that an effect completed.
+        internal static bool HasTreatyApprovals(ReignGovernmentBusinessRecord source,
+            IEnumerable<ReignGovernmentBusinessRecord> business, string actor, string target)
+        {
+            if (string.IsNullOrWhiteSpace(source.BusinessId) || string.IsNullOrWhiteSpace(source.CounterpartBusinessId)
+                || source.KingdomStringId != actor || source.TargetId != target || SameId(actor, target)
+                || !string.IsNullOrEmpty(source.CounterpartOfBusinessId) || !UnusedApproval(source)) return false;
+            var others = business.Where(other => other != source
+                && (SameId(other.ActionCorrelationId, source.ActionCorrelationId)
+                    || SameId(other.BusinessId, source.CounterpartBusinessId)
+                    || SameId(other.CounterpartOfBusinessId, source.BusinessId))).Take(2).ToList();
+            if (others.Count != 1) return false;
+            var response = others[0];
+            return UnusedApproval(response) && response.BusinessId == source.CounterpartBusinessId
+                && response.CounterpartOfBusinessId == source.BusinessId && response.ActionCorrelationId == source.ActionCorrelationId
+                && response.KingdomStringId == target && response.TargetId == actor
+                && response.ActionPayloadJson == source.ActionPayloadJson;
+        }
+
+        private static bool UnusedApproval(ReignGovernmentBusinessRecord hearing) =>
+            hearing.Kind == "world_action" && hearing.Status == "authorized"
+            && !hearing.ExecutionApplied && !hearing.NativeEffectStarted && hearing.NativeEffectInvocationCount == 0
+            && string.IsNullOrEmpty(hearing.NativeQuarantineReason) && string.IsNullOrEmpty(hearing.ExecutedOptionId);
 
         internal static bool IsDecisionDue(ReignGovernmentBusinessRecord record, double nativeDay)
         {

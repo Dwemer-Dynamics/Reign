@@ -7,6 +7,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Reign.Core.Contracts.Economy;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.ComponentInterfaces;
 using TaleWorlds.CampaignSystem.GameComponents;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Roster;
@@ -151,9 +152,17 @@ namespace Reign.Client.WorldSimulation.Economy
         internal static int UnitWage(CharacterObject troop, MobileParty party)
         {
             if (troop == null) return 0;
-            if (troop.IsHero || !UsesTroopWages(party)) return troop.TroopWage;
+            if (troop.IsHero || party?.IsCaravan == true || !UsesTroopWages(party))
+                return CommercialOrExistingUnitWage(troop, party);
             return BaseTroopWage(troop);
         }
+        internal static int CommercialOrExistingUnitWage(CharacterObject troop, MobileParty party)
+            => !troop.IsHero && party?.IsCaravan == true
+                ? NativeWages.Value.GetCharacterWage(troop) : troop.TroopWage;
+
+        internal static int UpgradeBudgetUnitWage(PartyWageModel model, CharacterObject troop, PartyBase party)
+            => !troop.IsHero && party?.MobileParty?.IsCaravan == true
+                ? NativeWages.Value.GetCharacterWage(troop) : model.GetCharacterWage(troop);
         internal static int BaseTroopWage(CharacterObject troop)
         {
             if (troop == null) return 0;
