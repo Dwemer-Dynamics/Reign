@@ -29,8 +29,8 @@ namespace Reign.Client.WorldSimulation.Economy
     {
         private static bool AutomaticUpgradePrefix(PartyBase party, object[] __args)
         {
-            if (party == PartyBase.MainParty) return true;
             var mobile = party?.MobileParty;
+            if (mobile?.IsCaravan == true || party == PartyBase.MainParty) return true;
             var payer = UpgradePayer(party?.Owner, party?.LeaderHero);
             if (mobile == null || payer?.Clan == null) return true; // Native bandits/other non-clan parties retain their rules.
             object upgradeArgs = __args[2];

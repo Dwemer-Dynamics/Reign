@@ -97,6 +97,8 @@ public sealed class ActionResolutionHeroIndexTests(ITestOutputHelper output)
                     if (Hero.Reads > 2 * (Hero.AllAliveHeroes.Length + 64))
                         throw new Exception("Repeated ID scans in world roster: " + Hero.Reads);
                     Console.WriteLine("World heroes=" + full.Count + ", ID reads=" + Hero.Reads);
+                    if (!Build(speaker, active, "Please summon the governor").SequenceEqual(prefix.Concat(world)))
+                        throw new Exception("A named-target request did not expand the world roster.");
                     var nextSpeaker = new Hero("speaker");
                     compact[1] = nextSpeaker;
                     if (!Build(nextSpeaker, active, "").SequenceEqual(compact))
@@ -110,9 +112,13 @@ public sealed class ActionResolutionHeroIndexTests(ITestOutputHelper output)
             UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true,
             RedirectStandardOutput = true, RedirectStandardError = true
         };
+        start.Environment["REIGN_HERO_INDEX_CONTRACTS"] = typeof(Reign.Core.Contracts.Actions.ActionProposalCues).Assembly.Location;
         foreach (string arg in new[] { "-NoProfile", "-NonInteractive", "-Command", """
             $ErrorActionPreference = 'Stop'
-            Add-Type -TypeDefinition ([Console]::In.ReadToEnd())
+            $contracts = $env:REIGN_HERO_INDEX_CONTRACTS
+            Add-Type -LiteralPath $contracts
+            $references = @(Get-ChildItem -Path "$PSHOME/ref/*.dll" | ForEach-Object FullName) + $contracts
+            Add-Type -ReferencedAssemblies $references -TypeDefinition ([Console]::In.ReadToEnd())
             [HeroIndexProbe]::Run()
             """ })
             start.ArgumentList.Add(arg);

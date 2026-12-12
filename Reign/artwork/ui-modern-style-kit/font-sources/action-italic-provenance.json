@@ -13,9 +13,14 @@
     "tool": "Installed TaleWorlds.GauntletUI.FontAtlas.exe",
     "arguments": "-atlassize 2048 2048 -size 64 -angle 8 -range 16 -padding 16 -smooth 0 -smoothingConstant 0.5 -mode 1"
   },
+  "runtimePage": {
+    "file": "ReignSerifActionItalic.png",
+    "reason": "The registered sprite name is required by Gauntlet. See docs/agent/AI_ART_DIALOGUE_FLOW_AUDIT_2026-09-06.md.",
+    "priorDescriptorSha256": "71a5482c385890b4203ddc699948788ff17064b8a270ecfe75db343984066a87"
+  },
   "sha256": {
     "Reign/artwork/ui-modern-style-kit/font-sources/CormorantGaramond-MediumItalic.ttf": "8dc49fcd537a3a3bd1355b87ec6a733c51306dc0cfa638d67697c32521b45ab5",
-    "Reign/GUI/Fonts/ReignSerifActionItalic/ReignSerifActionItalic.fnt": "71a5482c385890b4203ddc699948788ff17064b8a270ecfe75db343984066a87",
+    "Reign/GUI/Fonts/ReignSerifActionItalic/ReignSerifActionItalic.fnt": "d1a7eaf2ae83cbb0e1377326d71ce18bb452e8407d743bfc2ebc560f3c3468b7",
     "Reign/GUI/SpriteParts/ui_reign_action_fonts/ReignSerifActionItalic.png": "152f8e9b85c961d4bc4f36a31e505cfec54014b39111b0488fe458a0848eadce"
   }
 }

@@ -19,6 +19,7 @@ using Reign.Client.Diplomacy.World;
 using Reign.Client.Government.Campaign;
 using Reign.Client.Persistence.Campaign;
 using Reign.Client.Persistence.Integration;
+using Reign.Client.Persistence.Save;
 using Reign.Client.Platform.Domain;
 using Reign.Client.Platform.Integration;
 using Reign.Client.Platform.Runtime;
@@ -50,6 +51,10 @@ namespace Reign.Client.Platform.Campaign
         private bool _worldTestConfirmedCadenceInitialized;
         private bool _worldTestSaveSyncResumePending;
         private bool _governmentRefusalsReconciled;
+        internal bool WorldLedgerReady { get; private set; }
+        private int _lastTreatyReviewDay = -1;
+        private ReignServerClient.RequestFence _treatyReviewOwner;
+        private readonly HashSet<string> _retiredTreaties = new HashSet<string>(StringComparer.Ordinal);
         private bool _completedCampaignOrdersReconciled;
         private long _lastRealtimeActionPollUtcTicks;
         // Terminal action report v1 drain: one in-flight report per loaded owner fence,
@@ -194,6 +199,7 @@ namespace Reign.Client.Platform.Campaign
 
         private void OnSessionLaunched(CampaignGameStarter starter)
         {
+            WorldLedgerReady = true; // A new campaign has no load pass.
             // Campaign readiness coordinator initializes the native calendar
             // before it permits recurring systems to run.
         }
@@ -208,6 +214,7 @@ namespace Reign.Client.Platform.Campaign
             ReignSurrenderService.Tick();
             if (IsEnabled() && !ReignSaveSyncCoordinator.IsAlignmentPending)
             {
+                ReviewInvalidatedTreaties();
                 ReignPersonalGossipClient.PulsePersonalGossip();
                 ReignCommunicationClient.PulseCommunications();
             }
@@ -262,6 +269,91 @@ namespace Reign.Client.Platform.Campaign
             }
         }
 
+        // A renamed and already re-saved campaign can retain the closed hearing but
+        // no action. Send only a closure receipt. Never import or execute from it.
+        private void ReviewInvalidatedTreaties()
+        {
+            int day = (int)CurrentDay();
+            if (!WorldLedgerReady || day == _lastTreatyReviewDay) return;
+            var government = ReignServices.Government;
+            var history = ReignServices.WorldHistory;
+            var settings = ReignSettings.Instance;
+            if (government == null || string.IsNullOrWhiteSpace(history?.SharedActivityGeneration)
+                || string.IsNullOrWhiteSpace(history.TimelineId) || settings?.UseLocalServer == false
+                || settings?.ReceiveServerActionCommands == false) return;
+            _lastTreatyReviewDay = day;
+            if (_treatyReviewOwner?.IsCurrentActionPoll() != true)
+            {
+                _treatyReviewOwner = ReignServerClient.RequestFence.Capture();
+                _retiredTreaties.Clear();
+            }
+            var receipts = new JArray();
+            foreach (var hearing in government.InvalidatedTreatyHearings())
+            {
+                string id = hearing.ActionCorrelationId;
+                if (_retiredTreaties.Contains(id) || _actions.Any(a => string.Equals(a.ActionId, id, StringComparison.OrdinalIgnoreCase)))
+                    continue;
+                try
+                {
+                    var identity = JObject.Parse(hearing.ActionPayloadJson, new JsonLoadSettings
+                        { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error });
+                    if (identity["type"]?.Type != JTokenType.Integer || hearing.KingdomStringId != identity.Value<string>("actorKingdom")
+                        || hearing.TargetId != identity.Value<string>("targetKingdom")) continue;
+                    var type = (ReignWorldActionType)identity.Value<int>("type");
+                    if (type != ReignWorldActionType.DiplomacySignDefensivePact && type != ReignWorldActionType.DiplomacySignTradeAgreement) continue;
+                    var actor = ReignObjectResolver.FindKingdom(hearing.KingdomStringId);
+                    var target = ReignObjectResolver.FindKingdom(hearing.TargetId);
+                    if (actor == null || target == null || actor == target || actor.IsEliminated || target.IsEliminated) continue;
+                    bool trade = type == ReignWorldActionType.DiplomacySignTradeAgreement;
+                    if (_agreements.Any(a => a.Kind == (trade ? "trade_agreement" : "defensive_pact")
+                        && SameKingdomPair(a.ActorKingdomStringId, a.TargetKingdomStringId, actor.StringId, target.StringId))) continue;
+                    if (trade)
+                    {
+                        var trades = TaleWorlds.CampaignSystem.Campaign.Current.GetCampaignBehavior<ITradeAgreementsCampaignBehavior>();
+                        if (trades == null || trades.HasTradeAgreement(actor, target, out _)) continue;
+                    }
+                    receipts.Add(new JObject
+                    {
+                        ["actionId"] = id, ["governmentBusinessId"] = hearing.BusinessId,
+                        ["governmentStatus"] = hearing.Status, ["resolvedDay"] = hearing.ResolvedDay,
+                        ["identity"] = identity
+                    });
+                }
+                catch (Exception ex)
+                {
+                    ReignLog.Warn("Treaty hearing held for review action=" + id + " reason=" + ex.GetType().Name);
+                }
+            }
+            if (receipts.Count > 0)
+                _ = ReportInvalidatedTreatiesAsync(_treatyReviewOwner, new JObject
+                {
+                    ["campaignId"] = ReignServerClient.GetCampaignId(), ["timelineId"] = history.TimelineId,
+                    ["sharedActivityGeneration"] = _treatyReviewOwner.SharedActivityGeneration,
+                    ["worldDay"] = CurrentDay(), ["invalidatedTreatyHearings"] = receipts
+                });
+        }
+
+        private async Task ReportInvalidatedTreatiesAsync(ReignServerClient.RequestFence owner, JObject payload)
+        {
+            try
+            {
+                // No top-level action ID: an older server cannot mistake this for an execution report.
+                var result = await ReignServerClient.PostOwnedJsonAsync("/actions/report", payload,
+                    () => owner.IsCurrentActionPoll() && !ReignSaveSyncCampaignBehavior.IsNativeSaveInProgress).ConfigureAwait(false);
+                if (result?.Value<bool?>("ok") != true || !(result["retired"] is JArray retired)) return;
+                await ReignMainThread.InvokeAsync(() =>
+                {
+                    if (owner.IsCurrentActionPoll())
+                        foreach (string id in retired.Values<string>()) _retiredTreaties.Add(id);
+                    return true;
+                }).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                ReignLog.Warn("Treaty invalidation report deferred: " + ex.GetType().Name);
+            }
+        }
+
         internal void PrepareInitialState()
         {
             ReignCalendarService.InitializeForCurrentCampaign();
@@ -271,14 +363,17 @@ namespace Reign.Client.Platform.Campaign
         public override void SyncData(IDataStore dataStore)
         {
             if (dataStore.IsSaving) PruneSaveBackedHistory();
-            dataStore.SyncData("_Reign_worldActions", ref _actions);
-            dataStore.SyncData("_Reign_diplomaticAgreements", ref _agreements);
-            dataStore.SyncData("_Reign_warOrigins", ref _warOrigins);
-            dataStore.SyncData("_Reign_treatyObligations", ref _treatyObligations);
-            dataStore.SyncData("_Reign_lastServerSnapshotDay", ref _lastServerSnapshotDay);
-            dataStore.SyncData("_Reign_lastServerActionPollDay", ref _lastServerActionPollDay);
-            dataStore.SyncData("_Reign_lastWorldTestHeartbeatDay", ref _lastWorldTestHeartbeatDay);
-            dataStore.SyncData("_Reign_worldTestConfirmedCadenceInitialized", ref _worldTestConfirmedCadenceInitialized);
+            // Non-short-circuit OR is intentional. Every collection must be synchronized.
+            if (ReignSavePayloadCodec.SyncWorldLedger(dataStore.IsLoading, prefix =>
+                dataStore.SyncData(prefix + "worldActions", ref _actions)
+                | dataStore.SyncData(prefix + "diplomaticAgreements", ref _agreements)
+                | dataStore.SyncData(prefix + "warOrigins", ref _warOrigins)
+                | dataStore.SyncData(prefix + "treatyObligations", ref _treatyObligations)
+                | dataStore.SyncData(prefix + "lastServerSnapshotDay", ref _lastServerSnapshotDay)
+                | dataStore.SyncData(prefix + "lastServerActionPollDay", ref _lastServerActionPollDay)
+                | dataStore.SyncData(prefix + "lastWorldTestHeartbeatDay", ref _lastWorldTestHeartbeatDay)
+                | dataStore.SyncData(prefix + "worldTestConfirmedCadenceInitialized", ref _worldTestConfirmedCadenceInitialized)))
+                ReignLog.Info("Restored the pre-rename world action and treaty ledger.");
 
             if (_actions == null)
             {
@@ -301,6 +396,8 @@ namespace Reign.Client.Platform.Campaign
             {
                 PruneSaveBackedHistory();
                 CaptureInheritedTerminalReports();
+                WorldLedgerReady = true;
+                _lastTreatyReviewDay = -1;
             }
         }
 

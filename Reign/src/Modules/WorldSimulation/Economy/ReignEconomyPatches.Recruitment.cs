@@ -28,6 +28,69 @@ namespace Reign.Client.WorldSimulation.Economy
 {
     internal static partial class ReignEconomyPatches
     {
+        [ThreadStatic] private static int _commercialRecruitmentQuoteDepth;
+
+        private static readonly MethodInfo NativeRecruitmentQuote = AccessTools.Method(typeof(PartyWageModel),
+            nameof(PartyWageModel.GetTroopRecruitmentCost), new[] { typeof(CharacterObject), typeof(Hero), typeof(bool) });
+
+        private static IEnumerable<CodeInstruction> CaravanRecruitmentQuoteTranspiler(IEnumerable<CodeInstruction> instructions)
+            => RewritePartyScopedCalls(instructions, NativeRecruitmentQuote,
+                AccessTools.Method(typeof(ReignEconomyPatches), nameof(RecruitmentPriceForParty)), 2);
+
+        private static IEnumerable<CodeInstruction> CaravanRecruitmentPaymentTranspiler(IEnumerable<CodeInstruction> instructions)
+            => RewritePartyScopedCalls(instructions, NativeRecruitmentQuote,
+                AccessTools.Method(typeof(ReignEconomyPatches), nameof(RecruitmentPriceForParty)), 1);
+
+        private static IEnumerable<CodeInstruction> CaravanUpgradeQuoteTranspiler(IEnumerable<CodeInstruction> instructions)
+            => RewritePartyScopedCalls(instructions, NativeRecruitmentQuote,
+                AccessTools.Method(typeof(ReignEconomyPatches), nameof(UpgradeRecruitmentPriceForParty)), 2);
+
+        private static IEnumerable<CodeInstruction> CaravanUpgradeBudgetTranspiler(IEnumerable<CodeInstruction> instructions)
+            => RewritePartyScopedCalls(instructions,
+                AccessTools.Method(typeof(PartyWageModel), nameof(PartyWageModel.GetCharacterWage)),
+                AccessTools.Method(typeof(ReignWarEconomyOptions), nameof(ReignWarEconomyOptions.UpgradeBudgetUnitWage)), 4);
+
+        // Both the quote and debit must use the recipient. The native buyer can
+        // be null, or can own a different party than the caravan receiving guards.
+        private static ExplainedNumber RecruitmentPriceForParty(PartyWageModel model, CharacterObject troop,
+            Hero buyer, bool withoutItemCost, MobileParty party)
+        {
+            if (party?.IsCaravan != true) return model.GetTroopRecruitmentCost(troop, buyer, withoutItemCost);
+            _commercialRecruitmentQuoteDepth++;
+            try { return model.GetTroopRecruitmentCost(troop, buyer, withoutItemCost); }
+            finally { _commercialRecruitmentQuoteDepth--; }
+        }
+
+        private static ExplainedNumber UpgradeRecruitmentPriceForParty(PartyWageModel model, CharacterObject troop,
+            Hero buyer, bool withoutItemCost, PartyBase party)
+            => RecruitmentPriceForParty(model, troop, buyer, withoutItemCost, party?.MobileParty);
+
+        private static IEnumerable<CodeInstruction> RewritePartyScopedCalls(IEnumerable<CodeInstruction> instructions,
+            MethodInfo original, MethodInfo replacement, int expected)
+        {
+            var code = instructions.ToList();
+            if (original == null || replacement == null || code.Count(instruction => instruction.Calls(original)) != expected)
+                throw new InvalidOperationException("Native caravan pricing call sites changed: " + replacement?.Name);
+            foreach (var instruction in code)
+            {
+                if (!instruction.Calls(original))
+                {
+                    yield return instruction;
+                    continue;
+                }
+                // All four native callers and the naval wage model are instance
+                // methods whose first argument is the affected party.
+                var party = new CodeInstruction(OpCodes.Ldarg_1);
+                var call = new CodeInstruction(OpCodes.Call, replacement);
+                party.labels.AddRange(instruction.labels);
+                foreach (var boundary in instruction.blocks)
+                    if (boundary.blockType == ExceptionBlockType.EndExceptionBlock) call.blocks.Add(boundary);
+                    else party.blocks.Add(boundary);
+                yield return party;
+                yield return call;
+            }
+        }
+
         private static bool AiRecruitmentPrefix(
             MobileParty side1Party,
             Settlement settlement,

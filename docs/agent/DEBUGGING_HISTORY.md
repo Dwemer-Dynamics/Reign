@@ -1,5 +1,13 @@
 # Reign Debugging History
 
+## 2026-12-11 — Treaty hearings lost their action queue across the module rename
+
+The module rename changed the eight world ledger keys from `_reignBeta_` to `_Reign_`. The native class IDs and government business key stayed the same. Module metadata compatibility alone does not restore the ledger. In four 1.0.4 Alpha archives the two director hearings closed at day 91113.34 for a missing originating action before either vote. Their last server reports still said `government_hearing_pending`. Ordinary delivery deliberately excludes already dispatched rows.
+
+Load the old ledger only when the entire current group is absent. A re-saved campaign may have only the closed government record left. Reconcile a proven pre-vote invalidation as `obsolete` against the matching pending report and accepted event, preserving the original negotiation outcome. Never infer a refusal, authorize an effect or redeliver from missing diagnostics. An active hearing can span multiple sessions. Measure freshness from progress reports and native attempts instead of the proposal date.
+
+Evidence is in `TreatyHearingRecoveryTests` and the read-only archive observations under `D:\CodexStorage\Projects\Reign\treaty-recovery-01a26822`. Native acceptance requires an enrolled disposable copy and the matched server build.
+
 ## 2026-11-29 — Save Sync and a portrait lookup deadlock on the campaign timeline
 
 Save Sync registration stalled while the health and Save Sync status routes still answered. The native save eventually wrote without a matching Reign snapshot. Restarting cleared the stall, and the next collision reproduced it. Managed thread captures from both server processes showed Save Sync holding the campaign write lock while waiting for the world-history timeline lock. The portrait lookup held that timeline lock while waiting to regain its campaign read lease.

@@ -403,12 +403,12 @@
     "runtimeFiles": [
       {
         "path": "GUI/Fonts/ReignSerifActionItalic/ReignSerifActionItalic.fnt",
-        "sha256": "71a5482c385890b4203ddc699948788ff17064b8a270ecfe75db343984066a87",
+        "sha256": "d1a7eaf2ae83cbb0e1377326d71ce18bb452e8407d743bfc2ebc560f3c3468b7",
         "kind": "approved-action-font-definition"
       },
       {
         "path": "GUI/Brushes/ReignChatActions.xml",
-        "sha256": "cd388cb418e5506a7a91df3dcd5b759262fcc09e4951f883f7569b84132aa57f",
+        "sha256": "826f488df1143ccc731fb03996b101b8b28b2eb22ea38f0f20acaec10483f247",
         "kind": "approved-action-brush"
       }
     ]

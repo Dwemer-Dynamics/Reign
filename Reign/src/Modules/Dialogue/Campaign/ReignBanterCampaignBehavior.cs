@@ -27,7 +27,7 @@ namespace Reign.Client.Dialogue.Campaign
         private JObject _episode, _options = new JObject { ["enabled"] = true };
         private int _epoch, _shown;
         private bool _busy, _initialized, _takingOver, _moving, _positionObserved;
-        private double _real, _nextDelivery, _nextPoll, _retryAfter, _endedDay = -1, _observedDay;
+        private double _real, _nextDelivery, _lastResponse, _retryAfter, _endedDay = -1, _observedDay;
         private TaleWorlds.Library.Vec2 _position;
         private bool Current(NativeCampaign owner, int epoch) => Instance == this && ReferenceEquals(owner, NativeCampaign.Current) && epoch == _epoch
             && _campaign == ReignServerClient.GetCampaignId() && _timeline == (ReignServices.WorldHistory?.TimelineId ?? "main");
@@ -38,11 +38,18 @@ namespace Reign.Client.Dialogue.Campaign
             store.SyncData("ReignPartyBanterV1", ref _journal);
             if (store.IsLoading)
             {
-                _epoch++; _busy = _initialized = _takingOver = _positionObserved = false; _generation = "";
+                ResetPolling();
                 try { var saved = JObject.Parse(string.IsNullOrWhiteSpace(_journal) ? "{}" : _journal); _episode = saved["episode"] as JObject; _endedDay = saved.Value<double?>("endedDay") ?? -1; _shown = saved.Value<int?>("shown") ?? 0; }
                 catch { _episode = null; _endedDay = -1; _shown = 0; }
                 ReignBanterPanel.Close();
             }
+        }
+        private void ResetPolling()
+        {
+            _epoch++;
+            _busy = _initialized = _takingOver = _positionObserved = false;
+            _generation = "";
+            _retryAfter = _nextDelivery = _lastResponse = 0;
         }
         private static bool Ready() => NativeCampaign.Current != null && MobileParty.MainParty != null && Hero.MainHero?.IsAlive == true
             && !ReignCampaignInitializationGate.IsPending && Platform.Settings.ReignSettings.Instance?.UseLocalServer != false;
@@ -50,7 +57,7 @@ namespace Reign.Client.Dialogue.Campaign
             && ReignGovernmentScreenManager.CanPresentOnMap(ReignBanterPanel.InputLayer)
             && !ReignPartyChatScreenManager.IsOpenOrPending && !ReignIndividualChatScreenManager.IsOpen
             && !ReignSocialEventScreenManager.IsOpen && NativeCampaign.Current?.ConversationManager?.IsConversationInProgress != true;
-        private bool Active => _episode != null && new[] { "generating", "ready", "delivering" }.Contains(_episode.Value<string>("state"));
+        private bool Active => _episode?.Value<string>("state") is "generating" or "ready" or "delivering";
         private JObject Capture(bool moving = false, bool roster = false) => ReignServerClient.CaptureBanterContext(_generation, _episode?.Value<string>("sessionId"), _episode?.Value<int>("revision") ?? 0, moving, roster,
             moving || _episode == null ? null : (_episode["heroIds"] as JArray ?? new JArray()).Values<string>().ToArray());
         public void ApplicationTick(float dt)
@@ -59,7 +66,7 @@ namespace Reign.Client.Dialogue.Campaign
             if (ReignBanterPanel.IsCalibrationActive) return;
             if (!Ready() || ReignTestHarness.Current.OwnsAutomationSession) { ReignBanterPanel.Close(); return; }
             string campaign = ReignServerClient.GetCampaignId(), timeline = ReignServices.WorldHistory?.TimelineId ?? "main";
-            if (_campaign != campaign || _timeline != timeline) { _epoch++; _busy = _initialized = _positionObserved = false; _campaign = campaign; _timeline = timeline; _generation = ""; ReignBanterPanel.Close(); }
+            if (_campaign != campaign || _timeline != timeline) { ResetPolling(); _campaign = campaign; _timeline = timeline; ReignBanterPanel.Close(); }
             double day = CampaignTime.Now.ToDays; var position = MobileParty.MainParty.Position.ToVec2();
             if (!_positionObserved) { _positionObserved = true; _observedDay = day; _position = position; _moving = false; }
             else if (day > _observedDay)
@@ -71,22 +78,26 @@ namespace Reign.Client.Dialogue.Campaign
             bool visible = MapVisible(); ReignBanterPanel.Update(_episode, visible, _takingOver, BeginTakeover);
             if (_busy || _real < _retryAfter || ReignSaveSyncCampaignBehavior.IsNativeSaveInProgress) return;
             if (!_initialized) { Request("context", Capture()); return; }
-            if (Active && (MobileParty.MainParty.MapEvent != null || Hero.MainHero.IsPrisoner || _options.Value<bool?>("enabled") == false
+            bool active = Active;
+            if (active && (MobileParty.MainParty.MapEvent != null || Hero.MainHero.IsPrisoner || _options.Value<bool?>("enabled") == false
                 || (_episode["heroIds"] as JArray ?? new JArray()).Values<string>().Except(ReignPartyChatSession.GetMainPartyHeroes().Select(h => h.StringId)).Any()))
             { Finish("interrupted"); return; }
             if (_takingOver) { Request("handoff", Capture(roster: true)); return; }
-            if (Active && visible)
+            bool readable = visible && ReignBanterPanel.IsReadable;
+            bool done = active && _episode.Value<bool?>("generationDone") == true;
+            bool hasDraft = active && (_episode.Value<int?>("draftCount") ?? 0) > (_episode.Value<int?>("accepted") ?? 0);
+            if (active && visible)
             {
                 // An accept commits a canonical party line, so it is selected only while the
                 // mounted panel is expanded and readable on the current map screen.
-                if (_real >= _nextDelivery && (_episode.Value<int?>("draftCount") ?? 0) > (_episode.Value<int?>("accepted") ?? 0)
-                    && ReignBanterPanel.IsReadable)
+                if (_real >= _nextDelivery && hasDraft && readable)
                 { var payload = Capture(roster: true); payload["sequence"] = (_episode.Value<int?>("accepted") ?? 0) + 1; Request("accept", payload); return; }
-                if (_episode.Value<bool?>("generationDone") == true && (_episode.Value<int?>("accepted") ?? 0) >= (_episode.Value<int?>("draftCount") ?? 0) && _real >= _nextDelivery)
+                if (done && !hasDraft && _real >= _nextDelivery)
                 { Finish("complete"); return; }
             }
-            if (_real >= _nextPoll) { _nextPoll = _real + 5; Request(Active ? "status" : "context", Capture()); return; }
-            if (visible && PartyBanterPolicy.CanStart(_options.Value<bool?>("enabled") != false, _moving, Active, ReignPartyChatScreenManager.IsOpenOrPending,
+            if (_real - _lastResponse >= PartyBanterPolicy.PollSeconds(active, done, readable, !hasDraft, visible && _moving))
+            { Request(active ? "status" : "context", Capture()); return; }
+            if (!active && visible && _moving && PartyBanterPolicy.CanStart(_options.Value<bool?>("enabled") != false, _moving, active, ReignPartyChatScreenManager.IsOpenOrPending,
                 ReignPartyChatSession.GetMainPartyHeroes().Count, day, _endedDay, _real, _retryAfter))
             {
                 var payload = Capture(true, true); payload["sessionId"] = "banter_" + Guid.NewGuid().ToString("N"); Request("start", payload);
@@ -141,8 +152,9 @@ namespace Reign.Client.Dialogue.Campaign
                         {
                             if (result?.Value<string>("errorCode") == "banter_stale_generation" || result?.Value<string>("errorCode") == "banter_missing_or_stale") _initialized = false;
                             if (result?["episode"] is JObject recovery) Receive(recovery);
-                            _retryAfter = _real + 2; return;
+                            _retryAfter = Math.Max(_retryAfter, _real + 2); return;
                         }
+                        _lastResponse = _real;
                         if (operation == "context")
                         {
                             _generation = result.Value<string>("generation") ?? ""; _initialized = true;
@@ -152,6 +164,12 @@ namespace Reign.Client.Dialogue.Campaign
                             else { _episode = null; _shown = 0; }
                         }
                         else if (result.Value<string>("sessionId") != null) Receive(result);
+                        else if (operation == "start")
+                        {
+                            // Ineligible starts must not reissue a roster on every moving frame.
+                            _options = result["options"] as JObject ?? _options;
+                            _retryAfter = Math.Max(_retryAfter, _real + 5);
+                        }
                         if (operation == "handoff")
                         {
                             _takingOver = false;
@@ -189,7 +207,6 @@ namespace Reign.Client.Dialogue.Campaign
             {
                 _endedDay = Math.Max(_endedDay, episode.Value<double?>("endedDay") ?? -1);
             }
-            _nextPoll = Math.Min(_nextPoll, _real + (Active ? .5 : 5));
         }
     }
 }

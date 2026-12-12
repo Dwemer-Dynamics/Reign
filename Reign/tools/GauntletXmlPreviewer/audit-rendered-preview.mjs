@@ -357,6 +357,9 @@ async function waitForPreviewState(cdp, fileName, viewport, timeoutMs, interface
     } catch {
       // The execution context is replaced during Page.navigate. Retry against the new context.
     }
+    if (requireParity && lastState?.interfaceId === interfaceId && lastState?.parityStatus === "Parity readiness unavailable.") {
+      throw new Error(`Native parity refresh failed: ${lastState.parityDetail}. Use the serving workspace's .codex-build/ui-preview directory for full matrix output.`);
+    }
     await delay(100);
   }
   throw new Error(`Timed out waiting for ${fileName} at ${viewport}; last state: ${JSON.stringify(lastState)}`);
@@ -546,7 +549,11 @@ async function auditDirectManipulation(cdp) {
   url.searchParams.set("codex", "off");
   await cdp.send("Emulation.setDeviceMetricsOverride", { width: viewportWidth, height: viewportHeight, deviceScaleFactor: 1, mobile: false });
   await cdp.send("Page.navigate", { url: url.href });
-  await waitForPreviewState(cdp, fileName, viewport, 15000, interfaceId);
+  const ready = await waitForPreviewState(cdp, fileName, viewport, 15000, interfaceId);
+  const sync = ready.calibration?.installSync;
+  if (!sync?.catalogOwned || sync.fileName !== fileName || !sync.installedModuleExists) {
+    throw new Error(`Approval audit requires the catalog-owned ${fileName} and the corresponding installed module. Check -BannerlordRoot and module identity. ${JSON.stringify(sync)}`);
+  }
   await settleFrames(cdp);
 
   const setup = await evaluateValue(cdp, `(() => {

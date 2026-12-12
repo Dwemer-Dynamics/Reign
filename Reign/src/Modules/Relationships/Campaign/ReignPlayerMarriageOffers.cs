@@ -349,7 +349,7 @@ namespace Reign.Client.Relationships.Campaign
                 }
                 if (offer.State == "courier" && !offer.LetterSent && maySend)
                     _ = SendMarriageMail(offer, "reign_marriage_offer", FindHero(offer.LeaderId), Hero.MainHero,
-                        "I propose " + DescribeMarriageOffer(offer) + "\n\nThis offer is open for thirty days from delivery.", offer.OfferedDay);
+                        MarriageInvitation(offer), offer.OfferedDay);
                 if (offer.State == "reply_courier" && !offer.ResponseSent && maySend)
                     _ = SendMarriageMail(offer, "reign_marriage_answer", Hero.MainHero, FindHero(offer.LeaderId),
                         offer.Response == "accept" ? "I accept the arranged marriage and its agreed terms." : "I refuse the arranged marriage.", offer.ResponseDay);
@@ -607,6 +607,22 @@ namespace Reign.Client.Relationships.Campaign
             evidence["playerMatch"] = Observe(FindHero(offer.PlayerMatchId));
             evidence["prospect"] = Observe(FindHero(offer.ProspectId));
             return evidence;
+        }
+
+        // Keep the exact agreement in the action builder and the historical summary.
+        private static string MarriageInvitation(ReignPlayerMarriageOffer offer)
+        {
+            var sender = FindHero(offer.LeaderId);
+            var recipient = Hero.MainHero;
+            var prospect = FindHero(offer.ProspectId);
+            var match = FindHero(offer.PlayerMatchId);
+            if (sender == null || recipient == null || prospect == null || match == null) return "";
+            string Candidate(Hero person, Hero leader, bool writing) =>
+                MarriageInvitationText.Candidate(person.Name.ToString(), person == leader,
+                    person.Father == leader || person.Mother == leader, person.IsFemale, writing);
+            return MarriageInvitationText.Render(sender.Name.ToString(), recipient.Name.ToString(),
+                Candidate(prospect, sender, true), Candidate(match, recipient, false),
+                prospect == sender, match == recipient);
         }
 
         private async Task SendMarriageMail(ReignPlayerMarriageOffer offer, string source, Hero sender, Hero recipient, string text, double dispatch)

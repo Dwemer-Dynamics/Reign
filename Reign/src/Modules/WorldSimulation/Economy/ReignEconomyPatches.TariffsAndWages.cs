@@ -374,6 +374,10 @@ namespace Reign.Client.WorldSimulation.Economy
             return code;
         }
 
+        private static IEnumerable<CodeInstruction> NavalCommercialWageTranspiler(IEnumerable<CodeInstruction> instructions)
+            => RewritePartyScopedCalls(instructions, AccessTools.PropertyGetter(typeof(CharacterObject), nameof(CharacterObject.TroopWage)),
+                AccessTools.Method(typeof(ReignWarEconomyOptions), nameof(ReignWarEconomyOptions.CommercialOrExistingUnitWage)), 1);
+
         private static IEnumerable<CodeInstruction> RegularTroopWageTranspiler(IEnumerable<CodeInstruction> instructions)
         {
             var getter = AccessTools.PropertyGetter(typeof(CharacterObject), "TroopWage");

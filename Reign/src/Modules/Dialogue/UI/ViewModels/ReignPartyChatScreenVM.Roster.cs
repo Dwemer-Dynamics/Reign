@@ -55,6 +55,12 @@ namespace Reign.Client.Dialogue.UI
                 return;
             }
 
+            if (!attendee.IsActive && HasRegularPartyRoster && GetSelectedHeroes().Count >= PartyChatAudience.MaximumNpcSpeakers)
+            {
+                AddSystemLine("Party Chat is full. Deselect a character to make room.", false);
+                return;
+            }
+
             attendee.IsActive = !attendee.IsActive;
             ReignLog.Info("Party chat toggle hero=" + attendee.Hero?.StringId + " active=" + attendee.IsActive);
             RefreshLabels();
@@ -151,9 +157,16 @@ namespace Reign.Client.Dialogue.UI
             }
             LocationText = _session.BuildLocationText();
             List<Hero> selected = GetSelectedHeroes();
-            SelectedSummary = selected.Count == 0
-                ? "No characters selected"
-                : "Selected: " + string.Join(", ", selected.Select(x => x.Name?.ToString()).Take(5)) + (selected.Count > 5 ? " +" + (selected.Count - 5) : string.Empty);
+            string selectedNames = string.Join(", ", selected.Select(x => x.Name?.ToString()).Take(5))
+                + (selected.Count > 5 ? " +" + (selected.Count - 5) : string.Empty);
+            if (HasRegularPartyRoster)
+            {
+                string count = (selected.Count + 1) + "/" + PartyChatAudience.MaximumSpeakers + " active (including you)";
+                SelectedSummary = selected.Count == 0 ? count : count + " — " + selectedNames;
+                return;
+            }
+
+            SelectedSummary = selected.Count == 0 ? "No characters selected" : "Selected: " + selectedNames;
         }
 
         private List<Hero> GetSelectedHeroes()
