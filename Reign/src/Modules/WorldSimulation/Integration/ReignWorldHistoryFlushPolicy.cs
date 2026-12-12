@@ -1,7 +1,41 @@
 using System;
+using System.Collections.Generic;
 
 namespace Reign.Client.WorldSimulation.Integration
 {
+    // Main-thread only. A retry keeps the same draft facts. A different native
+    // load starts a new scope, independent of the durable transport outbox.
+    internal sealed class TimelineOpening<T>
+    {
+        private readonly Queue<T> _drafts = new Queue<T>();
+        internal bool Ready { get; private set; }
+
+        internal void BeginLoad()
+        {
+            Ready = false;
+            _drafts.Clear();
+        }
+
+        internal bool ShouldCapture(bool retainUntilReady) => Ready || retainUntilReady;
+
+        internal bool DeferWhileOpening(T draft)
+        {
+            if (Ready) return false;
+            _drafts.Enqueue(draft);
+            return true;
+        }
+
+        internal void Complete(Action<T> publish)
+        {
+            while (_drafts.Count != 0)
+            {
+                publish(_drafts.Peek());
+                _drafts.Dequeue();
+            }
+            Ready = true;
+        }
+    }
+
     internal static class ReignWorldHistoryFlushPolicy
     {
         internal const int NormalUploadBatchSize = 1000;

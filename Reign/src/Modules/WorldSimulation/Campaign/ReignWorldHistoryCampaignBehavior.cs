@@ -48,9 +48,9 @@ namespace Reign.Client.WorldSimulation.Campaign
         private string _headEventId = string.Empty;
         private long _sequence;
         private float _historyCompleteFromDay;
-        private bool _timelineReady;
+        private bool _timelineReady => _opening.Ready;
         internal ReignNobleWhereabouts Whereabouts { get; } = new ReignNobleWhereabouts();
-        private readonly List<JObject> _deferred = new List<JObject>();
+        private readonly TimelineOpening<JObject> _opening = new TimelineOpening<JObject>();
         private readonly Dictionary<string, JObject> _publicNewsAttempts = new Dictionary<string, JObject>(StringComparer.Ordinal);
         private readonly ReignBattleReceipts<MapEvent> _battleReceipts = new ReignBattleReceipts<MapEvent>();
         private readonly Dictionary<string, BattleSnapshot> _battleSnapshots = new Dictionary<string, BattleSnapshot>(StringComparer.Ordinal);
@@ -184,11 +184,19 @@ namespace Reign.Client.WorldSimulation.Campaign
 
         public override void SyncData(IDataStore dataStore)
         {
-            if (dataStore.IsLoading) _publicNewsAttempts.Clear();
+            if (dataStore.IsLoading)
+            {
+                _opening.BeginLoad();
+                _publicNewsAttempts.Clear();
+                _recentEventKeys.Clear();
+                _observedEntities.Clear();
+            }
             dataStore.SyncData("_reign_worldHistoryTimelineId", ref _timelineId);
             dataStore.SyncData("_reign_worldHistoryOwnedJusticeOrigin", ref _ownedJusticeHistoryOrigin);
             dataStore.SyncData("_reign_worldHistoryHeadEventId", ref _headEventId);
             dataStore.SyncData("_reign_worldHistorySequence", ref _sequence);
+            if (dataStore.IsLoading)
+                ReignLog.Info("World History deserialized sequence=" + _sequence);
             SyncBattleReceipts(dataStore);
             Whereabouts.Sync(dataStore);
             dataStore.SyncData("_reign_worldHistoryCompleteFromDay", ref _historyCompleteFromDay);
@@ -205,7 +213,6 @@ namespace Reign.Client.WorldSimulation.Campaign
         {
             if (_historyCompleteFromDay <= 0f) _historyCompleteFromDay = CurrentDay();
             if (string.IsNullOrWhiteSpace(_timelineId) || _timelineId == "main") _timelineId = "main_" + Guid.NewGuid().ToString("N").Substring(0, 12);
-            _timelineReady = false;
             ReignWorldHistoryTransport.Initialize(TaleWorlds.CampaignSystem.Campaign.Current?.UniqueGameId ?? "default", _timelineId, _historyCompleteFromDay);
             ReignWorldHistoryCoverage.ValidateCurrentGameSurface();
         }
@@ -244,8 +251,12 @@ namespace Reign.Client.WorldSimulation.Campaign
                 throw new InvalidOperationException(
                     "The world-history response belongs to a stale campaign generation.");
             if (response?.Value<bool?>("ok") != true)
+            {
+                ReignLog.Warn("World History open rejected sequence=" + request.Sequence
+                    + " verifiedLoad=" + (request.Load != null));
                 throw new InvalidOperationException(
                     response?.Value<string>("error") ?? "World-history timeline handshake was rejected.");
+            }
 
             var verifiedFork = request.Load == null ? null : ReignWorldHistoryVerifiedFork.ReadOpenReply(
                 response, request.Load, request.Timeline, request.Sequence, request.Head);
@@ -267,16 +278,11 @@ namespace Reign.Client.WorldSimulation.Campaign
                 float serverCompleteFrom =
                     response.Value<float?>("historyCompleteFromWorldDay") ?? _historyCompleteFromDay;
                 if (serverCompleteFrom > 0f) _historyCompleteFromDay = serverCompleteFrom;
-                _timelineReady = true;
                 ReignWorldHistoryTransport.Initialize(
                     TaleWorlds.CampaignSystem.Campaign.Current?.UniqueGameId ?? "default",
                     _timelineId,
                     _historyCompleteFromDay);
-                foreach (JObject pending in _deferred.ToList())
-                {
-                    ReignWorldHistoryTransport.Enqueue(pending);
-                }
-                _deferred.Clear();
+                _opening.Complete(pending => PublishEvent(pending));
                 CaptureReconciliationBaseline();
                 CaptureSharedPartyContact();
             }).ConfigureAwait(false);
@@ -1106,7 +1112,7 @@ namespace Reign.Client.WorldSimulation.Campaign
             // Bannerlord and War Sails emit thousands of synthetic creation/ownership callbacks
             // while reconstructing a save. They are initialization state, not events that happened
             // during play, and previously dominated young campaign databases.
-            if (!ReignWorldHistoryFlushPolicy.ShouldPersistEvent(eventType))
+            if (!_opening.ShouldCapture(retainUntilTimelineReady) || !ReignWorldHistoryFlushPolicy.ShouldPersistEvent(eventType))
                 return;
             string stagedCampaign = stageReadySystemFact && _timelineReady
                 ? TaleWorlds.CampaignSystem.Campaign.Current?.UniqueGameId : null;
@@ -1145,28 +1151,39 @@ namespace Reign.Client.WorldSimulation.Campaign
                 }
             }
             if (IsDuplicateHighFrequencyEvent(eventType, summary, location, entities, (float)worldDay)) return;
+            JObject evt = new JObject
+            {
+                ["worldDay"] = worldDay, ["eventType"] = eventType,
+                ["phase"] = phase ?? "completed", ["category"] = string.IsNullOrWhiteSpace(categoryOverride) ? Category(eventType) : categoryOverride, ["correlationId"] = correlationId ?? string.Empty,
+                ["locationId"] = location?.StringId ?? string.Empty, ["locationName"] = Name(location), ["disseminationClass"] = dissemination ?? "ordinary",
+                ["summary"] = summary ?? eventType, ["source"] = source ?? "bannerlord_native", ["isComplete"] = complete,
+                ["entities"] = entities ?? new JArray(), ["payload"] = payload ?? new JObject()
+            };
+            // Save Sync and the open request must see the deserialized head until
+            // verification finishes. Retain facts, never speculative event identities.
+            if (_opening.DeferWhileOpening(evt)) return;
+            PublishEvent(evt, eventIdOverride, beforeEnqueue, publishAfterStage, stagedCampaign, stagedTimeline, stagedEpoch);
+        }
+
+        private void PublishEvent(JObject evt, string eventIdOverride = null, Action<JObject> beforeEnqueue = null,
+            bool publishAfterStage = false, string stagedCampaign = null, string stagedTimeline = null, long stagedEpoch = -1L)
+        {
             long sequence = publishAfterStage ? checked(_sequence + 1) : ++_sequence;
             string eventId = eventIdOverride ?? _timelineId + "_" + sequence.ToString("D12") + "_" + Guid.NewGuid().ToString("N").Substring(0, 8);
             void PublishHead()
             {
                 _sequence = sequence;
                 _headEventId = eventId;
-                foreach (JObject entity in entities.OfType<JObject>())
+                foreach (JObject entity in evt["entities"].OfType<JObject>())
                 {
                     string id = entity.Value<string>("entityId");
                     if (!string.IsNullOrWhiteSpace(id)) _observedEntities.Add(id);
                 }
             }
 
+            evt["sequence"] = sequence;
+            evt["eventId"] = eventId;
             if (!publishAfterStage) PublishHead();
-            JObject evt = new JObject
-            {
-                ["eventId"] = eventId, ["sequence"] = sequence, ["worldDay"] = worldDay, ["eventType"] = eventType,
-                ["phase"] = phase ?? "completed", ["category"] = string.IsNullOrWhiteSpace(categoryOverride) ? Category(eventType) : categoryOverride, ["correlationId"] = correlationId ?? string.Empty,
-                ["locationId"] = location?.StringId ?? string.Empty, ["locationName"] = Name(location), ["disseminationClass"] = dissemination ?? "ordinary",
-                ["summary"] = summary ?? eventType, ["source"] = source ?? "bannerlord_native", ["isComplete"] = complete,
-                ["entities"] = entities ?? new JArray(), ["payload"] = payload ?? new JObject()
-            };
             if (publishAfterStage)
             {
                 if (!ReferenceEquals(this, ReignServices.WorldHistory) || !ReignWorldHistoryTransport.TryStageReadySystemEvent(
@@ -1175,14 +1192,6 @@ namespace Reign.Client.WorldSimulation.Campaign
                 return;
             }
             beforeEnqueue?.Invoke(evt);
-            if (!_timelineReady)
-            {
-                // Most callbacks observed during save reconstruction are initialization
-                // noise and remain suppressed. Explicit social outcomes are player-facing
-                // facts, however, so retain them until the timeline handshake completes.
-                if (retainUntilTimelineReady) _deferred.Add(evt);
-                return;
-            }
             ReignWorldHistoryTransport.Enqueue(evt);
         }
 
