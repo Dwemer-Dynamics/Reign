@@ -1096,8 +1096,8 @@ Use **Alt+A** in the ready individual conversation to select the supported duel 
 |---|---|
 | Practice | Private, nonlethal sparring at ordinary hit damage within the scene. Play until the practice bout is decided. The opponent can remember it without public duel glory, disgrace, or automatic relationship rewards. |
 | Training Together | Private, nonlethal sparring with reduced hit damage for a longer session. Press **Tab** with chat closed to end the training when you are ready. |
-| Honor | A nonlethal challenge whose outcome can enter public combat history, news, and reputation. |
-| Lethal | A real death risk under the confirmed terms. Never treat it as ordinary practice. |
+| Honor | A nonlethal challenge with ordinary hit damage whose outcome can enter public combat history, news, and reputation. |
+| Lethal | Ordinary hit damage and a real death risk under the confirmed terms. Never treat it as ordinary practice. |
 
 Nonlethal fights protect campaign health after the scene. **Practice** can end quickly because hits deal their ordinary damage during the bout. Both practice modes can give weapon experience, including from blocked hits. For longer sparring, choose **Training Together**. For troop training or arena drills, use the keep's **Training Yard** or the arena master.
 

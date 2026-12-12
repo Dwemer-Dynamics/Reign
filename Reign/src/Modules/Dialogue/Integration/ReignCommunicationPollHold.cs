@@ -3,6 +3,35 @@ using System;
 
 namespace Reign.Client.Dialogue.Integration
 {
+    // A successful full tick can authorize lightweight scope checks only for
+    // its own unchanged clock and owner. Probes never renew this deadline.
+    internal sealed class CommunicationIdleWindow
+    {
+        // The static client outlives the native campaign, including time in the main menu.
+        private WeakReference<object>? _campaign;
+        private string _scope = "", _generation = "", _player = "";
+        private double _day;
+        private DateTime _until;
+
+        internal void Acknowledge(object campaign, string scope, string generation, string player, double day, DateTime now)
+        {
+            _campaign = new WeakReference<object>(campaign);
+            _scope = scope;
+            _generation = generation;
+            _player = player;
+            _day = day;
+            _until = now.AddMinutes(2);
+        }
+
+        internal void Clear() => _campaign = null;
+
+        internal bool CanProbe(object campaign, string scope, string generation, string player, double day,
+            DateTime now, bool requested, bool pendingReceipt) =>
+            !requested && !pendingReceipt && _campaign != null && _campaign.TryGetTarget(out var owner) && ReferenceEquals(campaign, owner)
+            && scope == _scope && generation.Length > 0 && generation == _generation && player == _player
+            && day == _day && now < _until;
+    }
+
     // A process-local scheduling lease, never a replacement for a quiescence check.
     // The game thread owns callers. In-flight work and explicit/durable work are not held.
     internal sealed class ReignCommunicationPollHold

@@ -15,7 +15,7 @@ $resolver=[ResolveEventHandler]{param($sender,$eventArgs)
     return $null
 }
 [AppDomain]::CurrentDomain.add_AssemblyResolve($resolver)
-$ok=$false;$failure='';$patches=$null;$bound=0;$scopeChecks=0;$preserved=$false;$collisionCopy=$false;$unpatched=$false
+$ok=$false;$failure='';$patches=$null;$bound=0;$scopeChecks=0;$noticeChecks=0;$preserved=$false;$collisionCopy=$false;$unpatched=$false
 $static=[Reflection.BindingFlags]'Static,Public,NonPublic'
 $instance=[Reflection.BindingFlags]'Instance,Public,NonPublic'
 $owner='com.bannerlordreign.duel.training.v1'
@@ -89,6 +89,34 @@ try {
         CheckXp $fighter 100 15
     } finally {$outer.Dispose()}
     CheckXp $fighter 100 100
+    $notice=$patches.GetMethod('ApplyCombatNotice',$static)
+    $logType=$notice.GetParameters()[3].ParameterType.GetElementType()
+    $core=[Reflection.Assembly]::LoadFrom((Join-Path ([IO.Path]::GetDirectoryName($ClientAssembly)) 'Reign.Core.dll'))
+    $policy=$core.GetType('Reign.Client.Characters.Campaign.ReignDuelModePolicy',$true)
+    $healthAfterHit=$policy.GetMethod('HealthAfterHit',$static)
+    function CheckNotice([string]$mode,[single]$before,[single]$next,[int]$expectedDamage,[int]$expectedModified,[bool]$nativeFatal,[bool]$expectedFatal){
+        $log=[Activator]::CreateInstance($logType)
+        $inflicted=$logType.GetField('InflictedDamage',$instance)
+        $modified=$logType.GetField('ModifiedDamage',$instance)
+        $fatal=$logType.GetField('IsFatalDamage',$instance)
+        $inflicted.SetValue($log,40)
+        $modified.SetValue($log,20)
+        $fatal.SetValue($log,$nativeFatal)
+        $arguments=[object[]]@($mode,$before,40,$log)
+        $notice.Invoke($null,$arguments) | Out-Null
+        $result=$arguments[3]
+        if($inflicted.GetValue($result) -ne $expectedDamage -or $modified.GetValue($result) -ne $expectedModified -or $fatal.GetValue($result) -ne $expectedFatal){throw "Combat notice differs for mode $mode."}
+        $after=[single]$healthAfterHit.Invoke($null,[object[]]@($mode,$before,$next,[single]40))
+        if($mode -eq 'training_together' -and ($before-$after -ne $expectedDamage -or ($after -lt 1) -ne $expectedFatal)){throw 'Training notice disagrees with applied health.'}
+        if($mode -ne 'training_together' -and $after -ne $next){throw "Native health decision changed for mode $mode."}
+        $script:noticeChecks++
+    }
+    CheckNotice 'training_together' 100 60 2 1 $false $false
+    CheckNotice 'training_together' 3 0 2 1 $true $false
+    CheckNotice 'training_together' 2.5 0 2 1 $true $true
+    foreach($mode in @('practice','honor','lethal','training','unrecognized')){
+        CheckNotice $mode 100 60 40 20 $true $true
+    }
     $collisionType=$native.GetType('TaleWorlds.MountAndBlade.AttackCollisionData',$true)
     $collision=[Activator]::CreateInstance($collisionType)
     foreach($field in @('_attackBlockedWithShield','_missileBlockedWithWeapon','_collidedWithShieldOnBack')){$collisionType.GetField($field,$instance).SetValue($collision,$true)}
@@ -112,6 +140,6 @@ try {
 finally {
     if($null -ne $patches){try{$patches.GetMethod('Unapply',$static).Invoke($null,@()) | Out-Null}catch{}}
     [AppDomain]::CurrentDomain.remove_AssemblyResolve($resolver)
-    [ordered]@{schema='reign-duel-combat-hook-probe-v1';ok=$ok;error=$failure;boundHooks=$bound;scopeChecks=$scopeChecks;transpilerPreservedNativeInstructions=$preserved;collisionCopyOnly=$collisionCopy;unpatched=$unpatched;providerCalls=0;campaignMutations=0;nativeGameplayAcceptance=$false} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $EvidenceDirectory 'report.json') -Encoding UTF8
+    [ordered]@{schema='reign-duel-combat-hook-probe-v1';ok=$ok;error=$failure;boundHooks=$bound;scopeChecks=$scopeChecks;noticeChecks=$noticeChecks;transpilerPreservedNativeInstructions=$preserved;collisionCopyOnly=$collisionCopy;unpatched=$unpatched;providerCalls=0;campaignMutations=0;nativeGameplayAcceptance=$false} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $EvidenceDirectory 'report.json') -Encoding UTF8
 }
 if(-not $ok){throw $failure}

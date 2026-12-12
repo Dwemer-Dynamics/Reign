@@ -29,6 +29,7 @@ using Reign.Client.WorldSimulation.Domain;
 using Reign.Client.WorldSimulation.Integration;
 using Reign.Client.WorldSimulation.World;
 using Reign.Client.Platform.Runtime;
+using Reign.Client.Dialogue.Integration;
 
 namespace Reign.Client.WorldSimulation.Campaign
 {
@@ -48,6 +49,7 @@ namespace Reign.Client.WorldSimulation.Campaign
         private long _sequence;
         private float _historyCompleteFromDay;
         private bool _timelineReady;
+        internal ReignNobleWhereabouts Whereabouts { get; } = new ReignNobleWhereabouts();
         private readonly List<JObject> _deferred = new List<JObject>();
         private readonly Dictionary<string, JObject> _publicNewsAttempts = new Dictionary<string, JObject>(StringComparer.Ordinal);
         private readonly ReignBattleReceipts<MapEvent> _battleReceipts = new ReignBattleReceipts<MapEvent>();
@@ -188,6 +190,7 @@ namespace Reign.Client.WorldSimulation.Campaign
             dataStore.SyncData("_reign_worldHistoryHeadEventId", ref _headEventId);
             dataStore.SyncData("_reign_worldHistorySequence", ref _sequence);
             SyncBattleReceipts(dataStore);
+            Whereabouts.Sync(dataStore);
             dataStore.SyncData("_reign_worldHistoryCompleteFromDay", ref _historyCompleteFromDay);
             dataStore.SyncData("_reign_contactSampleDay", ref _contactSampleDay);
             dataStore.SyncData("_reign_contactPartyId", ref _contactPartyId);
@@ -509,12 +512,14 @@ namespace Reign.Client.WorldSimulation.Campaign
 
         private void OnHeroPrisonerTaken(PartyBase captor, Hero prisoner)
         {
+            if (_timelineReady) Whereabouts.Forget(prisoner);
             Emit("hero_prisoner_taken", "completed", Name(prisoner) + " was captured by " + Name(captor) + ".", string.Empty, captor?.MobileParty?.CurrentSettlement,
                 new JArray(Entity(captor, "captor actor"), Entity(captor?.LeaderHero, "captor leader"), Entity(prisoner, "captured prisoner target")), true, "ordinary");
         }
 
         private void OnHeroPrisonerReleased(Hero prisoner, PartyBase captor, IFaction faction, EndCaptivityDetail detail, bool showNotification)
         {
+            if (_timelineReady) Whereabouts.Forget(prisoner);
             string correlation = FindRecentBattleCorrelation(captor);
             JArray entities = new JArray(Entity(prisoner, "released_prisoner beneficiary"), Entity(captor, "former captor"), Entity(captor?.LeaderHero, "releaser former_captor"), Entity(faction, "release faction"));
             Emit("hero_prisoner_released", "completed", Name(prisoner) + " was released from " + Name(captor) + ".", correlation, captor?.MobileParty?.CurrentSettlement, entities, true, "ordinary",
@@ -523,6 +528,7 @@ namespace Reign.Client.WorldSimulation.Campaign
 
         private void OnHeroKilled(Hero victim, Hero killer, KillCharacterAction.KillCharacterActionDetail detail, bool showNotification)
         {
+            if (_timelineReady) Whereabouts.Forget(victim);
             Emit("hero_killed", "completed", Name(victim) + " was killed" + (killer == null ? "." : " by " + Name(killer) + "."), string.Empty, victim?.CurrentSettlement,
                 new JArray(Entity(victim, "killed victim target"), Entity(killer, "killer actor")), true, "major_world", new JObject { ["detail"] = detail.ToString() });
         }
@@ -633,6 +639,16 @@ namespace Reign.Client.WorldSimulation.Campaign
         {
             Hero traveler = hero ?? party?.LeaderHero;
             if (traveler == null && party?.Party != PartyBase.MainParty) return;
+            // Ignore reconstruction callbacks. A nearest settlement or party
+            // destination does not establish that a noble actually entered it.
+            if (_timelineReady)
+            {
+                Whereabouts.Enter(traveler, settlement);
+                if (party?.MemberRoster?.TotalHeroes > 1 && party.LeaderHero == traveler
+                    && (settlement?.IsTown == true || settlement?.IsCastle == true))
+                    foreach (var member in PartyHeroes(party.Party))
+                        if (member != traveler) Whereabouts.Enter(member, settlement);
+            }
             Emit("settlement_entered", "completed", Name(traveler) + " entered " + Name(settlement) + ".", string.Empty, settlement,
                 new JArray(Entity(party, "arriving party"), Entity(traveler, "arriving traveler actor"), Entity(settlement, "arrival destination")), true, "ordinary");
         }
@@ -716,6 +732,7 @@ namespace Reign.Client.WorldSimulation.Campaign
             // Clearing a companion's stale family field leaves the effective
             // clan unchanged. It is cache repair, not a new migration event.
             if (hero?.Clan == oldClan) return;
+            if (_timelineReady) Whereabouts.ChangedClan(hero);
 #if !REIGN_EXCLUDE_COURT
             if (ReignHouseholdClanMigration.InProgress) return;
 #endif
@@ -942,6 +959,7 @@ namespace Reign.Client.WorldSimulation.Campaign
 
         private void EmitClanKingdomChange(string type, Clan clan, Kingdom oldKingdom, Kingdom newKingdom, string detail)
         {
+            if (_timelineReady && oldKingdom != newKingdom) Whereabouts.ChangedKingdom(clan);
             Emit(type, "completed", Name(clan) + " left " + Name(oldKingdom) + " for " + Name(newKingdom) + ".", string.Empty, null,
                 new JArray(Entity(clan, "moving clan actor"), Entity(clan?.Leader, "clan leader actor"), Entity(oldKingdom, "former kingdom"), Entity(newKingdom, "new kingdom")), true, "major_world", new JObject { ["detail"] = detail });
         }

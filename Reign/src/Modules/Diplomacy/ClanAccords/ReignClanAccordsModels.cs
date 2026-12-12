@@ -74,9 +74,8 @@ namespace Reign.Client.Diplomacy.ClanAccords
         public override ExplainedNumber GetTroopRecruitmentCost(CharacterObject troop, Hero buyerHero, bool withoutItemCost = false)
         {
             var result = base.GetTroopRecruitmentCost(troop, buyerHero, withoutItemCost);
-            // Native ransom prices reuse this quote. The enlistment premium pays for
-            // mobilization/training; it must not multiply the cash awarded for captives.
-            if (!troop.IsHero && !Reign.Client.WorldSimulation.Economy.ReignEconomyPatches.IsRansomQuote)
+            // Native ransom and commercial guard prices reuse this quote.
+            if (!troop.IsHero && !Reign.Client.WorldSimulation.Economy.ReignEconomyPatches.UseNativeRecruitmentPrice)
                 ReignClanAccordModelMath.AddFinalDelta(ref result,
                     (float)(System.Math.Max(0, result.ResultNumber) * (Reign.Client.WorldSimulation.Economy.ReignWarEconomyPolicy.HireMultiplier(troop.Tier) - 1)),
                     new TextObject("{=!}Regular troop enlistment cost"));

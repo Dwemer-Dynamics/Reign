@@ -1,5 +1,12 @@
 # Reign Performance Ledger
 
+### 2026-12-11 - Stationary campaign synchronization in 1.0.4
+
+- In 8,422 seconds of client logs, 91 conversation turns shared one campaign timestamp. The client recorded 16,518 banter status requests, 842 communications ticks (1,253,109,899 bytes) and 964 political profile batches (482,197,601 bytes). `requestBytes` measures serialized UTF-8 JSON bodies. Matching lengths alone cannot establish matching content.
+- The episode had finished generation with three of six lines accepted. Each status response restored the half-second timer even when no draft could appear. The parent conversation was interrupted later, with 872 polls in subsequent whole seconds. The interruption did not start this loop.
+- The candidate reserves fast polling for readable banter awaiting generation. It checks the communications queue every ten seconds and requires a fresh complete roster for work or clock changes. While paused, a five-minute political receipt check can defer full republication for up to thirty minutes. New evidence, missing profiles, interval changes and stale ownership still require authoritative synchronization.
+- Evidence under `D:\CodexStorage\Projects\Reign\polling-01a26822-06ea` includes `aggregate-chronology.txt`, `comparison.json` and the scoped validation receipts. The comparison models an idle window. Confirm request totals, resumed delivery, setting changes, save reload and advancing-clock deadlines on a qualified native build.
+
 ### 2026-11-08 - Full-feature paused testing and graphics memory - Investigation wrapped at user request
 
 - Final client candidate passed canonical product/Tier4 run `20261108-172359-0cfcc093` (560.578s, fingerprint `2e5a2bde775375184ca39bdfb84068b6909b48684f9f63dd7769abcedfe70ac0`, enforced hygiene, 2954 MCP tests and selected relationship/quick verification). Exact client-only activation installed SHA-256 `D22452B14B1123F69F00A80647D578AE5C96348EB69B2A5BAA9039CF33F4BEA4`, MVID `74d4c497-0bf1-4428-b429-b72645669fd0`. The server runtime was unchanged by this last deployment. Retain the product report, deployment receipt and earlier server reports; do not substitute the dirty main checkout for validated artifacts.

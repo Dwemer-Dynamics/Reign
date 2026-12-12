@@ -314,7 +314,7 @@ namespace Reign.Client.Platform.Integration
 
         public static async Task<JObject> RequestPartyChatTurnPlanAsync(ReignPartyChatSession session,
             List<Hero> presentHeroes, string playerText, bool opening = false, string actionRecipientId = "",
-            Func<bool> requestOwner = null, bool waitForNpcs = false)
+            Func<bool> requestOwner = null, bool waitForNpcs = false, string sceneInterface = "")
         {
             if (session == null || presentHeroes == null || presentHeroes.Count == 0)
                 return new JObject { ["ok"] = false, ["error"] = "No group audience is available." };
@@ -326,6 +326,7 @@ namespace Reign.Client.Platform.Integration
                     return BuildPartyChatPayload(session, presentHeroes[0], presentHeroes, playerText, waitForNpcs);
                 }).ConfigureAwait(false);
                 payload["mode"] = "party_chat";
+                if (!string.IsNullOrWhiteSpace(sceneInterface)) payload["sceneInterface"] = sceneInterface;
                 payload["approachOpening"] = opening;
                 payload["structuredActionRecipientId"] = actionRecipientId;
                 payload["structuredActionProtocolVersion"] = Reign.Core.Contracts.Actions.ActionNegotiation.ProtocolVersion;

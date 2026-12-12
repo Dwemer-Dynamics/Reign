@@ -13,6 +13,9 @@ namespace Reign.Client.Government.Domain
     {
         private DateTime _startedUtc;
         private DateTime _nextUtc;
+        private DateTime _fullRefreshUtc;
+        private double _sweepDay = double.NaN;
+        private bool _deferred;
         private int? _interval;
         private bool _active;
         internal bool Active => _active;
@@ -29,12 +32,62 @@ namespace Reign.Client.Government.Domain
         internal bool AcknowledgementAdvancesSweep(DateTime? previousSuccessfulSync) =>
             _active && (!previousSuccessfulSync.HasValue || previousSuccessfulSync.Value < _startedUtc);
 
-        internal void Observe(DateTime utc, int interval)
+        // Keep the five-minute census for accepted discussions even on a
+        // paused map. A changed fractional day or interval still needs the
+        // normal sweep. Periodically republish native fields even if paused.
+        internal bool Observe(DateTime utc, int interval, double day = double.NaN)
         {
-            if (_interval == interval && (_active || utc < _nextUtc)) return;
+            if (_interval == interval)
+            {
+                if (_active || utc < _nextUtc && (!_deferred || day == _sweepDay)) return false;
+                if (day == _sweepDay && utc < _fullRefreshUtc) return true;
+            }
             _interval = interval;
             _startedUtc = utc;
+            _sweepDay = day;
+            _deferred = false;
             _active = true;
+            return false;
+        }
+
+        internal void FinishProbe(DateTime utc, bool complete)
+        {
+            if (!complete) { _fullRefreshUtc = DateTime.MinValue; return; }
+            _deferred = true;
+            _nextUtc = utc.AddMinutes(5);
+            if (_nextUtc > _fullRefreshUtc) _nextUtc = _fullRefreshUtc;
+        }
+
+        internal static bool TryReadReflections(JObject? response, string campaign, string timeline,
+            out List<KeyValuePair<string, string>> receipts)
+        {
+            receipts = new List<KeyValuePair<string, string>>();
+            // A legacy server can successfully return zero profiles for zero
+            // heroes. Only the explicit, complete probe response can defer work.
+            if (response == null || response.Value<bool?>("ok") != true
+                || response.Value<string>("campaignId") != campaign || response.Value<string>("timelineId") != timeline
+                || response.Value<bool?>("reflectionProbeComplete") != true
+                || !(response["reflections"] is JArray rows) || rows.Count > 512) return false;
+            foreach (var token in rows)
+            {
+                if (!(token is JObject row) || row["heroId"]?.Type != JTokenType.String
+                    || row["receiptId"]?.Type != JTokenType.String) return false;
+                string hero = row.Value<string>("heroId") ?? "", receipt = row.Value<string>("receiptId") ?? "";
+                if (hero.Length == 0 || receipt.Length == 0) return false;
+                receipts.Add(new KeyValuePair<string, string>(hero, receipt));
+            }
+            return true;
+        }
+
+        internal static void InvalidateUnseen(IEnumerable<KeyValuePair<string, string>> receipts,
+            IEnumerable<GovernmentPoliticalProfile> profiles, IDictionary<string, DateTime> acknowledgements)
+        {
+            // Only schedule a normal authoritative refresh. Probes cannot apply
+            // beliefs or advance the saved revision/evidence ledger.
+            var byHero = receipts.ToLookup(x => x.Key, x => x.Value, StringComparer.Ordinal);
+            foreach (var profile in profiles)
+                if (byHero.Contains(profile.HeroId) && byHero[profile.HeroId].Any(id => !profile.SeenEvidence.Contains(id)))
+                    acknowledgements.Remove(profile.HeroId);
         }
 
         internal bool NeedsRefresh(DateTime? lastSuccessfulSync, bool required = false) =>
@@ -45,6 +98,7 @@ namespace Reign.Client.Government.Domain
             if (!_active || livingAcknowledgements.Any(last => !last.HasValue || last.Value < _startedUtc)) return false;
             _active = false;
             _nextUtc = utc.AddMinutes(5);
+            _fullRefreshUtc = utc.AddMinutes(30);
             return true;
         }
     }

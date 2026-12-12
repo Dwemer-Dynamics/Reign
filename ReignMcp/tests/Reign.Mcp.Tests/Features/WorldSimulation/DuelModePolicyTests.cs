@@ -155,7 +155,7 @@ public sealed class DuelModePolicyTests
     [InlineData(100, 90, 0, 90)]
     public void DamageIsFivePercentBeforeTheHealthCapWithoutIntegerRounding(
         float health, float nativeNextHealth, float normalDamage, float expected)
-        => Assert.Equal(expected, ReignDuelModePolicy.HealthAfterHit(health, nativeNextHealth, normalDamage), 4);
+        => Assert.Equal(expected, ReignDuelModePolicy.HealthAfterHit("training_together", health, nativeNextHealth, normalDamage), 4);
 
     [Fact]
     public void MalformedExperienceNeverProducesANonfiniteAward()
@@ -189,6 +189,7 @@ public sealed class DuelModePolicyTests
         Assert.True(report.RootElement.GetProperty("ok").GetBoolean());
         Assert.Equal(5, report.RootElement.GetProperty("boundHooks").GetInt32());
         Assert.Equal(6, report.RootElement.GetProperty("scopeChecks").GetInt32());
+        Assert.Equal(8, report.RootElement.GetProperty("noticeChecks").GetInt32());
         Assert.True(report.RootElement.GetProperty("transpilerPreservedNativeInstructions").GetBoolean());
         Assert.True(report.RootElement.GetProperty("collisionCopyOnly").GetBoolean());
         Assert.True(report.RootElement.GetProperty("unpatched").GetBoolean());
@@ -248,10 +249,11 @@ public sealed class DuelModePolicyTests
     [Theory]
     [InlineData("practice", 1f, 70f, true)]
     [InlineData("training_together", 0.05f, 98.5f, true)]
-    [InlineData("training", 0.05f, 98.5f, false)]
-    [InlineData("honor", 0.05f, 98.5f, false)]
-    [InlineData("lethal", 0.05f, 98.5f, false)]
-    public void DamageAndPrivacyAreIndependentOfLegacyTraining(string mode, float multiplier, float health, bool isPrivate)
+    [InlineData("training", 1f, 70f, false)]
+    [InlineData("honor", 1f, 70f, false)]
+    [InlineData("lethal", 1f, 70f, false)]
+    [InlineData("unrecognized", 1f, 70f, false)]
+    public void OnlyTrainingTogetherReducesHealthDamage(string mode, float multiplier, float health, bool isPrivate)
     {
         Assert.Equal(multiplier, ReignDuelModePolicy.HealthMultiplier(mode));
         Assert.Equal(health, ReignDuelModePolicy.HealthAfterHit(mode, 100f, 70f, 30f), 4);
@@ -267,17 +269,21 @@ public sealed class DuelModePolicyTests
         var mode = ReignDuelModePolicy.Resolve(input, true);
         Assert.Equal("training_together", mode);
         Assert.True(ReignDuelModePolicy.IsTrainingTogether(mode));
+        Assert.Equal(0.05f, ReignDuelModePolicy.HealthMultiplier(mode));
         Assert.False(ReignDuelModePolicy.IsLethal(mode));
         Assert.Equal("training together", ReignDuelModePolicy.DisplayName(mode));
         Assert.False(ReignDuelModePolicy.IsTrainingTogether("training"));
     }
 
     [Theory]
-    [InlineData(100f, 0f, 500f)]
-    [InlineData(100f, 100f, 50f)]
-    [InlineData(100f, 90.25f, 9.75f)]
-    public void FullDamagePracticePreservesTheNativeHealthDecision(float health, float next, float damage)
-        => Assert.Equal(next, ReignDuelModePolicy.HealthAfterHit("practice", health, next, damage));
+    [InlineData("honor", 100f, 0f, 500f)]
+    [InlineData("honor", 100f, 100f, 50f)]
+    [InlineData("honor", 100f, 90.25f, 20f)]
+    [InlineData("practice", 100f, 90.25f, 20f)]
+    [InlineData("lethal", 100f, 90.25f, 20f)]
+    [InlineData("training", 100f, 90.25f, 20f)]
+    public void FullDamageModesPreserveTheNativeHealthDecision(string mode, float health, float next, float damage)
+        => Assert.Equal(next, ReignDuelModePolicy.HealthAfterHit(mode, health, next, damage));
 
     [Fact]
     public void TrainingStopUsesPrivateReceiptWithoutInventingWinnerAndNativeCallbackCannotCompleteTwice()

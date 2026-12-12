@@ -67,7 +67,9 @@ namespace Reign.Client.Dialogue.UI
             _correspondence = correspondence; _developer = developer;
             _weddingId = weddingId; _tavern = tavern;
             if (TavernHouseVisitAction.Contains(existing) && (tavern == null || TavernHouseVisitAction.Validate(existing, tavern).Count > 0)) existing = null;
-            _agreement = existing == null ? new ActionAgreement { PlayerId = Hero.MainHero.StringId, ProposerId = Hero.MainHero.StringId, Origin = ActionOrigin.Conversation, CreatedDay = ReignActionService.Now } : ReignActionService.Copy(existing);
+            _agreement = existing == null ? new ActionAgreement { PlayerId = Hero.MainHero.StringId, ProposerId = Hero.MainHero.StringId,
+                Origin = ActionOrigin.Conversation, CreatedDay = ReignActionService.Now,
+                Channel = correspondence ? AgreementChannel.Correspondence : AgreementChannel.InPerson } : ReignActionService.Copy(existing);
             if (_developer) _agreement.Channel = correspondence ? AgreementChannel.Correspondence : AgreementChannel.InPerson;
             Choices = new MBBindingList<ReignActionChoiceVM>();
             if (_agreement.Clauses.Count > 0) ShowReview(); else ShowOpening();
@@ -86,11 +88,11 @@ namespace Reign.Client.Dialogue.UI
                     return TavernHouseVisitAction.Sentence(preview, _tavern) + ".";
                 }
                 if (_clause != null && !_review)
-                    return (_agreement.Clauses.Count == 0 ? "" : _agreement.Sentence + " ")
-                        + ReignActionLanguage.Subject(_playerActs, _agreement.Clauses.Count) + ReignActionLanguage.Verb(ReignActionCatalog.Find(_clause.ActionId), _playerActs)
+                    return (_agreement.Clauses.Count == 0 ? "" : ActionComposer.ReviewedTerms(_agreement).TrimEnd('.') + " ")
+                        + ReignActionLanguage.Subject(_playerActs, _agreement.Clauses.Count) + ReignActionLanguage.ReviewVerb(ReignActionCatalog.Find(_clause.ActionId), _playerActs)
                         + " " + string.Join(" ", _labels.Values);
                 return _pickerText.Length != 0 ? _pickerText
-                    : _agreement.Clauses.Count == 0 ? "Your action sentence will appear here." : _agreement.Sentence;
+                    : _agreement.Clauses.Count == 0 ? "Your action sentence will appear here." : ActionComposer.PlayerSentence(_agreement);
             }
         }
         [DataSourceProperty] public string Error => _error;
@@ -200,13 +202,16 @@ namespace Reign.Client.Dialogue.UI
                             () => Forward(() => ReviewRulerInvitation(coordinator, invitation, ruler), ShowOpening));
                     }
             }
-            foreach (var pending in ReignServices.Agreement?.Offers.Where(a => a.State == AgreementState.Counteroffered
-                && a.PlayerId == Hero.MainHero.StringId && _participants.Any(h => h.StringId == a.NpcId)
-                && (!_developer || a.Clauses.All(c => c.ActionId.StartsWith("npc_life.", StringComparison.Ordinal))
-                    && (a.Channel == AgreementChannel.Unknown || a.Channel == channel))
+            string campaign = ReignServerClient.GetCampaignId(), timeline = ReignServices.WorldHistory?.TimelineId ?? "main";
+            foreach (var pending in ReignServices.Agreement?.Offers.Where(a => _participants.Any(h => h.StringId == a.NpcId)
+                && ActionNegotiation.IsPendingNpcOffer(a, Hero.MainHero.StringId, a.NpcId,
+                    ReignActionConversationPolicy.ConversationContextId(campaign, timeline, a.NpcId),
+                    a.Channel == AgreementChannel.Unknown ? AgreementChannel.Unknown : channel, ReignActionService.Now)
+                && (!_developer || a.Clauses.All(c => c.ActionId.StartsWith("npc_life.", StringComparison.Ordinal)))
                 && (!TavernHouseVisitAction.Contains(a) || _tavern != null && TavernHouseVisitAction.Validate(a, _tavern).Count == 0)) ?? Enumerable.Empty<ActionAgreement>())
                 Choice("Review offer from " + ReignActionService.HeroById(pending.NpcId)?.Name,
-                    () => Forward(() => { _agreement = ReignActionService.Copy(pending); ShowReview(); }, ShowOpening), true, pending.Sentence);
+                    () => Forward(() => { _agreement = ReignActionService.Copy(pending); ShowReview(); }, ShowOpening), true,
+                    "Your reply if you accept — " + ActionComposer.PlayerSentence(pending));
         });
         private void ReviewRulerInvitation(ReignRelationshipCampaignBehavior coordinator, ReignRulerInvitation invitation, Hero ruler)
         {
@@ -671,7 +676,8 @@ namespace Reign.Client.Dialogue.UI
             _agreement.Revise(); ReignActionWording.Render(_agreement);
             ShowReview();
         }
-        private void ShowReview() => Step(_developer ? "Apply in Dev Mode" : "Your sentence", () =>
+        private void ShowReview() => Step(_developer ? "Apply in Dev Mode" : _agreement.ProposerId != _agreement.NpcId ? "Your sentence"
+            : _agreement.NpcAcceptedHash.Length > 0 ? "Your reply if you accept" : "Your counteroffer", () =>
         {
             Choices.Clear();
             if (_developer && _agreement.NpcAcceptedHash == _agreement.TermsHash()) return;

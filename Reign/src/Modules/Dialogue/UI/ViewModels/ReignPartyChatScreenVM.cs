@@ -124,6 +124,10 @@ namespace Reign.Client.Dialogue.UI
             : "Select a resident's card to chat at their home, or choose Visit in person to meet them in the settlement.";
         [DataSourceProperty] public string RosterTitle => IsHomesMode ? "Known residents" : "Available Characters";
         [DataSourceProperty] public string ClearSelectionText => IsHomesMode ? "Homes" : "Clear";
+        [DataSourceProperty] public string SelectAllText => HasRegularPartyRoster ? "Fill" : "All";
+
+        private bool HasRegularPartyRoster => !_castleMode && !IsHomesMode && !_targetedReviewMode
+            && string.IsNullOrWhiteSpace(_session.ApproachRequestId);
 
         public bool TargetedReviewProviderFailed { get; private set; }
 
@@ -588,6 +592,8 @@ namespace Reign.Client.Dialogue.UI
                 .Select(hero => hero.StringId)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
+            if (HasRegularPartyRoster && orderedIds.Count > PartyChatAudience.MaximumNpcSpeakers) return false;
+
             HashSet<string> ids = new HashSet<string>(orderedIds, StringComparer.OrdinalIgnoreCase);
             foreach (ReignPartyChatMemberVM member in PartyMembers)
             {
@@ -623,9 +629,20 @@ namespace Reign.Client.Dialogue.UI
         public void ExecuteSelectAll()
         {
             if (IsHomesMode) return;
-            foreach (ReignPartyChatMemberVM member in PartyMembers)
+            if (HasRegularPartyRoster)
             {
-                member.IsActive = true;
+                // Keep existing choices and fill remaining seats in roster order.
+                var ids = new HashSet<string>(PartyChatAudience.SelectNpcIds(
+                    GetSelectedHeroes().Select(hero => hero.StringId)
+                        .Concat(PartyMembers.Select(member => member.Hero?.StringId)), Hero.MainHero?.StringId),
+                    StringComparer.OrdinalIgnoreCase);
+                foreach (ReignPartyChatMemberVM member in PartyMembers)
+                    member.IsActive = ids.Contains(member.Hero?.StringId);
+            }
+            else
+            {
+                foreach (ReignPartyChatMemberVM member in PartyMembers)
+                    member.IsActive = true;
             }
 
             RefreshLabels();
@@ -912,8 +929,10 @@ namespace Reign.Client.Dialogue.UI
                 batchResult.SessionId = sessionId;
                 batchResult.ExchangeId = _session.CurrentSceneTurnId;
 
+                string sceneInterface = _castleMode ? "castle_keep_location" : IsHomesMode ? "settlement_home"
+                    : _targetedReviewMode ? "temporary_guest_review" : "";
                 JObject speakingFloor = await ReignServerClient.RequestPartyChatTurnPlanAsync(_session, activeHeroes, playerText, castleOpening || openingTurn, actionDraft?.NpcId ?? "",
-                    turnCurrent, waitForNpcs).ConfigureAwait(false);
+                    turnCurrent, waitForNpcs, sceneInterface).ConfigureAwait(false);
                 if (speakingFloor.Value<bool?>("ok") != true || !(speakingFloor["responseOrder"] is JArray plannedOrder)
                     || waitForNpcs && speakingFloor.Value<bool?>("partyChatWait") != true)
                 {

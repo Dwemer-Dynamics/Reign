@@ -153,6 +153,37 @@ try {
         $hostileCustodyChecks++
     }
     $judgments.Clear()
+    # Exercise the shipping handover decisions with native state and AI score types.
+    # An escape can precede the first safe party think, even with a stale pending record.
+    $handoverGate=$behaviorType.GetMethod('HoldsHandoverPrisoner',$flags)
+    $escapedHero=[Runtime.Serialization.FormatterServices]::GetUninitializedObject($heroType)
+    $heroState=$heroType.GetField('_heroState',$instanceFlags)
+    foreach($stateName in @('Fugitive','Released','Dead')){
+        $heroState.SetValue($escapedHero,[Enum]::Parse($heroState.FieldType,$stateName))
+        if($handoverGate.Invoke($null,[object[]]@($null,$escapedHero))){throw ('Handover accepted stale custody in state '+$stateName)}
+    }
+    $handoverScore=$behaviorType.GetMethod('TryRulerHandoverScore',$flags)
+    $thinkType=$native.GetType('TaleWorlds.CampaignSystem.PartyThinkParams',$true)
+    $moveType=$native.GetType('TaleWorlds.CampaignSystem.AIBehaviorData',$true)
+    $scoreTupleType=[System.ValueTuple``2].MakeGenericType($moveType,[float])
+    foreach($case in @(
+        @('PatrolAroundPoint',1.8,$false,$true),
+        @('DefendSettlement',0.029,$false,$true),
+        @('DefendSettlement',0.03,$false,$false),
+        @('MoveToNearestLandOrPort',0.01,$false,$false),
+        @('PatrolAroundPoint',0.01,$true,$false)
+    )){
+        $think=[Activator]::CreateInstance($thinkType,[object[]]@($null))
+        $think.DoNotChangeBehavior=$case[2]
+        $move=[Activator]::CreateInstance($moveType)
+        $move.AiBehavior=[Enum]::Parse($moveType.GetField('AiBehavior').FieldType,$case[0])
+        $scoreTuple=[Activator]::CreateInstance($scoreTupleType,[object[]]@($move,[float]$case[1]))
+        $thinkType.GetMethod('AddBehaviorScore').Invoke($think,[object[]]@($scoreTuple)) | Out-Null
+        $arguments=[object[]]@($think,[float]0)
+        if($handoverScore.Invoke($null,$arguments) -ne $case[3] -or ($case[3] -and $arguments[1] -le $case[1])){
+            throw ('Incorrect native handover arbitration for '+($case -join ', '))
+        }
+    }
     # Exercise the actual release hook with native Hero and release-reason types.
     # No Campaign or native captivity action is created by these isolated checks.
     $releasePrefix=$type.GetMethod('ReleasePrefix',$flags)

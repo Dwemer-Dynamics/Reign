@@ -75,6 +75,8 @@ namespace Reign.Client.Characters.Integration
                             ["acceptedResponse"] = accepted }; return;
                     }
                     if (waitForNpcs) return;
+                    if (response?.Value<bool?>("ok") == true)
+                        ReignServices.WorldHistory?.Whereabouts.Accepted(payload, hero);
                     // The accepted NPC reply bytes stay exact. The structured receipt and
                     // native outcomes are kept as separate fields for system-line presentation.
                     ReignStructuredActionClient.ProcessStructuredActionDecision(payload, response, hero, inlineReceipt: false, partyChat: partyChat);

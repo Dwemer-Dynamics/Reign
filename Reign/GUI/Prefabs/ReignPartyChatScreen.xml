@@ -51,7 +51,7 @@
             <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="120" SuggestedHeight="36" HorizontalAlignment="Left" MarginLeft="1218" MarginTop="36" Brush="ConversationItem.SoundBrush" Command.Click="ExecuteSelectAll" UpdateChildrenStates="true" IsVisible="@AllowGroupSelection">
               <Children>
                 <Widget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" />
-                <TextWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="15" Brush.FontColor="#C5BDAFFF" Text="All" />
+                <TextWidget DoNotAcceptEvents="true" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="15" Brush.FontColor="#C5BDAFFF" Text="@SelectAllText" />
               </Children>
             </ButtonWidget>
             <ButtonWidget WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="120" SuggestedHeight="36" HorizontalAlignment="Left" MarginLeft="1358" MarginTop="36" Brush="ConversationItem.SoundBrush" Command.Click="ExecuteClearSelection" UpdateChildrenStates="true">

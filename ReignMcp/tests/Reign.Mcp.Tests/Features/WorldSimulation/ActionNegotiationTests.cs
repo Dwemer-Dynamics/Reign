@@ -4,6 +4,108 @@ namespace Reign.Mcp.Tests.Features.WorldSimulation;
 
 public sealed class ActionNegotiationTests
 {
+    [Theory]
+    [InlineData("Please summon Alia to Sanala Castle.")]
+    [InlineData("Please invite Alia to Pravend.")]
+    [InlineData("As agreed, pay me 60 denars.")]
+    [InlineData("Will you escort Éléonore to Pravend?")]
+    [InlineData("Put the terms we agreed on in writing.")]
+    [InlineData("Make the price we discussed official.")]
+    [InlineData("I won't buy the grain. I'll give you 50 denars for the wool.")]
+    [InlineData("Would you join my party for 15 days?")]
+    public void FreshRequestsCanRankDiscoveryWithoutCreatingAProposal(string line) =>
+        Assert.NotEmpty(ActionProposalCues.CurrentRequest(line));
+
+    [Theory]
+    [InlineData("Do not summon Alia.")]
+    [InlineData("I wouldn't pay you for that.")]
+    [InlineData("If I offered you money, would you join?")]
+    [InlineData("Imagine this. Give me 20 denars.")]
+    [InlineData("He said, \"Escort Alia to Pravend.\"")]
+    [InlineData("*She reads the old letter. Summon Alia to Pravend.*")]
+    [InlineData("I already paid you.")]
+    [InlineData("I will pay you if we win.")]
+    [InlineData("Give it to someone.")]
+    [InlineData("Give me that.")]
+    [InlineData("Give it to me.")]
+    [InlineData("I give you a smile.")]
+    [InlineData("I offer you my thanks.")]
+    [InlineData("We agreed on 60 denars.")]
+    [InlineData("Escort Alia or Olek.")]
+    [InlineData("Yes.")]
+    [InlineData("@Give me 30 denars@")]
+    public void NoActionCueFromNegationStoryHypotheticalAmbiguityOrReplay(string line) =>
+        Assert.Empty(ActionProposalCues.CurrentRequest(line));
+
+    [Fact]
+    public void ExactNameMatchesKeepNamesakesAmbiguousAndDoNotInventPartialTargets()
+    {
+        var targets = ActionProposalCues.NamedTargets("Escort Alia to Sanala Castle with Éléonore.", new[]
+        {
+            ("hero", "Alia", "hero2"), ("hero", "Alia", "hero1"), ("hero", "Éléonore", "hero3"),
+            ("hero", "Lia", "hero4"), ("settlement", "Sanala", "town_1"), ("settlement", "Sanala Castle", "castle_8")
+        }).ToList();
+        Assert.Equal(3, targets.Count);
+        Assert.Contains(("ambiguous", "Alia", ""), targets);
+        Assert.Contains(("hero", "Éléonore", "hero3"), targets);
+        Assert.Contains(("settlement", "Sanala Castle", "castle_8"), targets);
+        Assert.False(ActionPromptScope.MentionsName("town_10", "town_1"));
+        Assert.False(ActionPromptScope.MentionsName("Saddlebag", "Saddle"));
+        Assert.True(ActionPromptScope.MentionsName("Éléonore's party", "Éléonore"));
+    }
+
+    [Fact]
+    public void APriceCounterRetainsTheAdvanceForTheSamePayerOnly()
+    {
+        var offer = Offer(); offer.AdvancePayment = true; offer.PlayerAcceptedHash = offer.TermsHash();
+        var decision = Accept(offer); decision.Kind = "counter";
+        var payment = new ActionProposedTerm { ActionId = "give.gold", ActorId = "player", RecipientId = "npc",
+            Arguments = new() { new() { Key = "quantity", Value = "120" } } };
+        decision.Clauses.Add(payment);
+        Assert.Empty(Check(offer, decision));
+        var counter = ActionNegotiation.CreateProposal(offer, decision, "player", "npc", "conversation", 0);
+        Assert.True(counter.AdvancePayment);
+        Assert.False(counter.HasRequiredConsents);
+        payment.DueDay = 12;
+        Assert.False(ActionNegotiation.CreateProposal(offer, decision, "player", "npc", "conversation", 0).AdvancePayment);
+        payment.DueDay = 0;
+        payment.ActorId = "npc"; payment.RecipientId = "player";
+        Assert.False(ActionNegotiation.CreateProposal(offer, decision, "player", "npc", "conversation", 0).AdvancePayment);
+    }
+
+    [Fact]
+    public void OnlyTheSameLiveSignedNpcOfferCanSupplyThePreviousTerms()
+    {
+        var previous = Offer(); previous.ProposerId = "npc"; previous.State = AgreementState.Counteroffered;
+        previous.Channel = AgreementChannel.InPerson; previous.PlayerAcceptedHash = "";
+        previous.ExpiresDay = 5; previous.NpcAcceptedHash = previous.TermsHash();
+        var next = Offer(); next.Id = previous.Id; next.Channel = previous.Channel; next.Revision += 2;
+        next.PlayerAcceptedHash = next.TermsHash();
+        Assert.True(ActionNegotiation.IsReplyTo(previous, next, 3));
+        Assert.False(ActionNegotiation.IsReplyTo(previous, next, 6));
+        next.Channel = AgreementChannel.Correspondence; next.PlayerAcceptedHash = next.TermsHash();
+        Assert.False(ActionNegotiation.IsReplyTo(previous, next, 3));
+        next.Channel = previous.Channel; next.Id = "other"; next.PlayerAcceptedHash = next.TermsHash();
+        Assert.False(ActionNegotiation.IsReplyTo(previous, next, 3));
+        next.Id = previous.Id; next.PlayerAcceptedHash = next.TermsHash();
+        previous.Clauses[0].Arguments["quantity"] = "150";
+        Assert.False(ActionNegotiation.IsReplyTo(previous, next, 3));
+    }
+
+    [Fact]
+    public void ReleaseProposalMustHaveAnInPersonNativeChannel()
+    {
+        var decision = new ActionDecision { Kind = "propose", Clauses = new() { new() {
+            ActionId = ReignNegotiatedRelease.ActionId, ActorId = "npc", RecipientId = "player",
+            Arguments = new() { new() { Key = "prisonerId", Value = "captive" },
+                new() { Key = "custodianId", Value = "party" }, new() { Key = "capturedAt", Value = "23" } } } } };
+        List<string> Validate(AgreementChannel channel) =>
+            ActionNegotiation.ValidateDecision(null, decision, "player", "npc", "conversation", 0, channel);
+        Assert.Empty(Validate(AgreementChannel.InPerson));
+        Assert.NotEmpty(Validate(AgreementChannel.Correspondence));
+        Assert.NotEmpty(Validate(AgreementChannel.Unknown));
+    }
+
     [Fact]
     public void ChannelIsBoundToConsentWhileLegacyHashesStayUnchanged()
     {

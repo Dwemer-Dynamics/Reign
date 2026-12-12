@@ -22,7 +22,8 @@ namespace Reign.Client.Government.Campaign
         private string _politicalSyncError = "";
         private DateTime _politicalSyncRetryUtc;
         private readonly Dictionary<string, DateTime> _politicalLastSync = new Dictionary<string, DateTime>();
-        private readonly GovernmentPoliticalRefreshCycle _politicalRefreshCycle = new GovernmentPoliticalRefreshCycle();
+        private GovernmentPoliticalRefreshCycle _politicalRefreshCycle = new GovernmentPoliticalRefreshCycle();
+        private PoliticalCapture _politicalScope;
         private PoliticalCapture _politicalCapture;
         private long _politicalCapturedHeroCount, _politicalAcknowledgedHeroCount, _politicalCompletedBatchCount, _politicalCompletedSweepCount;
         private DateTime _politicalLastCompletedSweepUtc;
@@ -147,37 +148,84 @@ namespace Reign.Client.Government.Campaign
         private void QueuePoliticalProfileSync()
         {
             if (_politicalSyncInFlight || DateTime.UtcNow < _politicalSyncRetryUtc) return;
+            if (_politicalScope == null || !PoliticalScopeCurrent(_politicalScope))
+            {
+                // Loading a save can replace participation even with identical
+                // campaign and timeline IDs. Never inherit an idle window.
+                _politicalScope = NewPoliticalCapture();
+                _politicalLastSync.Clear();
+                _politicalRefreshCycle = new GovernmentPoliticalRefreshCycle();
+            }
+            DateTime utc = DateTime.UtcNow;
+            if (_politicalRefreshCycle.Observe(utc, CurrentPoliticalInterval, CampaignTime.Now.ToDays))
+            {
+                var capture = NewPoliticalCapture();
+                var probe = ReignGovernmentPoliticalClient.BuildPoliticalSyncPayload(capture.Rows);
+                probe["reflectionProbe"] = true;
+                _politicalSyncInFlight = true;
+                _ = Task.Run(() => CheckPoliticalReflections(probe, capture));
+                return;
+            }
             List<Hero> heroes;
             using (ReignLog.MeasureWork("government.political.select", 0f))
             {
-                DateTime utc = DateTime.UtcNow;
                 var living = Hero.AllAliveHeroes.Where(x => x != Hero.MainHero).ToList();
                 var profiles = _participation.Profiles.Where(GovernmentPoliticalBeliefs.Valid)
                     .ToDictionary(x => x.HeroId, x => x, StringComparer.Ordinal);
                 var pendingEvidence = new HashSet<string>(_participation.PoliticalEvents.SelectMany(e => e.AffectedHeroes.Where(id =>
                     !profiles.TryGetValue(id, out var profile) || !profile.SeenEvidence.Contains(e.Id))), StringComparer.Ordinal);
                 var members = new HashSet<string>(_seats.Select(x => x.HeroStringId), StringComparer.Ordinal);
-                _politicalRefreshCycle.Observe(utc, CurrentPoliticalInterval);
                 if (_politicalRefreshCycle.CompleteIfAcknowledged(living.Select(x =>
                     _politicalLastSync.TryGetValue(x.StringId, out DateTime last) ? (DateTime?)last : null), utc))
                 { _politicalLastCompletedSweepUtc = utc; _politicalCompletedSweepCount++; }
                 heroes = living.Where(x => _politicalRefreshCycle.NeedsRefresh(
                     _politicalLastSync.TryGetValue(x.StringId, out DateTime last) ? (DateTime?)last : null,
-                    !profiles.ContainsKey(x.StringId) || pendingEvidence.Contains(x.StringId)))
+                    !profiles.TryGetValue(x.StringId, out var applied) || applied.Formative && !x.IsChild || pendingEvidence.Contains(x.StringId)))
                     .OrderByDescending(x => !profiles.ContainsKey(x.StringId)).ThenByDescending(x => pendingEvidence.Contains(x.StringId))
                     .ThenByDescending(x => members.Contains(x.StringId))
                     .ThenBy(x => _politicalLastSync.TryGetValue(x.StringId, out DateTime last) ? last : DateTime.MinValue).ThenBy(x => x.StringId, StringComparer.Ordinal).Take(64).ToList();
             }
             if (heroes.Count == 0) { _politicalSyncRetryUtc = DateTime.UtcNow.AddSeconds(15); return; }
             _politicalSyncInFlight = true;
-            _politicalCapture = new PoliticalCapture {
-                Campaign = TaleWorlds.CampaignSystem.Campaign.Current, State = _participation,
-                CampaignId = ReignCampaignIdentity.CurrentCampaignId(),
-                TimelineId = ReignServices.WorldHistory?.TimelineId ?? "main",
-                Interval = CurrentPoliticalInterval, Heroes = heroes
-            };
+            _politicalCapture = NewPoliticalCapture();
+            _politicalCapture.Heroes = heroes;
             // Selection and capture do not share a frame. Keep the wire batch
             // at 64; spread only its native capture work across application ticks.
+        }
+
+        private PoliticalCapture NewPoliticalCapture() => new PoliticalCapture {
+            Campaign = TaleWorlds.CampaignSystem.Campaign.Current, State = _participation,
+            CampaignId = ReignCampaignIdentity.CurrentCampaignId(),
+            TimelineId = ReignServices.WorldHistory?.TimelineId ?? "main",
+            Interval = CurrentPoliticalInterval
+        };
+
+        private async Task CheckPoliticalReflections(JObject payload, PoliticalCapture capture)
+        {
+            bool complete = false, failed = false;
+            List<KeyValuePair<string, string>> receipts = null;
+            try
+            {
+                var response = await ReignGovernmentPoliticalClient.SyncPoliticalProfilesAsync(payload).ConfigureAwait(false);
+                failed = response?.Value<bool?>("ok") != true;
+                complete = GovernmentPoliticalRefreshCycle.TryReadReflections(response, capture.CampaignId, capture.TimelineId, out receipts);
+            }
+            catch (Exception ex)
+            {
+                failed = true;
+                ReignLog.Exception("Political reflection check", ex);
+            }
+            await ReignMainThread.InvokeAsync(() =>
+            {
+                _politicalSyncInFlight = false;
+                if (!PoliticalScopeCurrent(capture) || capture.Interval != CurrentPoliticalInterval) return;
+                DateTime now = DateTime.UtcNow;
+                _politicalRefreshCycle.FinishProbe(now, complete);
+                _politicalSyncRetryUtc = failed ? now.AddSeconds(30) : now;
+                _politicalSyncError = failed ? "Political reflection check failed." : "";
+                if (!complete || receipts.Count == 0) return;
+                GovernmentPoliticalRefreshCycle.InvalidateUnseen(receipts, _participation.Profiles, _politicalLastSync);
+            }).ConfigureAwait(false);
         }
 
         private bool PoliticalScopeCurrent(PoliticalCapture capture) => Instance == this

@@ -63,6 +63,7 @@ namespace Reign.Client.Platform.Integration
             List<Hero> participants = (activeHeroes ?? Enumerable.Empty<Hero>()).Where(x => x != null).Distinct().ToList();
             payload["opportunitySnapshot"] = await ReignMainThread.InvokeAsync(() =>
             {
+                ReignServices.WorldHistory?.Whereabouts.Attach(payload, speaker, participants);
                 if (mode == "dialogue" && participants.Count == 1 && participants[0] == speaker)
                 {
                     string marriageHistory = ReignServices.Relationship?.PrivateMarriageHistory(speaker) ?? "";
@@ -98,6 +99,10 @@ namespace Reign.Client.Platform.Integration
                 JObject selection = await PostJsonAsync("/context/select", selectPayload).ConfigureAwait(false);
                 selectorTimer.Stop();
                 JArray selectedPulls = selection["selectedPulls"] as JArray ?? new JArray();
+                if (payload["nobleInquiry"] != null)
+                    foreach (var pull in selectedPulls.OfType<JObject>().Where(p =>
+                        Reign.Shared.Dialogue.NobleInquiry.UnsafePull(p.Value<string>("id") ?? p.Value<string>("pullId"))).ToList())
+                        pull.Remove();
                 Stopwatch pullTimer = Stopwatch.StartNew();
                 JArray bundles = await ReignMainThread.InvokeAsync(() =>
                     BuildContextBundles(selectedPulls, speaker, participants, mode)).ConfigureAwait(false);

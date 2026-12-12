@@ -11,6 +11,14 @@ namespace Reign.Client.Persistence.Save
         private const string EnvelopePrefix = "reign-gzip-v1:";
         private const int MaximumChunkCharacters = 12000;
 
+        // The module rename changed all eight keys together. A present current ledger,
+        // including an empty one, owns the save. Never splice two generations together.
+        internal static bool SyncWorldLedger(bool loading, Func<string, bool> sync)
+        {
+            bool current = sync("_Reign_");
+            return loading && !current && sync("_reignBeta_");
+        }
+
         public static List<string> Encode(string payload)
         {
             byte[] source = Encoding.UTF8.GetBytes(payload ?? string.Empty);
