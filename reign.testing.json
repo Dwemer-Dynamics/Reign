@@ -1493,6 +1493,20 @@
     "isolation": "Exact validated Release artifact via reign_run_offline_verification; local HTML fixture with intercepted traffic. No paid traffic, login, campaign mutation or installed settings writes.",
     "acceptance": "Provider credentials and paid chat/image output require separate authorized live acceptance. No native interface or adapter changes; Gauntlet/raster fidelity is not applicable."
   },
+  "ploofyProvider": {
+    "schema": "reign-ploofy-provider-v1",
+    "provider": "ploofy",
+    "endpoint": "https://ploofy.ai/llm/v1/chat/completions",
+    "secretKey": "ploofyApiKey",
+    "defaultModel": "swift",
+    "procedure": "docs/agent/testing/DIALOGUE_AND_PROVIDERS.md#ploofy-text-provider",
+    "offlineSuite": "interaction_architecture",
+    "contracts": "RunPloofyProviderContractTests and the global key tests cover a fixed chat origin, key isolation, model selection, output limits, malformed streams, usage limits and failure handling.",
+    "browserContract": "ReignServer/src/Modules/Platform/chat-provider-ui-contract.mjs",
+    "browserMatrix": "Six providers at 1672, 1024 and 600 pixels. Check all eleven role selections, drafts, suggestions, key protection and save/reload. Exercise Quick Install in the navigation contract.",
+    "isolation": "Use an isolated canonical Release fixture and intercept browser traffic. Keep the installed server, key vault, provider accounts and campaigns untouched.",
+    "acceptance": "Live credentials, allowance use and gameplay require separate authorization."
+  },
   "ollamaCloudProviders": {
     "schema": "reign-ollama-cloud-providers-v1",
     "provider": "ollama_cloud",
@@ -1504,7 +1518,7 @@
     "offlineSuite": "interaction_architecture",
     "contracts": "RunOllamaCloudProviderContractTests covers aliases, defaults and legacy migration, all eleven model slots across provider switches and serialization, secret masking/preservation/isolated clear, exact HTTPS host boundary, JSON request shape, reasoning and cache isolation, and banter routing. Existing secret-vault contracts apply to the new sensitive key. Ollama conversation fixtures cover final-wire ordering after 180,000 characters of context and prose history, capacity accounting, Selective and Off reasoning, result provenance, exact bounded speech, unchanged structured JSON and zero repair calls. The prompt_efficiency suite covers individual and group publication, discarded prepared effects, source-row filtering and independent player handovers. The Court and tavern contracts exercise replay of speech-only turns. SinglePassConversationTests pins the secondary interpretation guards.",
     "browserContract": "ReignServer/src/Modules/Platform/chat-provider-ui-contract.mjs",
-    "browserMatrix": "Five providers at 1672, 1024 and 600 pixels, password controls, saved-model drafts, Ollama links/suggestions, save/reload and secret submission semantics; intercepted traffic only. Retain the complete control-center-ui-contract.mjs navigation/palette matrix.",
+    "browserMatrix": "Six providers at 1672, 1024 and 600 pixels, password controls, saved-model drafts, Ollama links/suggestions, save/reload and secret submission semantics; intercepted traffic only. Retain the complete control-center-ui-contract.mjs navigation/palette matrix.",
     "capabilities": "Text chat via bearer authentication; no local Ollama requirement. Cloud response_format is omitted because structured outputs are unavailable. reasoning_effort support and disabling thinking depend on the model. Image providers are unchanged.",
     "isolation": "Exact canonical validated Release artifact, run-owned Verification Lab state and intercepted browser fixtures; zero paid provider calls or installed settings changes.",
     "acceptance": "Live cloud credentials, quota, generated responses and gameplay remain separate authorized acceptance. Build/validation does not authorize deployment. No Gauntlet or raster changes."
@@ -1603,7 +1617,7 @@
     "runtimeContract": "ReignServer/scripts/test-reign-control.py",
     "procedure": "docs/agent/testing/UI_AND_DEPLOYMENT.md",
     "securityDocumentation": "ReignServer/docs/server/ControlCenter.md",
-    "verification": "Canonical changed Release Tier 3 includes ControlCenterRuntimeTests. interaction_architecture adds eight prompt_editor persistence checks and emits exact control-center.html/server-offline.html fixtures. Run the save/power browser contract plus the full 72-case Control Center matrix on those retained artifacts.",
+    "verification": "Canonical changed Release Tier 3 includes ControlCenterRuntimeTests. interaction_architecture adds eight prompt_editor persistence checks and emits exact control-center.html/server-offline.html fixtures. Run the save/power browser contract plus the full 78-case Control Center matrix on those retained artifacts.",
     "invocation": "node <browserContract> <Lab control-center-navigation fixture directory> <evidence directory>; existing REIGN_PLAYWRIGHT_MODULE and REIGN_BROWSER_CHANNEL select the local browser installation.",
     "isolation": "All browser traffic and Python service/health calls are intercepted. Apache uses a disposable config for its syntax check. A separate route probe uses private loopback Apache and an echo backend to verify the portrait POST path, request body, and extended timeout, plus status and health forwarding. No installed service, provider, campaign, user prompt, save or game process is changed.",
     "coverage": "Exact prompt persistence, stale edit rejection and retry, tab/selection drafts, header Save Changes, failed and overlapping saves, stale load response, settings errors, managed start/stop, pending/unknown state, local origin/peer/header and fixed-unit guards, offline reload, three rendered widths, root-owned CGI installation and narrow sudoers.",
@@ -1616,9 +1630,9 @@
     "verification": "Existing quick/offline interaction_architecture suite: control_center_navigation_contract, control_center_retired_tools_absent and control_center_navigation_preview. The latter emits control-center-navigation/control-center.html beneath the isolated VerificationDir.",
     "browserContract": "ReignServer/src/Modules/Platform/control-center-ui-contract.mjs",
     "stylePalette": "Reign/artwork/ui-modern-style-kit/palette.json",
-    "styleCoverage": "Full Control Center modern styling: computed foreground/background/border colors and absence of glow/gradients on all 24 pages, input and button states, native-web checkbox/file controls, populated character/standing and world matrices. Existing logo/portrait bytes and backend behavior are unchanged. control_center_modern_style_contract extends interaction_architecture.",
+    "styleCoverage": "Full Control Center modern styling: computed foreground/background/border colors and absence of glow/gradients on all 26 pages, input and button states, native-web checkbox/file controls, populated character/standing and world matrices. Existing logo/portrait bytes and backend behavior are unchanged. control_center_modern_style_contract extends interaction_architecture.",
     "invocation": "Run from the paired Reign workspace: node <browserContract> <Lab control-center-navigation fixture directory> <evidence directory>; REIGN_WORKSPACE optionally supplies that root for palette discovery from the sibling server checkout. REIGN_PLAYWRIGHT_MODULE selects the existing Playwright installation, REIGN_BROWSER_CHANNEL defaults to msedge.",
-    "coverage": "72 rendered cases: all 24 pages at 1672, 1024 and 600 pixels; exact top-level/subordinate inventory, one active page, loader dispatch, keyboard access, remembered diagnostic page, unsaved draft preservation, navigation bounds and frozen palette tokens.",
+    "coverage": "78 rendered cases covering all 26 pages at 1672, 1024 and 600 pixels; exact top-level/subordinate inventory, one active page, loader dispatch, keyboard access, remembered diagnostic page, unsaved draft preservation, navigation bounds and frozen palette tokens.",
     "isolation": "Headless local fixture only. All browser traffic is intercepted; page loaders are observed at their dispatch boundary. No installed Control Center tab, provider calls, listener, campaign state, saves or game process. This does not prove backend tool execution.",
     "legacyCleanup": "Remove only unreachable relationship-simulator JavaScript/styles and the unbound runDirectorSample function. Retain retired server-route responses for old callers and retain the active MBTI sample, political-marriage status, pipeline Test Lab and Verification Lab.",
     "acceptance": "Web navigation only: no native prefab, portrait, approved raster reference or Bannerlord adapter changes. Inspect the rendered web matrix. Deployment remains a separate visible-lifecycle operation."
