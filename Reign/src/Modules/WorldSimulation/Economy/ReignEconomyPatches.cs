@@ -196,19 +196,38 @@ namespace Reign.Client.WorldSimulation.Economy
                     PatchFinanceTranspiler(wage, nameof(PartyWageModel.GetTotalWage), nameof(NavalCommercialWageTranspiler));
             }
             var type = NavalRecruitmentType;
-            if (_harmony == null || type == null || HookTargets.ContainsKey(nameof(NavalGarrisonTranspiler))) return;
-            var target = AccessTools.Method(type, "OnSettlementEntered",
-                new[] { typeof(MobileParty), typeof(Settlement), typeof(Hero) })
-                ?? throw new MissingMethodException(NavalShipTradeType, "OnSettlementEntered");
-            _harmony.Patch(target, transpiler: new HarmonyMethod(typeof(ReignEconomyPatches), nameof(NavalGarrisonTranspiler)));
-            HookTargets[nameof(NavalGarrisonTranspiler)] = target;
-            PatchedHooks.Add(nameof(NavalGarrisonTranspiler));
+            if (_harmony == null || type == null) return;
+            if (!HookTargets.ContainsKey(nameof(NavalGarrisonTranspiler)))
+            {
+                var target = AccessTools.Method(type, "OnSettlementEntered",
+                    new[] { typeof(MobileParty), typeof(Settlement), typeof(Hero) })
+                    ?? throw new MissingMethodException(NavalShipTradeType, "OnSettlementEntered");
+                _harmony.Patch(target, transpiler: new HarmonyMethod(typeof(ReignEconomyPatches), nameof(NavalGarrisonTranspiler)));
+                HookTargets[nameof(NavalGarrisonTranspiler)] = target;
+                PatchedHooks.Add(nameof(NavalGarrisonTranspiler));
+            }
+            if (HookTargets.ContainsKey(nameof(NavalAiTradePostfix))) return;
+            var eligibility = AccessTools.DeclaredMethod(type, "CanPartyTradeShip", new[] { typeof(MobileParty) });
+            if (eligibility == null || !eligibility.IsPrivate || eligibility.IsStatic || eligibility.ReturnType != typeof(bool))
+                throw new MissingMethodException(NavalShipTradeType, "CanPartyTradeShip(MobileParty)");
+            _harmony.Patch(eligibility, postfix: new HarmonyMethod(typeof(ReignEconomyPatches), nameof(NavalAiTradePostfix))
+                { priority = Priority.Last });
+            HookTargets[nameof(NavalAiTradePostfix)] = eligibility;
+            PatchedHooks.Add(nameof(NavalAiTradePostfix));
         }
+
+        // A visiting clan leader's PartyBelongedTo can be the player's fleet.
+        // Reject it during AI selection, before either ship in a swap moves.
+        private static void NavalAiTradePostfix(MobileParty __0, ref bool __result)
+            => __result = AllowAiShipTrade(__0, TaleWorlds.CampaignSystem.Campaign.Current?.MainParty, __result);
+
+        private static bool AllowAiShipTrade(MobileParty candidate, MobileParty mainParty, bool nativeAllowed)
+            => nativeAllowed && (mainParty == null || !ReferenceEquals(candidate, mainParty));
 
         internal static Type NativeFishingType => AccessTools.TypeByName("NavalDLC.CampaignBehaviors.FishingPartyCampaignBehavior");
         internal static Type NativeNavalFinanceType => AccessTools.TypeByName("NavalDLC.GameComponents.NavalDLCClanFinanceModel");
         private static Type NativeNavalWageType => AccessTools.TypeByName("NavalDLC.GameComponents.NavalDLCPartyWageModel");
-        private static int ExpectedEconomyHooks => 67 + (NavalRecruitmentType == null ? 0 : 1)
+        private static int ExpectedEconomyHooks => 67 + (NavalRecruitmentType == null ? 0 : 2)
             + (NativeFishingType == null ? 0 : 2) + (NativeNavalFinanceType == null ? 0 : 1)
             + (NativeNavalWageType == null ? 0 : 2);
 
