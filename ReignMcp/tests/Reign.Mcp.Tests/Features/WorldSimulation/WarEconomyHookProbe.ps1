@@ -1011,7 +1011,45 @@ public static class ReignFinanceStanceFixture
         [ordered]@{schema='reign-naval-funding-binding-v1';binding=$navalFundingBinding;hooks=$navalFundingHooks;nativeShipReferenceContainer=$navalAcquisitionIdentity;campaignMutations=0;nativeGameplayAcceptance=$false;medicalDischargeBinding=$medicalBinding;medicalRosterConservation=$medicalRosterConservation} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $EvidenceDirectory 'naval-funding.json') -Encoding UTF8
         $patches.GetMethod('ApplyNavalRecruitment',$static).Invoke($null,@()) | Out-Null
         $navalTarget=$naval.GetType('NavalDLC.CampaignBehaviors.ShipTradeCampaignBehavior',$true).GetMethod('OnSettlementEntered',$instance)
-        if($registered.Count -ne 73 -or $registered['NavalGarrisonTranspiler'] -ne $navalTarget){throw 'Late naval economy bindings are incomplete.'}
+        if($registered.Count -ne 74 -or $registered['NavalGarrisonTranspiler'] -ne $navalTarget){throw 'Late naval economy bindings are incomplete.'}
+        $aiTarget=$navalTrade.GetMethod('CanPartyTradeShip',$instance,$null,[Type[]]@($mobileType),$null)
+        if($null -eq $aiTarget -or -not $aiTarget.IsPrivate -or $aiTarget.ReturnType -ne [bool] -or
+           $registered['NavalAiTradePostfix'] -ne $aiTarget){throw 'Unexpected naval AI eligibility binding.'}
+        $aiPatch=$patches.GetMethod('NavalAiTradePostfix',$static)
+        $aiInfo=[HarmonyLib.Harmony]::GetPatchInfo($aiTarget)
+        $aiOwned=@($aiInfo.Postfixes | Where-Object {$_.owner -eq $owner -and $_.PatchMethod -eq $aiPatch})
+        if($aiOwned.Count -ne 1 -or $aiOwned[0].priority -ne [HarmonyLib.Priority]::Last){throw 'AI ship veto missing or duplicated.'}
+        $aiRule=$patches.GetMethod('AllowAiShipTrade',$static)
+        $aiCode=$read.Invoke($null,[object[]]@($aiPatch,$null))
+        if(@($aiCode | Where-Object {$_.operand -is [Reflection.MethodInfo] -and $_.operand -eq $aiRule}).Count -ne 1 -or
+           @($aiCode | Where-Object {$_.operand -is [Reflection.MethodInfo] -and $_.operand.Name -eq 'get_MainParty'}).Count -ne 1){
+            throw 'AI ship veto must check the live main party.'
+        }
+        $mainFleet=[Runtime.Serialization.FormatterServices]::GetUninitializedObject($mobileType)
+        $npcFleet=[Runtime.Serialization.FormatterServices]::GetUninitializedObject($mobileType)
+        $aiCases=0
+        foreach($candidate in @($mainFleet,$npcFleet)){
+            foreach($allowed in @($true,$false)){
+                $actual=$aiRule.Invoke($null,[object[]]@($candidate,$mainFleet,$allowed))
+                if($actual -ne ($allowed -and [object]::ReferenceEquals($candidate,$npcFleet))){throw 'Incorrect AI ship eligibility.'}
+                $aiCases++
+            }
+        }
+        foreach($allowed in @($true,$false)){
+            if($aiRule.Invoke($null,[object[]]@($npcFleet,$null,$allowed)) -ne $allowed){throw 'Missing main party changed native eligibility.'}
+            $aiCases++
+        }
+        $leaderSwap=$navalTrade.GetMethod('ConsiderSwappingClanLeaderShips',$instance)
+        $swapCode=$read.Invoke($null,[object[]]@($leaderSwap,$null))
+        $checks=@($swapCode | Where-Object {$_.operand -is [Reflection.MethodInfo] -and $_.operand -eq $aiTarget})
+        $moves=@($swapCode | Where-Object {$_.operand -is [Reflection.MethodInfo] -and $_.operand.Name -eq 'ApplyByTransferring'})
+        if($checks.Count -ne 2 -or $moves.Count -ne 2 -or
+           $swapCode.IndexOf($checks[1]) -ge $swapCode.IndexOf($moves[0])){
+            throw 'Native clan leader swap must check both parties before either ship moves.'
+        }
+        $targets+=,$aiTarget;$bound++
+        [ordered]@{cases=$aiCases;eligibilityChecks=$checks.Count;transfers=$moves.Count;nativeGameplayAcceptance=$false} |
+            ConvertTo-Json | Set-Content -LiteralPath (Join-Path $EvidenceDirectory 'naval-ai-trade.json') -Encoding UTF8
         $navalWageMethod=$naval.GetType('NavalDLC.GameComponents.NavalDLCClanFinanceModel',$true).GetMethod('AddPartyExpense',$instance)
         if($registered['NavalLeaderlessWageStoreTranspiler'] -ne $navalWageMethod){throw 'Late naval leaderless wage source is uncovered.'}
         Test-LeaderlessStoreRewrite $navalWageMethod
@@ -1065,7 +1103,7 @@ public static class ReignFinanceStanceFixture
         if(@($info.Transpilers | Where-Object {$_.owner -eq $owner -and $_.PatchMethod.Name -eq 'NavalGarrisonTranspiler'}).Count -ne 1){throw 'Naval hook duplicated or missing.'}
         $targets+=,$navalTarget;$bound++
         $navalDiagnostics=$patches.GetMethod('BuildDiagnostics',$static).Invoke($null,@())
-        if(-not [bool]$navalDiagnostics['allHooksHealthy'].Value -or [int]$navalDiagnostics['expectedHookCount'].Value -ne 73 -or
+        if(-not [bool]$navalDiagnostics['allHooksHealthy'].Value -or [int]$navalDiagnostics['expectedHookCount'].Value -ne 74 -or
            -not [bool]$navalDiagnostics['kingdomWageModifierHook'].Value -or
            -not [bool]$navalDiagnostics['commercialGuardPricingHook'].Value){throw 'Late naval hook diagnostics are stale.'}
         $navalWageTarget=$naval.GetType('NavalDLC.GameComponents.NavalDLCPartyWageModel',$true).GetMethod('GetTotalWage',$instance)
