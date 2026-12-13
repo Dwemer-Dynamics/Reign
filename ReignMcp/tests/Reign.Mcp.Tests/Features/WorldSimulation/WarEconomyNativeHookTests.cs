@@ -62,8 +62,13 @@ public sealed class WarEconomyNativeHookTests
             Assert.True(naval.RootElement.GetProperty("binding").GetBoolean());
             Assert.Equal(15, naval.RootElement.GetProperty("hooks").GetInt32());
             Assert.True(naval.RootElement.GetProperty("nativeShipReferenceContainer").GetBoolean());
+            using var ai = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(evidence, "naval-ai-trade.json")));
+            Assert.Equal(6, ai.RootElement.GetProperty("cases").GetInt32());
+            Assert.Equal(2, ai.RootElement.GetProperty("eligibilityChecks").GetInt32());
+            Assert.Equal(2, ai.RootElement.GetProperty("transfers").GetInt32());
+            Assert.False(ai.RootElement.GetProperty("nativeGameplayAcceptance").GetBoolean());
         }
-        Assert.Equal(File.Exists(Path.Combine(game, "Modules", "NavalDLC", "bin", "Win64_Shipping_Client", "NavalDLC.dll")) ? 73 : 67,
+        Assert.Equal(File.Exists(Path.Combine(game, "Modules", "NavalDLC", "bin", "Win64_Shipping_Client", "NavalDLC.dll")) ? 74 : 67,
             report.RootElement.GetProperty("boundHooks").GetInt32());
         Assert.Equal(64, report.RootElement.GetProperty("fundingBoundHooks").GetInt32());
         Assert.True(report.RootElement.GetProperty("fundingWalletCapacityBoundary").GetBoolean());

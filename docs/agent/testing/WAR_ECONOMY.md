@@ -1,3 +1,11 @@
+## Automatic ship trades
+
+War Sails can select the current party of an NPC clan leader who is visiting the player. Reign excludes the main party from automatic purchases, sales and swaps through the private ShipTradeCampaignBehavior.CanPartyTradeShip predicate. This check runs before either transfer. Other parties keep the native decision. Voluntary port trades, captures, commissions and acquisition history retain their existing rules.
+
+The licensed WarEconomyHookProbe checks one binding after repeated setup, two selection checks before both swap transfers, six isolated eligibility cases with the main party present or absent, and removal on unload. Inspect naval-ai-trade.json beside naval-funding.json. With War Sails the economy has 74 hooks plus the 15 separate funding bindings. Without it the economy has 67 hooks.
+
+For native acceptance use an enrolled disposable campaign and a retained checkpoint. Exercise a visiting NPC clan leader with three active clan parties, an eligible alternative hull and an idle player fleet on land. Observe an actual AI selection attempt and confirm both ownership lists and balances stay unchanged for that rejected swap. Check eligible NPC-only trading, a voluntary player purchase and resale, and save/reload identity. Record unobserved cases as pending.
+
 ## Witnessed opinions at the market
 
 Use the existing `reign_start_war_economy_test` on the exact paused, armed, run-owned Current with retained recovery. First run `profile="snapshot"` and select a pair from `marketOpinionCandidates`. It returns the exact NPC lord party, town and two resident volunteer sellers. Prefer the player's current town when available. Then run the same tool with the selected IDs and a unique operation key.
