@@ -1603,6 +1603,16 @@
     "schema": "reign-control-center-save-power-v1",
     "launcherContract": "ReignServer/scripts/Test-LauncherStartup.ps1",
     "launcherImplementation": "ReignServer/scripts/Start-ReignServer-Wsl.ps1",
+    "globalKeysRefresh": {
+      "implementation": "ReignServer/scripts/Connect-GlobalKeys.ps1",
+      "manifest": "ReignServer/distro-product.json",
+      "powershellContract": "ReignServer/scripts/test-global-keys.ps1",
+      "controllerContract": "ReignServer/scripts/test-global-keys.py",
+      "procedure": "docs/agent/testing/UI_AND_DEPLOYMENT.md",
+      "coverage": "ControlCenterRuntimeTests exercises explicit setup, opted-in dedicated updates, manifest additions, masked grant comparison, stage ownership and write failures. Tester package contracts require the helper and product manifest.",
+      "isolation": "Windows PowerShell and pwsh use disposable records and mock commands. Python executes the installed-controller source against an in-memory filesystem and fake socket. No live registry, broker, game, provider, settings or service calls.",
+      "acceptance": "In an authorized upgrade window verify that a standard older grant gains the missing approved providers, repeated launch does not rotate it, a custom or absent connection is preserved and other consumers are unchanged. Use only status counts."
+    },
     "launcherRecovery": "ReignServer/scripts/reign-recover.py",
     "managedOwnershipRegression": "2026-11-14: public reignctl start/stop dispatch to the fixed systemd unit before taking the runtime lease; systemd INVOCATION_ID callbacks perform the locked process work without recursion. Python contracts inject a systemctl executable for both actions, success/failure propagation, no dispatch-held lease and internal callback entry. Launcher acceptance requires valid application health AND control status on. Six startup cases plus eight managed-health cases include HTTP-healthy/unmanaged recovery before browser opening. Existing exact-owner recovery, local CGI guards, narrow sudoers and foreign-listener protection remain mandatory. Live proof separately checks direct CLI start, unchanged-PID reuse, browser-control stop/start and both worker listeners.",
     "startupPrerequisites": {
@@ -4591,7 +4601,8 @@
         "player volunteer card final native added-unit wage",
         "generic troop tooltip final added-unit main-party wage, native Wage caption retained"
       ],
-      "hookCoverage": "67 base hooks, 73 with installed NavalDLC; production military troop schedule, commercial guard prices, full-roster peace wage, native field capacity and intake binding, and final-quote tooltip checks",
+      "hookCoverage": "67 base hooks and 74 with installed NavalDLC. Covers the military troop schedule, commercial guard prices, full-roster peace wage, native field capacity and intake, final-quote tooltips and the main-party veto on automatic ship trades.",
+      "navalAiTrade": "WarEconomyHookProbe.ps1 records naval-ai-trade.json with six isolated eligibility cases and checks both native clan leader swap eligibility calls precede both transfers. The 15 naval funding hooks and voluntary port trades remain unchanged. See WAR_ECONOMY.md for native acceptance.",
       "troopWageScope": "military_including_garrisons",
       "uiQuoteVersion": 2
     },

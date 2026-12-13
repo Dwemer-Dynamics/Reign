@@ -112,14 +112,42 @@ public sealed class ControlCenterRuntimeTests
         Assert.Contains("reign-launcher-startup-contract-v1", output);
     }
 
-    [Fact]
-    public async Task ManagedServerControlUsesIsolatedServiceAndSecurityContracts()
+    [Theory]
+    [InlineData("pwsh")]
+    [InlineData("powershell.exe")]
+    public async Task GlobalGrantUpgradeUsesOnlyExistingOptIn(string shell)
     {
-        string script = Path.Combine(TestOptions.FindWorkspace(), "ReignServer/scripts/test-reign-control.py").Replace('\\', '/');
+        if (!OperatingSystem.IsWindows()) return;
+        var start = new ProcessStartInfo(shell)
+        { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true };
+        string root = TestOptions.FindWorkspace();
+        string script = Path.Combine(root, "ReignServer/scripts/test-global-keys.ps1");
+        string fixtures = Path.Combine(root, ".codex-build");
+        foreach (string arg in new[] { "-NoProfile", "-NonInteractive", "-File", script, "-FixtureParent", fixtures })
+            start.ArgumentList.Add(arg);
+        await CheckControlContract(start, "reign-global-grants-ps-v1");
+    }
+
+    [Fact]
+    public Task ManagedServerControlUsesIsolatedServiceAndSecurityContracts() =>
+        RunControlContract("test-reign-control.py", "reign-control-contracts-v1");
+
+    [Fact]
+    public Task GlobalGrantControllerUsesAuthenticatedMetadataAndSafeStaging() =>
+        RunControlContract("test-global-keys.py", "reign-global-grants-python-v1");
+
+    private static Task RunControlContract(string file, string marker)
+    {
+        string script = Path.Combine(TestOptions.FindWorkspace(), "ReignServer/scripts", file).Replace('\\', '/');
         var start = new ProcessStartInfo("wsl.exe") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true };
         foreach (string arg in new[] { "-d", Environment.GetEnvironmentVariable("REIGN_WSL_DISTRO") ?? "ReignServer", "-u", "root", "--", "python3", "-c",
             "import subprocess,sys; p=subprocess.check_output(['wslpath','-u',sys.argv[1]],text=True).strip(); sys.exit(subprocess.call(['python3','-B',p]))", script })
             start.ArgumentList.Add(arg);
+        return CheckControlContract(start, marker);
+    }
+
+    private static async Task CheckControlContract(ProcessStartInfo start, string marker)
+    {
         using var process = Process.Start(start)!;
         var stdout = process.StandardOutput.ReadToEndAsync();
         var stderr = process.StandardError.ReadToEndAsync();
@@ -128,7 +156,7 @@ public sealed class ControlCenterRuntimeTests
         catch (OperationCanceledException) { process.Kill(true); throw new TimeoutException("Isolated server control contracts exceeded 30 seconds."); }
         string output = (await stdout) + (await stderr);
         Assert.True(process.ExitCode == 0, output);
-        Assert.Contains("reign-control-contracts-v1", output);
+        Assert.Contains(marker, output);
     }
 
     [Fact]
@@ -137,6 +165,9 @@ public sealed class ControlCenterRuntimeTests
         string root = TestOptions.FindWorkspace();
         using var catalog = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "reign.testing.json")));
         var entry = catalog.RootElement.GetProperty("controlCenterSavePower");
+        var grants = entry.GetProperty("globalKeysRefresh");
+        foreach (string field in new[] { "implementation", "manifest", "powershellContract", "controllerContract", "procedure" })
+            Assert.True(File.Exists(Path.Combine(root, grants.GetProperty(field).GetString()!)));
         foreach (string field in new[] { "browserContract", "runtimeContract", "procedure", "securityDocumentation" })
             Assert.True(File.Exists(Path.Combine(root, entry.GetProperty(field).GetString()!)));
         string installer = File.ReadAllText(Path.Combine(root, "ReignServer/scripts/install-reign-control.sh")).Replace("\r\n", "\n");
