@@ -87,7 +87,7 @@
         "target": "InitialScreen",
         "basePrefab": "Native/GUI/Prefabs/InitialScreen.xml",
         "sources": [
-          "src/Modules/UI/ReignMainMenuLogoPrefabPatches.cs"
+          "src/Modules/UI/Patches/ReignMainMenuLogoPrefabPatches.cs"
         ]
       },
       {
@@ -132,7 +132,7 @@
         "target": "SPConversation",
         "basePrefab": "Native/GUI/Prefabs/Conversation/SPConversation.xml",
         "sources": [
-          "src/Modules/Portraits/AIPortraits/ConversationPortraitInsertPatch.cs"
+          "src/Modules/Portraits/AIPortraits/UI/ConversationPortraitInsertPatch.cs"
         ]
       },
       {
@@ -141,7 +141,7 @@
         "target": "QuestsScreen",
         "basePrefab": "SandBox/GUI/Prefabs/QuestsScreen/QuestsScreen.xml",
         "sources": [
-          "src/Modules/Portraits/AIPortraits/QuestMemoryBookInsertPatch.cs",
+          "src/Modules/Portraits/AIPortraits/Memory/QuestMemoryBookInsertPatch.cs",
           "src/Modules/Characters/UI/ReignPersonalStoryQuestsMixin.cs"
         ]
       }

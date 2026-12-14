@@ -164,8 +164,8 @@ public sealed class CapitalAmbassadorScenarioContractTests
     [Fact]
     public void GovernmentSessionsRecordTheirSafeHostAndObservePlayerAttendance()
     {
-        string attendance = ClientSource("Government/Campaign/ReignGovernmentAttendance.cs");
-        string resolutions = ClientSource("Government/Campaign/ReignGovernmentResolutions.cs");
+        string attendance = ClientSource("Government/Campaign/Sessions/ReignGovernmentAttendance.cs");
+        string resolutions = ClientSource("Government/Campaign/Decisions/ReignGovernmentResolutions.cs");
         string domain = ClientSource("Government/Domain/ReignGovernmentDomain.cs");
         string venue = Section(attendance, "internal Settlement GovernmentCapital(", "internal bool PlayerAttendsGovernment(");
         Assert.Contains("ReignRulerCampaignBehavior.GovernmentSeat(kingdom)", venue);
@@ -224,7 +224,7 @@ public sealed class CapitalAmbassadorScenarioContractTests
         Assert.Contains("ClearCapitalDesignation(record", loss);
         Assert.Contains("ReignServices.Government?.RefreshCapitalAttendance(", loss);
 
-        string attendance = ClientSource("Government/Campaign/ReignGovernmentAttendance.cs");
+        string attendance = ClientSource("Government/Campaign/Sessions/ReignGovernmentAttendance.cs");
         string reserved = Section(attendance, "public bool IsGovernmentAttendanceReserved(", "private static bool NeedsGovernmentAttendance(");
         Assert.Contains("IsCurrentAttendanceReservation(", reserved);
         string attendees = Section(attendance, "public IReadOnlyList<Hero> GetAttendingGovernmentHeroes(", "private void RegisterGovernmentAttendanceEvents(");
@@ -241,7 +241,7 @@ public sealed class CapitalAmbassadorScenarioContractTests
     [Fact]
     public void ReopenedHearingsReturnInvalidAttendanceBeforeRebindingWithoutAddingOldLeases()
     {
-        string attendance = ClientSource("Government/Campaign/ReignGovernmentAttendance.cs");
+        string attendance = ClientSource("Government/Campaign/Sessions/ReignGovernmentAttendance.cs");
         Assert.Contains("CampaignEvents.OnSiegeEventEndedEvent.AddNonSerializedListener(this, OnGovernmentAttendanceSiegeEnded)", attendance);
         string siege = Section(attendance, "private void OnGovernmentAttendanceSiegeEnded(", "internal void RefreshCapitalAttendance(");
         Assert.Contains("GovernmentCapital(kingdom) == settlement", siege);

@@ -10,7 +10,7 @@ public sealed class ActionResolutionHeroIndexTests(ITestOutputHelper output)
     {
         // Exercise the shipping roster loops and helpers with countable stand-ins for native objects.
         string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(),
-            "Reign/src/Modules/Platform/Integration/ReignServerClient.ScenePayloads.cs"));
+            "Reign/src/Modules/Platform/Integration/Requests/ReignServerClient.ScenePayloads.cs"));
         string Slice(string from, string until)
         {
             int start = source.IndexOf(from, StringComparison.Ordinal);

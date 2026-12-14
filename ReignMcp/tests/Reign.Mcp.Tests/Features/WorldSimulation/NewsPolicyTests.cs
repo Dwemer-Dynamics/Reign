@@ -253,7 +253,7 @@ public sealed class NewsPolicyTests
     public void All_catalog_petitions_have_specific_copy_and_unknown_topics_preserve_the_fallback()
     {
         string root = TestOptions.FindWorkspace();
-        string catalog = File.ReadAllText(Path.Combine(root, "ReignServer", "src", "Modules", "Diplomacy", "PoliticalPressureSystem.cs"));
+        string catalog = File.ReadAllText(Path.Combine(root, "ReignServer", "src", "Modules", "Diplomacy", "Pressure", "PoliticalPressureSystem.cs"));
         var definitions = System.Text.RegularExpressions.Regex.Matches(catalog, "\"(?:hostile|peaceful)\\|([^|]+)\\|([^|]+)\\|[^\"]+\"");
         Assert.Equal(32, definitions.Count);
         foreach (System.Text.RegularExpressions.Match match in definitions)

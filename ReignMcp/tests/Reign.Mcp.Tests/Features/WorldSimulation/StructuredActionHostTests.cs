@@ -8,7 +8,7 @@ public sealed class StructuredActionHostTests
     public void ManagedBirthObservationReturnsScopedResultWithoutTheGenericSnapshot()
     {
         string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "Reign", "src", "Modules",
-            "WorldSimulation", "Campaign", "ReignLiveInteractionStructuredActionHost.cs"));
+            "WorldSimulation", "Campaign", "Testing", "ReignLiveInteractionStructuredActionHost.cs"));
         int gate = source.IndexOf("if (!_armed || enrollment == null", StringComparison.Ordinal);
         int dispatch = source.IndexOf("if (phase == \"fixture\" && kind == \"fixture\" && c.Value<string>(\"actionId\") == \"fixture.managed_birth_observe\")",
             StringComparison.Ordinal);
@@ -45,8 +45,8 @@ public sealed class StructuredActionHostTests
         string root = TestOptions.FindWorkspace();
         string modules = Path.Combine(root, "Reign", "src", "Modules");
         string product = File.ReadAllText(Path.Combine(modules, "Relationships", "Integration", "ReignRelationshipRealtimeClient.cs"));
-        string fixture = File.ReadAllText(Path.Combine(modules, "WorldSimulation", "Campaign", "ReignRelationshipNativePullFixture.cs"));
-        string host = File.ReadAllText(Path.Combine(modules, "WorldSimulation", "Campaign", "ReignLiveInteractionTestHost.cs"));
+        string fixture = File.ReadAllText(Path.Combine(modules, "WorldSimulation", "Campaign", "Testing", "ReignRelationshipNativePullFixture.cs"));
+        string host = File.ReadAllText(Path.Combine(modules, "WorldSimulation", "Campaign", "Testing", "ReignLiveInteractionTestHost.cs"));
         int parsed = product.IndexOf("List<ReignNativeRelationSyncTarget> targets", StringComparison.Ordinal);
         int hold = product.IndexOf("HoldNativeRelationshipResponse(scope.Behavior, Owns, targets, rawTargets)", StringComparison.Ordinal);
         int ownership = product.IndexOf("Ensure(Owns, \"applying native relationship targets\")", StringComparison.Ordinal);
@@ -70,7 +70,7 @@ public sealed class StructuredActionHostTests
     {
         string modules = Path.Combine(TestOptions.FindWorkspace(), "Reign", "src", "Modules");
         string fixture = File.ReadAllText(Path.Combine(modules,
-            "WorldSimulation", "Campaign", "ReignRelationshipNativePullFixture.cs"));
+            "WorldSimulation", "Campaign", "Testing", "ReignRelationshipNativePullFixture.cs"));
         string behavior = File.ReadAllText(Path.Combine(modules,
             "Relationships", "Campaign", "ReignRelationshipCampaignBehavior.cs"));
         Assert.Contains("rows.Length != 1 || !TryReadNativeRelationshipRevision(rows[0][\"revision\"]", fixture);
@@ -96,7 +96,7 @@ public sealed class StructuredActionHostTests
     [Fact] public void RebellionObservationKeepsExactParticipantLinksBoundsAndTheReadOnlyBoundary()
     {
         var source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "Reign", "src", "Modules",
-            "WorldSimulation", "Campaign", "ReignLiveInteractionStructuredActionHost.cs"));
+            "WorldSimulation", "Campaign", "Testing", "ReignLiveInteractionStructuredActionHost.cs"));
         var start = source.IndexOf("private static JObject BuildStructuredRebellionObservation", StringComparison.Ordinal);
         var observer = source.Substring(start, source.IndexOf("private static JObject BuildStructuredMissionObservation", start, StringComparison.Ordinal) - start);
         Assert.Contains("snapshot[\"rebellionState\"] = BuildStructuredRebellionObservation(ids)", source);
@@ -126,7 +126,7 @@ public sealed class StructuredActionHostTests
     [Fact] public void NativeMissionObservationIsBoundedReadOnlyAndKeepsDuplicateAgentsVisible()
     {
         var source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "Reign", "src", "Modules",
-            "WorldSimulation", "Campaign", "ReignLiveInteractionStructuredActionHost.cs"));
+            "WorldSimulation", "Campaign", "Testing", "ReignLiveInteractionStructuredActionHost.cs"));
         var observer = source.Substring(source.IndexOf("private static JObject BuildStructuredMissionObservation", StringComparison.Ordinal));
         Assert.Contains("snapshot[\"nativeMission\"] = BuildStructuredMissionObservation(ids)", source);
         Assert.Contains("ids.Contains(a.Character.StringId)", observer);
@@ -174,7 +174,7 @@ public sealed class StructuredActionHostTests
     [Fact] public void GuideFixtureRequiresRealConsentAndCannotMoveNpcOrCompleteTheOrder()
     {
         string root = TestOptions.FindWorkspace();
-        string source = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/WorldSimulation/Campaign/ReignLiveInteractionStructuredActionHost.cs"));
+        string source = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/WorldSimulation/Campaign/Testing/ReignLiveInteractionStructuredActionHost.cs"));
         int start = source.IndexOf("private static JObject ApplyStructuredAcceptedGuideStepFixture", StringComparison.Ordinal);
         string fixture = source.Substring(start, source.IndexOf("private static JObject ApplyStructuredPlayerSettlementEncounterFixture", start, StringComparison.Ordinal) - start);
         foreach (string gate in new[] { "journal.OperatorAuthorized", "agreement.Origin != ActionOrigin.Conversation",
@@ -198,7 +198,7 @@ public sealed class StructuredActionHostTests
     [Fact] public void PregnancyDiscoveryRequiresItsRealCounterpartAndFaultsRemainBoundedFailures()
     {
         string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(),
-            "Reign/src/Modules/WorldSimulation/Campaign/ReignLiveInteractionStructuredActionHost.cs"));
+            "Reign/src/Modules/WorldSimulation/Campaign/Testing/ReignLiveInteractionStructuredActionHost.cs"));
         int start = source.IndexOf("case \"entities\":", StringComparison.Ordinal);
         string discovery = source.Substring(start, source.IndexOf("case \"status\":", start, StringComparison.Ordinal) - start);
         Assert.Contains("counterpartHeroId.Length == 0 || counterpartHeroId.Length > 128", discovery);
@@ -216,7 +216,7 @@ public sealed class StructuredActionHostTests
     [Fact] public void CourtAndMissionObserversKeepParticipantBoundsAndDoNotExecuteOrExposePrivateProse()
     {
         var source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "Reign", "src", "Modules",
-            "WorldSimulation", "Campaign", "ReignLiveInteractionStructuredActionHost.cs"));
+            "WorldSimulation", "Campaign", "Testing", "ReignLiveInteractionStructuredActionHost.cs"));
         var observer = source.Substring(source.IndexOf("private static JObject BuildStructuredActionNativeSnapshot", StringComparison.Ordinal));
         foreach (var filter in new[] { "ids.Contains(o.HeroStringId)", "ids.Contains(r.HeroStringId)",
             "ids.Contains(a.HeroStringId)", "ids.Contains(chancellor.HeroId)", "ids.Contains(h.ChancellorHeroId)",
@@ -241,7 +241,7 @@ public sealed class StructuredActionHostTests
     [Fact] public void OrderAndTreatyObservationsAreScopedBoundedAndDoNotExposeProse()
     {
         var source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "Reign", "src", "Modules",
-            "WorldSimulation", "Campaign", "ReignLiveInteractionStructuredActionHost.cs"));
+            "WorldSimulation", "Campaign", "Testing", "ReignLiveInteractionStructuredActionHost.cs"));
         var observer = source.Substring(source.IndexOf("private static JObject BuildStructuredActionNativeSnapshot", StringComparison.Ordinal));
         Assert.Contains("ids.Contains(o.CommanderHeroStringId) || ids.Contains(o.IssuerHeroStringId)", observer);
         Assert.Contains("kingdoms.Contains(a.ActorKingdomStringId) && kingdoms.Contains(a.TargetKingdomStringId)", observer);
@@ -263,7 +263,7 @@ public sealed class StructuredActionHostTests
     [Fact] public void PlayerEncounterFixtureRequiresNativeContextAndPreservesUncertainReplay()
     {
         string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(),
-            "Reign/src/Modules/WorldSimulation/Campaign/ReignLiveInteractionStructuredActionHost.cs"));
+            "Reign/src/Modules/WorldSimulation/Campaign/Testing/ReignLiveInteractionStructuredActionHost.cs"));
         int start = source.IndexOf("private static JObject ApplyStructuredPlayerSettlementEncounterFixture", StringComparison.Ordinal);
         string fixture = source.Substring(start, source.IndexOf("private static JObject ApplyStructuredSiegeFixture", start, StringComparison.Ordinal) - start);
         foreach (string safety in new[] { "party.LeaderHero != Hero.MainHero", "party.Army != null", "party.MapEvent != null",
@@ -282,7 +282,7 @@ public sealed class StructuredActionHostTests
     [Fact] public void SiegeFixtureRechecksNativeSafetyAndRetainsReceiptBeforeMutation()
     {
         string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(),
-            "Reign/src/Modules/WorldSimulation/Campaign/ReignLiveInteractionStructuredActionHost.cs"));
+            "Reign/src/Modules/WorldSimulation/Campaign/Testing/ReignLiveInteractionStructuredActionHost.cs"));
         int start = source.IndexOf("private static JObject ApplyStructuredSiegeFixture", StringComparison.Ordinal);
         string fixture = source.Substring(start, source.IndexOf("private static JObject ApplyStructuredShipDamageFixture", start, StringComparison.Ordinal) - start);
         Assert.Contains("recoveryCheckpointVerified", source);
@@ -299,7 +299,7 @@ public sealed class StructuredActionHostTests
     [Fact] public void ShipFixtureRechecksNativeSafetyAndRetainsReceiptBeforeMutation()
     {
         var source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "Reign", "src", "Modules",
-            "WorldSimulation", "Campaign", "ReignLiveInteractionStructuredActionHost.cs"));
+            "WorldSimulation", "Campaign", "Testing", "ReignLiveInteractionStructuredActionHost.cs"));
         var start = source.IndexOf("private static JObject ApplyStructuredShipDamageFixture", StringComparison.Ordinal);
         var fixture = source.Substring(start, source.IndexOf("private static JObject BuildStructuredActionNativeSnapshot", start, StringComparison.Ordinal) - start);
         Assert.Contains("owners.Count != 1", fixture);
@@ -317,7 +317,7 @@ public sealed class StructuredActionHostTests
     [Fact] public void GuestObservationRemainsBoundedReadOnlyAndInsideNativeEnrollmentGate()
     {
         var source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "Reign", "src", "Modules",
-            "WorldSimulation", "Campaign", "ReignLiveInteractionStructuredActionHost.cs"));
+            "WorldSimulation", "Campaign", "Testing", "ReignLiveInteractionStructuredActionHost.cs"));
         Assert.Contains("expected != ActiveSaveName()", source);
         Assert.Contains("TimeControlMode != CampaignTimeControlMode.Stop", source);
         Assert.Contains("[\"before\"] = BuildStructuredActionNativeSnapshot(c)", source);

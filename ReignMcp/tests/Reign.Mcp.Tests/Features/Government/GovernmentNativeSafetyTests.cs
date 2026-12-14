@@ -200,7 +200,7 @@ public sealed class GovernmentNativeSafetyTests
     public void RuralVolunteerFallbackPreservesNativeVillageRecruitmentAndDoesNotRelocateAttendees()
     {
         string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "Reign", "src", "Modules",
-            "Government", "Campaign", "ReignGovernmentNativeDecisions.cs"));
+            "Government", "Campaign", "Native", "ReignGovernmentNativeDecisions.cs"));
         string fallback = source[source.IndexOf("internal static class ReignGovernmentRuralVolunteerPatch", StringComparison.Ordinal)
             ..source.IndexOf("internal static class ReignGovernmentNativeNoticePatch", StringComparison.Ordinal)];
         Assert.Contains("typeof(DefaultVolunteerModel), nameof(DefaultVolunteerModel.GetBasicVolunteer)", fallback);
@@ -220,7 +220,7 @@ public sealed class GovernmentNativeSafetyTests
     public void VisitorIssueDiscoveryGuardPreservesValidQuestsAndDoesNotMutateAttendance()
     {
         string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "Reign", "src", "Modules",
-            "Government", "Campaign", "ReignGovernmentNativeDecisions.cs"));
+            "Government", "Campaign", "Native", "ReignGovernmentNativeDecisions.cs"));
         string guard = source[source.IndexOf("internal static class ReignGovernmentRuralIssueContextPatch", StringComparison.Ordinal)
             ..source.IndexOf("internal static class ReignGovernmentNativeNoticePatch", StringComparison.Ordinal)];
         Assert.Contains("typeof(CampaignEvents), nameof(CampaignEvents.OnCheckForIssue), new[] { typeof(Hero) }", guard);
@@ -384,7 +384,7 @@ public sealed class GovernmentNativeSafetyTests
         Assert.Contains("ReignGovernmentPatches.Unapply();", module);
         Assert.Contains("Harmony.GetPatchInfo", lifecycle);
         Assert.Contains("p.owner == HarmonyId", lifecycle);
-        string decisions = File.ReadAllText(Path.Combine(folder, "ReignGovernmentNativeDecisions.cs"));
+        string decisions = File.ReadAllText(Path.Combine(folder, "Native", "ReignGovernmentNativeDecisions.cs"));
         string fallback = decisions[decisions.IndexOf("internal void OnNativeKingdomDecisionAdded", StringComparison.Ordinal)..decisions.IndexOf("internal void MigrateNativeGovernmentBusiness", StringComparison.Ordinal)];
         Assert.DoesNotContain("TryCaptureNativeDecision(", fallback);
         Assert.Contains("TryConsumeEffectPermit", decisions);

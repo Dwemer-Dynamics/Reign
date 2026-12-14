@@ -82,7 +82,7 @@ test("catalog_drift", () => {
   assert(server.includes(catalog.stateSchema) && server.includes(catalog.receiptSchema));
   assert(read(catalog.guide).includes("conversation_intoxication"));
   assert(read("docs/agent/TESTING_TOOL_GUIDE.md").includes("testing/DIALOGUE_AND_PROVIDERS.md"));
-  assert(read("ReignServer/src/Modules/Platform/VerificationLab.cs").includes('"contracts.conversation_intoxication"'));
+  assert(read("ReignServer/src/Modules/Platform/Verification/VerificationLab.cs").includes('"contracts.conversation_intoxication"'));
 });
 const result = { schema: "reign-conversation-action-preview-contract-v1", ok: cases.every(x => x.passed), cases };
 const output = process.argv[2] || path.join(root, ".codex-build/intoxication-actions/action-preview-contract.json");

@@ -180,7 +180,7 @@ public sealed class SocialReputationHarnessContractTests
         Assert.Contains("[\"caseResults\"]", socialBalance, StringComparison.Ordinal);
         Assert.Contains("TryParseJsonObject(ReadString(row, \"evidence_json\", \"{}\"))", socialBalance, StringComparison.Ordinal);
         Assert.Contains("[\"player_favoring_dialogue\"]", socialBalance, StringComparison.Ordinal);
-        Assert.Contains("ReignServer/src/Modules/Reputation/SocialBalanceTest.cs", socialBalance, StringComparison.Ordinal);
+        Assert.Contains("ReignServer/src/Modules/Reputation/Simulation/SocialBalanceTest.cs", socialBalance, StringComparison.Ordinal);
         Assert.Contains("Reign/src/Modules/Reputation/Campaign/ReignLiveInteractionSocialBalanceHost.cs", socialBalance, StringComparison.Ordinal);
         Assert.Contains("[\"harness\"] = \"80401068d76f4b87f8e8884e\"", socialBalance, StringComparison.Ordinal);
         Assert.Contains("[\"player_favoring_dialogue\"] = \"d887a6fa777b5bba3ec61d4a\"", socialBalance, StringComparison.Ordinal);
@@ -314,10 +314,10 @@ public sealed class SocialReputationHarnessContractTests
         string tools = File.ReadAllText(Path.Combine(root,
             "ReignMcp/src/Reign.Mcp.Server/Modules/Reputation/TestingTools.SocialReputation.cs"));
         string server = TestSourceLocator.ServerFileGroupText(Path.Combine(root,
-            "ReignServer/src/Modules/Reputation/SocialBalanceTest.cs"))
+            "ReignServer/src/Modules/Reputation/Simulation/SocialBalanceTest.cs"))
             + Environment.NewLine + TestSourceLocator.ServerModuleDataText(root, "Reputation");
         string selfTests = TestSourceLocator.ServerFileGroupText(Path.Combine(root,
-            "ReignServer/src/Modules/Reputation/SocialReputation.cs"));
+            "ReignServer/src/Modules/Reputation/Social/SocialReputation.cs"));
         Assert.Contains("bool includeSnapshots = true", tools, StringComparison.Ordinal);
         Assert.Contains("InputGuard.OptionalIdentifier(caseId, nameof(caseId))", tools, StringComparison.Ordinal);
         Assert.Contains("AND ($case='' OR case_id=$case)", server, StringComparison.Ordinal);

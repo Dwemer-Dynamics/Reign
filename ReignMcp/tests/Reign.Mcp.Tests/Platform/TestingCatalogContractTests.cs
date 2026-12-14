@@ -17,14 +17,14 @@ public sealed class TestingCatalogContractTests
         var route = catalog.RootElement.GetProperty("categorizedMemoryContracts");
         Assert.Equal("reign-categorized-memory-contracts-v1", route.GetProperty("schema").GetString());
         Assert.Equal(64, route.GetProperty("caseResultLimit").GetInt32());
-        string runner = TestSourceLocator.ServerFileGroupText(Path.Combine(workspace, "ReignServer/src/Modules/Platform/VerificationLab.cs"));
+        string runner = TestSourceLocator.ServerFileGroupText(Path.Combine(workspace, "ReignServer/src/Modules/Platform/Verification/VerificationLab.cs"));
         int start = runner.IndexOf("string.Equals(requestedSuite, \"categorized_memory\", StringComparison.OrdinalIgnoreCase)", StringComparison.Ordinal);
         Assert.True(start >= 0);
         int end = runner.IndexOf("return;", start, StringComparison.Ordinal);
         Assert.True(end > start);
         Assert.Contains("RunCategorizedMemorySubsystemSelfTests(), caseResultLimit:64", runner[start..end]);
         Assert.Contains("\"pipeline.categorized_memory\", \"categorized_memory\"", runner[start..end]);
-        string fixture = TestSourceLocator.ServerFileGroupText(Path.Combine(workspace, "ReignServer/src/Modules/Dialogue/Memory/CategorizedMemory.cs"));
+        string fixture = TestSourceLocator.ServerFileGroupText(Path.Combine(workspace, "ReignServer/src/Modules/Dialogue/Memory/Summaries/CategorizedMemory.cs"));
         foreach (string id in new[] { "private_promise_retrieval", "long_archive_recall", "contradictory_recollections", "exact_live_prompt_context", "recent_raw_window_without_recall_keywords" })
         {
             Assert.Contains("add(\"" + id + "\"", fixture);
@@ -55,7 +55,7 @@ public sealed class TestingCatalogContractTests
         Assert.Contains("QuestionCoverageQuoteBound", source);
         Assert.Contains("char.IsLetterOrDigit(question[i])", source);
         Assert.Contains("SealAnswerSupportAudit", source);
-        string contracts = Read("ReignServer/src/Modules/Dialogue/Grounding/DialogueAnswerSupportSelfTests.cs");
+        string contracts = Read("ReignServer/src/Modules/Dialogue/Grounding/Verification/DialogueAnswerSupportSelfTests.cs");
         foreach (string name in new[] { "prose_audits_keep_priority_with_shared_question_capacity", "final_boundary_checks_structured_question_without_prose_claim", "only_declared_spans_enter_audit", "incomplete_whole_item_held_", "immutable_original_gap_is_explicit_and_not_reinterpreted" })
             Assert.Contains(name, contracts);
     }
@@ -90,7 +90,7 @@ public sealed class TestingCatalogContractTests
         string source = File.ReadAllText(Path.Combine(workspace, "ReignServer/src/Modules/Dialogue/Grounding/DialogueClaimEvidence.cs"));
         Assert.Equal(2, source.Split("ExtractDialogueFactualClaims(DialogueFactualWriteText(field, write)").Length - 1);
         Assert.Contains("DialogueSpecificityComparisonText", source);
-        string contracts = File.ReadAllText(Path.Combine(workspace, "ReignServer/src/Modules/Dialogue/Grounding/DialogueClaimEvidenceSelfTests.cs"));
+        string contracts = File.ReadAllText(Path.Combine(workspace, "ReignServer/src/Modules/Dialogue/Grounding/Verification/DialogueClaimEvidenceSelfTests.cs"));
         foreach (string id in new[] { "spelled_count_withheld_", "equivalent_count_spelling_kept_", "canonical_meaning_extra_count_withheld", "supported_continuity_meaning_kept", "numeric_token_not_substring" })
             Assert.Contains(id, contracts);
     }
@@ -135,8 +135,8 @@ public sealed class TestingCatalogContractTests
         Assert.Contains("GenerateSinglePassConversation(dialogueLlmRequest", program);
         Assert.Contains("GenerateSinglePassConversation(eventLlmRequest", program);
         foreach (string route in new[] {
-            "ReignServer/src/Modules/Dialogue/Memory/ConversationRouteMemory.cs",
-            "ReignServer/src/Modules/Relationships/Relationships.cs" })
+            "ReignServer/src/Modules/Dialogue/Memory/Retrieval/ConversationRouteMemory.cs",
+            "ReignServer/src/Modules/Relationships/State/Relationships.cs" })
         {
             string text = Read(route);
             Assert.DoesNotContain(boundary, text);
@@ -147,7 +147,7 @@ public sealed class TestingCatalogContractTests
         Assert.Contains("ConditionalWeakTable<Dictionary<string, object>, object>", support);
         Assert.Matches(@"SealAnswerSupportAudit\((Program\.)?CloneDictionary\(check\)\)", support);
         Assert.Contains("\"memoryReferences\", \"communicationPlans\"", support);
-        string counted = Read("ReignServer/src/Modules/Dialogue/Memory/ConversationRouteMemory.cs");
+        string counted = Read("ReignServer/src/Modules/Dialogue/Memory/Retrieval/ConversationRouteMemory.cs");
         Assert.Contains("if (IsSealedAnswerSupportAudit(input)) return;", counted);
         Assert.Contains("PrepareCountedRouteProviderRequest(input, request);", counted);
         Assert.Contains("context.ProviderCalls++; return call(input);", counted);
@@ -162,7 +162,7 @@ public sealed class TestingCatalogContractTests
         string catalog = File.ReadAllText(Path.Combine(workspace, "reign.testing.json"));
         Assert.Contains("reign-live-interaction-source-contracts-v1", catalog);
         Assert.Contains("tier=quick suite=live_interaction", catalog);
-        string runner = TestSourceLocator.ServerFileGroupText(Path.Combine(workspace, "ReignServer/src/Modules/Platform/VerificationLab.cs"));
+        string runner = TestSourceLocator.ServerFileGroupText(Path.Combine(workspace, "ReignServer/src/Modules/Platform/Verification/VerificationLab.cs"));
         Assert.Contains("string.Equals(requestedSuite, \"live_interaction\", StringComparison.OrdinalIgnoreCase)", runner);
         Assert.Matches(@"""contracts\.live_interaction"", ""live_interaction"", (WorldSimulationService\.)?RunLiveInteractionTestSelfTests\(\), caseResultLimit:512", runner);
         foreach (string path in new[] { "docs/agent/testing/CAMPAIGN_AND_RUNTIME.md", "ReignMcp/README.md", "ReignMcp/docs/security-model.md" })
@@ -349,7 +349,7 @@ public sealed class TestingCatalogContractTests
         Assert.Contains("disposable-save", marriage.GetProperty("acceptance").GetString());
         Assert.Contains("contracts.dialogue_marriage", marriage.GetProperty("verification").GetString());
         foreach (string path in new[] { "docs/agent/TESTING_TOOL_GUIDE.md", "ReignMcp/docs/tool-catalog.md",
-            "ReignMcp/docs/security-model.md", "ReignServer/src/Modules/Platform/VerificationLab.cs" })
+            "ReignMcp/docs/security-model.md", "ReignServer/src/Modules/Platform/Verification/VerificationLab.cs" })
             Assert.Contains("contracts.dialogue_marriage", path.EndsWith(".cs", StringComparison.Ordinal)
                 ? TestSourceLocator.ServerFileGroupText(Path.Combine(workspace, path))
                 : TestingDocumentation.Read(Path.Combine(workspace, path)));
@@ -470,7 +470,7 @@ public sealed class TestingCatalogContractTests
         Assert.Equal("resident_current_native_equipment", contract.GetProperty("clothingPolicy").GetString());
         Assert.Contains("encountered_residents", contract.GetProperty("verification").GetString());
         Assert.Contains("disposable", contract.GetProperty("safety").GetString(), StringComparison.OrdinalIgnoreCase);
-        string client = File.ReadAllText(Path.Combine(workspace, "Reign/src/Modules/Characters/Campaign/ReignEncounteredResidentsCampaignBehavior.cs"));
+        string client = File.ReadAllText(Path.Combine(workspace, "Reign/src/Modules/Characters/Campaign/Residents/ReignEncounteredResidentsCampaignBehavior.cs"));
         Assert.Contains("_reign_encountered_residents_v1", client);
         Assert.Contains("RestoreNativePopulation", client);
         Assert.Equal("reign-encountered-resident-runtime-v1", contract.GetProperty("runtimeEvidence").GetProperty("schema").GetString());
@@ -479,7 +479,7 @@ public sealed class TestingCatalogContractTests
         const string outfitFrame = "ai_source_resident_full_outfit_v1";
         Assert.Contains(outfitFrame, contract.GetProperty("nativePortraitFraming").GetString());
         Assert.Contains(outfitFrame, File.ReadAllText(Path.Combine(workspace, "ReignServer/tools/portrait-generator/src/NativeCharacterImageGenerator/AiSourceCacheCatalog.cs")));
-        Assert.Contains(outfitFrame, File.ReadAllText(Path.Combine(workspace, "ReignServer/src/Modules/Portraits/NativePortraitSourceGeneration.cs")));
+        Assert.Contains(outfitFrame, File.ReadAllText(Path.Combine(workspace, "ReignServer/src/Modules/Portraits/Sources/NativePortraitSourceGeneration.cs")));
     }
     [Fact]
     public void PortraitClothingEditCatalogPreservesFourProfilesAndRecoveryEvidence()
@@ -1387,11 +1387,11 @@ public sealed class TestingCatalogContractTests
             interaction.GetProperty("safetyContract").GetString(), StringComparison.Ordinal);
         Assert.DoesNotContain("Continue command", interaction.GetProperty("safetyContract").GetString(), StringComparison.Ordinal);
 
-        string uiHost = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "WorldSimulation", "Campaign", "ReignLiveInteractionUiCalibrationHost.cs"));
+        string uiHost = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "WorldSimulation", "Campaign", "Testing", "ReignLiveInteractionUiCalibrationHost.cs"));
         Assert.Contains("[\"governmentInput\"] = JObject.FromObject(ReignGovernmentScreenManager.AutomationInputSnapshot)", uiHost, StringComparison.Ordinal);
         Assert.Contains("[\"courtPetitionOpen\"] = ReignCourtPetitionScreenManager.IsOpen", uiHost, StringComparison.Ordinal);
-        string nativeHost = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "WorldSimulation", "Campaign", "ReignLiveInteractionNativeUiCalibrationHost.cs"));
-        string portraitMixin = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "Portraits", "AIPortraits", "ConversationPortraitMixin.cs"));
+        string nativeHost = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "WorldSimulation", "Campaign", "Testing", "ReignLiveInteractionNativeUiCalibrationHost.cs"));
+        string portraitMixin = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "Portraits", "AIPortraits", "UI", "ConversationPortraitMixin.cs"));
         string individualManager = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "Dialogue", "UI", "ReignIndividualChatScreenManager.cs"));
         string calibrationService = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "UI", "Calibration", "ReignUiCalibrationService.cs"));
         string guide = TestingDocumentation.Read(Path.Combine(root, "docs", "agent", "TESTING_TOOL_GUIDE.md"));
@@ -1480,7 +1480,7 @@ public sealed class TestingCatalogContractTests
     {
         string workspace = TestOptions.FindWorkspace();
         string source = File.ReadAllText(Path.Combine(workspace, "Reign", "src", "Modules",
-            "WorldSimulation", "Campaign", "ReignLiveInteractionPassiveWorldHost.cs"));
+            "WorldSimulation", "Campaign", "Testing", "ReignLiveInteractionPassiveWorldHost.cs"));
         using JsonDocument catalog = JsonDocument.Parse(
             File.ReadAllText(Path.Combine(workspace, "reign.testing.json")));
         string guide = TestingDocumentation.Read(Path.Combine(workspace, "docs", "agent",
@@ -1507,7 +1507,7 @@ public sealed class TestingCatalogContractTests
     {
         string workspace = TestOptions.FindWorkspace();
         string source = TestSourceLocator.PartialTypeSourceText(Path.Combine(workspace, "Reign", "src", "Modules",
-            "WorldSimulation", "Campaign", "ReignLiveInteractionTestHost.cs"));
+            "WorldSimulation", "Campaign", "Testing", "ReignLiveInteractionTestHost.cs"));
         using JsonDocument catalog = JsonDocument.Parse(
             File.ReadAllText(Path.Combine(workspace, "reign.testing.json")));
         string guide = TestingDocumentation.Read(Path.Combine(workspace, "docs", "agent",
@@ -1639,7 +1639,7 @@ public sealed class TestingCatalogContractTests
     {
         string workspace = TestOptions.FindWorkspace();
         string nativeHost = TestSourceLocator.PartialTypeSourceText(Path.Combine(workspace, "Reign", "src",
-            "Modules", "WorldSimulation", "Campaign", "ReignLiveInteractionTestHost.cs"));
+            "Modules", "WorldSimulation", "Campaign", "Testing", "ReignLiveInteractionTestHost.cs"));
         string campaignTools = File.ReadAllText(Path.Combine(workspace, "ReignMcp", "src",
             "Reign.Mcp.Server", "Modules", "Platform", "CampaignTestTools.cs"));
         string processRunner = File.ReadAllText(Path.Combine(workspace, "ReignMcp", "src",

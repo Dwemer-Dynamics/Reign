@@ -41,6 +41,18 @@ flowchart LR
 
 ## Client composition
 
+### Finding a change
+
+Start in the owning feature under `Reign/src/Modules`. Campaign behaviour, presentation and server integration have separate responsibilities. For example, a chat view asks the server client for a turn, the transport reads a provisional signal and the view publishes only the final reply.
+
+- `Platform/Integration/Network` owns the endpoint, transport, JSON content, request ownership and preview reader.
+- `Platform/Integration/Contracts` groups dialogue, character, portrait and wilderness models. Moving a model must preserve its namespace and serialized fields.
+- `Platform/Integration/Requests` coordinates requests. Keep the partial client files together for source inspection.
+- `Platform/Integration/Runtime` owns thread dispatch and readiness. Compatibility patches are separate from transport.
+- Campaign subfolders group related behaviours. A folder does not determine the assembly. Keep the Core and Testing source lists in sync with moves.
+
+
+
 `Reign/SubModule.xml` loads two submodules: `Reign.Client.SubModule` (`Reign.dll`) and `ArenaOverhaul.SubModule`
 (`ArenaOverhaul.1.4.6.dll`).
 

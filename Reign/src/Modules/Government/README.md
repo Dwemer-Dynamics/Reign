@@ -8,11 +8,19 @@ Cultural governments and political parties. Government state, political parties,
 
 | Folder | C# files |
 |---|---|
-| `Campaign` | 31 |
-| `Testing` | 7 |
+| `Campaign` | 6 |
+| `Campaign/Agreements` | 5 |
+| `Campaign/Business` | 5 |
+| `Campaign/Construction` | 4 |
+| `Campaign/Decisions` | 4 |
+| `Campaign/Native` | 4 |
+| `Campaign/Sessions` | 8 |
 | `Domain` | 6 |
 | `Integration` | 5 |
-| `UI` | 5 |
+| `Testing` | 10 |
+| `UI` | 1 |
+| `UI/ViewModels` | 3 |
+| `UI/Widgets` | 1 |
 
 Namespaces in use: `Reign.Client.Government.Campaign (31)`, `Reign.Client.Government.Testing (6)`, `Reign.Client.Government.Domain (5)`, `Reign.Client.Government.Integration (4)`, `Reign.Client.Government.UI (4)`, `Reign.Client.Court.Campaign (1)`, `Reign.Client.Government (1)`, `Reign.Client.UI (1)`, `Reign.Client.WorldSimulation.Campaign (1)`.
 

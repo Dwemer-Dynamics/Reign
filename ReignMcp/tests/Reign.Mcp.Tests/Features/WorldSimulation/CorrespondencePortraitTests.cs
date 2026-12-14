@@ -26,7 +26,7 @@ public sealed class CorrespondencePortraitTests
     {
         string manager = Read("Reign/src/Modules/Dialogue/UI/ReignCorrespondenceScreenManager.cs");
         Assert.Equal(2, manager.Split("ReignPortraitWidget.CancelThumbnailLoads(_layer?.UIContext)").Length - 1);
-        string factory = Read("Reign/src/Modules/Portraits/AIPortraits/TextureFactory.cs");
+        string factory = Read("Reign/src/Modules/Portraits/AIPortraits/Drivers/TextureFactory.cs");
         string asynchronous = factory[(factory.IndexOf("public static async Task<TaleWorlds.TwoDimension.Texture> GetOrBuildThumbnailAsync", StringComparison.Ordinal))..];
         asynchronous = asynchronous[..asynchronous.IndexOf("private static byte[] ContainToAspect", StringComparison.Ordinal)];
         Assert.Contains("Task.Run", asynchronous);
@@ -39,7 +39,7 @@ public sealed class CorrespondencePortraitTests
     [Fact]
     public void KnownHeroUpdatesCoverActualConversationsAndExcludeCalibrationEvents()
     {
-        string knowledge = Read("Reign/src/Modules/Characters/Campaign/ReignHeroKnowledge.cs");
+        string knowledge = Read("Reign/src/Modules/Characters/Campaign/Knowledge/ReignHeroKnowledge.cs");
         Assert.Contains("hero.IsKnownToPlayer = true", knowledge);
         Assert.Contains("hero.SetHasMet", knowledge);
         Assert.Contains("ReignMainThread.IsMainThread", knowledge);
@@ -47,7 +47,7 @@ public sealed class CorrespondencePortraitTests
         Assert.Contains("if (!_calibrationMode) ReignHeroKnowledge.MarkMet(hero)", Read("Reign/src/Modules/Dialogue/UI/ViewModels/ReignIndividualChatScreenVM.cs"));
         Assert.Contains("if (!_calibrationMode) Reign.Client.Characters.Campaign.ReignHeroKnowledge.MarkMet(_session.Record.GetAttendees())", Read("Reign/src/Modules/WorldSimulation/UI/ReignSocialEventScreenManager.cs"));
         string client = TestSourceLocator.PartialTypeText(Path.Combine(TestOptions.FindWorkspace(),
-            "Reign/src/Modules/Platform/Integration/ReignServerClient.cs"));
+            "Reign/src/Modules/Platform/Integration/Requests/ReignServerClient.cs"));
         Assert.Contains("ReignHeroKnowledge.MarkMet(activeHeroes)", client);
         Assert.Contains("ReignHeroKnowledge.MarkMet(speaker)", client);
         Assert.Contains("ReignHeroKnowledge.MarkMet(hero)", client);

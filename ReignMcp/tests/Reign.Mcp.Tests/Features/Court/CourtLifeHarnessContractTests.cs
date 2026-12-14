@@ -17,8 +17,8 @@ public sealed class CourtLifeHarnessContractTests
 
         string root = TestOptions.FindWorkspace();
         string court = Path.Combine(root, "Reign/src/Modules/Court/Campaign");
-        string host = File.ReadAllText(Path.Combine(court, "ReignLiveInteractionCourtLifeHost.cs"));
-        string poll = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/WorldSimulation/Campaign/ReignLiveInteractionTestHost.cs"));
+        string host = File.ReadAllText(Path.Combine(court, "Testing", "ReignLiveInteractionCourtLifeHost.cs"));
+        string poll = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/WorldSimulation/Campaign/Testing/ReignLiveInteractionTestHost.cs"));
         string issuer = File.ReadAllText(Path.Combine(root, "ReignMcp/src/Reign.Mcp.Server/Modules/Court/TestingTools.Court.cs"));
         string paidIssuer = issuer[issuer.IndexOf("private static async Task<ApiEnvelope> StartPaidCourtSupplyAsync(", StringComparison.Ordinal)..];
         int route = poll.IndexOf("await ExecutePaidCourtCommandAsync(", StringComparison.Ordinal);
@@ -40,7 +40,7 @@ public sealed class CourtLifeHarnessContractTests
         Assert.Contains("transfer.Verify ? Task.FromResult(false) : beginNativeDispatch(ownsTransfer, JObject.FromObject(transfer.Request))", host, StringComparison.Ordinal);
         Assert.Contains("expectedPaidTimelineId = authorization.TimelineId", paidIssuer, StringComparison.Ordinal);
         Assert.Contains("expectedPaidSavePointId = checkpoint.SavePointId", paidIssuer, StringComparison.Ordinal);
-        string transport = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Platform/Integration/ReignLiveTestClient.cs"));
+        string transport = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Platform/Integration/Requests/ReignLiveTestClient.cs"));
         Assert.Contains("SendPinnedJsonAsync(origin, terminal ?", transport, StringComparison.Ordinal);
         Assert.Contains("File.Move(path, claimed)", host, StringComparison.Ordinal);
         Assert.Contains("MatchesPaidCourtGrantBinding(grant, command, owner,", host, StringComparison.Ordinal);
@@ -48,7 +48,7 @@ public sealed class CourtLifeHarnessContractTests
         Assert.Contains("NativeCheckpointHash(name), hash", host, StringComparison.Ordinal);
         Assert.Contains("Paid Court acceptance requires a fresh acknowledged local admission.", host, StringComparison.Ordinal);
 
-        string native = File.ReadAllText(Path.Combine(court, "ReignCourtLifeInGameTests.cs"));
+        string native = File.ReadAllText(Path.Combine(court, "Testing", "ReignCourtLifeInGameTests.cs"));
         Assert.Contains("source.OwnerClan != Clan.PlayerClan", native, StringComparison.Ordinal);
         Assert.Contains("GoldRecipientStringId = selected.StringId", native, StringComparison.Ordinal);
         Assert.Contains("ItemAmount = 1, GoldAmount = 1", native, StringComparison.Ordinal);
@@ -240,7 +240,7 @@ public sealed class CourtLifeHarnessContractTests
         int journal = native.IndexOf("ApplyOwnedPaidTransfer(", StringComparison.Ordinal);
         Assert.True(owner >= 0 && owner < marker && marker < journal);
 
-        string fixture = File.ReadAllText(Path.Combine(court, "ReignCourtLifeInGameTests.cs"));
+        string fixture = File.ReadAllText(Path.Combine(court, "Testing", "ReignCourtLifeInGameTests.cs"));
         int mark = fixture.IndexOf("bool MarkInvoked()", StringComparison.Ordinal);
         int store = fixture.IndexOf("StoreRulerDocketMarker(court, marker)", StringComparison.Ordinal);
         Assert.True(mark >= 0 && mark < store);
@@ -400,7 +400,7 @@ public sealed class CourtLifeHarnessContractTests
         Assert.True(ready >= 0 && owner > ready && transport > owner);
         Assert.Contains("requestOwner: requestOwner", integration[transport..]);
 
-        string http = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Platform/Integration/ReignHttpTransport.cs"));
+        string http = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Platform/Integration/Network/ReignHttpTransport.cs"));
         int direct = http.IndexOf("internal static async Task<DirectJsonResponse> PostDirectJsonAsync(", StringComparison.Ordinal);
         int attempt = http.IndexOf("WithCandidatesAsync(HttpMethod.Post", direct, StringComparison.Ordinal);
         int dispatch = http.IndexOf("await EnsureRequestOwnerAsync(requestOwner, \"direct transport dispatch\")", attempt, StringComparison.Ordinal);
@@ -413,7 +413,7 @@ public sealed class CourtLifeHarnessContractTests
     {
         string root = TestOptions.FindWorkspace();
         string native = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/Court/Campaign/ReignCourtLifeInGameTests.cs"));
+            "Reign/src/Modules/Court/Campaign/Testing/ReignCourtLifeInGameTests.cs"));
         Assert.Contains("JObject international = native?[\"international\"] as JObject", native, StringComparison.Ordinal);
         Assert.DoesNotContain("native?[\"international\"]?[\"nativeDiplomaticAction\"]", native, StringComparison.Ordinal);
         Assert.Contains("else if (decisionExpectation == \"resolved\")", native, StringComparison.Ordinal);
@@ -426,7 +426,7 @@ public sealed class CourtLifeHarnessContractTests
         string root = TestOptions.FindWorkspace();
         using var catalog = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "reign.testing.json")));
         var completion = catalog.RootElement.GetProperty("rulerDocket").GetProperty("courtLifeDiplomaticCompletion");
-        string native = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Court/Campaign/ReignCourtLifeInGameTests.cs"));
+        string native = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Court/Campaign/Testing/ReignCourtLifeInGameTests.cs"));
         foreach (var assertion in completion.GetProperty("assertions").EnumerateArray())
             Assert.Contains(assertion.GetString()!, native);
         foreach (string file in new[] { "docs/agent/TESTING_TOOL_GUIDE.md", "ReignMcp/docs/security-model.md", "ReignMcp/docs/tool-catalog.md" })
@@ -434,7 +434,7 @@ public sealed class CourtLifeHarnessContractTests
         Assert.Contains("government_hearing_pending", completion.GetProperty("contract").GetString());
         Assert.Contains("pending_diplomacy_confirmation_has_no_settlement_effects", completion.GetProperty("pendingConfirmation").GetString());
         Assert.Contains("pending_diplomacy_confirmation_has_no_settlement_effects", native);
-        string government = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Government/Campaign/ReignGovernmentBusinessAdapters.cs"));
+        string government = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Government/Campaign/Business/ReignGovernmentBusinessAdapters.cs"));
         foreach (string field in new[] { "governmentBusinessId", "governmentKingdomId", "governmentStatus" })
         {
             Assert.Contains(field, completion.GetProperty("governmentAuthority").GetString());
@@ -479,7 +479,7 @@ public sealed class CourtLifeHarnessContractTests
             Assert.Contains("courtLifeExistingMatterId", document);
             Assert.Contains("pendingMatterInventory", document);
         }
-        string native = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Court/Campaign/ReignCourtLifeInGameTests.cs"));
+        string native = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Court/Campaign/Testing/ReignCourtLifeInGameTests.cs"));
         Assert.Contains("existing_matter_binding_preserves_matter_and_native_state", native);
         Assert.Contains("[\"limit\"] = 100", native);
         Assert.Contains("payload[\"player\"]?.Value<string>(\"leaderHeroId\") == Hero.MainHero?.StringId", native);
@@ -493,7 +493,7 @@ public sealed class CourtLifeHarnessContractTests
         string contract = catalog.RootElement.GetProperty("rulerDocket").GetProperty("courtLifeFingerprintContract").GetString()!;
         Assert.Contains("hero_id", contract, StringComparison.Ordinal);
         Assert.Contains("visit_id", contract, StringComparison.Ordinal);
-        string native = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Court/Campaign/ReignCourtLifeInGameTests.cs"));
+        string native = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Court/Campaign/Testing/ReignCourtLifeInGameTests.cs"));
         foreach (string assertion in new[] { "family_row_order_does_not_change_fingerprint", "family_value_change_changes_fingerprint" })
         {
             Assert.Contains(assertion, contract, StringComparison.Ordinal);
@@ -510,9 +510,9 @@ public sealed class CourtLifeHarnessContractTests
         string timing = catalog.RootElement.GetProperty("rulerDocket").GetProperty("courtLifeTimeContract").GetString()!;
         Assert.Contains("immediately", timing, StringComparison.Ordinal);
         Assert.DoesNotContain("advancement to arrival", timing, StringComparison.Ordinal);
-        string native = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Court/Campaign/ReignCourtLifeInGameTests.cs"));
+        string native = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Court/Campaign/Testing/ReignCourtLifeInGameTests.cs"));
         Assert.Contains("visitors_placed_immediately_without_time_advance", native, StringComparison.Ordinal);
-        string visitors = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Court/Campaign/ReignNobleVisitorCampaignBehavior.cs"));
+        string visitors = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Court/Campaign/Dockets/ReignNobleVisitorCampaignBehavior.cs"));
         Assert.DoesNotContain("AmbassadorTravelDays", visitors, StringComparison.Ordinal);
         Assert.DoesNotContain("now < stay.ArrivalDay", visitors, StringComparison.Ordinal);
     }
@@ -522,15 +522,15 @@ public sealed class CourtLifeHarnessContractTests
     {
         string root = TestOptions.FindWorkspace();
         string directory = Path.Combine(root, "Reign/src/Modules/Court/Campaign");
-        foreach (string file in new[] { "ReignCourtLifeCampaignBehavior.cs", "ReignCourtLifeInGameTests.cs",
-            "ReignCourtLifeFamilyFixture.cs", "ReignNobleVisitorCampaignBehavior.cs",
-            "ReignPatronageCampaignBehavior.cs", "ReignPatronageHistory.cs" })
+        foreach (string file in new[] { "Life/ReignCourtLifeCampaignBehavior.cs", "Testing/ReignCourtLifeInGameTests.cs",
+            "Testing/ReignCourtLifeFamilyFixture.cs", "Dockets/ReignNobleVisitorCampaignBehavior.cs",
+            "Life/ReignPatronageCampaignBehavior.cs", "Life/ReignPatronageHistory.cs" })
         {
             string source = File.ReadAllText(Path.Combine(directory, file));
             Assert.DoesNotContain("CurrentDayFloat()", source, StringComparison.Ordinal);
             Assert.Contains("CurrentCourtLifeDay()", source, StringComparison.Ordinal);
         }
-        string behavior = File.ReadAllText(Path.Combine(directory, "ReignCourtLifeCampaignBehavior.cs"));
+        string behavior = File.ReadAllText(Path.Combine(directory, "Life", "ReignCourtLifeCampaignBehavior.cs"));
         Assert.Contains("internal static double CurrentCourtLifeDay() => CampaignTime.Now.ToDays;", behavior, StringComparison.Ordinal);
         Assert.Contains("x.AvailableDay <= CurrentCourtLifeDay()", behavior, StringComparison.Ordinal);
         Assert.Contains("matter.AvailableDay > CurrentCourtLifeDay()", behavior, StringComparison.Ordinal);
@@ -541,7 +541,7 @@ public sealed class CourtLifeHarnessContractTests
     public void PatronageSpeakerContextIsBoundToTheCurrentCommission()
     {
         string root = TestOptions.FindWorkspace();
-        string patronage = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Court/Campaign/ReignPatronageCampaignBehavior.cs"));
+        string patronage = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Court/Campaign/Life/ReignPatronageCampaignBehavior.cs"));
         Assert.Contains("This audience concerns only the current commission", patronage, StringComparison.Ordinal);
         Assert.Contains("Do not introduce a subject, passage, attribution question, proposed line, objective, or dilemma from another patronage commission", patronage, StringComparison.Ordinal);
         Assert.Contains("Current commission premise:", patronage, StringComparison.Ordinal);
@@ -568,8 +568,8 @@ public sealed class CourtLifeHarnessContractTests
         Assert.Equal(Profiles.Order(), catalogProfiles.Where(x => x.StartsWith("court_life_", StringComparison.Ordinal)).Order());
         Assert.Equal("reign-court-life-evidence-v1", docket.GetProperty("courtLifeEvidenceSchema").GetString());
         Assert.Equal("reign-court-life-evidence-v1", manifest["courtLifeEvidenceSchema"]);
-        string native = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Court/Campaign/ReignCourtLifeInGameTests.cs"));
-        string host = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Court/Campaign/ReignLiveInteractionCourtLifeHost.cs"));
+        string native = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Court/Campaign/Testing/ReignCourtLifeInGameTests.cs"));
+        string host = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Court/Campaign/Testing/ReignLiveInteractionCourtLifeHost.cs"));
         string guide = TestingDocumentation.Read(Path.Combine(root, "docs/agent/TESTING_TOOL_GUIDE.md"));
         string[] paidProfiles = Profiles.Where(x => x.StartsWith("court_life_paid_supply_", StringComparison.Ordinal)).ToArray();
         var paidCatalog = catalog.RootElement.GetProperty("courtSupplyTransfer").GetProperty("paidRecovery").GetProperty("nativeProfiles");
@@ -584,7 +584,7 @@ public sealed class CourtLifeHarnessContractTests
             Assert.Contains(profile, guide, StringComparison.Ordinal);
         }
 
-        string poll = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/WorldSimulation/Campaign/ReignLiveInteractionTestHost.cs"));
+        string poll = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/WorldSimulation/Campaign/Testing/ReignLiveInteractionTestHost.cs"));
         int operation = poll.IndexOf("if (ReignRelationshipNativePullWire.PaidCourtText(command, \"operation\") == \"ruler_docket_test\"", StringComparison.Ordinal);
         int phase = poll.IndexOf("&& ReignRelationshipNativePullWire.IsPaidCourtPhase(ReignRelationshipNativePullWire.PaidCourtText(command, \"phase\"))", StringComparison.Ordinal);
         int dispatch = poll.IndexOf("await ExecutePaidCourtCommandAsync(", StringComparison.Ordinal);
@@ -601,7 +601,7 @@ public sealed class CourtLifeHarnessContractTests
     public void HouseholdFixtureRetainsNativeCreationAndDisposableGuards()
     {
         string root = TestOptions.FindWorkspace();
-        string fixture = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Court/Campaign/ReignCourtLifeFamilyFixture.cs"));
+        string fixture = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Court/Campaign/Testing/ReignCourtLifeFamilyFixture.cs"));
         using var catalog = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "reign.testing.json")));
         Assert.Equal("court_life_family_fixture", catalog.RootElement.GetProperty("rulerDocket").GetProperty("courtLifeFamilyFixture").GetProperty("profile").GetString());
         Assert.Contains("RulerDocketFixtureConfirmation", fixture, StringComparison.Ordinal);
@@ -634,7 +634,7 @@ public sealed class CourtLifeHarnessContractTests
         using var catalog = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "reign.testing.json")));
         string contract = catalog.RootElement.GetProperty("rulerDocket").GetProperty("courtLifeClockIsolation").GetString()!;
         Assert.Contains("Observation phases never advance or pause time", contract, StringComparison.Ordinal);
-        string host = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/WorldSimulation/Campaign/ReignLiveInteractionUiCalibrationHost.cs"));
+        string host = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/WorldSimulation/Campaign/Testing/ReignLiveInteractionUiCalibrationHost.cs"));
         string setup = host[..host.IndexOf("private static", host.IndexOf("private static async Task<LiveCommandResult> UiOpenAsync", StringComparison.Ordinal) + 1, StringComparison.Ordinal)];
         Assert.Contains("command.Value<string>(\"campaignTestRunId\")", setup, StringComparison.Ordinal);
         Assert.Contains("command.Value<string>(\"expectedSaveName\")", setup, StringComparison.Ordinal);
@@ -647,8 +647,8 @@ public sealed class CourtLifeHarnessContractTests
     public void NaturalHarnessRequiresExactVisibleMatterAndSeparateReviewedConfirmation()
     {
         string root = TestOptions.FindWorkspace();
-        string native = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Court/Campaign/ReignCourtLifeInGameTests.cs"));
-        string host = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Court/Campaign/ReignLiveInteractionCourtLifeHost.cs"));
+        string native = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Court/Campaign/Testing/ReignCourtLifeInGameTests.cs"));
+        string host = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Court/Campaign/Testing/ReignLiveInteractionCourtLifeHost.cs"));
         Assert.Contains("RulerDocketFixtureConfirmation", native, StringComparison.Ordinal);
         Assert.Contains("AutomationCourtLifeMatterId", host, StringComparison.Ordinal);
         Assert.Contains("AutomationHasPersistedPlayerLine(text)", host, StringComparison.Ordinal);
@@ -699,7 +699,7 @@ public sealed class CourtLifeHarnessContractTests
     {
         string root = TestOptions.FindWorkspace();
         string host = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/Court/Campaign/ReignLiveInteractionCourtLifeHost.cs"));
+            "Reign/src/Modules/Court/Campaign/Testing/ReignLiveInteractionCourtLifeHost.cs"));
         Assert.Contains("string.Equals(providerStatus, \"technical-failure\"", host, StringComparison.Ordinal);
         Assert.Contains("AutomationCourtLifeMatterId != matter.MatterId", host, StringComparison.Ordinal);
         Assert.Contains("AutomationCanTechnicalReturn", host, StringComparison.Ordinal);
@@ -738,9 +738,9 @@ public sealed class CourtLifeHarnessContractTests
     {
         string root = TestOptions.FindWorkspace();
         string docket = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/Court/Campaign/ReignInternationalDocket.cs"));
+            "Reign/src/Modules/Court/Campaign/Dockets/ReignInternationalDocket.cs"));
         string decisions = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/Court/Campaign/ReignInternationalDocketDecisions.cs"));
+            "Reign/src/Modules/Court/Campaign/Dockets/ReignInternationalDocketDecisions.cs"));
         Assert.Contains("data[\"sovereignAuthorized\"] = template?.Constructive == true", docket, StringComparison.Ordinal);
         Assert.Contains("data.Property(\"sovereignAuthorized\") == null && savedTemplate?.Constructive == true", docket, StringComparison.Ordinal);
         Assert.Contains("data.Value<bool?>(\"counterProposed\") != true", docket, StringComparison.Ordinal);
@@ -768,19 +768,19 @@ public sealed class CourtLifeHarnessContractTests
         Assert.DoesNotContain("privateMeetingAccepted", viewModel, StringComparison.Ordinal);
 
         string decisions = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/Court/Campaign/ReignInternationalDocketDecisions.cs"));
+            "Reign/src/Modules/Court/Campaign/Dockets/ReignInternationalDocketDecisions.cs"));
         Assert.DoesNotContain("npcAccepted", decisions, StringComparison.Ordinal);
         Assert.DoesNotContain("acceptedPartyTiers", decisions, StringComparison.Ordinal);
         Assert.Contains("!effectCommitted && (consensus || promotedOffer) && !HasExactSovereignOffer", decisions, StringComparison.Ordinal);
 
         string visitors = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/Court/Campaign/ReignNobleVisitorCampaignBehavior.cs"));
+            "Reign/src/Modules/Court/Campaign/Dockets/ReignNobleVisitorCampaignBehavior.cs"));
         Assert.Contains("stay.Invitations.Any(x => x.InvitationId == id)", visitors, StringComparison.Ordinal);
         Assert.Contains("NpcAccepted = false", visitors, StringComparison.Ordinal);
         Assert.DoesNotContain("agreedInvitations", visitors, StringComparison.Ordinal);
 
         string delivery = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/Court/Campaign/ReignRulerDocketCampaignBehavior.cs"));
+            "Reign/src/Modules/Court/Campaign/Dockets/ReignRulerDocketCampaignBehavior.cs"));
         int legacyInvitation = delivery.IndexOf("job.EventType == \"noble_visitor_invitation\"", StringComparison.Ordinal);
         int send = delivery.IndexOf("request = ReignCorrespondenceClient.RecordRulerDocketMemoryAsync(", StringComparison.Ordinal);
         Assert.True(legacyInvitation >= 0 && send > legacyInvitation);
@@ -814,9 +814,9 @@ public sealed class CourtLifeHarnessContractTests
         string viewModel = File.ReadAllText(Path.Combine(root,
             "Reign/src/Modules/Court/UI/ViewModels/ReignCourtLifeScreenVM.cs"));
         string activation = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/Court/Campaign/ReignCourtLifeCampaignBehavior.cs"));
+            "Reign/src/Modules/Court/Campaign/Life/ReignCourtLifeCampaignBehavior.cs"));
         string decisions = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/Court/Campaign/ReignInternationalDocketDecisions.cs"));
+            "Reign/src/Modules/Court/Campaign/Dockets/ReignInternationalDocketDecisions.cs"));
         Assert.Contains("ToDictionary(x => x.OptionId, CaptureReviewOption", viewModel, StringComparison.Ordinal);
         Assert.Contains("JToken.DeepEquals(_reviewedOption, current)", viewModel, StringComparison.Ordinal);
         Assert.Contains("ApplyOption(_matter.SelectedOptionId, _reviewedOption[\"terms\"] as JObject)", viewModel, StringComparison.Ordinal);
@@ -829,7 +829,7 @@ public sealed class CourtLifeHarnessContractTests
     {
         string root = TestOptions.FindWorkspace();
         string docket = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/Court/Campaign/ReignInternationalDocket.cs"));
+            "Reign/src/Modules/Court/Campaign/Dockets/ReignInternationalDocket.cs"));
         int failure = docket.IndexOf("// Preserve the original options and exact candidate", StringComparison.Ordinal);
         Assert.True(failure >= 0);
         int pending = docket.IndexOf("matter.State = ReignCourtLifeMatterState.Pending;", failure, StringComparison.Ordinal);
@@ -838,7 +838,7 @@ public sealed class CourtLifeHarnessContractTests
         Assert.DoesNotContain("declined", docket[failure..pending], StringComparison.Ordinal);
 
         string decisions = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/Court/Campaign/ReignInternationalDocketDecisions.cs"));
+            "Reign/src/Modules/Court/Campaign/Dockets/ReignInternationalDocketDecisions.cs"));
         Assert.Contains("candidate?.Value<string>(\"publicReason\")", decisions, StringComparison.Ordinal);
         Assert.DoesNotContain("[\"publicReason\"] = matter.Summary", decisions, StringComparison.Ordinal);
         Assert.Contains("sameTerms ? previousTerms.Value<string>(\"promise\")", decisions, StringComparison.Ordinal);
@@ -857,7 +857,7 @@ public sealed class CourtLifeHarnessContractTests
     {
         string root = TestOptions.FindWorkspace();
         string docket = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/Court/Campaign/ReignInternationalDocket.cs"));
+            "Reign/src/Modules/Court/Campaign/Dockets/ReignInternationalDocket.cs"));
         Assert.Contains("!MatchesInternationalReferral(matter, data, reply)", docket, StringComparison.Ordinal);
         Assert.Contains("reply.Value<string>(\"referral_id\") != referralId", docket, StringComparison.Ordinal);
         Assert.Contains("reply.Value<string>(\"matter_id\") != matter.MatterId", docket, StringComparison.Ordinal);
@@ -875,7 +875,7 @@ public sealed class CourtLifeHarnessContractTests
         Assert.Contains("JToken.DeepEquals(normalized, data[\"normalizedAction\"])", docket, StringComparison.Ordinal);
 
         string activation = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/Court/Campaign/ReignCourtLifeCampaignBehavior.cs"));
+            "Reign/src/Modules/Court/Campaign/Life/ReignCourtLifeCampaignBehavior.cs"));
         Assert.Contains("RefreshSavedInternationalOffer(matter);", activation, StringComparison.Ordinal);
         Assert.Contains("The saved sovereign terms could not be verified", docket, StringComparison.Ordinal);
     }
@@ -885,7 +885,7 @@ public sealed class CourtLifeHarnessContractTests
     {
         string root = TestOptions.FindWorkspace();
         string docket = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/Court/Campaign/ReignInternationalDocket.cs"));
+            "Reign/src/Modules/Court/Campaign/Dockets/ReignInternationalDocket.cs"));
         Assert.Contains("current matter \" + matter.MatterId", docket, StringComparison.Ordinal);
         Assert.Contains("unresolved and distinct from every earlier demand", docket, StringComparison.Ordinal);
         Assert.Contains("A payment or settlement recorded for another matter does not satisfy this one", docket, StringComparison.Ordinal);
@@ -897,7 +897,7 @@ public sealed class CourtLifeHarnessContractTests
     {
         string root = TestOptions.FindWorkspace();
         string docket = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/Court/Campaign/ReignInternationalDocket.cs"));
+            "Reign/src/Modules/Court/Campaign/Dockets/ReignInternationalDocket.cs"));
         Assert.Contains("continues an already generated political incident involving the player kingdom", docket, StringComparison.Ordinal);
         Assert.Contains("already reduced the foreign kingdom's diplomatic pressure toward the player kingdom", docket, StringComparison.Ordinal);
         Assert.Contains("already applied the incident's diplomatic pressure toward the player kingdom", docket, StringComparison.Ordinal);
@@ -912,7 +912,7 @@ public sealed class CourtLifeHarnessContractTests
     {
         string root = TestOptions.FindWorkspace();
         string docket = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/Court/Campaign/ReignInternationalDocket.cs"));
+            "Reign/src/Modules/Court/Campaign/Dockets/ReignInternationalDocket.cs"));
         Assert.Contains("reservedDay.HasValue && reservedDay.Value <= CurrentDay()", docket, StringComparison.Ordinal);
         Assert.DoesNotContain("Value<int?>(\"replyReservedDay\") == CurrentDay()", docket, StringComparison.Ordinal);
     }
@@ -921,7 +921,7 @@ public sealed class CourtLifeHarnessContractTests
     public void DirectPrisonerAcceptanceRechecksNativeEvidenceInsteadOfReferralMetadata()
     {
         string root = TestOptions.FindWorkspace();
-        string native = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Court/Campaign/ReignCourtLifeInGameTests.cs"));
+        string native = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Court/Campaign/Testing/ReignCourtLifeInGameTests.cs"));
         Assert.Contains("matter.SelectedOptionId == \"accept\" && remedy == \"prisoner\"", native, StringComparison.Ordinal);
         Assert.Contains("(remedy == \"proposal\" && payload[\"normalizedAction\"] is JObject)", native, StringComparison.Ordinal);
         Assert.Contains("result[\"ok\"] = decisionAssertions.All", native, StringComparison.Ordinal);
@@ -941,7 +941,7 @@ public sealed class CourtLifeHarnessContractTests
     public void FamilyExpectationsRequireExactVisitTransitionsAndRetainedNeglectEvidence()
     {
         string root = TestOptions.FindWorkspace();
-        string native = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Court/Campaign/ReignCourtLifeInGameTests.cs"));
+        string native = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Court/Campaign/Testing/ReignCourtLifeInGameTests.cs"));
         using var catalog = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "reign.testing.json")));
         string contract = catalog.RootElement.GetProperty("rulerDocket").GetProperty("courtLifeFamilyTransitionContract").GetString()!;
         Assert.Equal(contract, TestingTools.GetRulerDocketTestManifest()["courtLifeFamilyTransitionContract"]);

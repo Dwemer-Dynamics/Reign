@@ -311,7 +311,7 @@ def defining_ids(items, seed):
 
 
 def runtime_metadata():
-    text = (SERVER / 'src/Modules/Characters/CharacterNarrative.cs').read_text(encoding='utf-8-sig')
+    text = (SERVER / 'src/Modules/Characters/Narrative/CharacterNarrative.cs').read_text(encoding='utf-8-sig')
     def strings(pattern):
         match = re.search(pattern, text, re.S)
         assert match, 'Canonical narrative metadata declaration changed'

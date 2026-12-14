@@ -8,9 +8,18 @@ Portraits. AI portrait generation and caching (`AIPortraits`), native portrait p
 
 | Folder | C# files |
 |---|---|
-| `AIPortraits` | 33 |
-| `UI` | 7 |
+| `AIPortraits` | 5 |
+| `AIPortraits/Cache` | 5 |
+| `AIPortraits/Capture` | 4 |
+| `AIPortraits/Drivers` | 5 |
+| `AIPortraits/Memory` | 7 |
+| `AIPortraits/UI` | 8 |
 | `Integration` | 5 |
+| `UI` | 1 |
+| `UI/EventArt` | 1 |
+| `UI/Portraits` | 2 |
+| `UI/Tavern` | 1 |
+| `UI/Widgets` | 2 |
 
 Namespaces in use: `AIPortraits (34)`, `Reign.Client.Portraits.Integration (5)`, `Reign.Client.Portraits.UI (5)`, `Reign.Client.UI.Widgets (2)`.
 

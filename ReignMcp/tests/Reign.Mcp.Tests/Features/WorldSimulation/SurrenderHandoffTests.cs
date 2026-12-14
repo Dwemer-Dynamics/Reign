@@ -9,7 +9,7 @@ public sealed class SurrenderHandoffTests
     {
         var workspace = TestOptions.FindWorkspace();
         var source = File.ReadAllText(Path.Combine(workspace, "Reign", "src", "Modules",
-            "WorldSimulation", "World", "ReignSurrenderService.cs"));
+            "WorldSimulation", "World", "Negotiation", "ReignSurrenderService.cs"));
         Assert.Contains("party.Party.Side == player.OpponentSide", source);
         Assert.Contains("ReferenceEquals(pending.Campaign, NativeCampaign.Current)", source);
         Assert.Contains("ReferenceEquals(PlayerEncounter.Current, pending.Encounter)", source);
@@ -29,8 +29,8 @@ public sealed class SurrenderHandoffTests
     {
         var directory = Path.Combine(TestOptions.FindWorkspace(), "Reign", "src", "Modules",
             "WorldSimulation", "World");
-        var validator = File.ReadAllText(Path.Combine(directory, "ReignActionValidator.cs"));
-        var source = File.ReadAllText(Path.Combine(directory, "ReignSurrenderService.cs"));
+        var validator = File.ReadAllText(Path.Combine(directory, "Actions", "ReignActionValidator.cs"));
+        var source = File.ReadAllText(Path.Combine(directory, "Negotiation", "ReignSurrenderService.cs"));
         Assert.Contains("return ReignSurrenderService.Validate(action, actorHero, actorParty, proposal, out reason);", validator);
         Assert.Contains("actor.CurrentSettlement != null && actor.CurrentSettlement == player.CurrentSettlement", source);
         Assert.Contains("!string.Equals(action.AcceptedByHeroStringId, actor.StringId", source);

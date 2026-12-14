@@ -21,7 +21,7 @@ assert.ok(!manager.includes('height / 1080f'), 'Use the observed native base, in
 assert.ok(manager.includes('scaleModifier = context.ScaleModifier, customScale = context.CustomScale'));
 const observation = manager.slice(manager.indexOf('internal static object AutomationLayoutSnapshot'), manager.indexOf('private static bool IsPointerInsideCourt'));
 assert.ok(!/(LoadMovie|AddLayer|RemoveLayer|SetInputRestrictions|TrySetFocus|PauseTime|\.ScaleModifier\s*=)/.test(observation), 'Geometry observation cannot change UI, input or scale');
-const heartbeat = read('src/Modules/Platform/Integration/ReignLiveTestClient.cs');
+const heartbeat = read('src/Modules/Platform/Integration/Requests/ReignLiveTestClient.cs');
 assert.ok(heartbeat.includes('["courtUi"] = HeartbeatSection(sections, "courtUi", () => JObject.FromObject(Reign.Client.Court.UI.ReignCourtScreenManager.AutomationLayoutSnapshot))'));
 assert.ok(manager.includes('panel.GlobalPosition') && manager.includes('panel.Size'));
 const app = read('tools/GauntletXmlPreviewer/js/app.js');

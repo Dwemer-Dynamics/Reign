@@ -14,7 +14,7 @@ public sealed class OpenRouterCatalogTests
         Assert.Equal("https://openrouter.ai/api/v1/images", entry.GetProperty("imageEndpoint").GetString());
         Assert.Equal("openRouterApiKey", entry.GetProperty("sharedKey").GetString());
         Assert.Equal(5, entry.GetProperty("imageModels").GetArrayLength());
-        string source = File.ReadAllText(Path.Combine(root, "ReignServer/src/Modules/Portraits/OpenRouterImageProvider.cs"));
+        string source = File.ReadAllText(Path.Combine(root, "ReignServer/src/Modules/Portraits/Drivers/OpenRouterImageProvider.cs"));
         foreach (var model in entry.GetProperty("imageModels").EnumerateArray()) Assert.Contains(model.GetString()!, source);
         Assert.Contains("input_references", source);
         foreach (var contract in entry.GetProperty("browserContracts").EnumerateArray()) Assert.True(File.Exists(Path.Combine(root, contract.GetString()!)));

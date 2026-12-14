@@ -53,7 +53,7 @@ public sealed class TavernHouseUiContractTests
     {
         string root = TestOptions.FindWorkspace();
         string host = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/WorldSimulation/Campaign/ReignLiveInteractionUiCalibrationHost.cs"));
+            "Reign/src/Modules/WorldSimulation/Campaign/Testing/ReignLiveInteractionUiCalibrationHost.cs"));
         string manager = File.ReadAllText(Path.Combine(root,
             "Reign/src/Modules/Characters/UI/ReignTavernHouseScreenManager.cs"));
         string vm = File.ReadAllText(Path.Combine(root,

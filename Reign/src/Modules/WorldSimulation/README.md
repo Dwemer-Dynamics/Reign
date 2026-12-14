@@ -8,21 +8,28 @@ World simulation. World actions and the action gauntlet, arrests, campaign comma
 
 | Folder | C# files |
 |---|---|
-| `Economy` | 26 |
-| `World` | 22 |
-| `Campaign` | 14 |
 | `Actions` | 11 |
-| `PartyAgency` | 7 |
-| `Integration` | 6 |
-| `Rulers` | 6 |
-| `CampaignCommands` | 5 |
-| `Events` | 5 |
-| `Runtime` | 5 |
-| `Arrests` | 4 |
-| `News` | 4 |
-| `UI` | 3 |
-| `Domain` | 2 |
+| `Arrests` | 6 |
+| `Campaign` | 4 |
+| `Campaign/Testing` | 31 |
+| `CampaignCommands` | 7 |
 | `Combat` | 1 |
+| `Domain` | 4 |
+| `Economy` | 23 |
+| `Economy/Military` | 11 |
+| `Economy/Trade` | 5 |
+| `Events` | 5 |
+| `Integration` | 8 |
+| `News` | 4 |
+| `PartyAgency` | 7 |
+| `Rulers` | 7 |
+| `Runtime` | 6 |
+| `UI` | 1 |
+| `UI/ViewModels` | 2 |
+| `World` | 6 |
+| `World/Actions` | 11 |
+| `World/Negotiation` | 5 |
+| `World/Trade` | 5 |
 
 Namespaces in use: `Reign.Client.WorldSimulation.Economy (26)`, `Reign.Client.WorldSimulation.World (21)`, `Reign.Client.WorldSimulation.Campaign (16)`, `Reign.Client.WorldSimulation.Actions (10)`, `Reign.Client.WorldSimulation.PartyAgency (6)`, `Reign.Client.WorldSimulation.Rulers (6)`, `Reign.Client.WorldSimulation.CampaignCommands (5)`, `Reign.Client.WorldSimulation.Integration (5)`, `Reign.Client.WorldSimulation.Runtime (5)`, `Reign.Client.WorldSimulation.Domain (4)`, `Reign.Client.WorldSimulation.Events (4)`, `Reign.Client.WorldSimulation.News (4)`, `Reign.Client.WorldSimulation.UI (3)`, `Reign.Client.World (2)`, `Reign.Client.WorldSimulation.Arrests (2)`, `Reign.Client.Actions (1)`, `Reign.Client.Campaign (1)`, `Reign.Client.Events (1)`, `Reign.Client.PartyAgency (1)`, `Reign.Client.Platform.Integration (1)`, `Reign.Client.WorldSimulation.Combat (1)`.
 
@@ -43,4 +50,4 @@ Counts are approximate: distinct type names referenced per file, matched by name
 
 ## In-game test harness shipped in this module
 
-These files belong to the test harness and are compiled into the mod today (ARCHITECTURE.md, restructuring direction step 3 moves them out of the product): `Arrests/ReignArrestTestHost.cs`, `Campaign/ReignActionGauntlet.cs`, `Campaign/ReignLiveInteractionCampaignCommandHost.cs`, `Campaign/ReignLiveInteractionGauntletFixtures.cs`, `Campaign/ReignLiveInteractionNativeUiCalibrationHost.cs`, `Campaign/ReignLiveInteractionPartyAgencyFixtures.cs`, `Campaign/ReignLiveInteractionPassiveWorldHost.cs`, `Campaign/ReignLiveInteractionPersonalGossipHost.cs`, `Campaign/ReignLiveInteractionStructuredActionHost.cs`, `Campaign/ReignLiveInteractionTestHost.cs`, `Campaign/ReignLiveInteractionUiCalibrationHost.cs`, `Economy/ReignNpcCaravanTestHost.cs`, `Economy/ReignRaidFoodTestHost.cs`, `Economy/ReignWarEconomyNavalTestHost.cs`, `Economy/ReignWarEconomyTestHost.cs`, `Integration/ReignWorldTestClient.cs`, `Rulers/ReignRulerFixtures.cs`, `Rulers/ReignRulerPrisonerFixtures.cs`.
+These files belong to the test harness and are compiled into the mod today (ARCHITECTURE.md, restructuring direction step 3 moves them out of the product): `Arrests/ReignArrestTestHost.cs`, `Campaign/Testing/ReignActionGauntlet.cs`, `Campaign/Testing/ReignLiveInteractionCampaignCommandHost.cs`, `Campaign/Testing/ReignLiveInteractionGauntletFixtures.cs`, `Campaign/Testing/ReignLiveInteractionNativeUiCalibrationHost.cs`, `Campaign/Testing/ReignLiveInteractionPartyAgencyFixtures.cs`, `Campaign/Testing/ReignLiveInteractionPassiveWorldHost.cs`, `Campaign/Testing/ReignLiveInteractionPersonalGossipHost.cs`, `Campaign/Testing/ReignLiveInteractionStructuredActionHost.cs`, `Campaign/Testing/ReignLiveInteractionTestHost.cs`, `Campaign/Testing/ReignLiveInteractionUiCalibrationHost.cs`, `Economy/Trade/ReignNpcCaravanTestHost.cs`, `Economy/Military/ReignRaidFoodTestHost.cs`, `Economy/ReignWarEconomyNavalTestHost.cs`, `Economy/ReignWarEconomyTestHost.cs`, `Integration/ReignWorldTestClient.cs`, `Rulers/ReignRulerFixtures.cs`, `Rulers/ReignRulerPrisonerFixtures.cs`.

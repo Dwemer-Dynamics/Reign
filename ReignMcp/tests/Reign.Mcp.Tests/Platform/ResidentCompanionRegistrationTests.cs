@@ -143,7 +143,7 @@ public sealed class ResidentCompanionRegistrationTests
     {
         string root = TestOptions.FindWorkspace();
         string resident = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/Characters/Campaign/ReignEncounteredResidentRecruitment.cs"));
+            "Reign/src/Modules/Characters/Campaign/Residents/ReignEncounteredResidentRecruitment.cs"));
         string repair = resident[resident.IndexOf("private void RepairResidentClanMembers()", StringComparison.Ordinal)..];
         repair = repair[..repair.IndexOf("private static void CaptureDutySource", StringComparison.Ordinal)];
         Assert.Contains("hero.Clan != Clan.PlayerClan", repair);
@@ -153,12 +153,12 @@ public sealed class ResidentCompanionRegistrationTests
         Assert.Contains("Clan.PlayerClan.Companions.Count >= Clan.PlayerClan.CompanionLimit", resident);
         Assert.Contains("resident.Military && !resident.ReleasedFromDuty", resident);
         string validator = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/WorldSimulation/World/ReignActionValidator.cs"));
+            "Reign/src/Modules/WorldSimulation/World/Actions/ReignActionValidator.cs"));
         string join = validator[validator.IndexOf("case ReignWorldActionType.RegularJoinClan:", StringComparison.Ordinal)..];
         join = join[..join.IndexOf("case ReignWorldActionType.RegularLeaveClan:", StringComparison.Ordinal)];
         Assert.Contains("ValidateCompanionMembership(hero, out reason)", join);
         string behavior = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/Characters/Campaign/ReignEncounteredResidentsCampaignBehavior.cs"));
+            "Reign/src/Modules/Characters/Campaign/Residents/ReignEncounteredResidentsCampaignBehavior.cs"));
         Assert.Contains("OnGameLoadFinishedEvent.AddNonSerializedListener(this, RepairResidentClanMembers)", behavior);
         string history = File.ReadAllText(Path.Combine(root,
             "Reign/src/Modules/WorldSimulation/Campaign/ReignWorldHistoryCampaignBehavior.cs"));

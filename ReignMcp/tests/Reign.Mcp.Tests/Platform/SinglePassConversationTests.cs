@@ -5,8 +5,8 @@ public sealed class SinglePassConversationTests
     [Theory]
     [InlineData("ReignServer/src/Modules/Platform/Program.cs", "GenerateSinglePassConversation(dialogueLlmRequest", "llmMs = phaseTimer.ElapsedMilliseconds;")]
     [InlineData("ReignServer/src/Modules/Platform/Program.cs", "GenerateSinglePassConversation(eventLlmRequest", "llmMs = phaseTimer.ElapsedMilliseconds;")]
-    [InlineData("ReignServer/src/Modules/Relationships/Relationships.cs", "GenerateSinglePassConversation(llmRequest", "PrepareCorrespondenceDelivery(llm);")]
-    [InlineData("ReignServer/src/Modules/Dialogue/Memory/ConversationRouteMemory.cs", "var result = GenerateSinglePassConversation(request", "context.Result = result;")]
+    [InlineData("ReignServer/src/Modules/Relationships/State/Relationships.cs", "GenerateSinglePassConversation(llmRequest", "PrepareCorrespondenceDelivery(llm);")]
+    [InlineData("ReignServer/src/Modules/Dialogue/Memory/Retrieval/ConversationRouteMemory.cs", "var result = GenerateSinglePassConversation(request", "context.Result = result;")]
     public void RuntimeDeliveryDoesNotDispatchRepairOrSemanticReview(string path, string start, string end)
     {
         // Server Program members may live in any Program*.cs partial: read the one holding the route.
@@ -32,8 +32,8 @@ public sealed class SinglePassConversationTests
     }
 
     [Theory]
-    [InlineData("ReignServer/src/Modules/Court/ReignFamilyVisits.cs", "ProcessFamilyReconciliationReply(", "IsDelimitedSpeechOnlyResponse(response)) return;", "LlmProviderService.ChatWithLlm(")]
-    [InlineData("ReignServer/src/Modules/Characters/TavernHouseConversation.cs", "private static void FinalizeTavernHouseTerms(", "IsDelimitedSpeechOnlyResponse(response)) return;", "ExtractTavernHouseQuote(state,")]
+    [InlineData("ReignServer/src/Modules/Court/Family/ReignFamilyVisits.cs", "ProcessFamilyReconciliationReply(", "IsDelimitedSpeechOnlyResponse(response)) return;", "LlmProviderService.ChatWithLlm(")]
+    [InlineData("ReignServer/src/Modules/Characters/Tavern/TavernHouseConversation.cs", "private static void FinalizeTavernHouseTerms(", "IsDelimitedSpeechOnlyResponse(response)) return;", "ExtractTavernHouseQuote(state,")]
     [InlineData("Reign/src/Modules/Court/UI/ViewModels/ReignCourtLifeScreenVM.cs", "ReignServerClient.IsDelimitedSpeechOnlyResponse(raw)", "if (needsInterpretation && !_matter.CompletedInterpretationKeys.Contains(key))", "\"/court/life/interpret\"")]
     public void FallbackGuardsPrecedeSecondaryInterpretation(string path, string entry, string guard, string dispatch)
     {

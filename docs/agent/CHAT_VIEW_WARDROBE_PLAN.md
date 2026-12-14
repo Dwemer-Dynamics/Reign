@@ -33,7 +33,7 @@ Limits remain explicit: histories predating nominations only have the latest fou
 
 ## Verified starting behavior
 
-`ReignServer/src/Modules/Portraits/ChatViewAppearance.cs` currently forbids redressing, makes the entire portrait wardrobe authoritative, and tells the selector not to describe outfits. `ChatView.cs` appends that lock after the scene description. A plain clothing sentence therefore cannot reliably override it. The correct chat portrait resolver and age protection should remain.
+`ReignServer/src/Modules/Portraits/ChatView/ChatViewAppearance.cs` currently forbids redressing, makes the entire portrait wardrobe authoritative, and tells the selector not to describe outfits. `ChatView.cs` appends that lock after the scene description. A plain clothing sentence therefore cannot reliably override it. The correct chat portrait resolver and age protection should remain.
 
 The selected scene comes from four complete exchanges. Its source validator checks exact quotes, selected-exchange membership and cast presence. Exact quotes establish provenance, not semantic truth. Source turn IDs are opaque strings, so temporal comparisons must use retained order, never lexical ID comparisons. Multiple physical moments can occur in one NPC response; a turn boundary alone cannot prevent a later costume change from leaking backward.
 
