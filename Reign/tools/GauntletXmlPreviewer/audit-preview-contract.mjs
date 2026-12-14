@@ -424,7 +424,7 @@ function auditToolContract() {
     [path.join(toolRoot, "calibration_workflow.py"), '"runtimeUiScale":runtime_ui_scale', "Native acceptance does not retain the snapshot's runtime UIContext.CustomScale."],
     [path.join(toolRoot, "audit-native-parity.mjs"), 'runtime snapshot UIContext.CustomScale is invalid', "Native parity does not validate the recorded runtime Gauntlet scale."],
     [path.join(moduleRoot, "src", "Modules", "Court", "UI", "ViewModels", "ReignRoyalCouncilScreenVM.cs"), 'PopulateCalibrationBriefings', "Royal Council native calibration has no non-persistent full-transcript fixture."],
-    [path.join(moduleRoot, "src", "Modules", "WorldSimulation", "Campaign", "ReignLiveInteractionUiCalibrationHost.cs"), 'OpenForCalibration(court)', "Royal Council ui-open still enters the production provider-backed briefing path."],
+    [path.join(moduleRoot, "src", "Modules", "WorldSimulation", "Campaign", "Testing", "ReignLiveInteractionUiCalibrationHost.cs"), 'OpenForCalibration(court)', "Royal Council ui-open still enters the production provider-backed briefing path."],
     [path.join(toolRoot, "capture-native-matrix.ps1"), 'Royal Council calibration made', "The native matrix runner does not fail closed on Royal Council calibration provider calls."],
     [path.join(toolRoot, "capture-window.ps1"), 'AttachThreadInput', "Verified native capture cannot reliably acquire a target when another desktop window owns foreground input."],
     [path.join(toolRoot, "capture-window.ps1"), 'SetWindowPos', "Native capture cannot resize an engine-rendered client beyond the physical desktop."],
@@ -458,7 +458,7 @@ function auditToolContract() {
     if (!fs.existsSync(file) || !fs.readFileSync(file, "utf8").includes(marker)) contractErrors.push(message);
   }
   const calibrationService = fs.readFileSync(path.join(moduleRoot, "src", "Modules", "UI", "Calibration", "ReignUiCalibrationService.cs"), "utf8");
-  const calibrationHost = fs.readFileSync(path.join(moduleRoot, "src", "Modules", "WorldSimulation", "Campaign", "ReignLiveInteractionUiCalibrationHost.cs"), "utf8");
+  const calibrationHost = fs.readFileSync(path.join(moduleRoot, "src", "Modules", "WorldSimulation", "Campaign", "Testing", "ReignLiveInteractionUiCalibrationHost.cs"), "utf8");
   if (calibrationService.includes("layer.LoadMovie(OverlayMovieName")) {
     contractErrors.push("The previewer-only calibration overlay is still loaded into the native Bannerlord Gauntlet tree.");
   }
@@ -498,7 +498,7 @@ function auditNativeCalibrationContract() {
   const runtimeEntries = catalog.interfaces.filter((entry) => !entry.supportUi);
   const previewerSupportEntries = catalog.interfaces.filter((entry) => entry.supportUi);
   const declared = catalog.nativeCalibration || {};
-  const hostPath = path.join(moduleRoot, "src", "Modules", "WorldSimulation", "Campaign", "ReignLiveInteractionUiCalibrationHost.cs");
+  const hostPath = path.join(moduleRoot, "src", "Modules", "WorldSimulation", "Campaign", "Testing", "ReignLiveInteractionUiCalibrationHost.cs");
   const liveTestPath = path.join(workspaceRoot, "ReignServer", "tests", "ReignLiveTest", "Program.cs");
   const correspondenceManagerPath = path.join(sourceRoot, "Modules", "Dialogue", "UI", "ReignCorrespondenceScreenManager.cs");
   const individualManagerPath = path.join(sourceRoot, "Modules", "Dialogue", "UI", "ReignIndividualChatScreenManager.cs");
@@ -506,8 +506,8 @@ function auditNativeCalibrationContract() {
   const correspondenceVmPath = path.join(sourceRoot, "Modules", "Dialogue", "UI", "ViewModels", "ReignCorrespondenceScreenVM.cs");
   const individualVmPath = path.join(sourceRoot, "Modules", "Dialogue", "UI", "ViewModels", "ReignIndividualChatScreenVM.cs");
   const socialVmPath = path.join(sourceRoot, "Modules", "WorldSimulation", "UI", "ViewModels", "ReignSocialEventScreenVM.cs");
-  const memoriesManagerPath = path.join(sourceRoot, "Modules", "Portraits", "AIPortraits", "MemoriesBookOverlay.cs");
-  const memoriesVmPath = path.join(sourceRoot, "Modules", "Portraits", "AIPortraits", "MemoriesBookVM.cs");
+  const memoriesManagerPath = path.join(sourceRoot, "Modules", "Portraits", "AIPortraits", "Memory", "MemoriesBookOverlay.cs");
+  const memoriesVmPath = path.join(sourceRoot, "Modules", "Portraits", "AIPortraits", "Memory", "MemoriesBookVM.cs");
   const memoriesPrefabPath = path.join(moduleRoot, "GUI", "Prefabs", "AIPortraitsMemoriesBook.xml");
   const eventArtFactoryPath = path.join(sourceRoot, "Modules", "Portraits", "UI", "EventArt", "ReignEventArtTextureFactory.cs");
   const notableManagerPath = path.join(sourceRoot, "Modules", "Characters", "UI", "ReignNotableGenerationPopupManager.cs");

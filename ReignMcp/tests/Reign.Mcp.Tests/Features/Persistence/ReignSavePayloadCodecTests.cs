@@ -76,7 +76,7 @@ public sealed class ReignSavePayloadCodecTests
         Assert.Contains("SyncData(\"_reign_campaignCommandStateChunks\", ref _stateChunks)", commandLoad, StringComparison.Ordinal);
 
         string docket = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/Court/Campaign/ReignRulerDocketCampaignBehavior.cs"));
+            "Reign/src/Modules/Court/Campaign/Dockets/ReignRulerDocketCampaignBehavior.cs"));
         int docketStart = docket.IndexOf("private void RestoreRulerDocketAfterLoad()", StringComparison.Ordinal);
         int docketEnd = docket.IndexOf("private void CollapseDuplicatePendingPetitioners(", StringComparison.Ordinal);
         Assert.True(docketStart >= 0 && docketEnd > docketStart);
@@ -141,7 +141,7 @@ public sealed class ReignSavePayloadCodecTests
     public void Starting_children_save_writer_clears_legacy_string_and_reads_both_versions()
     {
         string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "Reign", "src",
-            "Modules", "Characters", "Campaign", "ReignStartingChildrenCampaignBehavior.cs"));
+            "Modules", "Characters", "Campaign", "Family", "ReignStartingChildrenCampaignBehavior.cs"));
         Assert.Contains("string json = null;", source);
         Assert.Contains("ReignSavePayloadCodec.Encode(JsonConvert.SerializeObject(_state))", source);
         Assert.Contains("dataStore.SyncData(\"_reign_startingChildren_v1\", ref json);", source);
@@ -192,7 +192,7 @@ public sealed class ReignSavePayloadCodecTests
     public void Character_editor_rejects_unloaded_and_replaced_campaign_before_polling_or_applying()
     {
         string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), "Reign", "src",
-            "Modules", "Characters", "Campaign", "ReignCharacterEditorCampaignBehavior.cs"));
+            "Modules", "Characters", "Campaign", "Knowledge", "ReignCharacterEditorCampaignBehavior.cs"));
         Assert.Contains("ReferenceEquals(_owningCampaign, TaleWorlds.CampaignSystem.Campaign.Current)", source);
         Assert.Contains("ReferenceEquals(Instance, this)", source);
         Assert.Contains("if (!IsCurrentCampaign || _polling || Hero.MainHero == null) return;", source);
@@ -295,7 +295,7 @@ public sealed class ReignSavePayloadCodecTests
     {
         string root = TestOptions.FindWorkspace();
         string docketBehavior = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
-            "Court", "Campaign", "ReignRulerDocketCampaignBehavior.cs"));
+            "Court", "Campaign", "Dockets", "ReignRulerDocketCampaignBehavior.cs"));
         string courtBehavior = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
             "Court", "Campaign", "ReignCourtCampaignBehavior.cs"));
 

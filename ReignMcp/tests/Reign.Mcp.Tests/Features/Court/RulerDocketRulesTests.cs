@@ -79,29 +79,29 @@ public sealed class RulerDocketRulesTests
     {
         string root = TestOptions.FindWorkspace();
         string fixture = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
-            "Court", "Campaign", "ReignRulerDocketLaunchTests.cs"));
+            "Court", "Campaign", "Testing", "ReignRulerDocketLaunchTests.cs"));
         string dispatcher = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
-            "Court", "Campaign", "ReignRulerDocketInGameTests.cs"));
+            "Court", "Campaign", "Testing", "ReignRulerDocketInGameTests.cs"));
         string nobleFixture = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
-            "Court", "Campaign", "ReignNobleDocketInGameTests.cs"));
+            "Court", "Campaign", "Testing", "ReignNobleDocketInGameTests.cs"));
         string manager = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
             "Court", "UI", "ReignCourtPetitionScreenManager.cs"));
         string nobleVm = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
             "Court", "UI", "ViewModels", "ReignCourtNobleMatterScreenVM.cs"));
         string liveHost = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
-            "Court", "Campaign", "ReignLiveInteractionRulerDocketHost.cs"));
+            "Court", "Campaign", "Testing", "ReignLiveInteractionRulerDocketHost.cs"));
         string nobleBehavior = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
-            "Court", "Campaign", "ReignNobleDocketCampaignBehavior.cs"));
+            "Court", "Campaign", "Dockets", "ReignNobleDocketCampaignBehavior.cs"));
         string worldHistoryClient = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
             "WorldSimulation", "Integration", "ReignWorldHistoryClient.cs"));
         string worldHistoryBehavior = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
             "WorldSimulation", "Campaign", "ReignWorldHistoryCampaignBehavior.cs"));
         string serverClient = TestSourceLocator.PartialTypeText(Path.Combine(root, "Reign", "src", "Modules",
-            "Platform", "Integration", "ReignServerClient.cs"));
+            "Platform", "Integration", "Requests", "ReignServerClient.cs"));
         string reputationServer = TestSourceLocator.ServerFileGroupText(Path.Combine(root, "ReignServer", "src",
-            "Modules", "Reputation", "SocialReputation.cs"));
+            "Modules", "Reputation", "Social", "SocialReputation.cs"));
         string courtReputationServer = File.ReadAllText(Path.Combine(root, "ReignServer", "src",
-            "Modules", "Reputation", "CourtSocialReputation.cs"));
+            "Modules", "Reputation", "Standing", "CourtSocialReputation.cs"));
         string mcp = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "ReignMcp"),
             "TestingTools.Court.cs"));
         int rulerDocketStart = mcp.IndexOf("StartRulerDocketTest(", StringComparison.Ordinal);

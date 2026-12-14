@@ -98,7 +98,7 @@
         "docs/REIGN_PLAYER_GUIDE.md",
         "docs/agent/CHARACTER_NARRATIVE_V5.md",
         "docs/agent/WANDERER_POPULATION.md",
-        "Reign/src/Modules/Characters/Campaign/ReignRecruitedNotableCampaignBehavior.cs",
+        "Reign/src/Modules/Characters/Campaign/Residents/ReignRecruitedNotableCampaignBehavior.cs",
         "Reign/src/Modules/Characters/Campaign/ReignWorkshopDialoguePatches.cs",
         "Reign/ModuleData/reign_nord_households.json"
       ],
@@ -198,8 +198,8 @@
       "sources": [
         "docs/REIGN_PLAYER_GUIDE.md",
         "ReignServer/docs/server/WitnessRelationSources.md",
-        "ReignServer/src/Modules/Reputation/WitnessedIncidents.cs",
-        "ReignServer/src/Modules/Relationships/PlayerRelationshipGain.cs"
+        "ReignServer/src/Modules/Reputation/Witnesses/WitnessedIncidents.cs",
+        "ReignServer/src/Modules/Relationships/Native/PlayerRelationshipGain.cs"
       ],
       "topics": [
         "read-your-rumors-reputations-log",
@@ -234,9 +234,9 @@
         "docs/NOBLE_DOCKET_EVENT_CATALOG.md",
         "docs/agent/COURT_LIFE_IMPLEMENTATION.md",
         "Reign/src/Modules/Court/Campaign/ReignCourtCampaignBehavior.cs",
-        "Reign/src/Modules/Court/Campaign/ReignPatronageCampaignBehavior.cs",
-        "Reign/src/Modules/Court/Campaign/ReignNobleVisitorCampaignBehavior.cs",
-        "Reign/src/Modules/Court/Campaign/ReignNobleDocketCampaignBehavior.cs"
+        "Reign/src/Modules/Court/Campaign/Life/ReignPatronageCampaignBehavior.cs",
+        "Reign/src/Modules/Court/Campaign/Dockets/ReignNobleVisitorCampaignBehavior.cs",
+        "Reign/src/Modules/Court/Campaign/Dockets/ReignNobleDocketCampaignBehavior.cs"
       ],
       "topics": [
         "capitals-and-rule-mode",
@@ -257,7 +257,7 @@
         "docs/agent/GOVERNMENT_SESSIONS_20261015.md",
         "Reign/src/Modules/Government/Campaign/ReignGovernmentCampaignBehavior.cs",
         "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionCatalog.cs",
-        "Reign/src/Modules/Government/Campaign/ReignGovernmentConstructionResolution.cs"
+        "Reign/src/Modules/Government/Campaign/Construction/ReignGovernmentConstructionResolution.cs"
       ],
       "notes": "Updated participation/hearing policy takes precedence over legacy per-method hearing buttons and simple member-headcount claims.",
       "topics": [
@@ -325,11 +325,11 @@
       "sources": [
         "docs/REIGN_PLAYER_GUIDE.md",
         "docs/agent/RULER_JUDGMENTS.md",
-        "Reign/src/Modules/Characters/Campaign/ReignDuelModePolicy.cs",
-        "Reign/src/Modules/Characters/Campaign/ReignDuelCombatPatches.cs",
+        "Reign/src/Modules/Characters/Campaign/Duels/ReignDuelModePolicy.cs",
+        "Reign/src/Modules/Characters/Campaign/Duels/ReignDuelCombatPatches.cs",
         "Reign/src/Modules/WorldSimulation/Arrests/ReignArrestCampaignBehavior.cs",
         "Reign/src/Modules/Rebellion/Campaign/ReignRebellionCampaignBehavior.cs",
-        "Reign/src/Modules/WorldSimulation/World/ReignSurrenderService.cs"
+        "Reign/src/Modules/WorldSimulation/World/Negotiation/ReignSurrenderService.cs"
       ],
       "topics": [
         "choosing-a-duel",
@@ -347,15 +347,15 @@
         "docs/agent/testing/WAR_ECONOMY.md",
         "Reign/src/Modules/WorldSimulation/Economy/ReignWarEconomyPolicy.cs",
         "Reign/src/Modules/WorldSimulation/Economy/ReignWarEconomyTransactions.cs",
-        "Reign/src/Modules/WorldSimulation/Economy/ReignWarEconomyFoodMarket.cs",
+        "Reign/src/Modules/WorldSimulation/Economy/Trade/ReignWarEconomyFoodMarket.cs",
         "Reign/src/Modules/WorldSimulation/Economy/ReignWarEconomyTariffs.cs",
         "Reign/src/Modules/WorldSimulation/Economy/ReignWarEconomyNaval.cs",
-        "Reign/src/Modules/WorldSimulation/Economy/ReignMilitaryReadiness.cs",
+        "Reign/src/Modules/WorldSimulation/Economy/Military/ReignMilitaryReadiness.cs",
         "Reign/src/Modules/WorldSimulation/Economy/ReignEconomyModels.cs",
-        "Reign/src/Modules/WorldSimulation/Economy/ReignMedicalDischarge.cs",
-        "Reign/src/Modules/WorldSimulation/Economy/ReignMedicalDischargePolicy.cs",
+        "Reign/src/Modules/WorldSimulation/Economy/Military/ReignMedicalDischarge.cs",
+        "Reign/src/Modules/WorldSimulation/Economy/Military/ReignMedicalDischargePolicy.cs",
         "ReignServer/shared/Reign.Core.Contracts/Economy/WarEconomyOptions.cs",
-        "ReignServer/src/Modules/Platform/WarEconomyOptions.cs"
+        "ReignServer/src/Modules/Platform/Settings/WarEconomyOptions.cs"
       ],
       "notes": "Active balance work; prose deliberately omits unstable numeric tuning. Current source and acceptance limits retained.",
       "topics": [
@@ -376,8 +376,8 @@
         "docs/REIGN_PLAYER_GUIDE.md",
         "docs/agent/RULER_JUDGMENTS.md",
         "Reign/src/Modules/WorldSimulation/Runtime/ReignCalendarPatches.cs",
-        "Reign/src/Modules/Characters/Campaign/ReignNativeStartingAgeCampaignBehavior.cs",
-        "Reign/src/Modules/Characters/Campaign/ReignStartingChildrenCampaignBehavior.cs",
+        "Reign/src/Modules/Characters/Campaign/Family/ReignNativeStartingAgeCampaignBehavior.cs",
+        "Reign/src/Modules/Characters/Campaign/Family/ReignStartingChildrenCampaignBehavior.cs",
         "Reign/src/Modules/WorldSimulation/News/ReignNewsCampaignBehavior.cs",
         "Reign/src/Modules/KingdomEvents/Campaign/ReignKingdomEventsCampaignBehavior.cs"
       ],
@@ -436,10 +436,10 @@
         "Reign/src/Modules/Persistence/Campaign/ReignSaveSyncCampaignBehavior.cs",
         "Reign/src/Modules/Persistence/Integration/ReignSaveSyncDeletionPatch.cs",
         "AGENTS.md",
-        "ReignServer/src/Modules/Persistence/CampaignBackups.cs",
+        "ReignServer/src/Modules/Persistence/Backups/CampaignBackups.cs",
         "ReignServer/ui/index.html",
-        "ReignServer/src/Modules/Persistence/SaveSync.Calendar.cs",
-        "ReignServer/src/Modules/Persistence/SaveSync.Recovery.cs"
+        "ReignServer/src/Modules/Persistence/SaveSync/SaveSync.Calendar.cs",
+        "ReignServer/src/Modules/Persistence/SaveSync/SaveSync.Recovery.cs"
       ],
       "topics": [
         "a-bannerlord-save-and-reign-memory-belong-together",
@@ -458,7 +458,7 @@
         "docs/agent/REIGN_XP_REWARDS.md",
         "docs/agent/PLAYER_ATTENTION_AND_APPROACHES.md",
         "docs/agent/NPC_LIVES_AND_STORYLINES_PLAN.md",
-        "ReignServer/src/Modules/Platform/WarEconomyOptions.cs",
+        "ReignServer/src/Modules/Platform/Settings/WarEconomyOptions.cs",
         "docs/agent/testing/DIALOGUE_AND_PROVIDERS.md",
         "ReignServer/ui/index.html"
       ],
@@ -534,23 +534,23 @@
       "sha256": "ef32a504e6315ea0a47d8aa23db327a54a89790fa8fa12a9526742b34008d602"
     },
     {
-      "path": "Reign/src/Modules/Characters/Campaign/ReignDuelCombatPatches.cs",
+      "path": "Reign/src/Modules/Characters/Campaign/Duels/ReignDuelCombatPatches.cs",
       "sha256": "3df90e00c55720112ae3d4cb1719d95f54425f39a06ac01d56482d875d472524"
     },
     {
-      "path": "Reign/src/Modules/Characters/Campaign/ReignDuelModePolicy.cs",
+      "path": "Reign/src/Modules/Characters/Campaign/Duels/ReignDuelModePolicy.cs",
       "sha256": "357a71a7e63e505e49055f6ed0f5ffafa2819c474b05a211e34c322eacdcaf91"
     },
     {
-      "path": "Reign/src/Modules/Characters/Campaign/ReignNativeStartingAgeCampaignBehavior.cs",
+      "path": "Reign/src/Modules/Characters/Campaign/Family/ReignNativeStartingAgeCampaignBehavior.cs",
       "sha256": "05c41791e28813df0f330265922da460be5b1944eeafbf486845e44c6f34bde1"
     },
     {
-      "path": "Reign/src/Modules/Characters/Campaign/ReignRecruitedNotableCampaignBehavior.cs",
+      "path": "Reign/src/Modules/Characters/Campaign/Residents/ReignRecruitedNotableCampaignBehavior.cs",
       "sha256": "3ed99a783e334fc0eca355edaa57ad4f2423e8bd73d18a7ad54044e35021df2f"
     },
     {
-      "path": "Reign/src/Modules/Characters/Campaign/ReignStartingChildrenCampaignBehavior.cs",
+      "path": "Reign/src/Modules/Characters/Campaign/Family/ReignStartingChildrenCampaignBehavior.cs",
       "sha256": "7bbf0e95616eefc9e70643e5074c703a9cfa2d4b9ab1445b7d94cad9894da759"
     },
     {
@@ -570,15 +570,15 @@
       "sha256": "c32de9118f333223287d88a23de8cbbf3689751df046a595876686a888953e13"
     },
     {
-      "path": "Reign/src/Modules/Court/Campaign/ReignNobleDocketCampaignBehavior.cs",
+      "path": "Reign/src/Modules/Court/Campaign/Dockets/ReignNobleDocketCampaignBehavior.cs",
       "sha256": "9f2653f48d346e71012458ef3fa9b5283dab2448817d6d37fa2d180ddeb33aff"
     },
     {
-      "path": "Reign/src/Modules/Court/Campaign/ReignNobleVisitorCampaignBehavior.cs",
+      "path": "Reign/src/Modules/Court/Campaign/Dockets/ReignNobleVisitorCampaignBehavior.cs",
       "sha256": "45177d0a6d9bc8bb59d14464d48fab7f5446a21ce71f8441fb797bd4fb59085f"
     },
     {
-      "path": "Reign/src/Modules/Court/Campaign/ReignPatronageCampaignBehavior.cs",
+      "path": "Reign/src/Modules/Court/Campaign/Life/ReignPatronageCampaignBehavior.cs",
       "sha256": "ff2ee788126dc2d96801c18c02bd1197a75c94db89edeed801d945f23946d838"
     },
     {
@@ -654,7 +654,7 @@
       "sha256": "4d192e7a08ae8fcf8362021611d3ed6e35ae1f10eb36b4356ad550830a08db48"
     },
     {
-      "path": "Reign/src/Modules/Government/Campaign/ReignGovernmentConstructionResolution.cs",
+      "path": "Reign/src/Modules/Government/Campaign/Construction/ReignGovernmentConstructionResolution.cs",
       "sha256": "35523583fee9ee7a2ee1dac90ae27bf6917701691588d733a27564dbb4769f02"
     },
     {
@@ -718,19 +718,19 @@
       "sha256": "12ccd2a210bd3ac87a453fe35ed7eccac6550eac4fb0095de49e164a38936dce"
     },
     {
-      "path": "Reign/src/Modules/WorldSimulation/Economy/ReignMedicalDischarge.cs",
+      "path": "Reign/src/Modules/WorldSimulation/Economy/Military/ReignMedicalDischarge.cs",
       "sha256": "63044453a753afa4b395adf0cc8a381c4f03a373e9ba1595fcfd9876d0c90694"
     },
     {
-      "path": "Reign/src/Modules/WorldSimulation/Economy/ReignMedicalDischargePolicy.cs",
+      "path": "Reign/src/Modules/WorldSimulation/Economy/Military/ReignMedicalDischargePolicy.cs",
       "sha256": "3d24430fea81397661e0be461c816bf2d56cba2c73cc53279e329a25d9131e8f"
     },
     {
-      "path": "Reign/src/Modules/WorldSimulation/Economy/ReignMilitaryReadiness.cs",
+      "path": "Reign/src/Modules/WorldSimulation/Economy/Military/ReignMilitaryReadiness.cs",
       "sha256": "f8d9f165d378f58dbd7d6c259d9f97ff206a57a06b51c44299844e7eee86df20"
     },
     {
-      "path": "Reign/src/Modules/WorldSimulation/Economy/ReignWarEconomyFoodMarket.cs",
+      "path": "Reign/src/Modules/WorldSimulation/Economy/Trade/ReignWarEconomyFoodMarket.cs",
       "sha256": "0ceac4321410c5335990dafe2e99a65754713917adb415443584a2917c88ea34"
     },
     {
@@ -770,7 +770,7 @@
       "sha256": "70b46dc437e08123b76e17d06f504ff26b1ca2e8929bf4ae05ba7a1a549e9148"
     },
     {
-      "path": "Reign/src/Modules/WorldSimulation/World/ReignSurrenderService.cs",
+      "path": "Reign/src/Modules/WorldSimulation/World/Negotiation/ReignSurrenderService.cs",
       "sha256": "c0e1c553353271d2fa6d0d7dfbb16d015ec792e07fe277992610b6b24610b490"
     },
     {
@@ -810,27 +810,27 @@
       "sha256": "05d0ccb138a3c5db4a500cbc4ea346db227d82e03ede5a6747a69f389071b6f8"
     },
     {
-      "path": "ReignServer/src/Modules/Persistence/CampaignBackups.cs",
+      "path": "ReignServer/src/Modules/Persistence/Backups/CampaignBackups.cs",
       "sha256": "f6ebdad62b66ac007e0fa0a25a2a72e6d4d1ef3e591eaddb977a6e0ce370440a"
     },
     {
-      "path": "ReignServer/src/Modules/Persistence/SaveSync.Calendar.cs",
+      "path": "ReignServer/src/Modules/Persistence/SaveSync/SaveSync.Calendar.cs",
       "sha256": "fcc945e9d7a9695259632c4969de3f38d1facc9fc2afc6f59f60b3d93cc82134"
     },
     {
-      "path": "ReignServer/src/Modules/Persistence/SaveSync.Recovery.cs",
+      "path": "ReignServer/src/Modules/Persistence/SaveSync/SaveSync.Recovery.cs",
       "sha256": "eb176e85756928c44314c26140f00de3f6cdf6d07a6551c82b658c2645632a4c"
     },
     {
-      "path": "ReignServer/src/Modules/Platform/WarEconomyOptions.cs",
+      "path": "ReignServer/src/Modules/Platform/Settings/WarEconomyOptions.cs",
       "sha256": "ac4929564aa9d09f7dd1bf84481683be46741ae54c1f98438bf6ccac275e4e0a"
     },
     {
-      "path": "ReignServer/src/Modules/Relationships/PlayerRelationshipGain.cs",
+      "path": "ReignServer/src/Modules/Relationships/Native/PlayerRelationshipGain.cs",
       "sha256": "1acd787a9f0566bf0c4ede3be2fef8d63359d7a5afec1c9ae64b0e01104e78a0"
     },
     {
-      "path": "ReignServer/src/Modules/Reputation/WitnessedIncidents.cs",
+      "path": "ReignServer/src/Modules/Reputation/Witnesses/WitnessedIncidents.cs",
       "sha256": "e608c22578dba12b2fd53ec3141275ce1a75c00bcc3aa4461895edde728196cc"
     },
     {

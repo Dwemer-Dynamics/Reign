@@ -498,13 +498,13 @@ public sealed class PartyAgencyHarnessContractTests
         Assert.Contains("custody.PrisonRoster.GetTroopCount(hero.CharacterObject)", custody, StringComparison.Ordinal);
 
         string resident = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "Characters",
-            "Campaign", "ReignEncounteredResidentRecruitment.cs"));
+            "Campaign", "Residents", "ReignEncounteredResidentRecruitment.cs"));
         Assert.Contains("bool releaseIntoGuestService = false", resident, StringComparison.Ordinal);
         Assert.Contains("ReignTemporaryPartyGuestCampaignBehavior.CanReleasePrisonerForGuest(hero)", resident, StringComparison.Ordinal);
         Assert.Contains("resident.Military && !resident.ReleasedFromDuty", resident, StringComparison.Ordinal);
 
         string fixture = TestSourceLocator.PartialTypeSourceText(Path.Combine(root, "Reign", "src", "Modules", "WorldSimulation",
-            "Campaign", "ReignLiveInteractionPartyAgencyFixtures.cs"));
+            "Campaign", "Testing", "ReignLiveInteractionPartyAgencyFixtures.cs"));
         string prisonerFixture = fixture[fixture.IndexOf("case \"prisoner\":", StringComparison.Ordinal)
             ..fixture.IndexOf("case \"dead\":", StringComparison.Ordinal)];
         Assert.Contains("settlement.OwnerClan != Clan.PlayerClan", prisonerFixture, StringComparison.Ordinal);
@@ -517,7 +517,7 @@ public sealed class PartyAgencyHarnessContractTests
     {
         string root = TestOptions.FindWorkspace();
         string guestRoot = Path.Combine(root, "Reign", "src", "Modules", "WorldSimulation");
-        string host = TestSourceLocator.PartialTypeSourceText(Path.Combine(guestRoot, "Campaign", "ReignLiveInteractionTestHost.cs"));
+        string host = TestSourceLocator.PartialTypeSourceText(Path.Combine(guestRoot, "Campaign", "Testing", "ReignLiveInteractionTestHost.cs"));
         string behavior = File.ReadAllText(Path.Combine(guestRoot, "PartyAgency", "ReignTemporaryPartyGuestCampaignBehavior.cs"));
         string record = File.ReadAllText(Path.Combine(guestRoot, "PartyAgency", "ReignTemporaryPartyGuestRecord.cs"));
         using JsonDocument catalog = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "reign.testing.json")));
@@ -608,10 +608,10 @@ public sealed class PartyAgencyHarnessContractTests
         Assert.Contains("ReservesGuestService(__0)", hooks, StringComparison.Ordinal);
         Assert.Contains("ReservesGuestService(__1)", hooks, StringComparison.Ordinal);
 
-        string teleport = File.ReadAllText(Path.Combine(client, "Characters", "Campaign", "ReignNpcMeetingTeleportGuard.cs"));
+        string teleport = File.ReadAllText(Path.Combine(client, "Characters", "Campaign", "NpcLives", "ReignNpcMeetingTeleportGuard.cs"));
         Assert.Contains("ReservesGuestService(hero) == true) return false;", teleport, StringComparison.Ordinal);
 
-        string command = File.ReadAllText(Path.Combine(world, "Economy", "ReignMilitaryServiceEligibility.cs"));
+        string command = File.ReadAllText(Path.Combine(world, "Economy", "Military", "ReignMilitaryServiceEligibility.cs"));
         Assert.Contains("ReignServices.TemporaryPartyGuest?.ReservesGuestService(hero) == true", command, StringComparison.Ordinal);
     }
 
@@ -620,7 +620,7 @@ public sealed class PartyAgencyHarnessContractTests
     {
         string root = TestOptions.FindWorkspace();
         string source = TestSourceLocator.PartialTypeSourceText(Path.Combine(root, "Reign", "src", "Modules",
-            "WorldSimulation", "Campaign", "ReignLiveInteractionPartyAgencyFixtures.cs"));
+            "WorldSimulation", "Campaign", "Testing", "ReignLiveInteractionPartyAgencyFixtures.cs"));
 
         Assert.Contains("return_due_observed_on_returning_transition", source,
             StringComparison.Ordinal);

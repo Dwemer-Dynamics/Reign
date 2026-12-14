@@ -1290,8 +1290,8 @@ public sealed class StructuredActionToolsTests
     {
         string root = TestOptions.FindWorkspace();
         string campaign = Path.Combine(root, "Reign", "src", "Modules", "WorldSimulation", "Campaign");
-        string host = File.ReadAllText(Path.Combine(campaign, "ReignLiveInteractionTestHost.cs"));
-        string passive = File.ReadAllText(Path.Combine(campaign, "ReignLiveInteractionPassiveWorldHost.cs"));
+        string host = File.ReadAllText(Path.Combine(campaign, "Testing", "ReignLiveInteractionTestHost.cs"));
+        string passive = File.ReadAllText(Path.Combine(campaign, "Testing", "ReignLiveInteractionPassiveWorldHost.cs"));
         string controller = File.ReadAllText(Path.Combine(root, "ReignServer", "tests", "ReignLiveTest",
             "Features", "WorldSimulation", "PassiveWorldControl.cs"));
 

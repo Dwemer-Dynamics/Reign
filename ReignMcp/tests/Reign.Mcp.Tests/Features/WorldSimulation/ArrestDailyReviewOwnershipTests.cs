@@ -14,7 +14,7 @@ public sealed class ArrestDailyReviewOwnershipTests
         string evidenceParser = Path.Combine(workspace,
             "Reign/src/Modules/WorldSimulation/Arrests/ReignArrestEvidenceResponse.cs");
         string client = File.ReadAllText(Path.Combine(workspace,
-            "Reign/src/Modules/Platform/Integration/ReignServerClient.cs"));
+            "Reign/src/Modules/Platform/Integration/Requests/ReignServerClient.cs"));
         string daily = Slice(arrests, "private void OnDailyTick()", "private void ContinueDailyArrestMaintenance(");
         string response = Slice(arrests, "private static JObject BuildEvidencePayload(",
             "private static void LogEvidenceReviewFailure(");

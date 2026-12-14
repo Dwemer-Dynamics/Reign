@@ -8,14 +8,15 @@ Shared UI and runtime assets. Shared widgets and view models, UI calibration, ty
 
 | Folder | C# files |
 |---|---|
-| `(root)` | 5 |
-| `HiddenInformation` | 4 |
-| `Tavern` | 4 |
 | `Calibration` | 2 |
+| `EventArt` | 1 |
 | `GameMenu` | 2 |
+| `HiddenInformation` | 4 |
+| `Patches` | 4 |
+| `Rendering` | 2 |
+| `Tavern` | 4 |
 | `ViewModels` | 2 |
 | `Widgets` | 2 |
-| `EventArt` | 1 |
 
 Namespaces in use: `Reign.Client.UI (6)`, `Reign.Client.UI.HiddenInformation (4)`, `Reign.Client.UI.Tavern (4)`, `Reign.Client.UI.Calibration (2)`, `Reign.Client.UI.GameMenu (2)`, `Reign.Client.UI.ViewModels (2)`, `Reign.Client.UI.Widgets (2)`, `Reign.Client.UI.EventArt (1)`.
 

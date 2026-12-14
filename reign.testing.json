@@ -337,7 +337,7 @@
       "ReignMcp/tests/Reign.Mcp.Tests/Features/WorldSimulation/NpcLivesTests.cs",
       "ReignMcp/tests/Reign.Mcp.Tests/Features/WorldSimulation/NpcLivesHarnessTests.cs",
       "ReignMcp/tests/Reign.Mcp.Tests/Features/WorldSimulation/ActionConversationPolicyTests.cs",
-      "ReignServer/src/Modules/Characters/NpcLivesSelfTests.cs"
+      "ReignServer/src/Modules/Characters/Verification/NpcLivesSelfTests.cs"
     ],
     "consent": "Personal invitations and ordinary actions share the campaign/timeline/NPC agreement scope, never a transcript session ID. Reopening preserves an unchanged genuine NPC signature; revised terms and foreign native scopes reject stale consent. Require a production acceptance receipt before progress.",
     "purposeAndRewards": "2026-10-14: pending invitations are optional owner-only reference, not current-purpose system instructions. Ordinary dialogue and social events omit the activity script, preserve prior accepted discussion and do not solicit opinions already given or redirect unrelated subjects merely because an offer is pending. Explicit review of the exact npcStoryId supplies quoted activity data; foreign identities cannot request that preview. Active stories retain authored-phase system authority. The isolated npc_lives suite covers cross-session music history, both envelope modes, exact/foreign review, reload and unchanged pending consent/progress/rewards. Only explicit consent enables progress. An authoritative committed accepted-unit receipt reserves personal-story affinity for the NPC Lives owner and removes the addressed player's ordinary relationship assessments and legacy signal; provider/client flags cannot grant ownership. Other participants and unrelated routine contexts retain their assessments.",

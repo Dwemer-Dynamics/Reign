@@ -546,7 +546,7 @@ namespace Reign.Client.Dialogue.UI
                     throw new ReignRequestOwnerAbandonedException("The conversation closed before its session was bound.");
                 if (prepareLifeContext) await PrepareLifeOpeningAsync(sessionId, ownerCurrent).ConfigureAwait(false);
                 ReignXpInteraction xp = await ReignXpClient.BeginXpInteractionAsync().ConfigureAwait(false);
-                reply = await ReignServerClient.RequestDialogueResponseAsync(
+                reply = await ReignChatLineVM.WithPreviewAsync(() => ReignServerClient.RequestDialogueResponseAsync(
                     _hero,
                     text,
                     sessionId,
@@ -560,7 +560,9 @@ namespace Reign.Client.Dialogue.UI
                     guardedPromptOverride,
                     guardedPromptOverrideDirective,
                     guardedPromptOverrideOwnerCommandId, actionDraft, retrySavedTurn ? correlationId : "", retrySceneTurnId,
-                    ownerCurrent, requestViewInsertionReceipt: !_isOfficialAmbassadorMode);
+                    ownerCurrent, requestViewInsertionReceipt: !_isOfficialAmbassadorMode),
+                    ownerCurrent, ChatLines, () => _hero?.Name?.ToString() ?? "NPC", () => ChatScrollVersion++,
+                    !npcOpening && !_isOfficialAmbassadorMode && string.IsNullOrEmpty(auditRunId));
                 timer.Stop();
 
                 // Durable original-payload reconciliation is not presentation: it

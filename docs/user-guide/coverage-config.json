@@ -59,7 +59,7 @@
         "docs/REIGN_PLAYER_GUIDE.md",
         "docs/agent/CHARACTER_NARRATIVE_V5.md",
         "docs/agent/WANDERER_POPULATION.md",
-        "Reign/src/Modules/Characters/Campaign/ReignRecruitedNotableCampaignBehavior.cs",
+        "Reign/src/Modules/Characters/Campaign/Residents/ReignRecruitedNotableCampaignBehavior.cs",
         "Reign/src/Modules/Characters/Campaign/ReignWorkshopDialoguePatches.cs",
         "Reign/ModuleData/reign_nord_households.json"
       ]
@@ -115,8 +115,8 @@
       "sources": [
         "docs/REIGN_PLAYER_GUIDE.md",
         "ReignServer/docs/server/WitnessRelationSources.md",
-        "ReignServer/src/Modules/Reputation/WitnessedIncidents.cs",
-        "ReignServer/src/Modules/Relationships/PlayerRelationshipGain.cs"
+        "ReignServer/src/Modules/Reputation/Witnesses/WitnessedIncidents.cs",
+        "ReignServer/src/Modules/Relationships/Native/PlayerRelationshipGain.cs"
       ]
     },
     "keeps-households-and-training": {
@@ -134,9 +134,9 @@
         "docs/NOBLE_DOCKET_EVENT_CATALOG.md",
         "docs/agent/COURT_LIFE_IMPLEMENTATION.md",
         "Reign/src/Modules/Court/Campaign/ReignCourtCampaignBehavior.cs",
-        "Reign/src/Modules/Court/Campaign/ReignPatronageCampaignBehavior.cs",
-        "Reign/src/Modules/Court/Campaign/ReignNobleVisitorCampaignBehavior.cs",
-        "Reign/src/Modules/Court/Campaign/ReignNobleDocketCampaignBehavior.cs"
+        "Reign/src/Modules/Court/Campaign/Life/ReignPatronageCampaignBehavior.cs",
+        "Reign/src/Modules/Court/Campaign/Dockets/ReignNobleVisitorCampaignBehavior.cs",
+        "Reign/src/Modules/Court/Campaign/Dockets/ReignNobleDocketCampaignBehavior.cs"
       ]
     },
     "government-and-political-participation": {
@@ -147,7 +147,7 @@
         "docs/agent/GOVERNMENT_SESSIONS_20261015.md",
         "Reign/src/Modules/Government/Campaign/ReignGovernmentCampaignBehavior.cs",
         "ReignServer/shared/Reign.Core.Contracts/Actions/ReignActionCatalog.cs",
-        "Reign/src/Modules/Government/Campaign/ReignGovernmentConstructionResolution.cs"
+        "Reign/src/Modules/Government/Campaign/Construction/ReignGovernmentConstructionResolution.cs"
       ],
       "notes": "Updated participation/hearing policy takes precedence over legacy per-method hearing buttons and simple member-headcount claims."
     },
@@ -181,11 +181,11 @@
       "sources": [
         "docs/REIGN_PLAYER_GUIDE.md",
         "docs/agent/RULER_JUDGMENTS.md",
-        "Reign/src/Modules/Characters/Campaign/ReignDuelModePolicy.cs",
-        "Reign/src/Modules/Characters/Campaign/ReignDuelCombatPatches.cs",
+        "Reign/src/Modules/Characters/Campaign/Duels/ReignDuelModePolicy.cs",
+        "Reign/src/Modules/Characters/Campaign/Duels/ReignDuelCombatPatches.cs",
         "Reign/src/Modules/WorldSimulation/Arrests/ReignArrestCampaignBehavior.cs",
         "Reign/src/Modules/Rebellion/Campaign/ReignRebellionCampaignBehavior.cs",
-        "Reign/src/Modules/WorldSimulation/World/ReignSurrenderService.cs"
+        "Reign/src/Modules/WorldSimulation/World/Negotiation/ReignSurrenderService.cs"
       ]
     },
     "economy-and-survival": {
@@ -195,15 +195,15 @@
         "docs/agent/testing/WAR_ECONOMY.md",
         "Reign/src/Modules/WorldSimulation/Economy/ReignWarEconomyPolicy.cs",
         "Reign/src/Modules/WorldSimulation/Economy/ReignWarEconomyTransactions.cs",
-        "Reign/src/Modules/WorldSimulation/Economy/ReignWarEconomyFoodMarket.cs",
+        "Reign/src/Modules/WorldSimulation/Economy/Trade/ReignWarEconomyFoodMarket.cs",
         "Reign/src/Modules/WorldSimulation/Economy/ReignWarEconomyTariffs.cs",
         "Reign/src/Modules/WorldSimulation/Economy/ReignWarEconomyNaval.cs",
-        "Reign/src/Modules/WorldSimulation/Economy/ReignMilitaryReadiness.cs",
+        "Reign/src/Modules/WorldSimulation/Economy/Military/ReignMilitaryReadiness.cs",
         "Reign/src/Modules/WorldSimulation/Economy/ReignEconomyModels.cs",
-        "Reign/src/Modules/WorldSimulation/Economy/ReignMedicalDischarge.cs",
-        "Reign/src/Modules/WorldSimulation/Economy/ReignMedicalDischargePolicy.cs",
+        "Reign/src/Modules/WorldSimulation/Economy/Military/ReignMedicalDischarge.cs",
+        "Reign/src/Modules/WorldSimulation/Economy/Military/ReignMedicalDischargePolicy.cs",
         "ReignServer/shared/Reign.Core.Contracts/Economy/WarEconomyOptions.cs",
-        "ReignServer/src/Modules/Platform/WarEconomyOptions.cs"
+        "ReignServer/src/Modules/Platform/Settings/WarEconomyOptions.cs"
       ],
       "notes": "Active balance work; prose deliberately omits unstable numeric tuning. Current source and acceptance limits retained."
     },
@@ -212,8 +212,8 @@
         "docs/REIGN_PLAYER_GUIDE.md",
         "docs/agent/RULER_JUDGMENTS.md",
         "Reign/src/Modules/WorldSimulation/Runtime/ReignCalendarPatches.cs",
-        "Reign/src/Modules/Characters/Campaign/ReignNativeStartingAgeCampaignBehavior.cs",
-        "Reign/src/Modules/Characters/Campaign/ReignStartingChildrenCampaignBehavior.cs",
+        "Reign/src/Modules/Characters/Campaign/Family/ReignNativeStartingAgeCampaignBehavior.cs",
+        "Reign/src/Modules/Characters/Campaign/Family/ReignStartingChildrenCampaignBehavior.cs",
         "Reign/src/Modules/WorldSimulation/News/ReignNewsCampaignBehavior.cs",
         "Reign/src/Modules/KingdomEvents/Campaign/ReignKingdomEventsCampaignBehavior.cs"
       ]
@@ -249,10 +249,10 @@
         "Reign/src/Modules/Persistence/Campaign/ReignSaveSyncCampaignBehavior.cs",
         "Reign/src/Modules/Persistence/Integration/ReignSaveSyncDeletionPatch.cs",
         "AGENTS.md",
-        "ReignServer/src/Modules/Persistence/CampaignBackups.cs",
+        "ReignServer/src/Modules/Persistence/Backups/CampaignBackups.cs",
         "ReignServer/ui/index.html",
-        "ReignServer/src/Modules/Persistence/SaveSync.Calendar.cs",
-        "ReignServer/src/Modules/Persistence/SaveSync.Recovery.cs"
+        "ReignServer/src/Modules/Persistence/SaveSync/SaveSync.Calendar.cs",
+        "ReignServer/src/Modules/Persistence/SaveSync/SaveSync.Recovery.cs"
       ]
     },
     "settings-and-the-control-center": {
@@ -263,7 +263,7 @@
         "docs/agent/REIGN_XP_REWARDS.md",
         "docs/agent/PLAYER_ATTENTION_AND_APPROACHES.md",
         "docs/agent/NPC_LIVES_AND_STORYLINES_PLAN.md",
-        "ReignServer/src/Modules/Platform/WarEconomyOptions.cs",
+        "ReignServer/src/Modules/Platform/Settings/WarEconomyOptions.cs",
         "docs/agent/testing/DIALOGUE_AND_PROVIDERS.md",
         "ReignServer/ui/index.html"
       ]

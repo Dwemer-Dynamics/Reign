@@ -145,7 +145,7 @@ def main():
     assert "IsCampaignShortcutPressed(InputKey.M)" in correspondence_source
     party_source=(root/"Reign/src/Modules/Dialogue/UI/ReignPartyChatScreenManager.cs").read_text(encoding="utf-8")
     assert "IsCampaignShortcutPressed(InputKey.P)" in party_source
-    duel_source = (root / "Reign/src/Modules/Characters/Campaign/ReignDuelMissionBehavior.cs").read_text(encoding="utf-8")
+    duel_source = (root / "Reign/src/Modules/Characters/Campaign/Duels/ReignDuelMissionBehavior.cs").read_text(encoding="utf-8")
     assert "InputKey.Tab" in duel_source and "IsTrainingTogether(CombatMode)" in duel_source
     assert "only through a qualifying intimate event" in manual
     assert len(config["aliases"]) >= 90

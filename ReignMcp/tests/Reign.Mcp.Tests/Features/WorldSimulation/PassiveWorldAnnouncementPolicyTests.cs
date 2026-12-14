@@ -53,8 +53,8 @@ public sealed class PassiveWorldAnnouncementPolicyTests
     public void EveryAcknowledgmentPathAndRecoveryCarryTheSameOptInChoice()
     {
         string root = TestOptions.FindWorkspace();
-        string host = TestSourceLocator.PartialTypeSourceText(Path.Combine(root, "Reign/src/Modules/WorldSimulation/Campaign/ReignLiveInteractionTestHost.cs"));
-        string advance = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/WorldSimulation/Campaign/ReignLiveInteractionPassiveWorldHost.cs"));
+        string host = TestSourceLocator.PartialTypeSourceText(Path.Combine(root, "Reign/src/Modules/WorldSimulation/Campaign/Testing/ReignLiveInteractionTestHost.cs"));
+        string advance = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/WorldSimulation/Campaign/Testing/ReignLiveInteractionPassiveWorldHost.cs"));
         string controller = File.ReadAllText(Path.Combine(root, "ReignServer/tests/ReignLiveTest/Features/WorldSimulation/PassiveWorldControl.cs"));
         string mcp = File.ReadAllText(Path.Combine(root, "ReignMcp/src/Reign.Mcp.Server/Modules/Platform/CampaignTestTools.cs"));
         Assert.Contains("out string eventId, _observeGovernmentNews", host);
@@ -83,7 +83,7 @@ public sealed class PassiveWorldAnnouncementPolicyTests
         string screen = File.ReadAllText(Path.Combine(root,
             "Reign/src/Modules/Diplomacy/UI/ReignDiplomacyAnnouncementScreenManager.cs"));
         string host = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/WorldSimulation/Campaign/ReignLiveInteractionPassiveWorldHost.cs"));
+            "Reign/src/Modules/WorldSimulation/Campaign/Testing/ReignLiveInteractionPassiveWorldHost.cs"));
         int acknowledge = screen.IndexOf("public static bool TryAcknowledgeForLiveHarness", StringComparison.Ordinal);
         int preservePause = screen.IndexOf("KeepCampaignPausedForLiveHarness();", acknowledge, StringComparison.Ordinal);
         int preserveNews = screen.IndexOf("PassiveWorldAnnouncementPolicy.ShouldAcknowledge", acknowledge, StringComparison.Ordinal);
@@ -108,7 +108,7 @@ public sealed class PassiveWorldAnnouncementPolicyTests
     public void GovernmentInspectionClosePreservesMapOriginWithoutInventingATown()
     {
         string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(),
-            "Reign/src/Modules/WorldSimulation/Campaign/ReignLiveInteractionUiCalibrationHost.cs"));
+            "Reign/src/Modules/WorldSimulation/Campaign/Testing/ReignLiveInteractionUiCalibrationHost.cs"));
         int map = source.IndexOf("if (_uiCalibrationOpenedFromMap)", StringComparison.Ordinal);
         int settlement = source.IndexOf("PreserveCalibrationClock(RestoreSettlementMenuAfterCalibration)", map, StringComparison.Ordinal);
         Assert.True(map >= 0 && settlement > map);

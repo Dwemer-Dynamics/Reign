@@ -1,6 +1,6 @@
 param([Parameter(Mandatory)][string]$Workspace)
 $ErrorActionPreference = 'Stop'
-$integration = Join-Path $Workspace 'Reign/src/Modules/Platform/Integration'
+$integration = Join-Path $Workspace 'Reign/src/Modules/Platform/Integration/Network'
 $contracts = Join-Path $Workspace 'ReignServer/shared/Reign.Core.Contracts/Platform'
 $probe = @'
 using System;
@@ -406,6 +406,7 @@ $probeFile = Join-Path ([IO.Path]::GetTempPath()) ('ReignClientTransport-' + [Gu
 try {
     [IO.File]::WriteAllText($probeFile, $probe)
     $sources = @($probeFile, (Join-Path $integration 'ReignHttpTransport.cs'),
+        (Join-Path $integration 'DialoguePreview.cs'),
         (Join-Path $integration 'ReignServerEndpoint.cs'), (Join-Path $integration 'ReignJsonHttpContent.cs'),
         (Join-Path $contracts 'ReignProtocolHandler.cs'))
     $references = @((Get-ChildItem -LiteralPath (Join-Path $PSHOME 'ref') -Filter '*.dll').FullName)

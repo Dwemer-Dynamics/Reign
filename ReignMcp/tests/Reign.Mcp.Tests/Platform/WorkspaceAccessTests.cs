@@ -10,7 +10,7 @@ public sealed class WorkspaceAccessTests
         var service = NewService();
 
         var document = service.ReadSource(
-            Path.Combine("ReignServer", "src", "Modules", "WorldSimulation", "WorldTest.cs"),
+            Path.Combine("ReignServer", "src", "Modules", "WorldSimulation", "WorldTesting", "WorldTest.cs"),
             1,
             20);
         var search = service.Search(

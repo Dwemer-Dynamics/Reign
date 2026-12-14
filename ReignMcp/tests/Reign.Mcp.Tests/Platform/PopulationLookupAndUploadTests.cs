@@ -17,14 +17,14 @@ public sealed class PopulationLookupAndUploadTests
         Assert.Contains("Select(BuildDirectorHero)",capture);
         Assert.DoesNotContain("BuildRelationshipPresenceGroups(",capture);
         Assert.DoesNotContain("participants.Select",capture);
-        string server=File.ReadAllText(Path.Combine(root,"ReignServer/src/Modules/Relationships/ArrangedMarriage.cs"));
+        string server=File.ReadAllText(Path.Combine(root,"ReignServer/src/Modules/Relationships/Family/ArrangedMarriage.cs"));
         start=server.IndexOf("private static Dictionary<string,object> ProcessArrangedMarriageSystem",StringComparison.Ordinal);
         string processor=server[start..server.IndexOf("private static double ReservedMarriageGold",start,StringComparison.Ordinal)];
         string compact=System.Text.RegularExpressions.Regex.Replace(processor,@"\s+","");
         foreach(string field in new[]{"heroes","presenceGroups","nativeRelations"})
             Assert.DoesNotContain("ReadDictionaryList(payload,\""+field+"\")",compact);
         Assert.Contains("compact_snapshot_mechanical_parity",server);
-        string lifecycle=TestSourceLocator.ServerFileGroupText(Path.Combine(root,"ReignServer/src/Modules/Relationships/RelationshipLifecycle.cs"));
+        string lifecycle=TestSourceLocator.ServerFileGroupText(Path.Combine(root,"ReignServer/src/Modules/Relationships/Lifecycle/RelationshipLifecycle.cs"));
         start=lifecycle.IndexOf("static List<Dictionary<string, object>> RunCurrentRelationshipSelfTests()",StringComparison.Ordinal);
         string active=lifecycle[start..lifecycle.IndexOf("private static void RunPreparedLifecycleWriteSelfTests",start,StringComparison.Ordinal)];
         Assert.Contains("results.AddRange(RunArrangedMarriageSelfTests());",active);

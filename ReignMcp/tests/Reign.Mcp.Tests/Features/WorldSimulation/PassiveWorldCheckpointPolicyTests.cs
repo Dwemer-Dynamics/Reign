@@ -129,7 +129,7 @@ public sealed class PassiveWorldCheckpointPolicyTests
     {
         string root = TestOptions.FindWorkspace();
         string characters = Path.Combine(root, "Reign/src/Modules/Characters/Campaign");
-        string travel = File.ReadAllText(Path.Combine(characters, "ReignNpcLivesTravel.cs"));
+        string travel = File.ReadAllText(Path.Combine(characters, "NpcLives", "ReignNpcLivesTravel.cs"));
         int predicate = travel.IndexOf("private static bool WeddingAttendanceNeedsRelease(", StringComparison.Ordinal);
         int count = travel.IndexOf("private int CountDueWeddingAttendanceReleases()", StringComparison.Ordinal);
         int refresh = travel.IndexOf("private void RefreshWeddingAttendance()", StringComparison.Ordinal);
@@ -151,7 +151,7 @@ public sealed class PassiveWorldCheckpointPolicyTests
         Assert.Contains(samePredicate, travel[refresh..restore], StringComparison.Ordinal);
         Assert.Contains("ReleaseWeddingGuest(row.Key, row.Value)", travel[refresh..restore], StringComparison.Ordinal);
 
-        string native = File.ReadAllText(Path.Combine(characters, "ReignNpcLivesBehavior.cs"));
+        string native = File.ReadAllText(Path.Combine(characters, "NpcLives", "ReignNpcLivesBehavior.cs"));
         Assert.Contains("""["dueNativeWeddingAttendanceRelease"] = sample.WeddingAttendanceReleases""", native,
             StringComparison.Ordinal);
         int readyCheck = native.IndexOf("if (!ready) return default;", StringComparison.Ordinal);
@@ -169,7 +169,7 @@ public sealed class PassiveWorldCheckpointPolicyTests
     {
         string root = TestOptions.FindWorkspace();
         string native = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/Characters/Campaign/ReignNpcLivesBehavior.cs"));
+            "Reign/src/Modules/Characters/Campaign/NpcLives/ReignNpcLivesBehavior.cs"));
         Assert.Equal("reign-npc-lives-checkpoint-v3", NpcLivesCheckpointPolicy.MeetingObservationSchema);
         Assert.Equal("reign-npc-lives-checkpoint-v4", NpcLivesCheckpointPolicy.Schema);
         Assert.Contains("meetingOnly ? NpcLivesCheckpointPolicy.MeetingObservationSchema : NpcLivesCheckpointPolicy.Schema",
@@ -180,7 +180,7 @@ public sealed class PassiveWorldCheckpointPolicyTests
         Assert.Contains("PassiveCheckpointTelemetry(sample, meetingOnly: true)", native, StringComparison.Ordinal);
         Assert.Contains("Blocker(NpcLivesCheckpointPolicy.Schema", native, StringComparison.Ordinal);
         string checkpoints = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/WorldSimulation/Campaign/ReignLiveInteractionTestHost.Checkpoints.cs"));
+            "Reign/src/Modules/WorldSimulation/Campaign/Testing/ReignLiveInteractionTestHost.Checkpoints.cs"));
         Assert.Contains("""["npcLivesSchema"] = NpcLivesCheckpointPolicy.MeetingObservationSchema""",
             checkpoints, StringComparison.Ordinal);
         Assert.Equal(NpcLivesCheckpointPolicy.TelemetryUnavailable, NpcLivesCheckpointPolicy.Blocker(
@@ -191,7 +191,7 @@ public sealed class PassiveWorldCheckpointPolicyTests
     public void OwnedNativeSaveRechecksAtTheFinalSubmissionBoundary()
     {
         string path = Path.Combine(TestOptions.FindWorkspace(),
-            "Reign/src/Modules/WorldSimulation/Campaign/ReignLiveInteractionTestHost.Checkpoints.cs");
+            "Reign/src/Modules/WorldSimulation/Campaign/Testing/ReignLiveInteractionTestHost.Checkpoints.cs");
         string source = File.ReadAllText(path);
         static int RequiredIndex(string text, string step)
         {

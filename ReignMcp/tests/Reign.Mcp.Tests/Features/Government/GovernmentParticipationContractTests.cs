@@ -74,7 +74,7 @@ public sealed class GovernmentParticipationContractTests
         Assert.DoesNotContain("SubmitBallot", source);
         Assert.DoesNotContain("_business.Add", source);
         string host = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/WorldSimulation/Campaign/ReignLiveInteractionStructuredActionHost.cs"));
+            "Reign/src/Modules/WorldSimulation/Campaign/Testing/ReignLiveInteractionStructuredActionHost.cs"));
         int route = host.IndexOf("else if (c.Value<string>(\"actionId\") == \"fixture.government_capital_visit\"", StringComparison.Ordinal);
         string routed = host[route..host.IndexOf("else throw new InvalidOperationException(\"Choose a registered", route, StringComparison.Ordinal)];
         Assert.Contains("recoveryCheckpointVerified", routed);
@@ -86,7 +86,7 @@ public sealed class GovernmentParticipationContractTests
     {
         string root = TestOptions.FindWorkspace();
         string campaign = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/Government/Campaign/ReignGovernmentPetitions.cs"));
+            "Reign/src/Modules/Government/Campaign/Sessions/ReignGovernmentPetitions.cs"));
         string local = campaign[campaign.IndexOf("string localPrefix =", StringComparison.Ordinal)..
             campaign.IndexOf("if (petition != null && petition.Consents.Any", StringComparison.Ordinal)];
         Assert.Contains("actor == Hero.MainHero && counterpart == actor", local);
@@ -115,7 +115,7 @@ public sealed class GovernmentParticipationContractTests
         string native = File.ReadAllText(Path.Combine(root,
             "Reign/src/Modules/Government/Testing/ReignGovernmentInGameTests.cs"));
         string model = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/Government/Campaign/ReignGovernmentEdictsModels.cs"));
+            "Reign/src/Modules/Government/Campaign/Decisions/ReignGovernmentEdictsModels.cs"));
         Assert.Contains("CalculateTownIncomeFromTariffs(settlement.OwnerClan, settlement.Town, false)", native);
         Assert.Contains("GetEffectiveConversionSpeedOfProduction(workshop, 1f, true)", native);
         Assert.Contains("settlement.OwnerClan != Hero.MainHero?.Clan", native);
@@ -148,7 +148,7 @@ public sealed class GovernmentParticipationContractTests
     {
         string root = TestOptions.FindWorkspace();
         string source = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/Government/Campaign/ReignGovernmentResolutions.cs"));
+            "Reign/src/Modules/Government/Campaign/Decisions/ReignGovernmentResolutions.cs"));
         Assert.Contains("SelectTownCrimeTargetId(fiefs.Where(x => x.Settlement.IsTown)", source);
         Assert.Contains("SelectTownCrimeTargetId(owned.Where(x => x.IsTown && x.Town != null)", source);
         Assert.DoesNotContain("Add(tags, \"low_security\", \"criminal_activity\"", source);
@@ -271,7 +271,7 @@ public sealed class GovernmentParticipationContractTests
     {
         string root = TestOptions.FindWorkspace();
         string sessions = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/Government/Campaign/ReignGovernmentSessions.cs"));
+            "Reign/src/Modules/Government/Campaign/Sessions/ReignGovernmentSessions.cs"));
         string view = File.ReadAllText(Path.Combine(root,
             "Reign/src/Modules/Government/UI/ViewModels/ReignGovernmentScreenVM.cs"));
         Assert.Contains("positions.Where(x => x.Value<bool?>(\"vacant\") == true)", sessions);
@@ -293,10 +293,10 @@ public sealed class GovernmentParticipationContractTests
         string root = TestOptions.FindWorkspace();
         string Read(string file) => File.ReadAllText(Path.Combine(root,
             "Reign/src/Modules/Government/Campaign/" + file + ".cs"));
-        Assert.Contains("CanPrepareSeasonalPrisonerTarget(kingdom, x)", Read("ReignGovernmentParticipationSessions"));
-        Assert.Contains("!CanPrepareSeasonalPrisonerTarget(kingdom, template)", Read("ReignGovernmentPetitions"));
-        Assert.Contains("HasRecordedSeasonalPrisonerTarget(resolution, template)", Read("ReignGovernmentBusinessAdapters"));
-        string resolutions = Read("ReignGovernmentResolutions");
+        Assert.Contains("CanPrepareSeasonalPrisonerTarget(kingdom, x)", Read("Sessions/ReignGovernmentParticipationSessions"));
+        Assert.Contains("!CanPrepareSeasonalPrisonerTarget(kingdom, template)", Read("Sessions/ReignGovernmentPetitions"));
+        Assert.Contains("HasRecordedSeasonalPrisonerTarget(resolution, template)", Read("Business/ReignGovernmentBusinessAdapters"));
+        string resolutions = Read("Decisions/ReignGovernmentResolutions");
         Assert.Contains("!HasRecordedSeasonalPrisonerTarget(record, template)", resolutions);
         Assert.Contains("closed without a failure penalty", resolutions);
         string native = File.ReadAllText(Path.Combine(root,
@@ -309,7 +309,7 @@ public sealed class GovernmentParticipationContractTests
     {
         string root = TestOptions.FindWorkspace();
         string behavior = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/Government/Campaign/ReignGovernmentParticipation.cs"));
+            "Reign/src/Modules/Government/Campaign/Sessions/ReignGovernmentParticipation.cs"));
         string campaign = File.ReadAllText(Path.Combine(root,
             "Reign/src/Modules/Government/Campaign/ReignGovernmentCampaignBehavior.cs"));
         string view = File.ReadAllText(Path.Combine(root,
@@ -372,7 +372,7 @@ public sealed class GovernmentParticipationContractTests
         Assert.Contains("CaptureGovernmentLoadFingerprintPhase(\"sync_loaded_before_prune\", true)", Read("Campaign/ReignGovernmentCampaignBehavior.cs"));
         Assert.Contains("CaptureGovernmentLoadFingerprintPhase(\"sync_loaded_after_prune\")", Read("Campaign/ReignGovernmentCampaignBehavior.cs"));
         Assert.Contains("CaptureGovernmentLoadFingerprintPhase(\"session_launched\")", Read("Campaign/ReignGovernmentCampaignBehavior.cs"));
-        Assert.Contains("CaptureGovernmentLoadFingerprintPhase(\"session_calendar_restored\")", Read("Campaign/ReignGovernmentSessions.cs"));
+        Assert.Contains("CaptureGovernmentLoadFingerprintPhase(\"session_calendar_restored\")", Read("Campaign/Sessions/ReignGovernmentSessions.cs"));
         using var catalog = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "reign.testing.json")));
         using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(root,
             "ReignServer/tests/ReignLiveTest/scenarios/government-system-manifest.json")));
@@ -400,7 +400,7 @@ public sealed class GovernmentParticipationContractTests
         Assert.DoesNotContain("dataStore.IsSaving || dataStore.IsLoading", sync);
         Assert.Contains("_meetings = RetainGovernmentMeetingHistory(_meetings);", campaign);
         string sessions = File.ReadAllText(Path.Combine(root,
-            "Reign/src/Modules/Government/Campaign/ReignGovernmentResolutions.cs"));
+            "Reign/src/Modules/Government/Campaign/Decisions/ReignGovernmentResolutions.cs"));
         Assert.Contains("RecordGovernmentMeeting(meeting);", sessions);
         Assert.DoesNotContain("_meetings.Add(meeting);", sessions);
         string native = File.ReadAllText(Path.Combine(root,
@@ -578,7 +578,7 @@ public sealed class GovernmentParticipationContractTests
         Assert.Contains(doc.Descendants("ImageWidget"), x => (string?)x.Attribute("Sprite") == "reign_government_v3_timeline"
             && (string?)x.Attribute("IsVisible") == "@HasPresentedMatter");
         string host = File.ReadAllText(Path.Combine(workspace,
-            "Reign/src/Modules/WorldSimulation/Campaign/ReignLiveInteractionUiCalibrationHost.cs"));
+            "Reign/src/Modules/WorldSimulation/Campaign/Testing/ReignLiveInteractionUiCalibrationHost.cs"));
         int governmentRoute = host.IndexOf("if (target == \"government\")", StringComparison.Ordinal);
         int courtGate = host.IndexOf("if (!court.IsRuleModeActive)", StringComparison.Ordinal);
         Assert.True(governmentRoute >= 0 && governmentRoute < courtGate,
@@ -695,7 +695,7 @@ public sealed class GovernmentParticipationContractTests
         string workspace = TestOptions.FindWorkspace();
         string Read(string name) => File.ReadAllText(Path.Combine(workspace,
             "Reign/src/Modules/Government/Campaign", name));
-        string sessions = Read("ReignGovernmentSessions.cs");
+        string sessions = Read("Sessions/ReignGovernmentSessions.cs");
         int start = sessions.IndexOf("internal void RestoreSessionCalendar()", StringComparison.Ordinal);
         int end = sessions.IndexOf("private string BusinessIntroductionSlot", start, StringComparison.Ordinal);
         Assert.True(start >= 0 && end > start);
@@ -704,7 +704,7 @@ public sealed class GovernmentParticipationContractTests
             < restore.IndexOf("RestoreParticipationSeats();", StringComparison.Ordinal));
         Assert.Contains("RestoreParticipationSeats();", restore);
 
-        string participation = Read("ReignGovernmentParticipation.cs");
+        string participation = Read("Sessions/ReignGovernmentParticipation.cs");
         Assert.Contains("IsEligibleKingdom(kingdom) && GetSeats(kingdom.StringId).Count > 0", participation);
         Assert.Contains("!_participation.Constituencies.Any(row => row.KingdomId == kingdom.StringId)", participation);
         Assert.Contains("ReconcileMembership(kingdom, state, false);", participation);
@@ -728,7 +728,7 @@ public sealed class GovernmentParticipationContractTests
         string view = File.ReadAllText(Path.Combine(workspace,
             "Reign/src/Modules/Dialogue/UI/ViewModels/ReignIndividualChatScreenVM.cs"));
         string host = TestSourceLocator.PartialTypeSourceText(Path.Combine(workspace,
-            "Reign/src/Modules/WorldSimulation/Campaign/ReignLiveInteractionTestHost.cs"));
+            "Reign/src/Modules/WorldSimulation/Campaign/Testing/ReignLiveInteractionTestHost.cs"));
         Assert.Contains("_presentationInitializationTask = InitializePresentationAsync();", view);
         Assert.Contains("await LoadHistoryAsync(opening: true)", view);
         Assert.Contains("if (HasAcceptedNpcInvitation && !_isFinalized)", view);

@@ -111,7 +111,7 @@ public sealed class TrainingYardRulesTests
         string widget = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "Portraits",
             "UI", "Widgets", "ReignPortraitWidget.cs"));
         string factory = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "Portraits",
-            "AIPortraits", "TextureFactory.cs"));
+            "AIPortraits", "Drivers", "TextureFactory.cs"));
 
         Assert.Contains("string.IsNullOrWhiteSpace(_portraitCacheKey) || !TextureFactory.Has(_portraitCacheKey)",
             widget, StringComparison.Ordinal);

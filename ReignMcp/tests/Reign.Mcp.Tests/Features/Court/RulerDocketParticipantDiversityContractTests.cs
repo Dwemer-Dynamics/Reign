@@ -7,7 +7,7 @@ public sealed class RulerDocketParticipantDiversityContractTests
     {
         string root = TestOptions.FindWorkspace();
         string fixture = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
-            "Court", "Campaign", "ReignNobleDocketInGameTests.cs"));
+            "Court", "Campaign", "Testing", "ReignNobleDocketInGameTests.cs"));
         string mcp = File.ReadAllText(TestSourceLocator.Unique(Path.Combine(root, "ReignMcp"),
             "TestingTools.Court.cs"));
 

@@ -127,7 +127,7 @@ public sealed class PregnancyContextTests
     {
         // Exercise the client method and active predicate with a counting substitute for the native roster.
         string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(),
-            "Reign/src/Modules/Characters/Campaign/ReignFamilyPregnancyContext.cs"));
+            "Reign/src/Modules/Characters/Campaign/Family/ReignFamilyPregnancyContext.cs"));
         string Slice(string from, string until)
         {
             int start = source.IndexOf(from, StringComparison.Ordinal);

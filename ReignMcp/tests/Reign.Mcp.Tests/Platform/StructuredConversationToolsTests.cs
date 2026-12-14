@@ -9,7 +9,7 @@ public sealed class StructuredConversationToolsTests
     [Fact] public void CompletedReplayUsesAuthoritativeSavedJournalAndNormalComposerAndSend()
     {
         var source = TestSourceLocator.PartialTypeSourceText(Path.Combine(TestOptions.FindWorkspace(), "Reign", "src", "Modules",
-            "WorldSimulation", "Campaign", "ReignLiveInteractionTestHost.cs"));
+            "WorldSimulation", "Campaign", "Testing", "ReignLiveInteractionTestHost.cs"));
         var start = source.IndexOf("var replayCandidate", StringComparison.Ordinal);
         var end = source.IndexOf("string composed", start, StringComparison.Ordinal);
         var preflight = source.Substring(start, end - start);

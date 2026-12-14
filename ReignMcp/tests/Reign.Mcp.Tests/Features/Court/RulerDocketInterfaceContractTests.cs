@@ -13,7 +13,7 @@ public sealed class RulerDocketInterfaceContractTests
         string manager = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "Court",
             "UI", "ReignCourtPetitionScreenManager.cs"));
         string host = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules",
-            "WorldSimulation", "Campaign", "ReignLiveInteractionUiCalibrationHost.cs"));
+            "WorldSimulation", "Campaign", "Testing", "ReignLiveInteractionUiCalibrationHost.cs"));
 
         int closeStart = manager.IndexOf("internal static bool TryCloseAutomationAudience()",
             StringComparison.Ordinal);
@@ -132,7 +132,7 @@ public sealed class RulerDocketInterfaceContractTests
         string scroll = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "Court",
             "UI", "Widgets", "ReignDocketCardScrollPanel.cs"));
         string behavior = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "Court",
-            "Campaign", "ReignRulerDocketCampaignBehavior.cs"));
+            "Campaign", "Dockets", "ReignRulerDocketCampaignBehavior.cs"));
         string assetTool = File.ReadAllText(Path.Combine(root, "Reign", "artwork",
             "ui-modern-style-kit", "tools", "prepare_ruler_docket_interface_assets.py"));
         string deployUi = File.ReadAllText(Path.Combine(root, "Reign", "tools",
@@ -253,13 +253,13 @@ public sealed class RulerDocketInterfaceContractTests
         string sceneClient = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "Court",
             "Integration", "ReignRulerPetitionSceneClient.cs"));
         string domain = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "Court",
-            "Campaign", "ReignRulerDocketDomain.cs"));
+            "Campaign", "Dockets", "ReignRulerDocketDomain.cs"));
         string client = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "Court",
             "Integration", "ReignCourtServerClient.cs"));
         string server = File.ReadAllText(Path.Combine(root, "ReignServer", "src", "Modules", "Court",
-            "RulerDocketDialogue.cs")) + Environment.NewLine + TestSourceLocator.ServerModuleDataText(root, "Court");
+            "Council", "RulerDocketDialogue.cs")) + Environment.NewLine + TestSourceLocator.ServerModuleDataText(root, "Court");
         string normalClient = TestSourceLocator.PartialTypeText(Path.Combine(root, "Reign", "src", "Modules", "Platform",
-            "Integration", "ReignServerClient.cs"));
+            "Integration", "Requests", "ReignServerClient.cs"));
         string normalServer = TestSourceLocator.ServerProgramText(root);
         string textureFactory = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "Portraits",
             "UI", "EventArt", "ReignEventArtTextureFactory.cs"));
@@ -402,13 +402,13 @@ public sealed class RulerDocketInterfaceContractTests
         string manager = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "Court",
             "UI", "ReignCourtPetitionScreenManager.cs"));
         string nobleBehavior = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "Court",
-            "Campaign", "ReignNobleDocketCampaignBehavior.cs"));
+            "Campaign", "Dockets", "ReignNobleDocketCampaignBehavior.cs"));
         string screen = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "Court",
             "UI", "ViewModels", "ReignCourtScreenVM.cs"));
         string reputation = File.ReadAllText(Path.Combine(root, "ReignServer", "src", "Modules",
-            "Reputation", "CourtSocialReputation.cs"));
+            "Reputation", "Standing", "CourtSocialReputation.cs"));
         string dialogue = File.ReadAllText(Path.Combine(root, "ReignServer", "src", "Modules",
-            "Court", "RulerDocketDialogue.cs"));
+            "Court", "Council", "RulerDocketDialogue.cs"));
         string server = TestSourceLocator.ServerProgramText(root);
 
         Assert.Contains("TryActivateNobleMatter", manager, StringComparison.Ordinal);
@@ -472,7 +472,7 @@ public sealed class RulerDocketInterfaceContractTests
         string screen = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "Court",
             "UI", "ViewModels", "ReignCourtScreenVM.cs"));
         string behavior = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "Court",
-            "Campaign", "ReignRulerDocketCampaignBehavior.cs"));
+            "Campaign", "Dockets", "ReignRulerDocketCampaignBehavior.cs"));
 
         int proclamation = xml.IndexOf("Command.Click=\"ExecuteRoyalProclamation\"",
             StringComparison.Ordinal);
@@ -503,7 +503,7 @@ public sealed class RulerDocketInterfaceContractTests
     {
         string root = TestOptions.FindWorkspace();
         string fixture = File.ReadAllText(Path.Combine(root, "Reign", "src", "Modules", "Court",
-            "Campaign", "ReignRulerDocketInGameTests.cs"));
+            "Campaign", "Testing", "ReignRulerDocketInGameTests.cs"));
 
         Assert.Contains("state.SettlementSamples.RemoveAll(x => x.Day >= day - 3", fixture,
             StringComparison.Ordinal);

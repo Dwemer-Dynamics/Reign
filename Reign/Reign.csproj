@@ -1,5 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <!-- Runtime assets are explicit. Avoid scanning the entire checkout for unused None items. -->
+    <EnableDefaultNoneItems>false</EnableDefaultNoneItems>
     <TargetFramework>net472</TargetFramework>
     <AssemblyName>Reign</AssemblyName>
     <RootNamespace>Reign.Client</RootNamespace>

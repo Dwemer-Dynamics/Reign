@@ -51,7 +51,7 @@ public sealed class ReignProjectCatalogTests
     public void OrdinaryCourtChangeKeepsItsRelevantChecksWithoutTheFullSuite()
     {
         var plan = Catalog().CreatePlan("changed", "Release", false,
-            "ReignServer/src/Modules/Court/CourtSystem.cs");
+            "ReignServer/src/Modules/Court/Administration/CourtSystem.cs");
 
         Assert.Equal("targeted", plan.VerificationTier);
         Assert.All(plan.VerificationOperations, x => Assert.Equal("court", x.ModuleId));
@@ -155,25 +155,25 @@ public sealed class ReignProjectCatalogTests
     [InlineData("ReignServer/shared/Reign.Core.Contracts/ReignRelationshipBaselinePolicy.cs", 1, "core", "domain", "core-contracts")]
     [InlineData("ReignServer/src/Modules/Persistence/Data/DatabaseParameterExtensions.cs", 2, "persistence", "server", "server")]
     [InlineData("Reign/src/Modules/Persistence/Campaign/ReignSaveSyncCampaignBehavior.cs", 2, "persistence", "bannerlord", "client")]
-    [InlineData("ReignServer/src/Modules/Characters/CharacterTraits.cs", 2, "characters", "server", "server")]
+    [InlineData("ReignServer/src/Modules/Characters/Traits/CharacterTraits.cs", 2, "characters", "server", "server")]
     [InlineData("Reign/src/Modules/Characters/Family/ReignConceptionRecord.cs", 2, "characters", "bannerlord", "client")]
     [InlineData("ReignServer/shared/Reign.Relationships/RelationshipCompatibilityPolicy.cs", 1, "relationships", "domain", "relationships")]
-    [InlineData("ReignServer/src/Modules/Relationships/Relationships.cs", 2, "relationships", "server", "server")]
+    [InlineData("ReignServer/src/Modules/Relationships/State/Relationships.cs", 2, "relationships", "server", "server")]
     [InlineData("Reign/src/Modules/Relationships/Campaign/ReignRelationshipCampaignBehavior.cs", 2, "relationships", "bannerlord", "client")]
-    [InlineData("ReignServer/src/Modules/Reputation/SocialReputation.cs", 2, "reputation", "server", "server")]
-    [InlineData("ReignServer/src/Modules/Dialogue/Conversation/MotiveAwareConversation.cs", 2, "dialogue", "server", "server")]
+    [InlineData("ReignServer/src/Modules/Reputation/Social/SocialReputation.cs", 2, "reputation", "server", "server")]
+    [InlineData("ReignServer/src/Modules/Dialogue/Conversation/Agency/MotiveAwareConversation.cs", 2, "dialogue", "server", "server")]
     [InlineData("Reign/src/Modules/Dialogue/Runtime/ReignConversationEligibility.cs", 2, "dialogue", "bannerlord", "client")]
     [InlineData("ReignServer/tests/ReignLiveTest/Features/Dialogue/QualificationRunner.cs", 2, "dialogue", "harness", "live-test")]
-    [InlineData("ReignServer/src/Modules/Diplomacy/WorldDiplomacyDirector.cs", 2, "diplomacy", "server", "server")]
-    [InlineData("ReignServer/src/Modules/Court/CourtSystem.cs", 2, "court", "server", "server")]
-    [InlineData("ReignServer/src/Modules/Spymaster/SpymasterSystem.cs", 2, "spymaster", "server", "server")]
+    [InlineData("ReignServer/src/Modules/Diplomacy/World/WorldDiplomacyDirector.cs", 2, "diplomacy", "server", "server")]
+    [InlineData("ReignServer/src/Modules/Court/Administration/CourtSystem.cs", 2, "court", "server", "server")]
+    [InlineData("ReignServer/src/Modules/Spymaster/Intelligence/SpymasterSystem.cs", 2, "spymaster", "server", "server")]
     [InlineData("Reign/src/Modules/Spymaster/Campaign/ReignSpymasterCampaignBehavior.cs", 2, "spymaster", "bannerlord", "client")]
     [InlineData("ReignMcp/tests/Reign.Mcp.Tests/Features/Spymaster/SpymasterOrganicScenarioContractTests.cs", 2, "spymaster", "mcp", "mcp-tests")]
     [InlineData("Reign/src/Modules/KingdomEvents/Campaign/ReignKingdomEventsCampaignBehavior.cs", 2, "kingdom-events", "bannerlord", "client")]
-    [InlineData("ReignServer/src/Modules/Rebellion/RebellionDirector.cs", 2, "rebellion", "server", "server")]
-    [InlineData("ReignServer/src/Modules/WorldSimulation/WorldTest.cs", 2, "world-simulation", "server", "server")]
-    [InlineData("ReignServer/src/Modules/Portraits/PortraitGeneration.cs", 2, "portraits", "server", "server")]
-    [InlineData("Reign/src/Modules/UI/ReignRuntimeSpriteSheets.cs", 2, "ui", "bannerlord", "client")]
+    [InlineData("ReignServer/src/Modules/Rebellion/Director/RebellionDirector.cs", 2, "rebellion", "server", "server")]
+    [InlineData("ReignServer/src/Modules/WorldSimulation/WorldTesting/WorldTest.cs", 2, "world-simulation", "server", "server")]
+    [InlineData("ReignServer/src/Modules/Portraits/Generation/PortraitGeneration.cs", 2, "portraits", "server", "server")]
+    [InlineData("Reign/src/Modules/UI/Rendering/ReignRuntimeSpriteSheets.cs", 2, "ui", "bannerlord", "client")]
     [InlineData("ReignMcp/src/Reign.Mcp.Server/Modules/Platform/ReignApiClient.cs", 2, "platform", "mcp", "mcp")]
     [InlineData("BannerlordEditorMcp/src/Bannerlord.EditorBridge/EditorBridgeController.cs", 2, "bannerlord-editor", "tooling", "bannerlordeditormcp-src-bannerlord-editorbridge-bannerlord-editorbridge-csproj")]
     public void EveryRepresentativeModuleFacetRoutesNarrowly(
@@ -239,7 +239,7 @@ public sealed class ReignProjectCatalogTests
     public void MultipleModuleChangeEscalatesToTierThree()
     {
         var plan = Catalog().CreatePlan("changed", "Release", false,
-            "ReignServer/src/Modules/Relationships/Relationships.cs;ReignServer/src/Modules/Reputation/SocialReputation.cs");
+            "ReignServer/src/Modules/Relationships/State/Relationships.cs;ReignServer/src/Modules/Reputation/Social/SocialReputation.cs");
 
         Assert.Equal(3, plan.SelectedTier);
         Assert.Contains(plan.SelectionReasons, value => value.Contains("boundary", StringComparison.OrdinalIgnoreCase));
