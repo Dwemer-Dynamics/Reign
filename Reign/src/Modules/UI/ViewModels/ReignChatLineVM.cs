@@ -1,5 +1,7 @@
 using System;
 using System.Text;
+using System.Threading.Tasks;
+using Reign.Client.Platform.Integration;
 using TaleWorlds.Library;
 
 namespace Reign.Client.UI.ViewModels
@@ -31,6 +33,35 @@ namespace Reign.Client.UI.ViewModels
             OnPropertyChanged(nameof(SceneImageId)); OnPropertyChanged(nameof(HasSceneImage));
             OnPropertyChanged(nameof(SceneCaptionTop));
             OnPropertyChanged(nameof(SceneCompactCaptionTop));
+        }
+
+        // A temporary system line never carries an NPC exchange ID or an insertion
+        // receipt. Only the caller's existing final path can publish an NPC turn.
+        internal static async Task<T> WithPreviewAsync<T>(Func<Task<T>> request, Func<bool> current,
+            MBBindingList<ReignChatLineVM> lines, Func<string> speaker, Action scroll, bool enabled, bool inlineSpeaker = false)
+        {
+            if (!enabled || current == null) return await request().ConfigureAwait(false);
+            ReignChatLineVM pending = null;
+            DialoguePreview.Observers.Add(current, () => ReignMainThread.InvokeAsync(() =>
+            {
+                if (pending != null || !current()) return;
+                // Party chat renders system lines without the speaker widget.
+                string caption = speaker();
+                const string text = "…";
+                pending = new ReignChatLineVM(caption, inlineSpeaker ? caption + "\n" + text : text, "system");
+                lines.Add(pending);
+                scroll();
+            }));
+            try { return await request().ConfigureAwait(false); }
+            finally
+            {
+                DialoguePreview.Observers.Remove(current);
+                if (pending != null)
+                {
+                    try { await ReignMainThread.InvokeAsync(() => { lines.Remove(pending); }).ConfigureAwait(false); }
+                    catch (OperationCanceledException) { } // The owning screen was torn down.
+                }
+            }
         }
 
         public ReignChatLineVM(string speaker, string text, string role)

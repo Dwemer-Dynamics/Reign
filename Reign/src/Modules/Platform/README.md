@@ -4,11 +4,15 @@ Mod entry point and shared runtime. `SubModule.cs` (behaviour and Harmony regist
 
 > Generated from the source tree on 2026-11-17 and checked by hand. `reign.modules.json` stays authoritative for ownership and validation routing; `docs/agent/ARCHITECTURE.md` describes the current structure and its direction.
 
+The HTTP transport passes opted-in chat streams to [DialoguePreview](Integration/DialoguePreview.cs).
+The observer receives an activity signal with no model text. It belongs to one current request and
+is removed when that turn ends. Normal JSON responses continue through the standard body reader.
+
 ## Layout
 
 | Folder | C# files |
 |---|---|
-| `Integration` | 15 |
+| `Integration` | 25 |
 | `Compatibility` | 5 |
 | `Campaign` | 2 |
 | `Runtime` | 2 |

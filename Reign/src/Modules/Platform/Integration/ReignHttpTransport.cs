@@ -323,7 +323,7 @@ namespace Reign.Client.Platform.Integration
             (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
             && uri.Query.Length == 0 && uri.Fragment.Length == 0;
 
-        private static async Task<string> ReadBodyAsync(HttpResponseMessage response)
+        internal static async Task<string> ReadBodyAsync(HttpResponseMessage response)
         {
             if (response.Content == null) return string.Empty;
             try { return await response.Content.ReadAsStringAsync().ConfigureAwait(false); }
@@ -533,12 +533,20 @@ namespace Reign.Client.Platform.Integration
                             throw new OperationCanceledException("Request belongs to a previous loaded save after encoding.");
                         await EnsureRequestOwnerAsync(requestOwner, "transport dispatch", requestScope).ConfigureAwait(false);
                         request.Content = content;
+                        Func<Task> preview = null;
+                        if (requestOwner != null && (route == "/dialogue/respond" || route == "/party-chat/respond") && DialoguePreview.Observers.TryGetValue(requestOwner, out preview))
+                            request.Headers.TryAddWithoutValidation("X-Reign-Dialogue-Preview", "1");
                         try
                         {
+                            var dispatchTime = timer.Elapsed;
                             using (HttpResponseMessage response = await attempt.SendAsync(routeClient, request,
                                 HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false))
                             {
-                                string body = await ReadBodyAsync(response).ConfigureAwait(false);
+                                TimeSpan remaining = routeClient.Timeout == Timeout.InfiniteTimeSpan
+                                    ? Timeout.InfiniteTimeSpan : routeClient.Timeout - (timer.Elapsed - dispatchTime);
+                                if (routeClient.Timeout != Timeout.InfiniteTimeSpan && remaining <= TimeSpan.Zero)
+                                    throw new OperationCanceledException("Reign response timed out.");
+                                string body = await DialoguePreview.ReadAsync(response, preview, remaining).ConfigureAwait(false);
                                 timer.Stop();
                                 // Successful empty control-plane polls are intentionally quiet.
                                 if (!IsHighFrequencyControlRoute(route)

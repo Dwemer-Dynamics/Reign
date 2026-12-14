@@ -993,7 +993,7 @@ namespace Reign.Client.Dialogue.UI
                             effectiveCorrelationBase)
                         ? string.Empty
                         : effectiveCorrelationBase + "-s" + (auditSceneIndex + 1) + "-t" + (auditTurnIndex + 1) + "-npc-" + speaker.StringId;
-                    ReignPartyChatReply reply = await ReignServerClient.RequestPartyChatResponseAsync(
+                    ReignPartyChatReply reply = await ReignChatLineVM.WithPreviewAsync(() => ReignServerClient.RequestPartyChatResponseAsync(
                         _session,
                         speaker,
                         activeHeroes,
@@ -1010,7 +1010,9 @@ namespace Reign.Client.Dialogue.UI
                         capture.FamilyScenePlanJson,
                         capture.HomeVenue,
                         speakingFloor, speaker.StringId == actionDraft?.NpcId ? actionDraft : null,
-                        turnCurrent).ConfigureAwait(false);
+                        turnCurrent), turnCurrent, ChatLines, () => capture.Name ?? "NPC", () => ChatScrollVersion++,
+                        !castleOpening && !openingTurn && !waitForNpcs && string.IsNullOrEmpty(auditRunId),
+                        inlineSpeaker: true).ConfigureAwait(false);
                     if (string.IsNullOrEmpty(reply.SpeakerName)) reply.SpeakerName = capture.Name ?? string.Empty;
                     batchResult.Replies.Add(reply);
 
