@@ -371,7 +371,10 @@ namespace Reign.Client.Platform.Integration
                         if (!response.IsSuccessStatusCode)
                             throw HttpRejection(HttpMethod.Get, route, response, body, attempt);
 
-                        return RecordResponseOrigin(route, baseUrl, url, response, ParseResponse(HttpMethod.Get, route, body, attempt));
+                        JObject parsed = ParseResponse(HttpMethod.Get, route, body, attempt);
+                        if (route == "/health" && response.RequestMessage?.RequestUri?.AbsoluteUri == new Uri(url).AbsoluteUri)
+                            DialoguePreview.ObserveHealth(PinnableOrigin(baseUrl), parsed);
+                        return RecordResponseOrigin(route, baseUrl, url, response, parsed);
                     }
                 }, () => ReignServerEndpoint.ReportTransportFailure(probeClaim)).ConfigureAwait(false);
             }
@@ -482,7 +485,9 @@ namespace Reign.Client.Platform.Integration
                         throw new InvalidOperationException("The pinned terminal report response came from a different endpoint.");
                     if (!response.IsSuccessStatusCode)
                         throw new PinnedHttpRefusalException((int)response.StatusCode);
-                    return JObject.Parse(await response.Content.ReadAsStringAsync().ConfigureAwait(false));
+                    JObject parsed = JObject.Parse(await response.Content.ReadAsStringAsync().ConfigureAwait(false));
+                    if (pathAndQuery == "/health" && payload == null) DialoguePreview.ObserveHealth(origin, parsed);
+                    return parsed;
                 }
             }
         }
@@ -534,7 +539,9 @@ namespace Reign.Client.Platform.Integration
                         await EnsureRequestOwnerAsync(requestOwner, "transport dispatch", requestScope).ConfigureAwait(false);
                         request.Content = content;
                         Func<Task> preview = null;
-                        if (requestOwner != null && (route == "/dialogue/respond" || route == "/party-chat/respond") && DialoguePreview.Observers.TryGetValue(requestOwner, out preview))
+                        if (requestOwner != null && (route == "/dialogue/respond" || route == "/party-chat/respond")
+                            && DialoguePreview.CanOffer(PinnableOrigin(baseUrl))
+                            && DialoguePreview.Observers.TryGetValue(requestOwner, out preview))
                             request.Headers.TryAddWithoutValidation("X-Reign-Dialogue-Preview", "1");
                         try
                         {

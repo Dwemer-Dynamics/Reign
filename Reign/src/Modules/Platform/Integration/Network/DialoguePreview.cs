@@ -9,6 +9,33 @@ namespace Reign.Client.Platform.Integration
 {
     internal static class DialoguePreview
     {
+        // Reuse existing health checks. An unknown peer still gets the versioned offer
+        // and can simply return JSON. A negative result expires after an in-place upgrade.
+        private static readonly object CapabilityLock = new object();
+        private static string legacyEndpoint;
+        private static long legacyUntil;
+
+        internal static void ObserveHealth(string endpoint, JObject health)
+        {
+            if (string.IsNullOrEmpty(endpoint) || health?["service"]?.ToString() != "BannerlordReignServer") return;
+            lock (CapabilityLock)
+            {
+                if (health["dialoguePreviewVersion"]?.ToString() == "1")
+                {
+                    if (legacyEndpoint == endpoint) legacyEndpoint = null;
+                    return;
+                }
+                legacyEndpoint = endpoint;
+                legacyUntil = System.Diagnostics.Stopwatch.GetTimestamp() + 60L * System.Diagnostics.Stopwatch.Frequency;
+            }
+        }
+
+        internal static bool CanOffer(string endpoint)
+        {
+            lock (CapabilityLock)
+                return legacyEndpoint != endpoint || System.Diagnostics.Stopwatch.GetTimestamp() >= legacyUntil;
+        }
+
         // The existing local owner travels with exactly one turn, never on the wire.
         internal static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Func<bool>, Func<Task>> Observers =
             new System.Runtime.CompilerServices.ConditionalWeakTable<Func<bool>, Func<Task>>();
