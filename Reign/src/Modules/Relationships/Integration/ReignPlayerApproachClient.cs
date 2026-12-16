@@ -9,6 +9,7 @@ using TaleWorlds.CampaignSystem.Settlements;
 using Reign.Shared;
 using static Reign.Client.Platform.Integration.ReignServerClient;
 using Reign.Client.Characters.Integration;
+using Reign.Client.Dialogue.Integration;
 using Reign.Client.Platform.Integration;
 using Reign.Client.WorldSimulation.News;
 using Reign.Client.Platform.Runtime;
@@ -29,7 +30,11 @@ namespace Reign.Client.Relationships.Integration
         {
             Reign.Client.WorldSimulation.Economy.ReignWarEconomyOptions.EnsureLoaded();
             if (Platform.Settings.ReignSettings.Instance?.UseLocalServer == false)
-            { _approachOptionsConfirmed = false; return; }
+            {
+                if (_approachOptionsConfirmed) ReignSpeech.ApplyOptions(null);
+                _approachOptionsConfirmed = false;
+                return;
+            }
             _approachOptionsDelay = Math.Max(0, _approachOptionsDelay - dt);
             if (!_approachOptionsRefreshing && _approachOptionsDelay <= 0)
             { _approachOptionsRefreshing = true; _approachOptionsDelay = 5; _ = RefreshPlayerApproachOptionsAsync(); }
@@ -49,10 +54,16 @@ namespace Reign.Client.Relationships.Integration
                 var values = response["playerApproaches"] as JObject;
                 // Older servers have no approach preferences and retain enabled defaults.
                 var options = new PlayerApproachOptions(key => values?[key]?.Type != JTokenType.Boolean || values.Value<bool>(key));
-                await ReignMainThread.InvokeAsync(() => { _approachOptions = options; _approachOptionsConfirmed = true;
+                await ReignMainThread.InvokeAsync(() =>
+                {
+                    if (Platform.Settings.ReignSettings.Instance?.UseLocalServer == false) return;
+                    _approachOptions = options;
+                    _approachOptionsConfirmed = true;
+                    ReignSpeech.ApplyOptions(response["speech"] as JObject);
                     ReignNpcLivesClient.SetNpcLivesOptions(response["npcLives"] as JObject); ReignRulerClient.SetRulerOptions(response["rulers"] as JObject);
                     ReignNewsClient.SetNewsOptions(response["announcements"] as JObject);
-                    Reign.Client.WorldSimulation.Economy.ReignWarEconomyOptions.Apply(response["warEconomy"] as JObject); }).ConfigureAwait(false);
+                    Reign.Client.WorldSimulation.Economy.ReignWarEconomyOptions.Apply(response["warEconomy"] as JObject);
+                }).ConfigureAwait(false);
             }
             catch (Exception ex) { ReignLog.Warn("Approach options refresh failed; retaining confirmed preferences: " + ex.Message); }
             finally { await ReignMainThread.InvokeAsync(() => _approachOptionsRefreshing = false).ConfigureAwait(false); }

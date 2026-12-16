@@ -456,8 +456,10 @@ namespace Reign.Client.Platform.Integration
                     payload["auditSceneIndex"] = auditSceneIndex;
                     payload["auditTurnIndex"] = auditTurnIndex;
                 }
+                Stopwatch contextClock = Stopwatch.StartNew();
                 await EnsureRequestOwnerAsync(requestOwner, "party chat context selection").ConfigureAwait(false);
                 await AttachContextBundlesAsync(payload, "party_chat", speaker, activeHeroes ?? new List<Hero>()).ConfigureAwait(false);
+                contextClock.Stop();
                 PartyAgencySendOrigin.Value?.Invoke(payload);
                 Stopwatch timer = Stopwatch.StartNew();
                 JObject response = await ReignWandererClient.PostWandererConversationAsync("/party-chat/respond", payload, speaker, castleOpening ? string.Empty : playerText, actionDraft,
@@ -484,6 +486,7 @@ namespace Reign.Client.Platform.Integration
                 reply.ClientTotalMs = timer.ElapsedMilliseconds;
                 reply.TimingSummary = FormatTimingSummary(response["timing"] as JObject);
                 ReignLog.Info("HTTP /party-chat/respond hero=" + speaker.StringId
+                    + " contextMs=" + contextClock.ElapsedMilliseconds
                     + " clientMs=" + reply.ClientTotalMs
                     + " ok=" + reply.Ok
                     + " timing=" + reply.TimingSummary);
@@ -1014,11 +1017,13 @@ namespace Reign.Client.Platform.Integration
                 if (requestViewInsertionReceipt && !officialAmbassador) payload[IndividualViewInsertionOptInField] = IndividualViewInsertionSchema;
                 bool suppressRelationshipAssessment =
                     conversationContext?.Value<bool?>("suppressRelationshipAssessment") == true;
+                Stopwatch contextClock = Stopwatch.StartNew();
                 if (!officialAmbassador)
                 {
                     await EnsureRequestOwnerAsync(requestOwner, "context bundle selection").ConfigureAwait(false);
                     await AttachContextBundlesAsync(payload, "dialogue", hero, new List<Hero> { hero }).ConfigureAwait(false);
                 }
+                contextClock.Stop();
                 PartyAgencySendOrigin.Value?.Invoke(payload);
                 Stopwatch timer = Stopwatch.StartNew();
                 JObject response = await ReignWandererClient.PostWandererConversationAsync("/dialogue/respond", payload, hero, playerText, actionDraft, requestOwner).ConfigureAwait(false);
@@ -1071,6 +1076,7 @@ namespace Reign.Client.Platform.Integration
                 reply.ExchangeId = exchange?.Value<string>("exchangeId") ?? string.Empty;
                 reply.TurnIds = exchange?["turnIds"] as JArray ?? new JArray();
                 ReignLog.Info("HTTP /dialogue/respond hero=" + (payload.Value<string>("heroStringId") ?? string.Empty)
+                    + " contextMs=" + contextClock.ElapsedMilliseconds
                     + " clientMs=" + reply.ClientTotalMs
                     + " ok=" + reply.Ok
                     + " timing=" + reply.TimingSummary);

@@ -509,6 +509,11 @@ namespace Reign.Client.Dialogue.UI
 
                 IsBusy = true;
                 BusyText = "Preparing response...";
+                if (!_calibrationMode && !_isOfficialAmbassadorMode && string.IsNullOrWhiteSpace(auditRunId))
+                {
+                    Speech.Prepare();
+                    Speech.Warm(_hero);
+                }
                 owner = new ConversationRequestOwner(ReignServerClient.RequestFence.Capture(), Hero.MainHero,
                     new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously))
                     { EndsOnCloseRequest = endsOnCloseRequest };
@@ -693,7 +698,13 @@ namespace Reign.Client.Dialogue.UI
                             // The exact accepted line is inserted once; its insertion receipt
                             // is derived only from that raw line, never from status text.
                             AddChatLine(_hero?.Name?.ToString() ?? "NPC", reply.Text, "npc", viewExchange);
+                            ReignLog.Info("Dialogue visible channel=direct elapsedMs=" + timer.ElapsedMilliseconds);
                             if (!_isOfficialAmbassadorMode) AcknowledgeViewInsertion(owner, reply);
+                            if (!_isOfficialAmbassadorMode && !_calibrationMode && !_conversationFinishRequested &&
+                                string.IsNullOrWhiteSpace(auditRunId))
+                                Speech.Say(_hero, reply.Text, string.IsNullOrEmpty(viewExchange) ? correlationId : viewExchange,
+                                    reply.RawResponse?["privateAudienceHeroStringId"]?.ToString(),
+                                    reply.RawResponse?["participation"]?.ToString() ?? "speak");
                         }
                         foreach (string statusLine in statusLines) AddSystemLine(statusLine);
                         if (!string.IsNullOrWhiteSpace(reply.ActionShadowPreview) && ReignSettings.Instance?.DebugMessagesEnabled == true)
@@ -997,8 +1008,11 @@ namespace Reign.Client.Dialogue.UI
         {
         }
 
+        internal readonly ReignSpeech Speech = new ReignSpeech();
+
         public override void OnFinalize()
         {
+            Speech.Dispose();
             _recoveredDraftReview.Clear();
             _failedRecoveredInput = null;
             ReignActionBuilder.CloseFor(this);

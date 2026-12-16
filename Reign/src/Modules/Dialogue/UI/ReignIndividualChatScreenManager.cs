@@ -107,6 +107,7 @@ namespace Reign.Client.Dialogue.UI
 
         public static void ApplicationTick(float dt)
         {
+            _dataSource?.Speech.Tick(dt);
             if (!IsOpen)
             {
                 return;

@@ -86,6 +86,7 @@ namespace Reign.Client.Relationships.Campaign
         private readonly Queue<JObject> _nativeSyncReceipts = new Queue<JObject>();
         private bool _initializationProjectionAllowed;
         private int _directorActionPollInFlight;
+        private readonly Reign.Client.Platform.Integration.ReignHttpTransport.ActionCadence _directorCadence = new Reign.Client.Platform.Integration.ReignHttpTransport.ActionCadence();
         private long _lastDirectorActionPollUtcTicks;
         private static readonly long DirectorActionPollIntervalTicks =
             TimeSpan.FromSeconds(1d).Ticks;
@@ -106,7 +107,9 @@ namespace Reign.Client.Relationships.Campaign
                 return;
             long now = DateTime.UtcNow.Ticks;
             long last = Interlocked.Read(ref _lastDirectorActionPollUtcTicks);
-            if (now - last < DirectorActionPollIntervalTicks) return;
+            if (Volatile.Read(ref _directorActionPollInFlight) != 0 ||
+                !_directorCadence.ShouldRead(now, last, DirectorActionPollIntervalTicks, CampaignTime.Now.ToHours,
+                    _pendingDirectorReceipts != null)) return;
             if (Interlocked.CompareExchange(ref _directorActionPollInFlight, 1, 0) != 0)
                 return;
             Interlocked.Exchange(ref _lastDirectorActionPollUtcTicks, now);
@@ -143,6 +146,7 @@ namespace Reign.Client.Relationships.Campaign
                 {
                     var poll = await ReignRelationshipDirectorClient.PollOwnedDirectorActionsAsync(
                         owner, () => Owns(owner)).ConfigureAwait(false);
+                    _directorCadence.Complete(poll.Actions.Count == 0);
                     if (poll.Actions.Count == 0) return;
                     batch = await ReignMainThread.InvokeAsync(() =>
                     {
