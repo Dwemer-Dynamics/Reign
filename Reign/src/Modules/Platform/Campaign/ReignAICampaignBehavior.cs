@@ -56,6 +56,7 @@ namespace Reign.Client.Platform.Campaign
         private ReignServerClient.RequestFence _treatyReviewOwner;
         private readonly HashSet<string> _retiredTreaties = new HashSet<string>(StringComparer.Ordinal);
         private bool _completedCampaignOrdersReconciled;
+        private readonly Reign.Client.Platform.Integration.ReignHttpTransport.ActionCadence _actionCadence = new Reign.Client.Platform.Integration.ReignHttpTransport.ActionCadence();
         private long _lastRealtimeActionPollUtcTicks;
         // Terminal action report v1 drain: one in-flight report per loaded owner fence,
         // elapsed-time backoff scoped to that same fence (cleared when the owner changes).
@@ -247,8 +248,9 @@ namespace Reign.Client.Platform.Campaign
             long nowTicks = System.DateTime.UtcNow.Ticks;
             long lastTicks = Interlocked.Read(
                 ref _lastRealtimeActionPollUtcTicks);
-            if (nowTicks - lastTicks >= RealtimeActionPollIntervalTicks
-                && !_serverActionPollInFlight && !ReignSaveSyncCoordinator.IsAlignmentPending)
+            if (!_serverActionPollInFlight && !ReignSaveSyncCoordinator.IsAlignmentPending
+                && ReignSettings.Instance?.UseLocalServer != false && ReignSettings.Instance?.ReceiveServerActionCommands != false
+                && _actionCadence.ShouldRead(nowTicks, lastTicks, RealtimeActionPollIntervalTicks, CampaignTime.Now.ToHours))
             {
                 Interlocked.Exchange(ref _lastRealtimeActionPollUtcTicks,
                     nowTicks);
@@ -784,6 +786,7 @@ namespace Reign.Client.Platform.Campaign
                 // Started on the game thread: this fence is the loaded owner of the poll.
                 var importFence = ReignServerClient.RequestFence.Capture();
                 List<ReignWorldActionRecord> actions = await ReignServerClient.FetchActionCommandsAsync(importFence).ConfigureAwait(false);
+                _actionCadence.Complete(actions != null && actions.Count == 0);
                 if (actions == null || actions.Count == 0)
                 {
                     return;
