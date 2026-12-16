@@ -702,8 +702,11 @@ namespace Reign.Client.Dialogue.UI
             IsOverlayVisible = isVisible;
         }
 
+        internal readonly ReignSpeech Speech = new ReignSpeech();
+
         public override void OnFinalize()
         {
+            Speech.Dispose();
             ReignActionBuilder.CloseFor(this);
             _composer?.Dispose();
             if (_isFinalized) return;
@@ -886,6 +889,7 @@ namespace Reign.Client.Dialogue.UI
                     _session.BeginOpeningTurn();
                 }
                 IsBusy = true;
+                if (string.IsNullOrWhiteSpace(auditRunId)) Speech.Prepare();
                 BusyText = castleOpening
                     ? "Preparing the room conversation..."
                     : "Waiting for Bannerlord Reign...";
@@ -975,8 +979,16 @@ namespace Reign.Client.Dialogue.UI
                             FamilyScenePlanJson = _castleSession?.ScenePlanJson ?? "{}",
                             HomeVenue = IsHomesMode ? "at " + _homeResident.Name + "'s home in " + _homesSettlement.Name : ""
                         };
+                        if (snapshot.Selected && string.IsNullOrWhiteSpace(auditRunId))
+                        {
+                            Speech.Warm(speaker);
+                            if (speakerPosition < orderedSpeakers.Count)
+                                Speech.Warm(orderedSpeakers[speakerPosition]);
+                        }
                         if (snapshot.Selected && castleOpening)
                             BusyText = CastleOpeningProgressText(snapshot.Name, speakerPosition, orderedSpeakers.Count);
+                        else if (snapshot.Selected)
+                            BusyText = "Waiting for " + snapshot.Name + " (" + speakerPosition + "/" + orderedSpeakers.Count + ")...";
                         return snapshot;
                     }).ConfigureAwait(false);
                     if (capture == null) break;
@@ -1033,6 +1045,11 @@ namespace Reign.Client.Dialogue.UI
                             _session.RecordTranscriptLine(speakerName, clean, speaker.StringId, "npc",
                                 reply.PrivateAudienceHeroStringId);
                             AddChatLine(speakerName, clean, "npc");
+                            ReignLog.Info("Dialogue visible channel=party speaker=" + speakerPosition
+                                + " elapsedMs=" + timer.ElapsedMilliseconds);
+                            if (string.IsNullOrWhiteSpace(auditRunId) && reply.SpeakerHeroStringId == speaker.StringId)
+                                Speech.Say(speaker, clean, string.IsNullOrEmpty(reply.ExchangeId)
+                                    ? reply.CorrelationId : reply.ExchangeId, reply.PrivateAudienceHeroStringId, reply.Participation);
                         }
                         bool anyStatusLine = false;
                         foreach (string statusLine in ReignStructuredActionClient.NativeStatusLines(reply.RawResponse))
