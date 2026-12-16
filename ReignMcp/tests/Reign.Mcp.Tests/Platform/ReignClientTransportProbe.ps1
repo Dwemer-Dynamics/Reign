@@ -218,6 +218,175 @@ public static class ReignClientTransportProbe
             }
         });
 
+        await Check("dialogue preview arrives before a fragmented final and commits once", async () =>
+        {
+            Configure(Alias, Default);
+            var preview = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var texts = new List<string>();
+            int accepted = 0;
+            var body = new DialogueBody(
+                "{\"type\":\"preview\",\"seq\":1,\"text\":\"Salut, Éowyn.\"}\n",
+                "{\"type\":\"preview\",\"seq\":2,\"text\":\"Salut, Éowyn. Venez.\"}\n"
+                + "{\"type\":\"final\",\"status\":200,\"body\":{\"ok\":true,\"reply\":\"The accepted reply.\"}}\n");
+            using var wire = new FakeWire(request =>
+            {
+                Require(request.Headers.Contains("X-Reign-Nano-Stream"), "provider opt-in missing");
+                Require(request.Headers.GetValues("X-Reign-Dialogue-Stream").Single() == "1", "wire opt-in missing");
+                var content = new StreamContent(body);
+                content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/x-ndjson");
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
+            });
+            using var client = Client(wire);
+            ReignHttpTransport.StreamNanoDialogue = true;
+            try
+            {
+                var pending = ReignHttpTransport.PostAsync("/dialogue/respond", new JObject(), null, null, false,
+                    final => { accepted++; Require((string)final["reply"] == "The accepted reply.", "wrong final"); return Task.CompletedTask; },
+                    client, dialoguePreview: (text, cancellation) =>
+                    {
+                        texts.Add(text);
+                        preview.TrySetResult(text);
+                        return Task.CompletedTask;
+                    });
+                Require(await Task.WhenAny(preview.Task, pending, Task.Delay(3000)) == preview.Task, "preview never arrived");
+                Require(await preview.Task == "Salut, Éowyn.", "fragmented UTF-8 was corrupted");
+                Require(!pending.IsCompleted && accepted == 0, "preview committed early");
+                body.Release();
+                var final = await pending;
+                Require((string)final["reply"] == "The accepted reply." && accepted == 1, "final was omitted or duplicated");
+                Require(texts.SequenceEqual(new[] { "Salut, Éowyn.", "Salut, Éowyn. Venez." }), "wrong cumulative prefix");
+                wire.Expect("POST " + Alias + "/dialogue/respond");
+            }
+            finally { ReignHttpTransport.StreamNanoDialogue = false; }
+        });
+
+        await Check("dialogue incomplete duplicate and corrupted frames never acknowledge", async () =>
+        {
+            const string first = "{\"type\":\"preview\",\"seq\":1,\"text\":\"Hello.\"}\n";
+            const string final = "{\"type\":\"final\",\"status\":200,\"body\":{\"ok\":true}}\n";
+            ReignHttpTransport.StreamNanoDialogue = true;
+            try
+            {
+                foreach (string broken in new[] { first, first + first + final, first + "{bad}\n", final + final,
+                    final.TrimEnd('\n'), first + "{\"type\":\"preview\",\"seq\":2,\"text\":\"Different.\"}\n" + final,
+                    "{\"type\":\"preview\",\"seq\":1,\"text\":\"Hello\",\"secret\":\"hidden\"}\n" + final,
+                    "{\"type\":\"preview\",\"seq\":1,\"seq\":1,\"text\":\"Hello\"}\n" + final })
+                {
+                    Configure(Alias, Default);
+                    int accepted = 0;
+                    using var wire = new FakeWire(_ => new HttpResponseMessage(HttpStatusCode.OK)
+                    {
+                        Content = new StringContent(broken, System.Text.Encoding.UTF8, "application/x-ndjson")
+                    });
+                    using var client = Client(wire);
+                    await Throws<ReignHttpTransport.UnknownMutationOutcomeException>(() =>
+                        ReignHttpTransport.PostAsync("/dialogue/respond", new JObject(), null, null, false,
+                            _ => { accepted++; return Task.CompletedTask; }, client,
+                            dialoguePreview: (text, _) =>
+                            {
+                                Require(text == "Hello.", "malformed preview reached the UI");
+                                return Task.CompletedTask;
+                            }));
+                    Require(accepted == 0, "malformed final acknowledged");
+                    wire.Expect("POST " + Alias + "/dialogue/respond");
+                }
+            }
+            finally { ReignHttpTransport.StreamNanoDialogue = false; }
+        });
+
+        await Check("dialogue streaming deadline cancels pending delivery and keeps one dispatch", async () =>
+        {
+            Configure(Alias, Default);
+            var body = new DialogueBody("{\"type\":\"preview\",\"seq\":1,\"text\":\"Hello.\"}\n", "");
+            var preview = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+            using var wire = new FakeWire(_ =>
+            {
+                var content = new StreamContent(body);
+                content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/x-ndjson");
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
+            });
+            using var client = Client(wire);
+            client.Timeout = TimeSpan.FromMilliseconds(1200);
+            ReignHttpTransport.StreamNanoDialogue = true;
+            try
+            {
+                var pending = Throws<ReignHttpTransport.UnknownMutationOutcomeException>(() =>
+                    ReignHttpTransport.PostAsync("/dialogue/respond", new JObject(), null, null, false,
+                        _ => throw new Exception("late body acknowledged"), client, dialoguePreview: (text, token) =>
+                        {
+                            preview.TrySetResult(token);
+                            return Task.Delay(Timeout.Infinite, token);
+                        }));
+                Require(await Task.WhenAny(pending, Task.Delay(5000)) == pending, "stream hung after deadline");
+                Require((await pending).InnerException is OperationCanceledException && body.WasDisposed, "deadline or disposal missing");
+                Require(preview.Task.IsCompleted && (await preview.Task).IsCancellationRequested, "queued presentation not canceled");
+                wire.Expect("POST " + Alias + "/dialogue/respond");
+            }
+            finally { ReignHttpTransport.StreamNanoDialogue = false; }
+        });
+
+        await Check("dialogue old peers and party chat use one ordinary response", async () =>
+        {
+            foreach (var scenario in new[] { (Route: "/dialogue/respond", Enabled: true, OptedIn: true),
+                (Route: "/dialogue/respond", Enabled: false, OptedIn: false),
+                (Route: "/party-chat/respond", Enabled: true, OptedIn: false) })
+            {
+                Configure(Alias, Default);
+                ReignHttpTransport.StreamNanoDialogue = scenario.Enabled;
+                int accepted = 0;
+                try
+                {
+                    using var wire = new FakeWire(request =>
+                    {
+                        Require(request.Headers.Contains("X-Reign-Nano-Stream") == scenario.Enabled, "provider setting changed");
+                        Require(request.Headers.Contains("X-Reign-Dialogue-Stream") == scenario.OptedIn, "wrong negotiation");
+                        return Reply(HttpStatusCode.OK, "{\"ok\":true,\"reply\":\"Buffered.\"}");
+                    });
+                    using var client = Client(wire);
+                    var reply = await ReignHttpTransport.PostAsync(scenario.Route, new JObject(), null, null, false,
+                        _ => { accepted++; return Task.CompletedTask; }, client,
+                        dialoguePreview: (_, __) => throw new Exception("buffered reply was previewed"));
+                    Require(accepted == 1 && (string)reply["reply"] == "Buffered.", "buffered result was lost");
+                    wire.Expect("POST " + Alias + scenario.Route);
+                }
+                finally { ReignHttpTransport.StreamNanoDialogue = false; }
+            }
+        });
+
+        await Check("dialogue final HTTP refusal never acknowledges an incomplete turn", async () =>
+        {
+            ReignHttpTransport.StreamNanoDialogue = true;
+            try
+            {
+                foreach (bool framed in new[] { false, true })
+                {
+                    Configure(Alias, Default);
+                    using var wire = new FakeWire(_ => framed
+                        ? new HttpResponseMessage(HttpStatusCode.OK)
+                        {
+                            Content = new StringContent(
+                                "{\"type\":\"final\",\"status\":403,\"body\":{\"ok\":false,\"error\":\"refused\"}}\n",
+                                System.Text.Encoding.UTF8, "application/x-ndjson")
+                        }
+                        : Reply(HttpStatusCode.Forbidden, "{\"ok\":false,\"error\":\"refused\"}"));
+                    using var client = Client(wire);
+                    var error = await Throws<InvalidOperationException>(() =>
+                        ReignHttpTransport.PostAsync("/dialogue/respond", new JObject(), null, null, false,
+                            _ => throw new Exception("refusal acknowledged"), client,
+                            dialoguePreview: (_, __) => throw new Exception("refusal previewed")));
+                    Require(error.Message.Contains("HTTP 403:") && error.Message.Contains("refused"), "wrong refusal");
+                    wire.Expect("POST " + Alias + "/dialogue/respond");
+                }
+            }
+            finally { ReignHttpTransport.StreamNanoDialogue = false; }
+        });
+
+        await Check("dialogue view replaces one provisional line and suppresses stale presentation", () =>
+        {
+            ReignDialogueViewProbe.Run();
+            return Task.CompletedTask;
+        });
+
         await Check("direct Save Sync mutation loses response body", async () =>
         {
             Configure(Alias, Default);
@@ -555,6 +724,105 @@ public static class ReignClientTransportProbe
             Task.FromException(new IOException("response stream broke after headers"));
         protected override bool TryComputeLength(out long length) { length = 10; return true; }
     }
+
+    private sealed class DialogueBody : Stream
+    {
+        private readonly byte[] first, final;
+        private readonly TaskCompletionSource<bool> release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int position;
+        internal bool WasDisposed;
+        internal DialogueBody(string preview, string terminal)
+        {
+            first = System.Text.Encoding.UTF8.GetBytes(preview);
+            final = System.Text.Encoding.UTF8.GetBytes(terminal);
+        }
+        internal void Release() => release.TrySetResult(true);
+        public override async Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+        {
+            if (position >= first.Length && !await release.Task.ConfigureAwait(false))
+                throw new IOException("response disposed");
+            cancellationToken.ThrowIfCancellationRequested();
+            if (count == 0 || position == first.Length + final.Length) return 0;
+            buffer[offset] = position < first.Length ? first[position] : final[position - first.Length];
+            position++;
+            return 1;
+        }
+        protected override void Dispose(bool disposing)
+        {
+            WasDisposed = true;
+            release.TrySetResult(false);
+            base.Dispose(disposing);
+        }
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => position; set => throw new NotSupportedException(); }
+        public override void Flush() => throw new NotSupportedException();
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+}
+
+internal sealed class ReignDialogueViewProbe
+{
+    private sealed class ConversationRequestOwner { internal ReignChatLineVM PreviewLine { get; set; } }
+    private sealed class ReignChatLineVM
+    {
+        internal ReignChatLineVM(string speaker, string text, string role) { Text = text; Role = role; }
+        internal string Text { get; set; }
+        internal string ExchangeId { get; set; }
+        internal string Role { get; }
+    }
+    private sealed class StubHero { internal string Name => "Speaker"; }
+    private readonly StubHero _hero = new StubHero();
+    private readonly List<ReignChatLineVM> ChatLines = new List<ReignChatLineVM>();
+    private int ChatScrollVersion;
+    private ConversationRequestOwner current;
+    private bool _conversationFinishRequested;
+
+    private bool IsRequestOwnerCurrent(ConversationRequestOwner owner) => ReferenceEquals(current, owner);
+    private void AddChatLine(string speaker, string text, string role, string exchangeId) =>
+        ChatLines.Add(new ReignChatLineVM(speaker, text, role) { ExchangeId = exchangeId });
+
+    // shipped-preview-view-methods
+
+    internal static void Run()
+    {
+        var view = new ReignDialogueViewProbe();
+        var original = view.current = new ConversationRequestOwner();
+        ReignHttpTransport.StreamNanoDialogue = true;
+        try
+        {
+            view.ShowDialoguePreview(original, "Hello.", CancellationToken.None);
+            var line = view.ChatLines.Single();
+            view.ShowDialoguePreview(original, "Hello. Welcome.", CancellationToken.None);
+            if (view.ChatLines.Single() != line || line.Text != "Hello. Welcome." || line.Role != "npc"
+                || view.ChatScrollVersion != 2) throw new Exception("wrong provisional growth or style");
+            view.InsertAcceptedDialogueLine(original, "Authoritative.", "exchange");
+            if (view.ChatLines.Single() != line || line.Text != "Authoritative." || line.ExchangeId != "exchange")
+                throw new Exception("authoritative replacement duplicated or retained provisional text");
+
+            var next = view.current = new ConversationRequestOwner();
+            view.ShowDialoguePreview(original, "Old load.", CancellationToken.None);
+            view.ShowDialoguePreview(next, "Late.", new CancellationToken(true));
+            view._conversationFinishRequested = true;
+            view.ShowDialoguePreview(next, "Closed.", CancellationToken.None);
+            if (view.ChatLines.Count != 1) throw new Exception("canceled, stale or closed preview displayed");
+            view._conversationFinishRequested = false;
+            view.ShowDialoguePreview(next, "Remove on failure.", CancellationToken.None);
+            view.ClearDialoguePreview(original);
+            if (view.ChatLines.Count != 2) throw new Exception("old owner cleared current preview");
+            view.ClearDialoguePreview(next);
+            if (view.ChatLines.Single() != line) throw new Exception("failed preview was retained");
+            view.InsertAcceptedDialogueLine(next, "Legacy JSON.", "legacy");
+            if (view.ChatLines.Count != 2 || view.ChatLines.Last().Text != "Legacy JSON.")
+                throw new Exception("buffered final failed to insert");
+        }
+        finally { ReignHttpTransport.StreamNanoDialogue = false; }
+    }
 }
 '@
 
@@ -562,8 +830,14 @@ public static class ReignClientTransportProbe
 # Supply fixture implementations only for game-owned dependencies.
 $probeFile = Join-Path ([IO.Path]::GetTempPath()) ('ReignClientTransport-' + [Guid]::NewGuid().ToString('N') + '.cs')
 try {
+    $view = Get-Content -LiteralPath (Join-Path $Workspace 'Reign/src/Modules/Dialogue/UI/ViewModels/ReignIndividualChatScreenVM.cs') -Raw
+    $start = $view.IndexOf('private void ShowDialoguePreview(', [StringComparison]::Ordinal)
+    $end = $view.IndexOf('// Bannerlord thread, immediately after inserting the accepted reply.Text', [StringComparison]::Ordinal)
+    if ($start -lt 0 -or $end -le $start) { throw 'Missing shipped Individual Chat preview methods.' }
+    $probe = $probe.Replace('// shipped-preview-view-methods', $view.Substring($start, $end - $start))
     [IO.File]::WriteAllText($probeFile, $probe)
     $sources = @($probeFile, (Join-Path $integration 'ReignHttpTransport.cs'),
+        (Join-Path $integration 'ReignDialogueStreamReader.cs'),
         (Join-Path $Workspace 'Reign/src/Modules/Dialogue/Integration/ReignSpeech.cs'),
         (Join-Path $integration 'ReignServerEndpoint.cs'), (Join-Path $integration 'ReignJsonHttpContent.cs'),
         (Join-Path $contracts 'ReignProtocolHandler.cs'))

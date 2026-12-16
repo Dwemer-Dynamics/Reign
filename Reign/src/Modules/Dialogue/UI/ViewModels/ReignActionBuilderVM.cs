@@ -175,7 +175,9 @@ namespace Reign.Client.Dialogue.UI
             if (ReignRelationshipCampaignBehavior.WeddingFeatureReady)
             {
                 foreach (var offer in coordinator.OpenMarriageOffers(_participants))
-                    Choice("Marriage offer from " + ReignActionService.HeroById(offer.LeaderId)?.Name,
+                    Choice("Marriage offer from " + ReignActionService.HeroById(offer.LeaderId)?.Name
+                        + " for " + (ReignActionService.HeroById(offer.PlayerMatchId)?.Name?.ToString() ?? offer.PlayerMatchId)
+                        + " and " + (ReignActionService.HeroById(offer.ProspectId)?.Name?.ToString() ?? offer.ProspectId),
                         () => Forward(() => ShowMarriageOffer(offer), ShowOpening), true,
                         ReignRelationshipCampaignBehavior.DescribeMarriageOffer(offer));
                 foreach (var spouse in _participants.Where(h => coordinator.CanAppealWedding(_weddingId, h)))
