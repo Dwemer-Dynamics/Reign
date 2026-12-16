@@ -14,6 +14,7 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
+using Reign.Client.Dialogue.Integration;
 using Reign.Client.Platform.Integration;
 using Reign.Client.Platform.Settings;
 
@@ -29,7 +30,19 @@ namespace Reign.Client.Platform.Settings
 
 namespace Reign.Client.Platform.Integration
 {
-    internal static class ReignLog { internal static void Info(string message) { } }
+    internal static class ReignLog
+    {
+        internal static void Info(string message) { }
+        internal static void Warn(string message) { }
+    }
+    internal static class ReignServerClient
+    {
+        internal sealed class RequestFence
+        {
+            internal static RequestFence Capture() => new RequestFence();
+            internal bool IsCurrent() => true;
+        }
+    }
 
     internal static class ReignMainThread
     {
@@ -52,6 +65,22 @@ namespace Reign.Core.Contracts.Platform
     internal static class ReignInstallation { public const int SupportedProtocol = 1; }
 }
 
+namespace TaleWorlds.CampaignSystem
+{
+    internal sealed class Hero
+    {
+        internal static Hero MainHero => null;
+        internal string StringId { get; set; } = "dummy";
+        internal Hero BornSettlement { get; set; }
+        internal Hero CurrentSettlement { get; set; }
+        internal bool IsVillage { get; set; }
+        internal Hero Village { get; set; }
+        internal Hero Bound { get; set; }
+        internal Hero Culture => null;
+        internal bool IsFemale => false;
+    }
+}
+
 public static class ReignClientTransportProbe
 {
     private const string Default = "http://127.0.0.1:8089";
@@ -60,8 +89,60 @@ public static class ReignClientTransportProbe
 
     public static async Task Run()
     {
+        await Check("gameplay preferences control speech and independent streaming", () =>
+        {
+            ReignSpeech.ApplyOptions(null);
+            Require(!ReignSpeech.Enabled && !ReignHttpTransport.StreamNanoDialogue, "legacy server opt-ins");
+            var options = new JObject { ["npcSpeechEnabled"] = true, ["streamNanoDialogue"] = false };
+            ReignSpeech.ApplyOptions(options);
+            Require(ReignSpeech.Enabled && ReignSpeech.NarratorIndex == 0, "female default");
+            foreach (var name in new[] { "male", "off", "female" })
+            {
+                options["actionNarrator"] = name;
+                ReignSpeech.ApplyOptions(options);
+                Require(ReignSpeech.NarratorIndex == (name == "female" ? 0 : name == "male" ? 1 : 2)
+                    && !ReignHttpTransport.StreamNanoDialogue, "narrator selection");
+            }
+            options["npcSpeechEnabled"] = false;
+            options["streamNanoDialogue"] = true;
+            ReignSpeech.ApplyOptions(options);
+            Require(!ReignSpeech.Enabled && ReignHttpTransport.StreamNanoDialogue, "independent streaming");
+            options["npcSpeechEnabled"] = "true";
+            options["streamNanoDialogue"] = 1;
+            options["actionNarrator"] = "other";
+            ReignSpeech.ApplyOptions(options);
+            Require(!ReignSpeech.Enabled && !ReignHttpTransport.StreamNanoDialogue && ReignSpeech.NarratorIndex == 2, "malformed preferences");
+            ReignSpeech.ApplyOptions(null);
+            return Task.CompletedTask;
+        });
+
         await Check("streamed mutation loses response after application and ignores a cached peer", async () =>
         {
+            Require(!ReignHttpTransport.StreamNanoDialogue, "streaming requires explicit opt-in");
+            Configure(Alias, OtherBackend);
+            using (var sample = new FakeWire(request => Reply(HttpStatusCode.OK,
+                request.Headers.Contains("X-Reign-Nano-Stream") ? "{\"stream\":true}" : "{\"stream\":false}")))
+            using (var http = Client(sample))
+            {
+                ReignHttpTransport.StreamNanoDialogue = true;
+                try
+                {
+                    Require((bool)(await Post(http, "/dialogue/respond"))["stream"], "foreground opt-in missing");
+                    Require(!(bool)(await Post(http, "/actions/report"))["stream"], "unrelated actions cannot stream");
+                }
+                finally { ReignHttpTransport.StreamNanoDialogue = false; }
+            }
+            long tick = TimeSpan.TicksPerSecond;
+            Require(!ReignHttpTransport.ActionCadence.Due(tick, tick, true, true, false), "idle queue");
+            Require(ReignHttpTransport.ActionCadence.Due(10 * tick, tick, true, true, false), "fallback poll");
+            Require(ReignHttpTransport.ActionCadence.Due(tick, tick, false, true, false), "legacy server");
+            Require(ReignHttpTransport.ActionCadence.Due(tick, tick, true, true, true), "queue wake");
+            Require(ReignHttpTransport.ActionCadence.Due(tick, tick, true, false, false), "time advanced");
+            var stalled = new TaskCompletionSource<bool>();
+            await Throws<OperationCanceledException>(() => ReignHttpTransport.BoundAdmissionAsync(stalled.Task, 30));
+            stalled.SetResult(true);
+            await ReignHttpTransport.BoundAdmissionAsync(Task.CompletedTask, 30);
+
             Configure(Alias, OtherBackend);
             using (var wire = new FakeWire(request => throw new TimeoutException("lost reply after receipt")))
             using (var client = Client(wire))
@@ -70,6 +151,69 @@ public static class ReignClientTransportProbe
                     () => Post(client, "/dialogue/respond?private=sentinel"));
                 Require(error.Message.Contains("unknown_outcome") && !error.Message.Contains("sentinel"), "unhelpful or overbroad diagnostic");
                 Require(error.InnerException is TimeoutException, "lost original failure");
+                wire.Expect("POST " + Alias + "/dialogue/respond");
+            }
+        });
+
+        await Check("speech accepts only new public spoken text", () =>
+        {
+            var town = new TaleWorlds.CampaignSystem.Hero { StringId = "town_ES1" };
+            var actor = new TaleWorlds.CampaignSystem.Hero { CurrentSettlement = town };
+            JObject Request(string text, int choice = 0, string audience = "", string mode = "speak")
+            {
+                var row = Reign.Client.Dialogue.Integration.ReignSpeech.BuildRequest(actor, text, audience, mode, choice);
+                return row == null ? null : JObject.Parse(row);
+            }
+            string Visible(string value, string audience = "", string mode = "speak") =>
+                (string)Request(value, 2, audience, mode)?["text"] ?? "";
+            string Region() => Reign.Client.Dialogue.Integration.ReignSpeech.BirthRegion(actor);
+            Require(Region() == "", "visitor treated as resident");
+            actor.BornSettlement = town;
+            actor.CurrentSettlement = null;
+            Require(Region() == "town_ES1", "lost region on leaving");
+            actor.BornSettlement = new TaleWorlds.CampaignSystem.Hero { IsVillage = true };
+            Require(Region() == "", "invalid village fallback");
+            actor.BornSettlement.Village = new TaleWorlds.CampaignSystem.Hero { Bound = town };
+            Require(Region() == "town_ES1", "village did not use bound settlement");
+            Require(Visible("Welcome. *She turns.*") == "Welcome.", "lost greeting");
+            Require(Visible("Yes. (aside)") == "Yes.", "parenthetical");
+            Require(Visible("*nods*") == "" && Visible("*incomplete") == "", "action");
+            Require(Visible("silent") == "" && Visible("...") == "", "silence");
+            Require(Visible("Secret", "npc") == "" && Visible("Secret", "", "quiet") == "", "private turn");
+            Require(Visible("[status]") == "" && Visible("{\"reply\":\"hidden\"}") == "", "metadata");
+            foreach (int choice in new[] { 0, 1 })
+            {
+                var mixed = Request("*She turns.* Hello. *She smiles.* Stay.", choice);
+                Require((string)mixed["narrator"] == (choice == 0 ? "female" : "male"), "narrator choice");
+                Require((string)mixed["text"] == "Hello. Stay.", "old pack read action");
+                Require(mixed["segments"].Select(x => (bool)x["action"] + ":" + (string)x["text"])
+                    .SequenceEqual(new[] { "True:She turns.", "False:Hello.", "True:She smiles.", "False:Stay." }), "order");
+                Require((string)Request("*nods*", choice)["segments"][0]["text"] == "nods", "action only");
+                Require(Request("*hidden*", choice, "npc") == null && Request("*hidden*", choice, "", "quiet") == null,
+                    "narrated private or quiet turn");
+                Require(Request("Hello *unfinished", choice) == null && Request("Yes. *[status]*", choice) == null,
+                    "partial or structured reply");
+                Require(!Request("Yes. (private) *nods (secret)*", choice).ToString().Contains("secret") &&
+                    Request("(aside *hidden*)", choice) == null, "aside leak");
+            }
+            Require(Request("*nods*", 2) == null && Request("*nods*", -1) == null, "off");
+            Require((string)Request("Hi. *nods* Bye.", 2)["text"] == "Hi. Bye.", "off changed speech");
+            return Task.CompletedTask;
+        });
+
+        await Check("stalled POST after headers has unknown outcome and only one dispatch", async () =>
+        {
+            Configure(Alias, Default);
+            var body = new StalledBody();
+            using (var wire = new FakeWire(request => new HttpResponseMessage(HttpStatusCode.OK) { Content = body }))
+            using (var client = Client(wire))
+            {
+                client.Timeout = TimeSpan.FromMilliseconds(350);
+                var sent = Throws<ReignHttpTransport.UnknownMutationOutcomeException>(
+                    () => Post(client, "/dialogue/respond"));
+                Require(await Task.WhenAny(sent, Task.Delay(5000)) == sent, "body never timed out");
+                Require((await sent).InnerException is OperationCanceledException, "wrong outcome");
+                Require(body.Disposed, "response still open");
                 wire.Expect("POST " + Alias + "/dialogue/respond");
             }
         });
@@ -391,6 +535,20 @@ public static class ReignClientTransportProbe
         }
     }
 
+    private sealed class StalledBody : HttpContent
+    {
+        private readonly TaskCompletionSource<bool> gate = new TaskCompletionSource<bool>();
+        internal bool Disposed;
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext context) => gate.Task;
+        protected override bool TryComputeLength(out long length) { length = 1; return true; }
+        protected override void Dispose(bool disposing)
+        {
+            Disposed = true;
+            gate.TrySetException(new IOException("stream closed"));
+            base.Dispose(disposing);
+        }
+    }
+
     private sealed class LostBody : HttpContent
     {
         protected override Task SerializeToStreamAsync(Stream stream, TransportContext context) =>
@@ -406,6 +564,7 @@ $probeFile = Join-Path ([IO.Path]::GetTempPath()) ('ReignClientTransport-' + [Gu
 try {
     [IO.File]::WriteAllText($probeFile, $probe)
     $sources = @($probeFile, (Join-Path $integration 'ReignHttpTransport.cs'),
+        (Join-Path $Workspace 'Reign/src/Modules/Dialogue/Integration/ReignSpeech.cs'),
         (Join-Path $integration 'ReignServerEndpoint.cs'), (Join-Path $integration 'ReignJsonHttpContent.cs'),
         (Join-Path $contracts 'ReignProtocolHandler.cs'))
     $references = @((Get-ChildItem -LiteralPath (Join-Path $PSHOME 'ref') -Filter '*.dll').FullName)

@@ -17,6 +17,7 @@ namespace Reign.Client.Platform.Integration
     // conversation preparation and module routes stay with the callers (ReignServerClient).
     internal static class ReignHttpTransport
     {
+        internal static volatile bool StreamNanoDialogue;
         internal const int InteractiveProviderTimeoutSeconds = 900;
         private const int PortraitGenerationTimeoutSeconds = 1260;
         internal static readonly HttpClient Client = CreateLocalServerHttpClient(8);
@@ -32,6 +33,90 @@ namespace Reign.Client.Platform.Integration
         // proven origin; an empty value marks a qualifying response whose origin is unproven.
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<JObject, string> ResponseOrigins =
             new System.Runtime.CompilerServices.ConditionalWeakTable<JObject, string>();
+        // One bounded wait shared by both pollers. A watch can only wake
+        // existing reads. It never carries gameplay state or opens the endpoint
+        // circuit breaker on an optional timeout.
+        private static readonly HttpClient WorkWatch = CreateLocalServerHttpClient(2, 10);
+        private static string _workCursor = "start";
+        private static long _watchValidUntil, _watchRetry, _workEpoch;
+        private static int _watchPending;
+
+        internal static void WakeActionPolls() => Interlocked.Increment(ref _workEpoch);
+
+        private static async Task WatchWorkAsync(string url)
+        {
+            try
+            {
+                string cursor = Volatile.Read(ref _workCursor);
+                using (var response = await WorkWatch.GetAsync(url + cursor).ConfigureAwait(false))
+                {
+                    string text = await ReadBodyAsync(response).ConfigureAwait(false);
+                    string next = response.IsSuccessStatusCode && text.Length < 1024
+                        ? (string)JObject.Parse(text)["actionSignalV1"] : null;
+                    if (!Guid.TryParseExact(next, "N", out _))
+                        throw new InvalidDataException("Action signal unavailable.");
+                    Volatile.Write(ref _workCursor, next);
+                    if (cursor != next) WakeActionPolls();
+                    Interlocked.Exchange(ref _watchValidUntil, DateTime.UtcNow.AddSeconds(11).Ticks);
+                    Interlocked.Exchange(ref _watchRetry, DateTime.UtcNow.AddMilliseconds(150).Ticks);
+                }
+            }
+            catch (Exception)
+            {
+                Volatile.Write(ref _workCursor, "start");
+                Interlocked.Exchange(ref _watchValidUntil, 0);
+                Interlocked.Exchange(ref _watchRetry, DateTime.UtcNow.AddMinutes(1).Ticks);
+                WakeActionPolls();
+            }
+            finally { Volatile.Write(ref _watchPending, 0); }
+        }
+
+        internal sealed class ActionCadence
+        {
+            private double _hour = double.NaN;
+            private int _empty;
+            private long _observed;
+
+            internal void Complete(bool empty)
+            {
+                if (empty) Interlocked.CompareExchange(ref _empty, 1, 0);
+                else { Volatile.Write(ref _empty, 0); WakeActionPolls(); }
+            }
+
+            internal static bool Due(long elapsed, long normal, bool watch, bool idle, bool wake)
+                => elapsed < 0 || elapsed >= (watch && idle && !wake ? TimeSpan.TicksPerSecond * 10 : normal);
+
+            // Run on the owner thread. Check watch availability at most four
+            // times per second while waiting for an empty queue.
+            private long _nextWatch;
+            internal bool ShouldRead(long now, long last, long normal, double hour, bool urgent = false)
+            {
+                long epoch = Interlocked.Read(ref _workEpoch);
+                bool stationary = hour == _hour;
+                if (!stationary) { _hour = hour; Volatile.Write(ref _empty, 0); }
+                bool idle = stationary && !urgent && Volatile.Read(ref _empty) != 0;
+                if (idle && now >= _nextWatch)
+                {
+                    _nextWatch = now + TimeSpan.TicksPerSecond / 4;
+                    if (now >= Interlocked.Read(ref _watchRetry) &&
+                        Interlocked.CompareExchange(ref _watchPending, 1, 0) == 0)
+                    {
+                        try
+                        {
+                            string url = ReignServerEndpoint.BuildUrl("/health?actionSignalV1=");
+                            _ = Task.Run(() => WatchWorkAsync(url));
+                        }
+                        catch { Volatile.Write(ref _watchPending, 0); }
+                    }
+                }
+                if (!Due(now - last, normal, now < Interlocked.Read(ref _watchValidUntil), idle, epoch != _observed))
+                    return false;
+                _observed = epoch;
+                Volatile.Write(ref _empty, 0);
+                return true;
+            }
+        }
+
         private static long _streamedPostRequests;
         private static long _streamedPostBytes;
         private static long _largeStreamedPostRequests;
@@ -323,6 +408,34 @@ namespace Reign.Client.Platform.Integration
             (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
             && uri.Query.Length == 0 && uri.Fragment.Length == 0;
 
+        // ResponseHeadersRead releases HttpClient's timer as soon as the headers
+        // arrive. Carry the remaining per-dispatch budget through the body (PR #185).
+        private static async Task<string> ReadPostBodyAsync(HttpResponseMessage response,
+            TimeSpan timeout, Stopwatch dispatch)
+        {
+            if (timeout == Timeout.InfiniteTimeSpan) return await ReadBodyAsync(response).ConfigureAwait(false);
+            TimeSpan remaining = timeout - dispatch.Elapsed;
+            if (remaining > TimeSpan.Zero)
+            {
+                using (var finished = new CancellationTokenSource())
+                {
+                    Task delay = Task.Delay(remaining, finished.Token);
+                    Task<string> body = ReadBodyAsync(response);
+                    if (await Task.WhenAny(body, delay).ConfigureAwait(false) == body)
+                    {
+                        finished.Cancel();
+                        return await body.ConfigureAwait(false);
+                    }
+                    // The caller disposes the response, including its stream.
+                    // Observe any late fault without holding up the caller.
+                    _ = body.ContinueWith(t => { _ = t.Exception; }, CancellationToken.None,
+                        TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+                        TaskScheduler.Default);
+                }
+            }
+            throw new OperationCanceledException("Reign POST response body deadline elapsed.");
+        }
+
         private static async Task<string> ReadBodyAsync(HttpResponseMessage response)
         {
             if (response.Content == null) return string.Empty;
@@ -521,7 +634,7 @@ namespace Reign.Client.Platform.Integration
                 JObject result = await WithCandidatesAsync(HttpMethod.Post, route, async (baseUrl, url, attempt) =>
                 {
                     Stopwatch timer = Stopwatch.StartNew();
-                    if (isCurrentRequest != null && !await isCurrentRequest().ConfigureAwait(false))
+                    if (isCurrentRequest != null && !await CheckCurrentAsync(isCurrentRequest).ConfigureAwait(false))
                         throw new OperationCanceledException("Request belongs to a previous loaded save.");
                     await EnsureRequestOwnerAsync(requestOwner, "request encoding", requestScope).ConfigureAwait(false);
                     using (ReignJsonHttpContent content = encodeOffThread
@@ -529,16 +642,19 @@ namespace Reign.Client.Platform.Integration
                         : new ReignJsonHttpContent(payload ?? new JObject()))
                     using (var request = new HttpRequestMessage(HttpMethod.Post, url))
                     {
-                        if (isCurrentRequest != null && !await isCurrentRequest().ConfigureAwait(false))
+                        if (isCurrentRequest != null && !await CheckCurrentAsync(isCurrentRequest).ConfigureAwait(false))
                             throw new OperationCanceledException("Request belongs to a previous loaded save after encoding.");
                         await EnsureRequestOwnerAsync(requestOwner, "transport dispatch", requestScope).ConfigureAwait(false);
                         request.Content = content;
+                        if (StreamNanoDialogue && (route == "/dialogue/respond" || route == "/party-chat/respond"))
+                            request.Headers.TryAddWithoutValidation("X-Reign-Nano-Stream", "1");
+                        var dispatch = Stopwatch.StartNew();
                         try
                         {
                             using (HttpResponseMessage response = await attempt.SendAsync(routeClient, request,
                                 HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false))
                             {
-                                string body = await ReadBodyAsync(response).ConfigureAwait(false);
+                                string body = await ReadPostBodyAsync(response, routeClient.Timeout, dispatch).ConfigureAwait(false);
                                 timer.Stop();
                                 // Successful empty control-plane polls are intentionally quiet.
                                 if (!IsHighFrequencyControlRoute(route)
@@ -557,6 +673,12 @@ namespace Reign.Client.Platform.Integration
                                 if (!response.IsSuccessStatusCode)
                                     throw HttpRejection(HttpMethod.Post, route, response, body, attempt);
 
+                                if (route == "/party-chat/respond" || route == "/dialogue/respond")
+                                    WakeActionPolls();
+                                if (route == "/party-chat/respond" || route == "/dialogue/respond")
+                                    WakeActionPolls();
+                                if (route == "/party-chat/respond" || route == "/dialogue/respond")
+                                    WakeActionPolls();
                                 return RecordResponseOrigin(route, baseUrl, url, response, ParseResponse(HttpMethod.Post, route, body, attempt));
                             }
                         }
@@ -644,7 +766,35 @@ namespace Reign.Client.Platform.Integration
             }
         }
 
+        // Before dispatch, a stopped game-thread pump must not leave the
+        // transport waiting indefinitely. Never race an effect or a receipt
+        // against a timeout. Only read-only admission predicates use this path.
+        internal static async Task BoundAdmissionAsync(Task pending, int milliseconds)
+        {
+            if (!pending.IsCompleted)
+            {
+                using (var expiry = new CancellationTokenSource())
+                {
+                    if (await Task.WhenAny(pending, Task.Delay(milliseconds, expiry.Token)).ConfigureAwait(false) != pending)
+                    {
+                        _ = pending.ContinueWith(t => { var ignored = t.Exception; },
+                            CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+                        throw new OperationCanceledException("Game-thread approval timed out before dispatch.");
+                    }
+                    expiry.Cancel();
+                }
+            }
+            await pending.ConfigureAwait(false);
+        }
+
+        private static async Task<bool> CheckCurrentAsync(Func<Task<bool>> predicate)
+        {
+            Task<bool> current = predicate();
+            await BoundAdmissionAsync(current, 30000).ConfigureAwait(false);
+            return await current.ConfigureAwait(false);
+        }
+
         private static Task EnsureRequestOwnerAsync(Func<bool> requestOwner, string stage, ReignMainThread.GameScope scope = null) =>
-            ReignRequestOwnership.EnsureAsync(requestOwner, stage, scope);
+            BoundAdmissionAsync(ReignRequestOwnership.EnsureAsync(requestOwner, stage, scope), 30000);
     }
 }

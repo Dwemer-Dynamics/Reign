@@ -67,6 +67,7 @@ namespace Reign.Client.Dialogue.UI
 
         public static void ApplicationTick(float dt)
         {
+            _dataSource?.Speech.Tick(dt);
             if (ReignTavernHouseScreenManager.IsOpen) return;
             try
             {
