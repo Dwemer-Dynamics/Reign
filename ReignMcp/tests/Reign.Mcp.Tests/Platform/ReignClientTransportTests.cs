@@ -19,6 +19,10 @@ public sealed class ReignClientTransportTests
 
         Assert.Contains("unknownOutcome && string.Equals(recovered.GenerationStatus, \"not_found\", StringComparison.OrdinalIgnoreCase)",
             portraitClient, StringComparison.Ordinal);
+        string individual = File.ReadAllText(Path.Combine(workspace,
+            "Reign/src/Modules/Dialogue/UI/ViewModels/ReignIndividualChatScreenVM.cs"));
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(individual, @"Speech\.Say\(").Cast<System.Text.RegularExpressions.Match>());
+        Assert.Matches(@"(?s)InsertAcceptedDialogueLine\(owner, reply\.Text, viewExchange\);.{0,900}Speech\.Say\(_hero, reply\.Text,", individual);
 
         var start = new ProcessStartInfo("pwsh")
         {
@@ -48,7 +52,13 @@ public sealed class ReignClientTransportTests
         Assert.Contains("PASS stalled POST after headers has unknown outcome and only one dispatch", report, StringComparison.Ordinal);
         Assert.Contains("PASS speech accepts only new public spoken text", report, StringComparison.Ordinal);
         Assert.Contains("PASS gameplay preferences control speech and independent streaming", report, StringComparison.Ordinal);
-        Assert.Equal(19, report.Split('\n').Count(line => line.StartsWith("PASS ", StringComparison.Ordinal)));
+        Assert.Contains("PASS dialogue preview arrives before a fragmented final and commits once", report, StringComparison.Ordinal);
+        Assert.Contains("PASS dialogue incomplete duplicate and corrupted frames never acknowledge", report, StringComparison.Ordinal);
+        Assert.Contains("PASS dialogue streaming deadline cancels pending delivery and keeps one dispatch", report, StringComparison.Ordinal);
+        Assert.Contains("PASS dialogue old peers and party chat use one ordinary response", report, StringComparison.Ordinal);
+        Assert.Contains("PASS dialogue final HTTP refusal never acknowledges an incomplete turn", report, StringComparison.Ordinal);
+        Assert.Contains("PASS dialogue view replaces one provisional line and suppresses stale presentation", report, StringComparison.Ordinal);
+        Assert.Equal(25, report.Split('\n').Count(line => line.StartsWith("PASS ", StringComparison.Ordinal)));
         Assert.Contains("PASS closed game scope sends no portrait request", report, StringComparison.Ordinal);
     }
 }
