@@ -6,6 +6,8 @@
   <ItemGroup>
     <Compile Include="..\..\..\ReignServer\src\Modules\Platform\NativeProviderTestGuard.cs" Link="Shared\NativeProviderTestGuard.cs" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <Compile Include="..\..\..\Reign\src\Modules\Dialogue\UI\ReignSightingPicker.cs"
+             Link="Shared\ReignSightingPicker.cs" />
     <Compile Include="..\..\..\Reign\src\Modules\WorldSimulation\Campaign\ReignBattleReceipts.cs"
              Link="Shared\ReignBattleReceipts.cs" />
     <Compile Include="..\..\..\Reign\src\Modules\Reputation\Campaign\ReignSiegeOutcomeReceipt.cs"
@@ -14,6 +16,8 @@
              Link="Shared\ReignRelationshipNativePullWire.cs" />
     <Compile Include="..\..\..\Reign\src\Modules\Platform\Integration\ReignActionPollRows.cs"
              Link="Shared\ReignActionPollRows.cs" />
+    <Compile Include="..\..\..\Reign\src\Modules\Rebellion\Campaign\ReignRebelRealmNaming.cs"
+             Link="Shared\ReignRebelRealmNaming.cs" />
     <Compile Include="..\..\..\Reign\src\Modules\Rebellion\Campaign\ReignWeeklyRebellion.cs"
              Link="Shared\ReignWeeklyRebellion.cs" />
     <Compile Include="..\..\..\Reign\src\Modules\Arena\ArenaOverhaul\Tournament\TournamentHeroEligibility.cs"

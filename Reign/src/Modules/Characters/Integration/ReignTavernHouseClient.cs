@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using Reign.Client.Campaign;
@@ -8,6 +9,7 @@ using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Settlements;
 using static Reign.Client.Platform.Integration.ReignServerClient;
 using Reign.Client.Characters.Campaign;
+using Reign.Client.Characters.UI;
 using Reign.Client.Dialogue.Integration;
 using Reign.Client.Dialogue.Runtime;
 using Reign.Client.Platform.Integration;
@@ -19,6 +21,9 @@ namespace Reign.Client.Characters.Integration
 {
     internal static class ReignTavernHouseClient
     {
+        private static readonly ConditionalWeakTable<ReignTavernHouseScreenVM, Dictionary<string, string>> SightingAttempts =
+            new ConditionalWeakTable<ReignTavernHouseScreenVM, Dictionary<string, string>>();
+
         /// <summary>Call on the native main thread, before starting asynchronous work.</summary>
         public static JObject BuildTavernHousePayload(Settlement town, string conversationId)
         {
@@ -46,7 +51,8 @@ namespace Reign.Client.Characters.Integration
                 ["sceneOpportunity"] = new JObject { ["private"] = true, ["exposure"] = 0.10d, ["witnessIds"] = new JArray() } };
         }
 
-        public static async Task<JObject> PostTavernHouseAsync(string operation, JObject payload, Reign.Core.Contracts.Actions.ActionAgreement actionDraft = null)
+        public static async Task<JObject> PostTavernHouseAsync(string operation, JObject payload,
+            Reign.Core.Contracts.Actions.ActionAgreement actionDraft = null, string pickedLocalSightingSubjectId = null)
         {
             try
             {
@@ -56,9 +62,15 @@ namespace Reign.Client.Characters.Integration
                 if (ReignSettings.Instance != null && !ReignSettings.Instance.UseLocalServer)
                     return new JObject { ["ok"] = false, ["error"] = "Local server is disabled." };
                 var request = (JObject)payload.DeepClone();
+                bool restoredRetry = request.Value<bool>("localSightingRestoredRetry");
+                request.Remove("localSightingRestoredRetry");
+                request.Remove(ReignLocalSightings.PickedSubjectField);
+                request.Remove(ReignLocalSightings.Field);
                 Hero speaker = null; var participants = new List<Hero>();
                 RequestFence fence = null;
                 Action<JObject> completeAction = null;
+                Func<bool> sightingOwner = null;
+                bool sighting = false;
                 if (operation == "respond")
                 {
                     await ReignMainThread.InvokeAsync(() => {
@@ -90,20 +102,60 @@ namespace Reign.Client.Characters.Integration
                         completeAction = ReignStructuredActionClient.BeginStructuredActionExchange(request, speaker, actionDraft, receipt == null);
                         request["channel"] = "party_chat"; request["phaseId"] = "tavern_house";
                         request["locationId"] = town.StringId; request["sceneInterface"] = "tavern_house";
+                        var view = ReignTavernHouseScreenManager.ActiveViewModel;
+                        sightingOwner = () => view != null && view.Town == town && ReignTavernHouseScreenManager.IsOpen
+                            && !ReignTavernHouseScreenManager.IsCalibrationFixture
+                            && ReferenceEquals(view, ReignTavernHouseScreenManager.ActiveViewModel)
+                            && fence.IsCurrent() && Hero.MainHero?.CurrentSettlement == town
+                            && ReferenceEquals(behavior, ReignServices.TavernHouse)
+                            && behavior.IsAvailable(speaker, town) && ReferenceEquals(receipt, behavior.GetOpenVisit(town))
+                            && (receipt == null ? speaker == behavior.GetMadam(town)
+                                : receipt.ServerConfirmed && receipt.ConversationId == request.Value<string>("conversationSessionId")
+                                    && receipt.ParticipantHeroIds.Contains(speaker.StringId));
+                        ReignLocalSightings.BindFollowUp(request, speaker);
+                        sighting = ReignLocalSightings.IsInquiry(request);
+                        if (!sighting) ReignLocalSightings.ObserveOtherContribution(request);
                     }).ConfigureAwait(false);
                     JObject floor = await PostJsonAsync("/tavern-house/turn-plan", request).ConfigureAwait(false);
                     if (floor.Value<bool?>("ok") != true)
                         return floor;
+                    // Respond replay uses the same contribution hash, including
+                    // the immutable picker attachment. Planning never gets it.
+                    if (!string.IsNullOrEmpty(pickedLocalSightingSubjectId))
+                        request[ReignLocalSightings.PickedSubjectField] = pickedLocalSightingSubjectId;
                     if (floor.Value<bool?>("completedReplay") != true)
                     {
                         if (!(floor["responseOrder"] is JArray planned))
                             throw new InvalidOperationException("The private conversation speaking plan is unavailable.");
                         if (planned.Values<string>().Contains(speaker.StringId, StringComparer.OrdinalIgnoreCase))
-                            await AttachContextBundlesAsync(request, "party_chat", speaker, participants).ConfigureAwait(false);
+                        {
+                            if (sighting)
+                            {
+                                if (!TryGetLocalSightingDistance(out _))
+                                    throw new InvalidOperationException("Local sightings are temporarily unavailable.");
+                                await ReignMainThread.InvokeAsync(() =>
+                                {
+                                    EnsureRequestOwner(sightingOwner, "tavern house sighting capture");
+                                    var view = ReignTavernHouseScreenManager.ActiveViewModel;
+                                    var attempts = SightingAttempts.GetValue(view,
+                                        _ => new Dictionary<string, string>(StringComparer.Ordinal));
+                                    string requestId = request.Value<string>("requestId");
+                                    if (restoredRetry || string.IsNullOrEmpty(requestId)
+                                        || attempts.TryGetValue(speaker.StringId, out string previous) && previous == requestId)
+                                        return;
+                                    attempts[speaker.StringId] = requestId;
+                                    ReignLocalSightings.Capture(request, speaker, sightingOwner);
+                                }).ConfigureAwait(false);
+                            }
+                            else await AttachContextBundlesAsync(request, "party_chat", speaker, participants).ConfigureAwait(false);
+                        }
                     }
                 }
-                JObject response = await PostJsonAsync("/tavern-house/" + operation, request).ConfigureAwait(false);
-                if (completeAction != null) await ReignMainThread.InvokeAsync(() => {
+                JObject response = sighting
+                    ? await PostOwnedJsonAsync("/tavern-house/" + operation, request,
+                        () => sightingOwner() && ReignLocalSightings.IsCurrentSample(request)).ConfigureAwait(false)
+                    : await PostJsonAsync("/tavern-house/" + operation, request).ConfigureAwait(false);
+                if (completeAction != null && !ReignLocalSightings.TranscriptOnly(response)) await ReignMainThread.InvokeAsync(() => {
                     Reign.Client.Characters.Actions.ReignTavernHouseAction.RegisterPrepared(response);
                     completeAction(response);
                 }).ConfigureAwait(false);
@@ -112,6 +164,11 @@ namespace Reign.Client.Characters.Integration
                         bool CurrentTurn() => fence?.IsCurrent() == true
                             && Hero.MainHero?.CurrentSettlement?.StringId == request.Value<string>("townId");
                         if (!CurrentTurn()) return;
+                        if (ReignLocalSightings.TranscriptOnly(response))
+                        {
+                            if (sightingOwner?.Invoke() == true) ReignLocalSightings.Accepted(request, speaker.StringId, response);
+                            return;
+                        }
                         ApplyHeroEncyclopediaText(speaker, response.Value<string>("encyclopediaText") ?? "");
                         _ = ObservePlayerHistoricalClaimForListenersSafelyAsync(speaker, Array.Empty<Hero>(),
                             request.Value<string>("playerText"), "party_chat", response, CurrentTurn);

@@ -50,6 +50,7 @@ namespace Reign.Client.Characters.UI
         private string _statusText = "", _sceneImageId = "", _imageStatus = "A scene will appear after you agree on a visit.";
         private ReignPartyChatMemberVM _preview;
         private JObject _pendingTurn;
+        private string _pendingSightingSubjectId;
         private string _pendingRequestId;
         private List<Hero> _pendingSpeakers;
         private int _pendingSpeakerIndex;
@@ -161,18 +162,26 @@ namespace Reign.Client.Characters.UI
             if (_pendingTurn != null) { _ = ContinueTurnAsync(); return; }
             string text = InputText.Trim();
             if (text.Length == 0) return;
+            if (!Composer.TryCaptureSighting(text, out string pickedLocalSightingSubjectId))
+            {
+                _statusText = "The campaign changed. Clear the question and choose the lord again.";
+                Refresh();
+                return;
+            }
             var action = Composer.State.Draft == null ? null : Reign.Client.Actions.ReignActionService.Copy(Composer.State.Draft);
             InputText = ""; AddLine(Hero.MainHero.Name.ToString(), text, "player");
-            StartTurn(text, action);
+            StartTurn(text, action, pickedLocalSightingSubjectId);
         }
 
-        private void StartTurn(string text, Reign.Core.Contracts.Actions.ActionAgreement action = null)
+        private void StartTurn(string text, Reign.Core.Contracts.Actions.ActionAgreement action = null,
+            string pickedLocalSightingSubjectId = null)
         {
             _pendingActionDraft = action;
             _recruitmentAgreement = null;
             _pendingTurn = ReignTavernHouseClient.BuildTavernHousePayload(Town, _conversationId);
             _pendingTurn["structuredActionRecipientId"] = action?.NpcId ?? "";
             _pendingTurn["playerText"] = text;
+            _pendingSightingSubjectId = pickedLocalSightingSubjectId;
             _pendingTurn["playerTurnId"] = Guid.NewGuid().ToString("N");
             _pendingRequestId = null;
             _pendingSpeakers = IsVisiting
@@ -195,7 +204,8 @@ namespace Reign.Client.Characters.UI
                     request["speakerHeroStringId"] = speaker.StringId;
                     request["requestId"] = _pendingRequestId ?? request.Value<string>("playerTurnId") + "_" + index;
                     JObject response = await ReignTavernHouseClient.PostTavernHouseAsync("respond", request,
-                        _pendingActionDraft?.NpcId == speaker.StringId ? _pendingActionDraft : null).ConfigureAwait(false);
+                        _pendingActionDraft?.NpcId == speaker.StringId ? _pendingActionDraft : null,
+                        _pendingSightingSubjectId).ConfigureAwait(false);
                     bool next = await ReignMainThread.InvokeAsync(() =>
                     {
                         if (_finalized) return false;
@@ -215,7 +225,12 @@ namespace Reign.Client.Characters.UI
                     }).ConfigureAwait(false);
                     if (!next) return;
                 }
-                await ReignMainThread.InvokeAsync(() => { _pendingTurn = null; _pendingSpeakers = null; }).ConfigureAwait(false);
+                await ReignMainThread.InvokeAsync(() =>
+                {
+                    _pendingTurn = null;
+                    _pendingSpeakers = null;
+                    _pendingSightingSubjectId = null;
+                }).ConfigureAwait(false);
             }
             catch (Exception ex) { await SetErrorAsync(ex.Message).ConfigureAwait(false); }
             finally { await ReignMainThread.InvokeAsync(() => {
@@ -343,6 +358,8 @@ namespace Reign.Client.Characters.UI
                 throw new InvalidOperationException("The saved reply cannot be resumed with the current visit participants.");
             _pendingTurn = ReignTavernHouseClient.BuildTavernHousePayload(Town, _conversationId);
             _pendingTurn["playerText"] = text; _pendingTurn["playerTurnId"] = turnId;
+            _pendingTurn["localSightingRestoredRetry"] = true;
+            _pendingSightingSubjectId = null;
             _pendingRequestId = requestId; _pendingSpeakers = speakers; _pendingSpeakerIndex = index;
             if (text.Length > 0 && pending.Value<bool?>("playerRecordedInTranscript") != true)
                 AddLine(Hero.MainHero.Name.ToString(), text, "player");

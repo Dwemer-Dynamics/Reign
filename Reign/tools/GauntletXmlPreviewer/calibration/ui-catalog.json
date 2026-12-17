@@ -218,6 +218,36 @@
           "previewOnly": true
         },
         {
+          "id": "action-builder-lord-picker-collapsed",
+          "label": "Lord inquiry, collapsed",
+          "variant": "action-builder-lord-picker-collapsed",
+          "previewOnly": true
+        },
+        {
+          "id": "action-builder-lord-picker-namesakes",
+          "label": "Lord inquiry, filtered namesakes",
+          "variant": "action-builder-lord-picker-namesakes",
+          "previewOnly": true
+        },
+        {
+          "id": "action-builder-lord-picker-empty",
+          "label": "Lord inquiry, no results",
+          "variant": "action-builder-lord-picker-empty",
+          "previewOnly": true
+        },
+        {
+          "id": "action-builder-lord-picker-confirm",
+          "label": "Lord inquiry, confirm selection",
+          "variant": "action-builder-lord-picker-confirm",
+          "previewOnly": true
+        },
+        {
+          "id": "action-builder-lord-picker-scroll",
+          "label": "Lord inquiry, long results",
+          "variant": "action-builder-lord-picker-scroll",
+          "previewOnly": true
+        },
+        {
           "id": "action-builder-selection",
           "label": "Action selector",
           "variant": "action-builder-selection",

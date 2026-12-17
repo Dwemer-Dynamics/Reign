@@ -13,6 +13,7 @@ using Reign.Client.Platform.Integration;
 using Reign.Client.Actions;
 using Reign.Client.Characters.UI;
 using Reign.Client.Platform.Runtime;
+using Reign.Client.Platform.Settings;
 using Reign.Client.WorldSimulation.UI;
 
 namespace Reign.Client.Dialogue.UI
@@ -72,6 +73,20 @@ namespace Reign.Client.Dialogue.UI
             var channel = correspondence ? AgreementChannel.Correspondence : AgreementChannel.InPerson;
             var campaign = TaleWorlds.CampaignSystem.Campaign.Current;
             var agreements = ReignServices.Agreement;
+            Func<ReignSightingPicker.Person, bool> insertSighting = null;
+            if (!developer && CanAskSighting(owner))
+            {
+                insertSighting = person =>
+                {
+                    if (owner.ActionBusy || screen != ScreenManager.TopScreen || _owner != owner
+                        || campaign != TaleWorlds.CampaignSystem.Campaign.Current || !CanAskSighting(owner)
+                        || !owner.ActionParticipants.Any())
+                        return false;
+                    Hero hero = Hero.Find(person.Id);
+                    if (!ReignActionBuilderVM.CanPickLord(hero) || hero.Name.ToString() != person.Name) return false;
+                    return owner.Composer.TryInsertSighting(hero.StringId, ReignActionBuilderVM.SightingQuestion(person.Name));
+                };
+            }
             _owner = owner;
             Open(screen, new ReignActionBuilderVM(participants, a =>
             {
@@ -113,9 +128,16 @@ namespace Reign.Client.Dialogue.UI
                 else owner.Composer.Insert(a);
                 Close();
             }, Close, developer ? null : owner.Composer.State.Draft, correspondence,
-                (owner as ReignSocialEventScreenVM)?.ActiveWeddingId ?? "", (owner as IReignTavernActionHost)?.TavernActionContext, developer));
+                (owner as ReignSocialEventScreenVM)?.ActiveWeddingId ?? "", (owner as IReignTavernActionHost)?.TavernActionContext,
+                developer, insertSighting));
             return true;
         }
+
+        private static bool CanAskSighting(IReignActionHost owner) => ReignSettings.Instance?.McmTestModeEnabled != true
+            && (owner is ReignIndividualChatScreenVM individual && individual.CanPickSighting
+                || owner is ReignPartyChatScreenVM party && party.CanPickSighting
+                || owner is ReignSocialEventScreenVM social && social.CanPickSighting
+                || owner is ReignTavernHouseScreenVM);
 
         public static void OpenForCalibration(Hero hero)
         {

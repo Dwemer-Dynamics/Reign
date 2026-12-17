@@ -222,6 +222,7 @@ namespace Reign.Client.Platform.Integration
                 RequestFence fence = null;
                 List<Hero> attendees = null;
                 string invitationTurn = null;
+                bool presentAtSocialConversation = false;
                 JObject payload = await ReignMainThread.InvokeAsync(() =>
                 {
                     EnsureRequestOwner(requestOwner, "social event response capture");
@@ -231,6 +232,7 @@ namespace Reign.Client.Platform.Integration
                             + session.Record.TavernInvitationRolledProgress.ToString(System.Globalization.CultureInfo.InvariantCulture);
                     else ReignHeroKnowledge.MarkMet(speaker);
                     attendees = session.Record.GetAttendees().ToList();
+                    presentAtSocialConversation = !approachOpening && session.Record.GetPresentAttendees().Contains(speaker);
                     return BuildSocialEventPayload(session, speaker, playerText);
                 }).ConfigureAwait(false);
                 payload["correlationId"] = NewCorrelationId("social_event", speaker.StringId);
@@ -249,7 +251,8 @@ namespace Reign.Client.Platform.Integration
                 JObject response = tavernInvitation
                     ? await PostOwnedJsonAsync("/events/social/respond", payload, requestOwner).ConfigureAwait(false)
                     : await ReignWandererClient.PostWandererConversationAsync("/events/social/respond", payload, speaker,
-                        approachOpening ? string.Empty : playerText, null, requestOwner).ConfigureAwait(false);
+                        approachOpening ? string.Empty : playerText, null, requestOwner,
+                        socialAttendance: presentAtSocialConversation, originalFence: fence).ConfigureAwait(false);
                 timer.Stop();
                 reply.Ok = response.Value<bool?>("ok") == true;
                 reply.HeroStringId = speaker.StringId;
@@ -271,12 +274,12 @@ namespace Reign.Client.Platform.Integration
                 }
 
                 Func<bool> current = () => fence.IsCurrent() && RequestOwnerCurrent(requestOwner);
-                if (!tavernInvitation)
+                if (!tavernInvitation && !ReignLocalSightings.TranscriptOnly(response))
                     await ReignMainThread.InvokeAsync(() =>
                     {
                         if (current()) ApplyHeroEncyclopediaText(speaker, reply.EncyclopediaText);
                     }).ConfigureAwait(false);
-                if (reply.Ok && !tavernInvitation)
+                if (reply.Ok && !tavernInvitation && !ReignLocalSightings.TranscriptOnly(response))
                 {
                     // The adjudication capture is owner-checked on the game thread.
                     await ReignCorrespondenceClient.ApplyConversationRelationshipAssessmentsAsync(
@@ -365,7 +368,7 @@ namespace Reign.Client.Platform.Integration
             string residentHomeVenue = "",
             JObject speakingFloor = null,
             Reign.Core.Contracts.Actions.ActionAgreement actionDraft = null,
-            Func<bool> requestOwner = null)
+            Func<bool> requestOwner = null, string pickedLocalSightingSubjectId = null)
         {
             // The native display name is read in the guarded game-thread capture below.
             ReignPartyChatReply reply = new ReignPartyChatReply
@@ -423,6 +426,8 @@ namespace Reign.Client.Platform.Integration
                     ? NewCorrelationId("party_chat", speaker.StringId)
                     : correlationId;
                 payload["mode"] = "party_chat";
+                if (!castleOpening && !string.IsNullOrEmpty(pickedLocalSightingSubjectId))
+                    payload["pickedLocalSightingSubjectId"] = pickedLocalSightingSubjectId;
                 if (!string.IsNullOrWhiteSpace(castleDialoguePrompt))
                 {
                     payload["mode"] = "castle_chat";
@@ -463,7 +468,7 @@ namespace Reign.Client.Platform.Integration
                 PartyAgencySendOrigin.Value?.Invoke(payload);
                 Stopwatch timer = Stopwatch.StartNew();
                 JObject response = await ReignWandererClient.PostWandererConversationAsync("/party-chat/respond", payload, speaker, castleOpening ? string.Empty : playerText, actionDraft,
-                    requestOwner).ConfigureAwait(false);
+                    requestOwner, originalFence: fence).ConfigureAwait(false);
                 timer.Stop();
                 reply.Ok = response.Value<bool?>("ok") == true;
                 reply.Text = response.Value<string>("reply") ?? string.Empty;
@@ -499,7 +504,8 @@ namespace Reign.Client.Platform.Integration
                 // in a game-thread callback for the original load and a current owner.
                 await ReignMainThread.InvokeAsync(() =>
                 {
-                    if (!fence.IsCurrent() || !RequestOwnerCurrent(requestOwner)) return;
+                    if (!fence.IsCurrent() || !RequestOwnerCurrent(requestOwner) || ReignLocalSightings.TranscriptOnly(response))
+                        return;
                     ApplyHeroEncyclopediaText(speaker, reply.EncyclopediaText);
                     if (reply.Ok && Hero.MainHero != null)
                     {
@@ -953,12 +959,12 @@ namespace Reign.Client.Platform.Integration
             string guardedPromptOverrideOwnerCommandId = "",
             Reign.Core.Contracts.Actions.ActionAgreement actionDraft = null,
             string retryOfCorrelationId = "", string retrySceneTurnId = "",
-            Func<bool> requestOwner = null, bool requestViewInsertionReceipt = false) =>
+            Func<bool> requestOwner = null, bool requestViewInsertionReceipt = false, string pickedLocalSightingSubjectId = null) =>
             RequestDialogueResponseAsync(hero, playerText, conversationSessionId, playerPromptLabel,
                 correlationId, dialogueAuditRunId, dialogueAuditSceneIndex, dialogueAuditTurnIndex,
                 applyNativeEncyclopediaText, conversationContext, guardedPromptOverride,
                 guardedPromptOverrideDirective, guardedPromptOverrideOwnerCommandId, actionDraft,
-                retryOfCorrelationId, retrySceneTurnId, requestOwner, requestViewInsertionReceipt, null);
+                retryOfCorrelationId, retrySceneTurnId, requestOwner, requestViewInsertionReceipt, null, pickedLocalSightingSubjectId);
 
         internal static async Task<ReignDialogueReply> RequestDialogueResponseAsync(
             Hero hero, string playerText, string conversationSessionId, string playerPromptLabel,
@@ -966,7 +972,8 @@ namespace Reign.Client.Platform.Integration
             bool applyNativeEncyclopediaText, JObject conversationContext, bool guardedPromptOverride,
             string guardedPromptOverrideDirective, string guardedPromptOverrideOwnerCommandId,
             Reign.Core.Contracts.Actions.ActionAgreement actionDraft, string retryOfCorrelationId, string retrySceneTurnId,
-            Func<bool> requestOwner, bool requestViewInsertionReceipt, Func<string, CancellationToken, Task> dialoguePreview)
+            Func<bool> requestOwner, bool requestViewInsertionReceipt, Func<string, CancellationToken, Task> dialoguePreview,
+            string pickedLocalSightingSubjectId = null)
         {
             ReignDialogueReply reply = new ReignDialogueReply();
             RequestFence fence = null;
@@ -1033,6 +1040,8 @@ namespace Reign.Client.Platform.Integration
                 Stopwatch contextClock = Stopwatch.StartNew();
                 if (!officialAmbassador)
                 {
+                    if (!string.IsNullOrEmpty(pickedLocalSightingSubjectId))
+                        payload["pickedLocalSightingSubjectId"] = pickedLocalSightingSubjectId;
                     await EnsureRequestOwnerAsync(requestOwner, "context bundle selection").ConfigureAwait(false);
                     await AttachContextBundlesAsync(payload, "dialogue", hero, new List<Hero> { hero }).ConfigureAwait(false);
                 }
@@ -1042,7 +1051,7 @@ namespace Reign.Client.Platform.Integration
                 if (!CanPreviewDirectDialogue(payload) || actionDraft != null)
                     dialoguePreview = null;
                 JObject response = await ReignWandererClient.PostWandererConversationAsync("/dialogue/respond",
-                    payload, hero, playerText, actionDraft, requestOwner, dialoguePreview).ConfigureAwait(false);
+                    payload, hero, playerText, actionDraft, requestOwner, dialoguePreview, originalFence: fence).ConfigureAwait(false);
                 timer.Stop();
                 reply.Ok = response.Value<bool?>("ok") == true;
                 reply.Text = response.Value<string>("reply") ?? string.Empty;
@@ -1062,7 +1071,7 @@ namespace Reign.Client.Platform.Integration
                 await ReignMainThread.InvokeAsync(() =>
                 {
                     bool current = fence.IsCurrent() && RequestOwnerCurrent(requestOwner);
-                    if (current && applyNativeEncyclopediaText && !string.IsNullOrWhiteSpace(reply.EncyclopediaText))
+                    if (current && !ReignLocalSightings.TranscriptOnly(response) && applyNativeEncyclopediaText && !string.IsNullOrWhiteSpace(reply.EncyclopediaText))
                         ApplyHeroEncyclopediaText(hero, reply.EncyclopediaText);
                     // Dialogue actions were already imported once by the conversation wrapper
                     // under this same fence; only test directives remain for the view import.
@@ -1081,7 +1090,8 @@ namespace Reign.Client.Platform.Integration
                 reply.MemoryWrites = response["memoryWrites"] as JArray ?? new JArray();
                 reply.ChancellorDecision = payload.Value<int?>("structuredActionProtocolVersion") == 1 ? new JObject() : response["chancellorDecision"] as JObject ?? new JObject();
                 reply.RawResponse = response;
-                if (reply.Ok && payload.Value<int?>("structuredActionProtocolVersion") != 1 && payload["governmentPrivateContext"] is JObject governmentPrivateContext)
+                if (reply.Ok && !ReignLocalSightings.TranscriptOnly(response)
+                    && payload.Value<int?>("structuredActionProtocolVersion") != 1 && payload["governmentPrivateContext"] is JObject governmentPrivateContext)
                     response["governmentCommitmentReceipt"] = await ReignMainThread.InvokeAsync(() =>
                         !fence.IsCurrent() || !RequestOwnerCurrent(requestOwner) ? new JObject()
                         : ReignServices.Government
@@ -1101,7 +1111,7 @@ namespace Reign.Client.Platform.Integration
                     reply.Error = FriendlyConversationFailure(response, reply.CorrelationId);
                 }
 
-                if (reply.Ok && playerPresent && !officialAmbassador
+                if (reply.Ok && !ReignLocalSightings.TranscriptOnly(response) && playerPresent && !officialAmbassador
                     && !suppressRelationshipAssessment)
                 {
                     await ReignCorrespondenceClient.ApplyConversationRelationshipAssessmentsAsync(
@@ -1147,7 +1157,8 @@ namespace Reign.Client.Platform.Integration
         }
 
         private static bool CanPreviewDirectDialogue(JObject payload) =>
-            payload.Value<string>("conversationMode") == "in_person"
+            !ReignLocalSightings.IsInquiry(payload)
+            && payload.Value<string>("conversationMode") == "in_person"
             && payload.Value<string>("channel") == "in_person"
             && payload.Value<bool?>("mcmTestMode") != true
             && payload["dialogueAuditRunId"] == null

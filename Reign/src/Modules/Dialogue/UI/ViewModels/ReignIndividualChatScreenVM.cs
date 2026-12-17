@@ -38,6 +38,9 @@ namespace Reign.Client.Dialogue.UI
     public sealed partial class ReignIndividualChatScreenVM : ViewModel, Reign.Client.Dialogue.UI.IReignActionHost
     {
         public IReadOnlyList<Hero> ActionParticipants => new[] { _hero };
+        internal bool CanPickSighting => !_isOfficialAmbassadorMode && InputEnabled
+            && _conversationContext["npcStoryId"] == null && _conversationContext["npcLifeRequestId"] == null
+            && _conversationContext["governmentPrivateContext"] == null && _conversationContext["chancellorOfficeContext"] == null;
         public bool ActionBusy => _presentationInitializing || IsBusy || IsPregnancyWarningVisible || IsOutfitVisible || _calibrationMode;
         private ReignActionComposerVM _composer;
         public ReignActionComposerVM Composer => _composer ?? (_composer = new ReignActionComposerVM(() => { _recoveredDraftReview.InputChanged(_composer?.State.Text); OnPropertyChanged(nameof(InputText)); OnPropertyChanged(nameof(SendButtonText)); }));
@@ -363,7 +366,8 @@ namespace Reign.Client.Dialogue.UI
             {
                 var turn = BeginFailedConversationRetry();
                 if (turn != null) await SendTextAsync(turn.Text, false, correlationId: turn.CorrelationId,
-                    actionDraft: _failedActionDraft, retrySceneTurnId: turn.SceneTurnId, retrySavedTurn: true, recoveredInput: _failedRecoveredInput);
+                    actionDraft: _failedActionDraft, retrySceneTurnId: turn.SceneTurnId, retrySavedTurn: true,
+                    recoveredInput: _failedRecoveredInput, pickedLocalSightingSubjectId: _failedSightingSubjectId);
                 return;
             }
             if (string.IsNullOrWhiteSpace(text) && _recoverableInputs.Count == 0 && CanOfferApproach)
@@ -384,8 +388,14 @@ namespace Reign.Client.Dialogue.UI
                 return;
             }
 
+            if (!Composer.TryCaptureSighting(text, out string pickedLocalSightingSubjectId))
+            {
+                BusyText = "The campaign changed. Clear the question and choose the lord again.";
+                return;
+            }
             await SendTextAsync(text, true, actionDraft: ActionDraft == null ? null : Reign.Client.Actions.ReignActionService.Copy(ActionDraft),
-                recoveredInput: _recoveredDraftReview.SelectedDraft, allowLivePreview: true);
+                recoveredInput: _recoveredDraftReview.SelectedDraft, allowLivePreview: pickedLocalSightingSubjectId == null,
+                pickedLocalSightingSubjectId: pickedLocalSightingSubjectId);
         }
 
         public Task<ReignDialogueReply> SendAutomationLineAsync(string text)
@@ -451,7 +461,7 @@ namespace Reign.Client.Dialogue.UI
             string guardedPromptOverrideOwnerCommandId = "",
             Reign.Core.Contracts.Actions.ActionAgreement actionDraft = null,
             string retrySceneTurnId = "", bool retrySavedTurn = false, JObject recoveredInput = null,
-            bool endsOnCloseRequest = false, bool allowLivePreview = false)
+            bool endsOnCloseRequest = false, bool allowLivePreview = false, string pickedLocalSightingSubjectId = null)
         {
             ReignDialogueReply reply = new ReignDialogueReply();
             if (_calibrationMode) return reply;
@@ -459,7 +469,14 @@ namespace Reign.Client.Dialogue.UI
             text = text ?? string.Empty;
             // An accepted invitation has no fabricated player turn, including retries.
             bool npcOpening = IsNpcInvitationOpening(text);
-            if (npcOpening) { text = string.Empty; actionDraft = null; clearInput = false; recoveredInput = null; }
+            if (npcOpening)
+            {
+                text = string.Empty;
+                actionDraft = null;
+                clearInput = false;
+                recoveredInput = null;
+                pickedLocalSightingSubjectId = null;
+            }
             bool prepareLifeContext = false;
             string retryScope = "";
             object requestCampaign = null;
@@ -573,7 +590,7 @@ namespace Reign.Client.Dialogue.UI
                     guardedPromptOverrideDirective,
                     guardedPromptOverrideOwnerCommandId, actionDraft, retrySavedTurn ? correlationId : "", retrySceneTurnId,
                     ownerCurrent, requestViewInsertionReceipt: !_isOfficialAmbassadorMode,
-                    dialoguePreview: dialoguePreview);
+                    dialoguePreview: dialoguePreview, pickedLocalSightingSubjectId: pickedLocalSightingSubjectId);
                 timer.Stop();
 
                 // Durable original-payload reconciliation is not presentation: it
@@ -734,7 +751,7 @@ namespace Reign.Client.Dialogue.UI
                     {
                         ClearDialoguePreview(owner);
                         RetainFailedConversationTurn(text, correlationId, reply.RequestSceneTurnId, retryScope,
-                            requestCampaign, actionDraft, reply.Error, recoveredInput);
+                            requestCampaign, actionDraft, reply.Error, recoveredInput, pickedLocalSightingSubjectId);
                     }
                 }).ConfigureAwait(false);
             }
@@ -749,7 +766,7 @@ namespace Reign.Client.Dialogue.UI
                     if (ownerCurrent())
                     {
                         RetainFailedConversationTurn(text, correlationId, reply.RequestSceneTurnId, retryScope,
-                            requestCampaign, actionDraft, ex.Message, recoveredInput);
+                            requestCampaign, actionDraft, ex.Message, recoveredInput, pickedLocalSightingSubjectId);
                     }
 
                     if (ex is ReignRequestOwnerAbandonedException) ReignLog.Info("Individual chat send abandoned: " + ex.Message);

@@ -67,6 +67,8 @@ namespace Reign.Client.Dialogue.UI
         public ReignActionComposerVM Composer => _composer ?? (_composer = new ReignActionComposerVM(() => { OnPropertyChanged(nameof(InputText)); OnPropertyChanged(nameof(SendLabel)); OnPropertyChanged(nameof(CanAnnounce)); }));
         [DataSourceProperty] public string ActionComposerId => Composer.Id;
         public Reign.Core.Contracts.Actions.ActionAgreement ActionDraft => Composer.State.HasValidAttachment ? Composer.State.Draft : null;
+        internal bool CanPickSighting => InputEnabled && !_targetedReviewMode
+            && !string.Equals(_castleSession?.InteractionMode, "family_chambers", StringComparison.OrdinalIgnoreCase);
         private readonly ReignPartyChatSession _session;
         private readonly Action _closeScreen;
         private readonly Action<Hero> _openEncyclopediaOverlay;
@@ -376,7 +378,8 @@ namespace Reign.Client.Dialogue.UI
             { AddSystemLine("Party announcements are disabled in Options.", false); return; }
             string text = InputText ?? string.Empty;
             if (string.IsNullOrWhiteSpace(text)) return;
-            if (ActionDraft != null) { AddSystemLine("Remove the action before making an announcement.", false); return; }
+            if (ActionDraft != null || !Composer.TryCaptureSighting(text, out string sighting) || sighting != null)
+            { AddSystemLine("Remove the action before making an announcement.", false); return; }
             if (text.Length > 6000) { AddSystemLine("Keep the announcement within 6,000 characters.", false); return; }
             var party = TaleWorlds.CampaignSystem.Party.MobileParty.MainParty;
             if (party == null || !party.MemberRoster.GetTroopRoster().Any(r => r.Number > 0 && r.Character.IsHero
@@ -461,6 +464,11 @@ namespace Reign.Client.Dialogue.UI
                 return null;
             }
 
+            if (!Composer.TryCaptureSighting(text, out string pickedLocalSightingSubjectId))
+            {
+                AddSystemLine("The campaign changed. Clear the question and choose the lord again.", false);
+                return null;
+            }
             var actionDraft = ActionDraft == null ? null : Reign.Client.Actions.ReignActionService.Copy(ActionDraft);
             List<Hero> activeHeroes = GetSelectedHeroes();
             if (actionDraft != null && !activeHeroes.Any(h => h.StringId == actionDraft.NpcId))
@@ -485,7 +493,8 @@ namespace Reign.Client.Dialogue.UI
 
             RememberConversationHeroes(activeHeroes);
             Task<ReignPartyChatBatchResult> batch = RequestLiveNpcTurns(activeHeroes, text,
-                suppressRelationshipAssessment: _targetedReviewMode, actionDraft: actionDraft);
+                suppressRelationshipAssessment: _targetedReviewMode, actionDraft: actionDraft,
+                pickedLocalSightingSubjectId: pickedLocalSightingSubjectId);
             _activeBatchTask = batch;
             return batch;
         }
@@ -728,7 +737,7 @@ namespace Reign.Client.Dialogue.UI
             string correlationBase = "", bool castleOpening = false, bool openingTurn = false,
             bool suppressRelationshipAssessment = false,
             Reign.Core.Contracts.Actions.ActionAgreement actionDraft = null,
-            bool waitForNpcs = false)
+            bool waitForNpcs = false, string pickedLocalSightingSubjectId = null)
         {
             if (_isFinalized) return new ReignPartyChatBatchResult { Error = "Conversation closed." };
             // The batch owner is captured on the game thread where the turn is accepted:
@@ -753,7 +762,7 @@ namespace Reign.Client.Dialogue.UI
                 if (_isFinalized) return new ReignPartyChatBatchResult { Error = "Conversation closed." };
                 result = await RequestLiveNpcTurnsCore(activeHeroes, playerText, turnCurrent, auditRunId, auditSceneIndex,
                     auditTurnIndex, requireStillSelected, correlationBase, castleOpening, openingTurn,
-                    suppressRelationshipAssessment, actionDraft, waitForNpcs).ConfigureAwait(false);
+                    suppressRelationshipAssessment, actionDraft, waitForNpcs, pickedLocalSightingSubjectId).ConfigureAwait(false);
                 return result;
             }
             finally
@@ -824,7 +833,7 @@ namespace Reign.Client.Dialogue.UI
             bool openingTurn = false,
             bool suppressRelationshipAssessment = false,
             Reign.Core.Contracts.Actions.ActionAgreement actionDraft = null,
-            bool waitForNpcs = false)
+            bool waitForNpcs = false, string pickedLocalSightingSubjectId = null)
         {
             ReignPartyChatBatchResult batchResult = new ReignPartyChatBatchResult();
             // Every view/native access after an await runs in a game-thread callback that
@@ -1022,7 +1031,7 @@ namespace Reign.Client.Dialogue.UI
                         capture.FamilyScenePlanJson,
                         capture.HomeVenue,
                         speakingFloor, speaker.StringId == actionDraft?.NpcId ? actionDraft : null,
-                        turnCurrent).ConfigureAwait(false);
+                        turnCurrent, pickedLocalSightingSubjectId).ConfigureAwait(false);
                     if (string.IsNullOrEmpty(reply.SpeakerName)) reply.SpeakerName = capture.Name ?? string.Empty;
                     batchResult.Replies.Add(reply);
 

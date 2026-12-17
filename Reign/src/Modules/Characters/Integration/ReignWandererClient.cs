@@ -25,8 +25,10 @@ namespace Reign.Client.Characters.Integration
 
         internal static async Task<JObject> PostWandererConversationAsync(string route, JObject payload, Hero hero, string playerText,
             Reign.Core.Contracts.Actions.ActionAgreement actionDraft = null, Func<bool> requestOwner = null,
-            Func<string, CancellationToken, Task> dialoguePreview = null)
+            Func<string, CancellationToken, Task> dialoguePreview = null, bool socialAttendance = false,
+            RequestFence originalFence = null)
         {
+            bool sighting = ReignLocalSightings.IsInquiry(payload);
             ReignWandererPopulationCampaignBehavior owner = null;
             string campaign = "", timeline = "";
             bool staleRequestOwner = false;
@@ -36,6 +38,12 @@ namespace Reign.Client.Characters.Integration
             await ReignMainThread.InvokeAsync(() => {
                 // Same game-thread callback as the structured-action capture and contact start.
                 EnsureRequestOwner(requestOwner, "structured action capture");
+                ReignLocalSightings.BindFollowUp(payload, hero);
+                sighting = ReignLocalSightings.IsInquiry(payload);
+                if (sighting && !TryGetLocalSightingDistance(out _))
+                    throw new InvalidOperationException("Local sightings are temporarily unavailable.");
+                if (sighting && originalFence?.IsCurrent() != true)
+                    throw new ReignRequestOwnerAbandonedException("The original local sighting conversation closed.");
                 fence = RequestFence.Capture();
                 owner = ReignServices.WandererPopulation;
                 campaign = GetCampaignId(); timeline = ReignServices.WorldHistory?.TimelineId ?? "main";
@@ -48,13 +56,21 @@ namespace Reign.Client.Characters.Integration
                 payload["nativePaymentReceipts"] = ReignServices.GoldTransferService?.Snapshot(hero) ?? new JArray();
                 payload["nativeActionReceipts"] = ReignServices.AI?.ConversationActionReceipts(hero) ?? new JArray();
                 ReignStructuredActionClient.ConfigureStructuredActions(payload, hero, actionDraft, Reign.Core.Contracts.Actions.AgreementChannel.InPerson, partyChat);
+                ReignLocalSightings.Capture(payload, hero, requestOwner, socialAttendance);
                 owner?.BeginContact(hero, playerText);
             }).ConfigureAwait(false);
+            Func<bool> sendOwner = requestOwner;
+            if (sighting)
+            {
+                dialoguePreview = null;
+                sendOwner = () => originalFence.IsCurrent() && RequestOwnerCurrent(requestOwner)
+                    && ReignLocalSightings.IsCurrentSample(payload);
+            }
             JObject response = null, accepted = null;
             try
             {
-                response = requestOwner == null ? await PostJsonAsync(route, payload).ConfigureAwait(false)
-                    : await PostOwnedJsonAsync(route, payload, requestOwner, dialoguePreview: dialoguePreview).ConfigureAwait(false);
+                response = sendOwner == null ? await PostJsonAsync(route, payload).ConfigureAwait(false)
+                    : await PostOwnedJsonAsync(route, payload, sendOwner, dialoguePreview: dialoguePreview).ConfigureAwait(false);
                 accepted = response;
                 await ReignMainThread.InvokeAsync(() => {
                     // Stale callbacks keep the accepted raw response under
@@ -78,7 +94,8 @@ namespace Reign.Client.Characters.Integration
                     }
                     if (waitForNpcs) return;
                     if (response?.Value<bool?>("ok") == true)
-                        ReignServices.WorldHistory?.Whereabouts.Accepted(payload, hero);
+                        ReignLocalSightings.Accepted(payload, hero?.StringId, response);
+                    if (ReignLocalSightings.TranscriptOnly(response)) return;
                     // The accepted NPC reply bytes stay exact. The structured receipt and
                     // native outcomes are kept as separate fields for system-line presentation.
                     ReignStructuredActionClient.ProcessStructuredActionDecision(payload, response, hero, inlineReceipt: false, partyChat: partyChat);
