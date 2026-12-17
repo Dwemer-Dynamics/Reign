@@ -91,9 +91,6 @@ namespace Reign.Client.Platform.Integration
                 // Fix the server-owned floor before requesting any model-selected
                 // context. All selected writers inherit the captured audience.
                 payload["activeHeroIds"] = new JArray(speakers.Select(hero => hero.StringId));
-                bool sightingQuestion = ReignLocalSightings.IsInquiry(payload);
-                if (sightingQuestion && !TryGetLocalSightingDistance(out _))
-                    throw new InvalidOperationException("Local sightings are temporarily unavailable.");
                 JObject floor = await PostOwnedJsonAsync("/events/social/turn-plan", payload, owned).ConfigureAwait(false);
                 if (floor.Value<bool?>("ok") != true || !(floor["responseOrder"] is JArray floorOrder))
                     throw new InvalidOperationException(floor.Value<string>("error") ?? "The event speaking plan is unavailable.");
@@ -133,7 +130,7 @@ namespace Reign.Client.Platform.Integration
                     await AttachContextBundlesAsync(request, "social_event", speaker, attendees).ConfigureAwait(false);
                     participantRequests.Add(request);
                 }
-                sightingQuestion = sightingQuestion || participantRequests.OfType<JObject>().Any(ReignLocalSightings.IsInquiry);
+                bool sightingQuestion = participantRequests.OfType<JObject>().Any(ReignLocalSightings.IsInquiry);
                 if (sightingQuestion && !TryGetLocalSightingDistance(out _))
                     throw new InvalidOperationException("Local sightings are temporarily unavailable.");
                 payload["participantRequests"] = participantRequests;

@@ -38,7 +38,6 @@ namespace Reign.Client.Characters.Integration
             await ReignMainThread.InvokeAsync(() => {
                 // Same game-thread callback as the structured-action capture and contact start.
                 EnsureRequestOwner(requestOwner, "structured action capture");
-                ReignLocalSightings.BindFollowUp(payload, hero);
                 sighting = ReignLocalSightings.IsInquiry(payload);
                 if (sighting && !TryGetLocalSightingDistance(out _))
                     throw new InvalidOperationException("Local sightings are temporarily unavailable.");
