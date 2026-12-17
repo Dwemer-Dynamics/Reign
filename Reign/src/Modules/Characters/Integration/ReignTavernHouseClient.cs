@@ -112,9 +112,6 @@ namespace Reign.Client.Characters.Integration
                             && (receipt == null ? speaker == behavior.GetMadam(town)
                                 : receipt.ServerConfirmed && receipt.ConversationId == request.Value<string>("conversationSessionId")
                                     && receipt.ParticipantHeroIds.Contains(speaker.StringId));
-                        ReignLocalSightings.BindFollowUp(request, speaker);
-                        sighting = ReignLocalSightings.IsInquiry(request);
-                        if (!sighting) ReignLocalSightings.ObserveOtherContribution(request);
                     }).ConfigureAwait(false);
                     JObject floor = await PostJsonAsync("/tavern-house/turn-plan", request).ConfigureAwait(false);
                     if (floor.Value<bool?>("ok") != true)
@@ -123,6 +120,7 @@ namespace Reign.Client.Characters.Integration
                     // the immutable picker attachment. Planning never gets it.
                     if (!string.IsNullOrEmpty(pickedLocalSightingSubjectId))
                         request[ReignLocalSightings.PickedSubjectField] = pickedLocalSightingSubjectId;
+                    sighting = ReignLocalSightings.IsInquiry(request);
                     if (floor.Value<bool?>("completedReplay") != true)
                     {
                         if (!(floor["responseOrder"] is JArray planned))
