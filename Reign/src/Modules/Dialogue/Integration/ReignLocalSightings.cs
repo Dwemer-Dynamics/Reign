@@ -25,65 +25,32 @@ namespace Reign.Client.Dialogue.Integration
     {
         internal const string Field = "localSightingInquiries";
         internal const string PickedSubjectField = "pickedLocalSightingSubjectId";
-        private const int MaxIdentities = 20000;
         private const long HoldMinutes = 120;
         private const int MaxHolds = 512;
         private static readonly Dictionary<(string Witness, string Subject), AcceptedSighting> Holds =
             new Dictionary<(string Witness, string Subject), AcceptedSighting>();
-        private static readonly Dictionary<string, AcceptedSighting> Antecedents =
-            new Dictionary<string, AcceptedSighting>(StringComparer.Ordinal);
-        private static readonly ConditionalWeakTable<JObject, object> BoundFollowUps =
-            new ConditionalWeakTable<JObject, object>();
         private static readonly ConditionalWeakTable<JObject, SampleIdentity> Samples =
             new ConditionalWeakTable<JObject, SampleIdentity>();
         private static ReignServerClient.RequestFence _holdFence;
-        private static string _session, _contribution;
-        private static (string Turn, string Speech, long Minute, int Count, Hero Hero, string Name) _resolution;
 
         private sealed class SampleIdentity
         {
-            internal string Session, Turn, NativeTargetId, CarrierKey, NativeStatus, LandmarkId;
+            internal string Turn, CarrierKey, LandmarkId;
         }
 
         private sealed class AcceptedSighting
         {
             internal long Minute;
-            internal JObject Fact;
             internal SampleIdentity Identity;
-            internal string ReceiptId;
+            internal JObject Detail;
         }
 
         internal static bool TranscriptOnly(JObject response) => response?.Value<bool>("localSightingTranscriptOnly") == true;
 
-        internal static bool IsInquiry(JObject payload)
-        {
-            if (payload.Value<bool>("approachOpening") || payload.Value<bool>("partyChatWait")) return false;
-            string speech = payload.Value<string>("playerText");
-            return LocalSightingInquiry.IsFollowUp(speech)
-                ? BoundFollowUps.TryGetValue(payload, out _) : LocalSightingInquiry.IsSearch(speech);
-        }
-
-        internal static bool MayBeFollowUp(JObject payload) => LocalSightingInquiry.IsFollowUp(payload.Value<string>("playerText"));
-
-        // Only the live campaign thread can establish generic follow-up intent
-        // from the exact speaker's accepted and still-current receipt.
-        internal static bool BindFollowUp(JObject payload, Hero speaker)
-        {
-            if (!MayBeFollowUp(payload) || speaker == null || _holdFence?.IsCurrent() != true) return false;
-            if (BoundFollowUps.TryGetValue(payload, out _)) return true;
-            if (_session != Session(payload) || !Antecedents.TryGetValue(speaker.StringId, out var previous)
-                || previous.Identity.Turn == payload.Value<string>("sceneTurnId")) return false;
-            BoundFollowUps.GetValue(payload, _ => new object());
-            return true;
-        }
-
-        internal static void ObserveOtherContribution(JObject payload)
-        {
-            if (string.IsNullOrWhiteSpace(payload.Value<string>("playerText"))) return;
-            Antecedents.Clear();
-            _session = Session(payload);
-            _contribution = payload.Value<string>("sceneTurnId");
-        }
+        internal static bool IsInquiry(JObject payload) =>
+            !payload.Value<bool>("approachOpening") && !payload.Value<bool>("partyChatWait")
+            && payload[PickedSubjectField] is JValue selected && selected.Type == JTokenType.String
+            && LocalSightingInquiry.HasPickerSelection((string)selected, payload.Value<string>("playerText"));
 
         // The server projects the original input again for this speaker. Give native
         // facts only to a contribution this client can also prove is plain public speech.
@@ -91,25 +58,18 @@ namespace Reign.Client.Dialogue.Integration
             bool socialAttendance = false)
         {
             payload.Remove(Field);
-            BindFollowUp(payload, speaker);
+            Samples.Remove(payload);
+            if (!IsInquiry(payload) || requestOwner == null || !ReignServerClient.RequestOwnerCurrent(requestOwner)
+                || speaker == null) return;
+
             string speech = payload.Value<string>("playerText") ?? "";
             string turn = payload.Value<string>("sceneTurnId") ?? "";
-            string session = Session(payload);
-            bool follow = LocalSightingInquiry.IsFollowUp(speech);
+            Hero target = ResolvePicked(payload[PickedSubjectField], speech, out string name);
+            if (target == null)
+                throw new InvalidOperationException("The selected local sighting subject is no longer current.");
+
             ResetOldHolds();
-            if (_session != session || (_contribution != turn && !follow)) Antecedents.Clear();
-            _session = session;
-            _contribution = turn;
-            AcceptedSighting previous = null;
-            if (speaker != null)
-            {
-                Antecedents.TryGetValue(speaker.StringId, out previous);
-                Antecedents.Remove(speaker.StringId);
-            }
-            Samples.Remove(payload);
-            if (requestOwner == null || !ReignServerClient.RequestOwnerCurrent(requestOwner)
-                || speaker == null || !IsInquiry(payload)
-                || ReignSaveSyncCoordinator.IsAlignmentPending
+            if (ReignSaveSyncCoordinator.IsAlignmentPending
                 || !ReignServerClient.TryGetLocalSightingDistance(out int distance)) return;
 
             string campaign = payload.Value<string>("campaignId") ?? "";
@@ -129,23 +89,6 @@ namespace Reign.Client.Dialogue.Integration
             payload[Field] = new JObject { [speaker.StringId] = record };
             try
             {
-                string name;
-                Hero target;
-                if (follow)
-                {
-                    if (payload[PickedSubjectField] != null) return;
-                    name = previous?.Fact.Value<string>("name") ?? "";
-                    target = previous == null || previous.Identity.Turn == turn || session.Length == 0
-                        ? null : Hero.Find(previous.Identity.NativeTargetId);
-                }
-                else if (payload[PickedSubjectField] != null)
-                    target = ResolvePicked(payload[PickedSubjectField], speech, out name);
-                else target = ResolveForTurn(turn, speech, minute, out name);
-                if (target == null)
-                {
-                    record["result"] = "unclear";
-                    return;
-                }
                 Hero player = Hero.MainHero;
                 if (target == player || target == speaker || Concealed(target)
                     || speaker.PartyBelongedTo?.IsPatrolParty == true
@@ -158,14 +101,10 @@ namespace Reign.Client.Dialogue.Integration
                 string witnessKey = StableKey(speaker);
                 string subjectKey = StableKey(target);
                 if (!LocalSightingInquiry.IsKey(witnessKey) || !LocalSightingInquiry.IsKey(subjectKey)
-                    || !LocalSightingInquiry.IsSafeLabel(name)) return;
+                    || subjectKey != (string)payload[PickedSubjectField]) return;
                 string carrier = targetAnchor.Carrier?.Id ?? targetAnchor.Place?.StringId ?? "";
-                var identity = new SampleIdentity { Session = session, Turn = turn,
-                    NativeTargetId = target.StringId, CarrierKey = carrier, NativeStatus = targetAnchor.Status };
-                if (follow && (previous.Fact.Value<string>("subjectId") != subjectKey
-                    || previous.Fact.Value<string>("witnessKey") != witnessKey || previous.Identity.CarrierKey != carrier
-                    || previous.Identity.NativeStatus != targetAnchor.Status || (target.Name?.ToString() != name && target.FirstName?.ToString() != name))) return;
-                if (!follow && !target.IsPrisoner && DirectlyVisible(speaker, target))
+                var identity = new SampleIdentity { Turn = turn, CarrierKey = carrier };
+                if (!target.IsPrisoner && DirectlyVisible(speaker, target))
                 {
                     WriteSubject(record, "present", subjectKey, witnessKey, name);
                     Samples.Add(payload, identity);
@@ -174,8 +113,7 @@ namespace Reign.Client.Dialogue.Integration
                 if (!Geometry.TryDistance(playerAnchor, targetAnchor, distance, out _)
                     || (!Geometry.SameAnchor(playerAnchor, speakerAnchor)
                         && !Geometry.TryDistance(speakerAnchor, targetAnchor, distance, out _))) return;
-                int level = follow ? PriorLevel(previous.Fact.Value<string>("result"))
-                    : LocalSightingInquiry.Draw(campaign, witnessKey, subjectKey, minute);
+                int level = LocalSightingInquiry.Draw(campaign, witnessKey, subjectKey, minute);
                 if (level < 0 || level > 2) return;
                 var detail = new JObject();
                 if (level >= 1) detail["status"] = targetAnchor.Status;
@@ -188,12 +126,9 @@ namespace Reign.Client.Dialogue.Integration
                     if (location.Bearing.Length != 0) detail["bearing"] = location.Bearing;
                     if (ChangedWhileHeld(witnessKey, subjectKey, minute, detail, identity)) return;
                 }
-                if (follow && (previous.Identity.LandmarkId != identity.LandmarkId
-                    || !JToken.DeepEquals(Descriptor(previous.Fact), detail))) return;
                 WriteSubject(record, level == 0 ? "familiar" : level == 1 ? "partial" : "precise",
                     subjectKey, witnessKey, name);
                 foreach (JProperty property in detail.Properties()) record.Add(property.Name, property.Value.DeepClone());
-                if (follow) record["antecedentReceiptId"] = previous.ReceiptId;
                 Samples.Add(payload, identity);
             }
             catch (Exception exception)
@@ -240,12 +175,8 @@ namespace Reign.Client.Dialogue.Integration
 
             ResetOldHolds();
             long minute = fact.Value<long>("sampleMinute");
-            var accepted = new AcceptedSighting { Minute = minute, Fact = (JObject)fact.DeepClone(),
-                Identity = identity, ReceiptId = receiptId };
-            if (identity.Session.Length != 0 && _session == identity.Session && _contribution == identity.Turn)
-                Antecedents[observer] = accepted;
-
             if (result != "precise") return;
+            var accepted = new AcceptedSighting { Minute = minute, Identity = identity, Detail = Descriptor(fact) };
             var key = (Witness: fact.Value<string>("witnessKey"), Subject: fact.Value<string>("subjectId"));
             if (Holds.TryGetValue(key, out var existing) && minute >= existing.Minute
                 && minute - existing.Minute < HoldMinutes) return;
@@ -258,16 +189,13 @@ namespace Reign.Client.Dialogue.Integration
             return Holds.TryGetValue((witness, subject), out var accepted) && minute >= accepted.Minute
                 && minute - accepted.Minute < HoldMinutes
                 && (accepted.Identity.CarrierKey != identity.CarrierKey || accepted.Identity.LandmarkId != identity.LandmarkId
-                    || !JToken.DeepEquals(Descriptor(accepted.Fact), detail));
+                    || !JToken.DeepEquals(accepted.Detail, detail));
         }
 
         private static void ResetOldHolds()
         {
             if (_holdFence?.IsCurrent() == true) return;
             Holds.Clear();
-            Antecedents.Clear();
-            _session = _contribution = null;
-            _resolution = default;
             _holdFence = ReignServerClient.RequestFence.Capture();
         }
 
@@ -277,25 +205,6 @@ namespace Reign.Client.Dialogue.Integration
             foreach (string field in new[] { "status", "relation", "landmark", "bearing" })
                 if (fact[field] is JToken value) detail[field] = value.DeepClone();
             return detail;
-        }
-
-        private static string Session(JObject payload)
-        {
-            string session = payload.Value<string>("conversationSessionId") ?? "";
-            if (session.Length != 0) return session;
-            return payload.Value<string>("mode") == "social_event"
-                ? (payload.Value<string>("eventId") ?? "") + "|" + (payload.Value<string>("phaseId") ?? "") : "";
-        }
-
-        private static int PriorLevel(string result)
-        {
-            switch (result)
-            {
-                case "familiar": return 0;
-                case "partial": return 1;
-                case "precise": return 2;
-                default: return -1;
-            }
         }
 
         private static void WriteSubject(JObject record, string result, string subject, string witness, string name)
@@ -424,66 +333,6 @@ namespace Reign.Client.Dialogue.Integration
                 || !LocalSightingInquiry.IsPickerQuestion(speech, display)) return null;
             name = display;
             return hero;
-        }
-
-        private static Hero ResolveForTurn(string turn, string speech, long minute, out string name)
-        {
-            int count = Hero.AllAliveHeroes.Count + Hero.DeadOrDisabledHeroes.Count;
-            if (_resolution.Turn != turn || _resolution.Speech != speech || _resolution.Minute != minute
-                || _resolution.Count != count)
-            {
-                Hero target = Resolve(speech, out string displayName);
-                _resolution = (turn, speech, minute, count, target, displayName);
-            }
-            name = _resolution.Name;
-            return _resolution.Hero;
-        }
-
-        private static Hero Resolve(string speech, out string displayName)
-        {
-            displayName = "";
-            // Re-read the localized names and clans each sample. Rename, death
-            // and alias churn must not make a namesake silently disappear.
-            var alive = Hero.AllAliveHeroes;
-            var dead = Hero.DeadOrDisabledHeroes;
-            if (alive.Count + dead.Count > MaxIdentities) return null;
-            string words = " " + LocalSightingInquiry.SubjectWords(speech) + " ";
-            var matches = new List<(Hero Hero, string Name, int Start, int End)>();
-            foreach (Hero hero in alive.Concat(dead).Distinct())
-            {
-                if (hero == null) continue;
-                string qualifier = LocalSightingInquiry.Normalize(hero.Clan?.Name?.ToString());
-                foreach (string name in new[] { hero.Name?.ToString(), hero.FirstName?.ToString() }
-                    .Where(value => !string.IsNullOrWhiteSpace(value)).Distinct())
-                {
-                    string normalized = LocalSightingInquiry.Normalize(name);
-                    if (normalized.Length == 0) continue;
-                    string span = " " + normalized + " ";
-                    int start = words.IndexOf(span, StringComparison.Ordinal);
-                    while (start >= 0)
-                    {
-                        int end = start + span.Length - 1;
-                        const string clanCue = " of ";
-                        if (words.IndexOf(clanCue, end, StringComparison.Ordinal) == end)
-                        {
-                            string clan = clanCue + qualifier + " ";
-                            if (qualifier.Length != 0 && words.IndexOf(clan, end, StringComparison.Ordinal) == end)
-                                matches.Add((hero, name, start, end + clan.Length - 1));
-                        }
-                        else matches.Add((hero, name, start, end));
-                        start = words.IndexOf(span, start + 1, StringComparison.Ordinal);
-                    }
-                }
-            }
-
-            // Prefer the longest name at a single occurrence, preserving a
-            // second independent occurrence even if it shares a shorter name.
-            var best = matches.Where(row => !matches.Any(other => other.Start <= row.Start && other.End >= row.End
-                && (other.Start < row.Start || other.End > row.End))).ToList();
-            if (best.Select(row => row.Hero).Distinct().Count() != 1) return null;
-            var winner = best.OrderByDescending(row => row.End - row.Start).First();
-            displayName = winner.Name;
-            return winner.Hero;
         }
     }
 }

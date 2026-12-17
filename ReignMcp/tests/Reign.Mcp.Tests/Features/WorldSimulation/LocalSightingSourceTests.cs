@@ -6,7 +6,7 @@ public sealed class LocalSightingSourceTests
         "Reign", "src", "Modules", path));
 
     [Fact]
-    public void SearchBypassesLegacyArrivalsAndDirectPreview()
+    public void PickedActionBypassesLegacyArrivalsAndDirectPreview()
     {
         string context = Client("Platform/Integration/ReignServerClient.ContextBundles.cs");
         string direct = Client("Platform/Integration/ReignServerClient.Conversations.cs");
@@ -46,15 +46,15 @@ public sealed class LocalSightingSourceTests
     }
 
     [Fact]
-    public void GenericFollowUpsRequireAReceiptBeforeCapabilityAndPreviewGates()
+    public void OnlyPickerAttachmentsPassTheCapabilityAndPreviewGates()
     {
         string capture = Client("Dialogue/Integration/ReignLocalSightings.cs");
         string context = Client("Platform/Integration/ReignServerClient.ContextBundles.cs");
         string direct = Client("Characters/Integration/ReignWandererClient.cs");
         string social = Client("WorldSimulation/Integration/ReignSocialEventClient.cs");
-        Assert.Contains("? BoundFollowUps.TryGetValue(payload, out _) : LocalSightingInquiry.IsSearch(speech)", capture, StringComparison.Ordinal);
-        Assert.Contains("!Antecedents.TryGetValue(speaker.StringId, out var previous)", capture, StringComparison.Ordinal);
-        Assert.Contains("ReignLocalSightings.BindFollowUp(payload, speaker)", context, StringComparison.Ordinal);
+        Assert.Contains("payload[PickedSubjectField] is JValue selected", capture, StringComparison.Ordinal);
+        Assert.Contains("LocalSightingInquiry.HasPickerSelection((string)selected, payload.Value<string>(\"playerText\"))", capture, StringComparison.Ordinal);
+        Assert.DoesNotContain("BindFollowUp", context, StringComparison.Ordinal);
         Assert.Contains("if (sighting && !TryGetLocalSightingDistance(out _))", direct, StringComparison.Ordinal);
         Assert.Contains("participantRequests.OfType<JObject>().Any(ReignLocalSightings.IsInquiry)", social, StringComparison.Ordinal);
     }
@@ -77,16 +77,29 @@ public sealed class LocalSightingSourceTests
     }
 
     [Fact]
-    public void UnknownSettingsFollowUpAndUnconfirmedAcceptanceCannotAddEvidence()
+    public void RestoredTavernSightingFinishesAfterTheSavedSpeakerWithoutResendingAsOrdinarySpeech()
+    {
+        string vm = Client("Characters/UI/ReignTavernHouseScreenVM.cs");
+        Assert.Contains("_pendingTurn[\"localSightingRestoredRetry\"] = true;", vm, StringComparison.Ordinal);
+        int restore = vm.IndexOf("bool restoringRequest = _pendingRequestId != null && request.Value<bool>(\"localSightingRestoredRetry\")", StringComparison.Ordinal);
+        int send = vm.IndexOf("await ReignTavernHouseClient.PostTavernHouseAsync(\"respond\"", StringComparison.Ordinal);
+        int failure = vm.IndexOf("if (response.Value<bool?>(\"ok\") != true) { _statusText = Error(response); return false; }", StringComparison.Ordinal);
+        int advance = vm.IndexOf("_pendingSpeakerIndex = restoringRequest && ReignLocalSightings.TranscriptOnly(response)", StringComparison.Ordinal);
+        int finish = vm.IndexOf("? _pendingSpeakers.Count : index + 1;", StringComparison.Ordinal);
+        int cleanup = vm.IndexOf("_pendingTurn = null;", StringComparison.Ordinal);
+        Assert.True(restore >= 0 && restore < send && send < failure && failure < advance && advance < finish && finish < cleanup);
+    }
+
+    [Fact]
+    public void UnknownSettingsUnverifiedSelectionAndUnconfirmedAcceptanceCannotAddEvidence()
     {
         string capture = Client("Dialogue/Integration/ReignLocalSightings.cs");
         Assert.Contains("!ReignServerClient.TryGetLocalSightingDistance(out int distance)", capture, StringComparison.Ordinal);
-        Assert.Contains("previous.Identity.Turn == turn", capture, StringComparison.Ordinal);
-        Assert.Contains("antecedentReceiptId", capture, StringComparison.Ordinal);
-        Assert.Contains("JToken.DeepEquals(Descriptor(previous.Fact), detail)", capture, StringComparison.Ordinal);
+        Assert.Contains("subjectKey != (string)payload[PickedSubjectField]", capture, StringComparison.Ordinal);
+        Assert.Contains("JToken.DeepEquals(accepted.Detail, detail)", capture, StringComparison.Ordinal);
         Assert.Contains("!PlainSpeech(speech)", capture, StringComparison.Ordinal);
         Assert.Contains("localSightingAcceptance", capture, StringComparison.Ordinal);
         Assert.Contains("LocalSightingInquiry.IsPickerQuestion(speech, display)", capture, StringComparison.Ordinal);
-        Assert.Contains("else if (payload[PickedSubjectField] != null)", capture, StringComparison.Ordinal);
+        Assert.Contains("Hero target = ResolvePicked(payload[PickedSubjectField], speech, out string name)", capture, StringComparison.Ordinal);
     }
 }
