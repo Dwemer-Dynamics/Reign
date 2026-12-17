@@ -85,6 +85,7 @@ const INDIVIDUAL_CHAT_LINES = [
 export const SAMPLE_DATA = {
   "ReignActionBuilder.xml": {
     Title: "Begin your sentence", Sentence: "Your action sentence will appear here.", Error: "", Search: "", Entry: "100",
+    SearchHint: "Search…",
     EntryVisible: false, SearchVisible: false, CanAccept: false, CanBack: false,
     Choices: [
       { Label: "I would like you…", Detail: "", Enabled: true },
@@ -1358,7 +1359,7 @@ const PREFAB_SAMPLE_OVERRIDES = {
 function getTavernHouseSampleData(preset) { return { ...getTavernHouseBaseData(preset), ActionComposerId: "preview-action-composer" }; }
 
 const PREFAB_ROOT_KEYS = {
-  "ReignActionBuilder.xml": ["Title", "Recipient", "Sentence", "Error", "Search", "Entry", "EntryVisible", "SearchVisible", "CanAccept", "CanBack", "Choices"],
+  "ReignActionBuilder.xml": ["Title", "Recipient", "Sentence", "Error", "Search", "SearchHint", "Entry", "EntryVisible", "SearchVisible", "CanAccept", "CanBack", "Choices"],
   "ReignTavernHouseScreen.xml": ["ActionComposerId", ...TAVERN_HOUSE_ROOT_KEYS],
   "ReignClanAccordsScreen.xml": CLAN_ACCORDS_ROOT_KEYS,
   "ReignReputationLog.xml": ["OpenPages"],
@@ -1570,6 +1571,36 @@ export function getSampleDataForPrefab(fileName, preset = "") {
         ["Amitatys", "Amprela", "Argoron", "Balgard", "Car Banseth", "Dunglanys", "Epicrotea", "Galend"]
           .map((Label, index) => ({ Label, Detail: index + 1 + " d 3 hr", Enabled: true })))
     });
+    if (preset.startsWith("action-builder-lord-picker-")) {
+      const expanded = { Label: "Choose a lord ▴", Detail: "", Enabled: true };
+      const clearSearch = { Label: "Clear search", Detail: "", Enabled: true };
+      const namesakes = [
+        { Label: "Liena", Detail: "House dey Arromanc", Enabled: true },
+        { Label: "Liena", Detail: "House dey Meroc", Enabled: true },
+        { Label: "Liena", Detail: "These names cannot be distinguished here", Enabled: false }
+      ];
+      Object.assign(result, {
+        Title: "Who are you asking about?", Recipient: "Choose your words",
+        Sentence: "Have you seen…?", SearchHint: "Type a lord’s name…", SearchVisible: true,
+        Choices: [expanded, ...choices(["Aldric", "Arion", "Caladog", "Derthert", "Ecarand", "Ergeon",
+          "Godun", "Ira", "Kanujan", "Lucon", "Manteos", "Nadea", "Olek", "Penton", "Rhagaea", "Unqid"])]
+      });
+      if (preset.endsWith("-collapsed")) Object.assign(result, {
+        SearchVisible: false, Choices: choices(["Choose a lord ▾"])
+      });
+      if (preset.endsWith("-namesakes")) Object.assign(result, {
+        Search: "Lie", Choices: [expanded, clearSearch, ...namesakes]
+      });
+      if (preset.endsWith("-empty")) Object.assign(result, {
+        Search: "Lienia", Choices: [expanded, clearSearch, { Label: "No matching names", Detail: "", Enabled: false }]
+      });
+      if (preset.endsWith("-confirm")) Object.assign(result, {
+        Title: "Your question", Sentence: "Have you seen Liena lately?", SearchVisible: false, CanAccept: true,
+        Choices: [{ ...namesakes[0], Enabled: false }, ...choices(["Clear selection"])]
+      });
+      result.Choices = result.Choices.map(row => ({ ...row, Disabled: !row.Enabled }));
+      return result;
+    }
     if (preset === "action-builder-amount") Object.assign(result, {
       Title: "Amount of gold", EntryVisible: true, Choices: [], $emptyListRationales: { Choices: "The amount step uses the number field and Continue." }
     });

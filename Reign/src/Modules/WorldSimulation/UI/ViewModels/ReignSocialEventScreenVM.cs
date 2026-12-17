@@ -32,6 +32,7 @@ namespace Reign.Client.WorldSimulation.UI
     {
         public IReadOnlyList<Hero> ActionParticipants => _session.ActiveHeroes().ToList();
         public bool ActionBusy => IsBusy;
+        internal bool CanPickSighting => !_calibrationMode && !_personalSceneClosed && _session.PersonalStory == null;
         internal string ActiveWeddingId => _session.Record.WeddingId;
         [DataSourceProperty] public string ApproachLabel => _session.Record.IsWedding ? "Wedding actions" : "Wait Approach";
         [DataSourceProperty] public string NextPhaseLabel => _session.Record.IsWedding && _session.CurrentPhaseIndex == 2 ? "Conclude ceremony" : "Next Phase";
@@ -519,12 +520,20 @@ namespace Reign.Client.WorldSimulation.UI
                 BusyText = "Calibration mode does not send dialogue.";
                 return;
             }
-            await SendLineAsync(InputText, string.Empty, ActionDraft == null ? null : Reign.Client.Actions.ReignActionService.Copy(ActionDraft));
+            string text = InputText;
+            if (!Composer.TryCaptureSighting(text, out string pickedLocalSightingSubjectId))
+            {
+                AddSystemLine("The campaign changed. Clear the question and choose the lord again.");
+                return;
+            }
+            await SendLineAsync(text, string.Empty, ActionDraft == null ? null : Reign.Client.Actions.ReignActionService.Copy(ActionDraft),
+                pickedLocalSightingSubjectId);
         }
 
         public Task<ReignSocialEventTurnReply> SendAutomationLineAsync(string text, string correlationId) => SendLineAsync(text, correlationId, null);
 
-        private async Task<ReignSocialEventTurnReply> SendLineAsync(string text, string correlationId, Reign.Core.Contracts.Actions.ActionAgreement actionDraft)
+        private async Task<ReignSocialEventTurnReply> SendLineAsync(string text, string correlationId,
+            Reign.Core.Contracts.Actions.ActionAgreement actionDraft, string pickedLocalSightingSubjectId = null)
         {
             text = text ?? string.Empty;
             if (string.IsNullOrWhiteSpace(correlationId)) correlationId = Guid.NewGuid().ToString("N");
@@ -552,7 +561,7 @@ namespace Reign.Client.WorldSimulation.UI
                 return true;
             }).ConfigureAwait(false);
             if (!accepted) return rejected;
-            return await RequestGroupTurnAsync(activeHeroes, text, correlationId, actionDraft, owner).ConfigureAwait(false);
+            return await RequestGroupTurnAsync(activeHeroes, text, correlationId, actionDraft, owner, pickedLocalSightingSubjectId).ConfigureAwait(false);
         }
 
         public bool SelectAutomationHeroes(IEnumerable<Hero> heroes)
@@ -942,7 +951,8 @@ namespace Reign.Client.WorldSimulation.UI
         }
 
         private async Task<ReignSocialEventTurnReply> RequestGroupTurnAsync(List<Hero> activeHeroes, string playerText, string correlationId = "",
-            Reign.Core.Contracts.Actions.ActionAgreement actionDraft = null, SocialTurnOwner owner = null)
+            Reign.Core.Contracts.Actions.ActionAgreement actionDraft = null, SocialTurnOwner owner = null,
+            string pickedLocalSightingSubjectId = null)
         {
             if (_session.PersonalStory != null) return await RequestPersonalStoryAsync(playerText, correlationId, actionDraft, owner).ConfigureAwait(false);
             if (_calibrationMode) return new ReignSocialEventTurnReply { Error = "Calibration does not send dialogue or award XP." };
@@ -976,7 +986,7 @@ namespace Reign.Client.WorldSimulation.UI
                             _session.RecordTranscriptLine(speakerName, reply.Text.Trim());
                         }
                         AddNativeStatusLines(reply.RawResponse);
-                    }, actionDraft, current).ConfigureAwait(false);
+                    }, actionDraft, current, pickedLocalSightingSubjectId).ConfigureAwait(false);
 
                 // Resolution, XP, departures and joins share one owner-checked callback.
                 List<Hero> joined = await ReignMainThread.InvokeAsync(() =>

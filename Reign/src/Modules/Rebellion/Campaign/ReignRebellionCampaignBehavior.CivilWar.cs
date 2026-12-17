@@ -639,12 +639,20 @@ namespace Reign.Client.Rebellion.Campaign
             Kingdom rebels = Kingdom.CreateKingdom(id);
             if (rebels == null || rebels.IsEliminated
                 || !HasOutbreakAuthority(parent, challengedRuler, leaderClan, founder, parent)) return null;
-            TextObject name = new TextObject("{=ReignRebelRealm}{CLAN} Rebellion");
+            TextObject name = new TextObject(ReignRebelRealmNaming.OutbreakName);
             name.SetTextVariable("CLAN", leaderClan.Name);
-            TextObject informal = new TextObject(name.ToString());
+            TextObject informal = name.CopyTextObject();
             rebels.InitializeKingdom(name, informal, parent.Culture, leaderClan.Banner ?? parent.Banner,
                 parent.Color2, parent.Color, leaderClan.HomeSettlement ?? parent.InitialHomeSettlement,
                 parent.EncyclopediaText, parent.FormalName, parent.EncyclopediaRulerTitle);
+            JObject snapshot = ParseObject(movement.ExecutionSnapshotJson);
+            snapshot["outbreakRealmNames"] = new JObject
+            {
+                ["full"] = rebels.Name.Value,
+                ["informal"] = rebels.InformalName.Value,
+                ["formal"] = rebels.FormalName.Value
+            };
+            movement.ExecutionSnapshotJson = snapshot.ToString(Newtonsoft.Json.Formatting.None);
             if (rebels.IsEliminated || !HasOutbreakAuthority(parent, challengedRuler, leaderClan, founder, parent)) return null;
             // Native creation installs the founder before notifying clan-change listeners.
             ChangeKingdomAction.ApplyByCreateKingdom(leaderClan, rebels, true);
@@ -969,6 +977,7 @@ namespace Reign.Client.Rebellion.Campaign
                 movement.ExecutionPhase = movement.JudgmentsPending ? "awaiting_player_judgments" : "resolving_complete";
                 if (movement.JudgmentsPending)
                 {
+                    NameVictoriousRebelRealm(movement);
                     EmitHistory(movement, "civil_war_judgments", "pending", victor.StringId,
                         "The victorious player must decide each defeated clan leader's fate.", false);
                     TryShowNextPlayerJudgment();
@@ -1183,6 +1192,7 @@ namespace Reign.Client.Rebellion.Campaign
             movement.ExecutionPhase = "verified";
             movement.UpdatedDay = observedDay ?? CurrentDay();
             movement.CooldownUntilDay = Math.Max(movement.CooldownUntilDay, movement.UpdatedDay + RealmCooldownDays);
+            NameVictoriousRebelRealm(movement);
             CloseResolvedPreparationPlots(_plots, _movements);
             EmitHistory(movement, "civil_war_resolved", "completed", movement.WinningLeaderHeroStringId,
                 "The rebellion ended in " + movement.Resolution.Replace('_', ' ')

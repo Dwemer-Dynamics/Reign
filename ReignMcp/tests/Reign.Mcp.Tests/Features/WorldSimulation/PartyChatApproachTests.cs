@@ -45,7 +45,7 @@ public sealed class PartyChatApproachTests
         catch (OperationCanceledException) { process.Kill(true); await process.WaitForExitAsync(); throw new TimeoutException("Party Send probe timed out: " + evidence); }
         Assert.True(process.ExitCode == 0, (await output) + (await error) + " Evidence: " + evidence);
         using var report = JsonDocument.Parse(File.ReadAllText(Path.Combine(evidence, "report.json")));
-        Assert.Equal(42, report.RootElement.GetArrayLength());
+        Assert.Equal(44, report.RootElement.GetArrayLength());
     }
 
     private sealed class WindowsFactAttribute : FactAttribute
@@ -89,6 +89,14 @@ public sealed class PartyChatApproachTests
         public static class ReignConversationInputJournal { public static bool Fail; public static string Text; public static void Save(string campaign, string timeline, string player, string id, string text, string session) { if (Fail) throw new Exception("journal failed"); Text = text; } }
         public sealed class Session { public string ApproachRequestId = "", SessionId = "session"; public int PlayerInputCount, WaitTurns; public string Transcript; public void BeginWaitTurn() { WaitTurns++; } public void RegisterPlayerInput() { PlayerInputCount++; } public void RecordTranscriptLine(string name, string text, string id, string role) { Transcript = text; } }
         public sealed class ReignPartyChatBatchResult { public bool Ok = true; }
+        public sealed class SightingComposer {
+            public string SubjectId;
+            public bool Current = true;
+            public bool TryCaptureSighting(string text, out string subjectId) {
+                subjectId = Current ? SubjectId : null;
+                return Current;
+            }
+        }
         public sealed class PartySendProbe {
             public bool _targetedReviewMode, _banterReadOnly, _isFinalized, IsBusy;
             public bool InputEnabled = true, ShowLifeControls = true;
@@ -98,11 +106,12 @@ public sealed class PartyChatApproachTests
             public string InputText, _lifeApproachedKey = "";
             public Session _session = new Session();
             public Draft ActionDraft;
+            public readonly SightingComposer Composer = new SightingComposer();
             public Task _activeBatchTask;
             public int Openings, Sends, Waits;
             public bool SentOnMainThread;
             public TaskCompletionSource<ReignPartyChatBatchResult> PendingOpening, PendingWait;
-            public string SentText, VisibleText, Error;
+            public string SentText, VisibleText, Error, SentSightingSubjectId;
             public Draft SentDraft;
             public bool SuppressAssessment;
             public List<Hero> Heroes = new List<Hero> { new Hero { StringId = "npc_a" } };
@@ -112,9 +121,10 @@ public sealed class PartyChatApproachTests
             public void AddSystemLine(string text, bool persist) { Error = text; }
             public void AddChatLine(string name, string text, string role) { VisibleText = text; }
             public void RememberConversationHeroes(List<Hero> heroes) { }
-            public Task<ReignPartyChatBatchResult> RequestLiveNpcTurns(List<Hero> heroes, string text, bool suppressRelationshipAssessment = false, Draft actionDraft = null, bool waitForNpcs = false) {
+            public Task<ReignPartyChatBatchResult> RequestLiveNpcTurns(List<Hero> heroes, string text, bool suppressRelationshipAssessment = false, Draft actionDraft = null, bool waitForNpcs = false, string pickedLocalSightingSubjectId = null) {
                 if (waitForNpcs) Waits++; else Sends++;
                 SentOnMainThread = ReignMainThread.IsMainThread; SentText = text; SentDraft = actionDraft;
+                SentSightingSubjectId = pickedLocalSightingSubjectId;
                 SuppressAssessment = suppressRelationshipAssessment;
                 return waitForNpcs && PendingWait != null ? PendingWait.Task : Task.FromResult(new ReignPartyChatBatchResult());
             }
@@ -133,7 +143,8 @@ public sealed class PartyChatApproachTests
                     Reset(); var vm = new PartySendProbe { InputText = text, _lifeApproachedKey = previous };
                     vm.ExecuteSend().GetAwaiter().GetResult();
                     Check(vm.Openings == 0 && vm.Sends == 1, "typed input must bypass Approach for audience " + previous);
-                    Check(vm.SentText == text && vm.VisibleText == text && vm._session.Transcript == text && ReignConversationInputJournal.Text == text, "preserve exact typed text");
+                    Check(vm.SentText == text && vm.VisibleText == text && vm._session.Transcript == text && ReignConversationInputJournal.Text == text
+                        && vm.SentSightingSubjectId == null, "preserve exact typed text without a picker ID");
                     Check(vm._session.PlayerInputCount == 1 && vm.InputText == "" && vm._activeBatchTask == null, "normal send bookkeeping");
                     Check(vm.SentOnMainThread && ReignMainThread.Dispatched == 2 && ReignMainThread.FenceChecks == 2, "send admitted and completed through fenced game-thread dispatch");
                     passed.Add("typed:" + previous + ":" + text);
@@ -242,6 +253,20 @@ public sealed class PartyChatApproachTests
                         Check(ReignMainThread.Dispatched == 2 && ReignMainThread.FenceChecks == 2, "valid owner passes both fenced dispatches");
                         passed.Add("inflight-valid-owner");
                     }
+                }
+                foreach (bool captureCurrent in new[] { true, false }) {
+                    Reset(); var sighting = new PartySendProbe { InputText = "Have you seen Lena lately?" };
+                    sighting.Composer.SubjectId = "selected_lord";
+                    sighting.Composer.Current = captureCurrent;
+                    sighting.ExecuteSend().GetAwaiter().GetResult();
+                    if (captureCurrent)
+                        Check(sighting.Sends == 1 && sighting.SentSightingSubjectId == "selected_lord"
+                            && sighting.SentDraft == null && sighting.SentOnMainThread, "forward the selected lord without a transactional action");
+                    else
+                        Check(sighting.Sends == 0 && sighting._session.PlayerInputCount == 0
+                            && ReignConversationInputJournal.Text == null && sighting.InputText == "Have you seen Lena lately?",
+                            "stale picker ownership blocks the send and preserves input");
+                    passed.Add("sighting-owner:" + captureCurrent);
                 }
                 return passed.ToArray();
             }

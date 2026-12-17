@@ -33,7 +33,7 @@ public sealed class SinglePassConversationTests
 
     [Theory]
     [InlineData("ReignServer/src/Modules/Court/ReignFamilyVisits.cs", "ProcessFamilyReconciliationReply(", "IsDelimitedSpeechOnlyResponse(response)) return;", "LlmProviderService.ChatWithLlm(")]
-    [InlineData("ReignServer/src/Modules/Characters/TavernHouseConversation.cs", "private static void FinalizeTavernHouseTerms(", "IsDelimitedSpeechOnlyResponse(response)) return;", "ExtractTavernHouseQuote(state,")]
+    [InlineData("ReignServer/src/Modules/Characters/TavernHouseConversation.cs", "private static void FinalizeTavernHouseTerms(", "if (!TavernHouseDialogueAllowsTerms(response)) return;", "ExtractTavernHouseQuote(state,")]
     [InlineData("Reign/src/Modules/Court/UI/ViewModels/ReignCourtLifeScreenVM.cs", "ReignServerClient.IsDelimitedSpeechOnlyResponse(raw)", "if (needsInterpretation && !_matter.CompletedInterpretationKeys.Contains(key))", "\"/court/life/interpret\"")]
     public void FallbackGuardsPrecedeSecondaryInterpretation(string path, string entry, string guard, string dispatch)
     {
@@ -43,5 +43,18 @@ public sealed class SinglePassConversationTests
         int check = source.IndexOf(guard, start, StringComparison.Ordinal);
         int call = source.IndexOf(dispatch, start, StringComparison.Ordinal);
         Assert.True(check >= start && call > check, path);
+    }
+
+    [Fact]
+    public void TavernHouseTermsGuardExcludesSpeechOnlyAndSightingReplies()
+    {
+        string path = "ReignServer/src/Modules/Characters/TavernHouseConversation.cs";
+        string source = File.ReadAllText(Path.Combine(TestOptions.FindWorkspace(), path));
+        int guard = source.IndexOf("internal static bool TavernHouseDialogueAllowsTerms(", StringComparison.Ordinal);
+        int finalizer = source.IndexOf("private static void FinalizeTavernHouseTerms(", StringComparison.Ordinal);
+        Assert.True(guard >= 0 && finalizer > guard, path);
+        string predicate = source[guard..finalizer];
+        Assert.Contains("!DialogueService.IsDelimitedSpeechOnlyResponse(response)", predicate);
+        Assert.Contains("&& !ReadBool(response, \"localSightingTranscriptOnly\", false)", predicate);
     }
 }
