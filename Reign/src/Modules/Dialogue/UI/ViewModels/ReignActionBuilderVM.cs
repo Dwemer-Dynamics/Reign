@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Reign.Core.Contracts.Actions;
 using Reign.Shared.Rulers;
+using Reign.Shared.Dialogue;
 using Reign.Client.Actions;
 using Reign.Client.Campaign;
 using TaleWorlds.CampaignSystem.Settlements;
@@ -13,6 +14,7 @@ using Reign.Client.Court;
 #endif
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.Library;
+using TaleWorlds.MountAndBlade;
 using Reign.Client.Platform.Integration;
 using Reign.Client.Relationships.Campaign;
 using Reign.Client.WorldSimulation.Actions;
@@ -43,6 +45,11 @@ namespace Reign.Client.Dialogue.UI
         private readonly bool _developer;
         private readonly string _weddingId;
         private readonly TavernHouseActionContext _tavern;
+        private readonly Func<ReignSightingPicker.Person, bool> _insertSighting;
+        private ReignSightingPicker _sightingPicker;
+        private ReignSightingPicker.Row _sightingSubject;
+        private bool _sightingStep;
+        private bool _lordDropdownOpen;
         private Action _onClose;
         private string _pickerText = "";
         private bool _townDropdownOpen;
@@ -62,10 +69,15 @@ namespace Reign.Client.Dialogue.UI
         private List<ActionParameter> _parameters;
         public ReignActionBuilderVM(IReadOnlyList<Hero> participants, Action<ActionAgreement> accept, Action cancel, ActionAgreement existing = null,
             bool correspondence = false, string weddingId = "", TavernHouseActionContext tavern = null, bool developer = false)
+            : this(participants, accept, cancel, existing, correspondence, weddingId, tavern, developer, null) { }
+
+        internal ReignActionBuilderVM(IReadOnlyList<Hero> participants, Action<ActionAgreement> accept, Action cancel, ActionAgreement existing,
+            bool correspondence, string weddingId, TavernHouseActionContext tavern, bool developer, Func<ReignSightingPicker.Person, bool> insertSighting)
         {
             _participants = participants; _accept = accept; _cancel = cancel;
             _correspondence = correspondence; _developer = developer;
             _weddingId = weddingId; _tavern = tavern;
+            _insertSighting = insertSighting;
             if (TavernHouseVisitAction.Contains(existing) && (tavern == null || TavernHouseVisitAction.Validate(existing, tavern).Count > 0)) existing = null;
             _agreement = existing == null ? new ActionAgreement { PlayerId = Hero.MainHero.StringId, ProposerId = Hero.MainHero.StringId,
                 Origin = ActionOrigin.Conversation, CreatedDay = ReignActionService.Now,
@@ -81,6 +93,8 @@ namespace Reign.Client.Dialogue.UI
         {
             get
             {
+                if (_sightingStep) return _sightingSubject == null ? "Have you seen…?"
+                    : SightingQuestion(_sightingSubject.Person.Name);
                 if (_clause?.ActionId == TavernHouseVisitAction.Id && !_review)
                 {
                     if (!_clause.Arguments.ContainsKey("participant1")) return "I wish to arrange a private visit…";
@@ -111,20 +125,22 @@ namespace Reign.Client.Dialogue.UI
         }
         [DataSourceProperty] public string Entry { get => _entry; set { _entry = value ?? ""; OnPropertyChangedWithValue(_entry); } }
         [DataSourceProperty] public bool EntryVisible => _entryVisible;
-        [DataSourceProperty] public bool CanAccept => _review && _agreement.Clauses.Count > 0;
+        [DataSourceProperty] public bool CanAccept => _sightingStep ? _sightingSubject != null : _review && _agreement.Clauses.Count > 0;
         [DataSourceProperty] public bool CanBack => _back.Count > 0;
-        [DataSourceProperty] public bool SearchVisible => !_entryVisible && !_review;
+        [DataSourceProperty] public bool SearchVisible => _sightingStep ? _lordDropdownOpen && _sightingSubject == null : !_entryVisible && !_review;
+        [DataSourceProperty] public string SearchHint => _sightingStep ? "Type a lord’s name…" : "Search…";
         private void Refresh()
         {
-            foreach (string property in new[] { nameof(Title), nameof(Recipient), nameof(Sentence), nameof(Error), nameof(EntryVisible), nameof(CanAccept), nameof(CanBack), nameof(SearchVisible) }) OnPropertyChanged(property);
+            foreach (string property in new[] { nameof(Title), nameof(Recipient), nameof(Sentence), nameof(Error), nameof(EntryVisible), nameof(CanAccept), nameof(CanBack), nameof(SearchVisible), nameof(SearchHint) }) OnPropertyChanged(property);
         }
-        private void Step(string title, Action render, bool entry = false, bool review = false)
+        private void Step(string title, Action render, bool entry = false, bool review = false, bool sighting = false)
         {
             // Gauntlet can synchronously feed Search back through the data binding.
             // A previous step's closure must never see the restored draft.
             int generation = ++_renderGeneration;
             _renderStep = null;
             _title = title; _entryVisible = entry; _review = review; _search = ""; _error = "";
+            _sightingStep = sighting;
             _entryAccept = null;
             OnPropertyChanged(nameof(Search));
             _search = "";
@@ -163,6 +179,8 @@ namespace Reign.Client.Dialogue.UI
         private void ShowOpening() => Step(_developer ? "Dev Mode · Choose an action sentence" : "Begin your sentence", () =>
         {
             Choices.Clear();
+            if (_insertSighting != null)
+                Choice("Ask about a lord…", () => Forward(OpenLordPicker, ShowOpening));
             if (_tavern != null)
                 Choice("I wish to arrange a private visit…", () => Forward(() =>
                 {
@@ -340,6 +358,67 @@ namespace Reign.Client.Dialogue.UI
         {
             _onClose = closed;
             ShowTownPicker("Choose a wedding town", couple, towns.Select(t => (t, "")).ToList(), select);
+        }
+
+        internal static bool CanPickLord(Hero hero) => hero != null && hero != Hero.MainHero && hero.IsLord
+            && (hero.IsKnownToPlayer || hero.HasMet) && !hero.IsTemplate && !hero.HiddenInEncyclopedia
+            && hero.CharacterObject != null && !hero.CharacterObject.HiddenInEncyclopedia
+            && LocalSightingInquiry.IsKey(hero.StringId) && LocalSightingInquiry.IsSafeLabel(hero.Name?.ToString());
+
+        internal static string SightingQuestion(string name) =>
+            LocalSightingInquiry.PickerQuestion(name, BannerlordConfig.Language == "Русский");
+
+        private void OpenLordPicker()
+        {
+            // Include established identities regardless of present whereabouts or condition.
+            var people = Hero.AllAliveHeroes.Concat(Hero.DeadOrDisabledHeroes).Distinct()
+                .Where(CanPickLord).GroupBy(hero => hero.StringId, StringComparer.Ordinal)
+                .Where(group => group.Count() == 1).Select(group => group.Single())
+                .Select(hero => new ReignSightingPicker.Person(hero.StringId, hero.Name.ToString(),
+                    hero.IsKnownToPlayer ? hero.OriginClan?.Name?.ToString() ?? "" : ""));
+            _sightingPicker = new ReignSightingPicker(people);
+            ClearLordSelection();
+        }
+
+        private void ClearLordSelection()
+        {
+            _sightingSubject = null;
+            _lordDropdownOpen = true;
+            Step("Who are you asking about?", RenderLordPicker, sighting: true);
+        }
+
+        private void RenderLordPicker()
+        {
+            Choices.Clear();
+            if (_sightingSubject != null)
+            {
+                if (_sightingSubject.Detail.Length > 0)
+                    Choices.Add(new ReignActionChoiceVM(_sightingSubject.Person.Name, _sightingSubject.Detail, false, () => { }));
+                Choices.Add(new ReignActionChoiceVM("Clear selection", "", true, ClearLordSelection));
+                return;
+            }
+            Choices.Add(new ReignActionChoiceVM(_lordDropdownOpen ? "Choose a lord ▴" : "Choose a lord ▾", "", true, () =>
+            {
+                _lordDropdownOpen = !_lordDropdownOpen;
+                RenderLordPicker();
+                Refresh();
+            }));
+            if (!_lordDropdownOpen) return;
+            if (_search.Length != 0)
+                Choices.Add(new ReignActionChoiceVM("Clear search", "", true, () => Search = ""));
+            const int maximumRows = 50;
+            var rows = _sightingPicker.Find(_search).Take(maximumRows + 1).ToList();
+            if (rows.Count == 0)
+                Choices.Add(new ReignActionChoiceVM("No matching names", "", false, () => { }));
+            foreach (var row in rows.Take(maximumRows))
+                Choices.Add(new ReignActionChoiceVM(row.Person.Name,
+                    row.Selectable ? row.Detail : "These names cannot be distinguished here", row.Selectable, () =>
+                    {
+                        _sightingSubject = row;
+                        Step("Your question", RenderLordPicker, review: true, sighting: true);
+                    }));
+            if (rows.Count > maximumRows)
+                Choices.Add(new ReignActionChoiceVM("Type more of the name to narrow the list", "", false, () => { }));
         }
 
         private void ShowTownPicker(string title, string description, List<(Settlement Town, string Detail)> towns, Action<Settlement> select)
@@ -818,6 +897,12 @@ namespace Reign.Client.Dialogue.UI
         public void ExecuteAccept()
         {
             if (!CanAccept) return;
+            if (_sightingStep)
+            {
+                if (_insertSighting(_sightingSubject.Person)) _cancel();
+                else ShowError("The question could not be added. Clear your dialogue draft or choose the lord again.");
+                return;
+            }
             if (_developer)
             {
                 try { _accept(ReignActionService.Copy(_agreement)); }

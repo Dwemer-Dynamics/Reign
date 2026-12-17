@@ -119,6 +119,7 @@ namespace Reign.Client
             // Harmony can run Agent's static initializer, which reads the native
             // action cache. Module discovery precedes loading the action table.
             Reign.Client.WorldSimulation.Combat.ReignPlayerGodModeHealthPatch.TryApply();
+            Reign.Client.WorldSimulation.Combat.ReignDragonBannerPatches.Apply();
         }
 
         private static void EnsureManagedRuntimeDependencies()
@@ -185,6 +186,7 @@ namespace Reign.Client
                     throw new InvalidOperationException("The native game text manager must be ready before economy hooks.");
                 ReignEconomyPatches.Apply();
                 Reign.Client.Platform.Compatibility.ReignCraftingOrderLoadPatches.Apply();
+                Reign.Client.Platform.Compatibility.ReignCraftingStaminaPatch.Apply();
                 // Open this game's scoped dispatch before any campaign behavior
                 // can capture it.
                 ReignMainThread.BeginGameScope(game);
@@ -387,8 +389,10 @@ namespace Reign.Client
             base.OnSubModuleUnloaded();
             Reign.Client.Platform.Compatibility.ReignRbmCompatibility.Unload();
             Reign.Client.Platform.Compatibility.ReignCraftingOrderLoadPatches.Unapply();
+            Reign.Client.Platform.Compatibility.ReignCraftingStaminaPatch.Unapply();
             ReignDuelCombatPatches.Unapply();
             Reign.Client.WorldSimulation.Combat.ReignPlayerGodModeHealthPatch.Unapply();
+            Reign.Client.WorldSimulation.Combat.ReignDragonBannerPatches.Unapply();
             _portraitHarmony?.UnpatchAll(_portraitHarmony.Id);
             ReignPregnancyPatches.Unapply();
             ReignNpcLivesPatches.Unapply();

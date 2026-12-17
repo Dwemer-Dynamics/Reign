@@ -152,6 +152,7 @@ namespace Reign.Client.Rebellion.Campaign
             // history here as well, before any new preparation request is read.
             if (dataStore.IsLoading)
             {
+                _checkLoadedRealmNames = true;
                 _resolvedProjectionOwner = null;
                 _mirroredResolutions?.Clear();
                 _mirroredActiveReports?.Clear();
@@ -201,6 +202,7 @@ namespace Reign.Client.Rebellion.Campaign
             if (ReignCampaignInitializationGate.IsPending) return;
             if (!ReignCampaignPreparationCampaignBehavior
                 .AreAutonomousWorldSystemsUnlocked(CurrentDay())) return;
+            NameOverdueRebelRealms();
             // The effective-attitude batch can span several campaign hours at
             // maximum map speed. If a weekly boundary is crossed while that
             // request is in flight, daily-only scheduling leaves the new week
@@ -212,6 +214,7 @@ namespace Reign.Client.Rebellion.Campaign
 
         private void OnResolvedProjectionTick(float dt)
         {
+            NameLoadedRebelRealms();
             if (DateTime.UtcNow >= _nextResolvedProjectionAttempt)
                 TryMirrorResolvedRebellions();
         }

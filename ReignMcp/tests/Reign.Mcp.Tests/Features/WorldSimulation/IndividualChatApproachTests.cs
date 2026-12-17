@@ -145,6 +145,14 @@ public sealed class IndividualChatApproachTests
             public bool HasPending;
             public string Text = "saved failed message", CorrelationId = "original", SceneTurnId = "original-turn";
         }
+        public sealed class SightingComposer {
+            public string SubjectId;
+            public bool Current = true;
+            public bool TryCaptureSighting(string text, out string subjectId) {
+                subjectId = Current ? SubjectId : null;
+                return Current;
+            }
+        }
         public sealed class IndividualOpeningProbe {
             public bool _isFinalized, _calibrationMode, _isOfficialAmbassadorMode, _firstMoveChosen;
             public bool _presentationInitializing = true, _initializePresentation = true, _conversationFinishRequested;
@@ -154,7 +162,8 @@ public sealed class IndividualChatApproachTests
             public bool InputEnabled => !_presentationInitializing && !_isFinalized && !IsBusy && !IsOutfitVisible && !IsPregnancyWarningVisible;
             public string InputText = "", BusyText, SentText, SentId, SentSceneTurnId, SentRecover;
             public Draft ActionDraft, _failedActionDraft, SentAction;
-            public string _failedRecoveredInput;
+            public string _failedRecoveredInput, _failedSightingSubjectId, SentSightingSubjectId;
+            public readonly SightingComposer Composer = new SightingComposer();
             public ReignRecoveredDraftReview _recoveredDraftReview = new ReignRecoveredDraftReview();
             public Context _conversationContext = new Context();
             public Hero _hero = new Hero();
@@ -183,9 +192,10 @@ public sealed class IndividualChatApproachTests
             }
             public Task SendTextAsync(string text, bool clear, string correlationId = null, Draft actionDraft = null,
                 string retrySceneTurnId = null, bool retrySavedTurn = false, string recoveredInput = null,
-                bool allowLivePreview = false) {
+                bool allowLivePreview = false, string pickedLocalSightingSubjectId = null) {
                 Sends++; SentText = text; SentId = correlationId; SentSceneTurnId = retrySceneTurnId;
                 SentLivePreview = allowLivePreview;
+                SentSightingSubjectId = pickedLocalSightingSubjectId;
                 SentAction = actionDraft; SentRecover = recoveredInput; _firstMoveChosen = true;
                 if (OpeningSucceeds && IsNpcInvitationOpening(text)) {
                     _conversationContext.Set("approachOpening", false);
@@ -225,12 +235,26 @@ public sealed class IndividualChatApproachTests
                 var ordinary = Open();
                 ordinary.InputText = "Hello.";
                 ordinary.Send();
-                Check(ordinary.Sends == 1 && ordinary.SentLivePreview, "ordinary typed Send did not permit a live preview");
+                Check(ordinary.Sends == 1 && ordinary.SentLivePreview && ordinary.SentSightingSubjectId == null,
+                    "ordinary typed Send did not permit preview without a picker ID");
+                var sighting = Open();
+                sighting.InputText = "Have you seen Lena lately?";
+                sighting.Composer.SubjectId = "selected_lord";
+                sighting.Send();
+                Check(sighting.Sends == 1 && !sighting.SentLivePreview && sighting.SentSightingSubjectId == "selected_lord"
+                    && sighting.SentAction == null, "picked inquiry lost its separate buffered identity");
+                var staleSighting = Open();
+                staleSighting.InputText = "Have you seen Lena lately?";
+                staleSighting.Composer.Current = false;
+                staleSighting.Send();
+                Check(staleSighting.Sends == 0 && staleSighting.InputText == "Have you seen Lena lately?", "stale picker dispatched or discarded input");
                 var retry = Open();
-                retry._failedTurn.HasPending = true; retry._recoverableInputs.Add("old draft"); retry.Send();
+                retry._failedTurn.HasPending = true; retry._recoverableInputs.Add("old draft");
+                retry._failedSightingSubjectId = "saved_lord"; retry.Send();
                 Check(retry.SendButtonText == "Retry" && retry.SentId == "original" && retry.SentSceneTurnId == "original-turn"
                     && retry.SentText == "saved failed message" && retry.Openings == 0 && retry.Recoveries == 0
-                    && !retry.SentLivePreview, "Retry lost its priority, identity or buffered delivery");
+                    && !retry.SentLivePreview && retry.SentSightingSubjectId == "saved_lord",
+                    "Retry lost its priority, contribution, picked identity or buffered delivery");
                 var recover = Open();
                 recover._recoverableInputs.Add("old draft");
                 Check(recover.SendButtonText == "Recover", "Recover was hidden");

@@ -26,7 +26,7 @@
             </ScrollablePanel>
             <Widget Id="ActionSearchField" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="680" SuggestedHeight="32" MarginLeft="488" MarginTop="423" Sprite="BlankWhiteSquare_9" Color="#0B0B0BFF" IsVisible="@SearchVisible">
               <Children>
-                <EditableTextWidget Id="ActionSearch" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="12" MarginRight="12" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="18" Brush.FontColor="#C5BDAFFF" Text="@Search" HintText="Search…" Brush.TextHorizontalAlignment="Left" />
+                <EditableTextWidget Id="ActionSearch" WidthSizePolicy="StretchToParent" HeightSizePolicy="StretchToParent" MarginLeft="12" MarginRight="12" Brush="DefaultText" Brush.Font="ReignSerifDynamic" Brush.FontSize="18" Brush.FontColor="#C5BDAFFF" Text="@Search" HintText="@SearchHint" Brush.TextHorizontalAlignment="Left" />
               </Children>
             </Widget>
             <ScrollablePanel Id="ActionChoicesViewport" WidthSizePolicy="Fixed" HeightSizePolicy="Fixed" SuggestedWidth="680" SuggestedHeight="200" MarginLeft="488" MarginTop="461" ClipRect="ChoiceClip" InnerPanel="ChoiceClip\ActionChoices" VerticalScrollbar="..\ChoiceScrollbar" AutoHideScrollBars="true" MouseScrollAxis="Vertical" OnlyAcceptScrollEventIfCanScroll="true">

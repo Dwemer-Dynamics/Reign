@@ -24,7 +24,7 @@ namespace Reign.Client.Platform.Integration
             string turnId,
             Action<ReignEventReply> onReply = null,
             Reign.Core.Contracts.Actions.ActionAgreement actionDraft = null,
-            Func<bool> requestOwner = null)
+            Func<bool> requestOwner = null, string pickedLocalSightingSubjectId = null)
         {
             ReignSocialEventTurnReply turn = new ReignSocialEventTurnReply { TurnId = turnId ?? string.Empty };
             try
@@ -91,6 +91,9 @@ namespace Reign.Client.Platform.Integration
                 // Fix the server-owned floor before requesting any model-selected
                 // context. All selected writers inherit the captured audience.
                 payload["activeHeroIds"] = new JArray(speakers.Select(hero => hero.StringId));
+                bool sightingQuestion = ReignLocalSightings.IsInquiry(payload);
+                if (sightingQuestion && !TryGetLocalSightingDistance(out _))
+                    throw new InvalidOperationException("Local sightings are temporarily unavailable.");
                 JObject floor = await PostOwnedJsonAsync("/events/social/turn-plan", payload, owned).ConfigureAwait(false);
                 if (floor.Value<bool?>("ok") != true || !(floor["responseOrder"] is JArray floorOrder))
                     throw new InvalidOperationException(floor.Value<string>("error") ?? "The event speaking plan is unavailable.");
@@ -110,6 +113,8 @@ namespace Reign.Client.Platform.Integration
                         JObject built = BuildSocialEventPayload(session, speaker, playerText, attendees, includeAudience: false);
                         built["correlationId"] = turnCorrelationId + "-npc-" + speaker.StringId;
                         built["turnId"] = turn.TurnId;
+                        if (!string.IsNullOrEmpty(pickedLocalSightingSubjectId))
+                            built["pickedLocalSightingSubjectId"] = pickedLocalSightingSubjectId;
                         built["sceneTurnId"] = turn.TurnId;
                         built["contributionId"] = turn.TurnId;
                         built["mode"] = "social_event";
@@ -119,11 +124,18 @@ namespace Reign.Client.Platform.Integration
                         ReignStructuredActionClient.ConfigureStructuredActions(built, speaker,
                             actionDraft?.NpcId == speaker.StringId ? actionDraft : null, Reign.Core.Contracts.Actions.AgreementChannel.InPerson);
                         built["playerIsFemale"] = Hero.MainHero?.IsFemale ?? false;
+                        built["groupTurnPlan"] = new JObject { ["addressedHeroStringIds"] = floor["addressedHeroStringIds"]?.DeepClone() };
+                        ReignLocalSightings.Capture(built, speaker, owned,
+                            socialAttendance: session.Record.GetPresentAttendees().Contains(speaker));
+                        built.Remove("groupTurnPlan");
                         return built;
                     }).ConfigureAwait(false);
                     await AttachContextBundlesAsync(request, "social_event", speaker, attendees).ConfigureAwait(false);
                     participantRequests.Add(request);
                 }
+                sightingQuestion = sightingQuestion || participantRequests.OfType<JObject>().Any(ReignLocalSightings.IsInquiry);
+                if (sightingQuestion && !TryGetLocalSightingDistance(out _))
+                    throw new InvalidOperationException("Local sightings are temporarily unavailable.");
                 payload["participantRequests"] = participantRequests;
 
                 JArray relationshipPairs = await ReignMainThread.InvokeAsync(() =>
@@ -146,6 +158,9 @@ namespace Reign.Client.Platform.Integration
                 payload["relationshipPairs"] = relationshipPairs;
                 payload["progressiveReplies"] = true;
                 payload["replyCursor"] = 0;
+                Func<bool> sendOwner = owned;
+                if (sightingQuestion) sendOwner = () => owned()
+                    && participantRequests.OfType<JObject>().All(ReignLocalSightings.IsCurrentSample);
                 var delivered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 JObject response = null;
                 bool retriedFailure = false;
@@ -154,7 +169,13 @@ namespace Reign.Client.Platform.Integration
                 for (int step = 0; step < selectedSpeakers.Count + 2; step++)
                 {
                     // Rechecked before every progressive dispatch: a stale owner sends nothing more.
-                    response = await PostOwnedJsonAsync("/events/social/turn", payload, owned).ConfigureAwait(false);
+                    if (sightingQuestion)
+                        await ReignMainThread.InvokeAsync(() =>
+                        {
+                            EnsureRequestOwner(owned, "social event sightings freshness");
+                            foreach (JObject request in participantRequests.OfType<JObject>()) ReignLocalSightings.PruneStale(request);
+                        }).ConfigureAwait(false);
+                    response = await PostOwnedJsonAsync("/events/social/turn", payload, sendOwner).ConfigureAwait(false);
                     await DeliverSocialEventRepliesAsync(response, attendees, playerText, turn, delivered, onReply, participantRequests,
                         fence, requestOwner).ConfigureAwait(false);
                     if (response.Value<bool?>("ok") == true && response.Value<bool?>("hasMore") == true)
@@ -284,10 +305,13 @@ namespace Reign.Client.Platform.Integration
                         throw new InvalidOperationException("The campaign changed before the action response arrived.");
                     EnsureRequestOwner(requestOwner, "social event reply presentation");
                     Hero speaker = ReignObjectResolver.FindHero(heroId);
-                    var request = participantRequests.OfType<JObject>().FirstOrDefault(r => r["structuredActionContext"]?.Value<string>("npcId") == heroId);
+                    var request = participantRequests.OfType<JObject>().FirstOrDefault(r => r.Value<string>("speakerHeroStringId") == heroId);
+                    ReignLocalSightings.Accepted(request, heroId, row);
                     // The reply bytes stay exact; the receipt is presented as a system line.
-                    if (request != null) ReignStructuredActionClient.ProcessStructuredActionDecision(request, row, speaker, inlineReceipt: false);
-                    if (speaker != null)
+                    bool transcriptOnly = ReignLocalSightings.TranscriptOnly(row);
+                    if (!transcriptOnly && request?["structuredActionContext"]?.Value<string>("npcId") == heroId)
+                        ReignStructuredActionClient.ProcessStructuredActionDecision(request, row, speaker, inlineReceipt: false);
+                    if (!transcriptOnly && speaker != null)
                     {
                         ApplyHeroEncyclopediaText(speaker, reply.EncyclopediaText);
                         if (!string.IsNullOrWhiteSpace(reply.Text) && !IsDelimitedSpeechOnlyResponse(row)
