@@ -427,5 +427,44 @@
 		<string id="KZt7cDhKn" text="Bows" />
 		<string id="s0JLnYAxx" text="Crossbows" />
 		<string id="CvVDmEhou" text="Throwing weapons" />
+		<string id="ReignRebelAserai1" text="Sultanate of Al-Sahra" />
+		<string id="ReignRebelAserai2" text="Emirate of Qasrayn" />
+		<string id="ReignRebelAserai3" text="Sultanate of Dar al-Rimal" />
+		<string id="ReignRebelAserai4" text="Emirate of Wadi Safir" />
+		<string id="ReignRebelAserai5" text="Sultanate of Al-Manara" />
+		<string id="ReignRebelBattania1" text="Kingdom of Dun Caer" />
+		<string id="ReignRebelBattania2" text="High Kingdom of Tir Glas" />
+		<string id="ReignRebelBattania3" text="Kingdom of Ard Fenn" />
+		<string id="ReignRebelBattania4" text="Kingdom of Bryn Coed" />
+		<string id="ReignRebelBattania5" text="High Kingdom of Dun Arawn" />
+		<string id="ReignRebelEmpire1" text="Aurelian Empire" />
+		<string id="ReignRebelEmpire2" text="Thalassian Empire" />
+		<string id="ReignRebelEmpire3" text="Eirenic Empire" />
+		<string id="ReignRebelEmpire4" text="Calradic Commonwealth" />
+		<string id="ReignRebelEmpire5" text="Vesperian Empire" />
+		<string id="ReignRebelKhuzait1" text="Altan Khanate" />
+		<string id="ReignRebelKhuzait2" text="Kok Ordu" />
+		<string id="ReignRebelKhuzait3" text="Khanate of the White Standard" />
+		<string id="ReignRebelKhuzait4" text="Khanate of the Iron Bow" />
+		<string id="ReignRebelKhuzait5" text="Khanate of the Dawn Banner" />
+		<string id="ReignRebelNord1" text="Kingdom of Skjoldheim" />
+		<string id="ReignRebelNord2" text="Kingdom of Hrafnvik" />
+		<string id="ReignRebelNord3" text="Jarldom of Isfjord" />
+		<string id="ReignRebelNord4" text="Kingdom of Valdsund" />
+		<string id="ReignRebelNord5" text="Kingdom of Stormvik" />
+		<string id="ReignRebelSturgia1" text="Principality of Severogard" />
+		<string id="ReignRebelSturgia2" text="Grand Principality of Belogard" />
+		<string id="ReignRebelSturgia3" text="Principality of Dubrova" />
+		<string id="ReignRebelSturgia4" text="Principality of Veznograd" />
+		<string id="ReignRebelSturgia5" text="Grand Principality of Volnogard" />
+		<string id="ReignRebelVlandia1" text="Kingdom of Valdore" />
+		<string id="ReignRebelVlandia2" text="Kingdom of Ardelonne" />
+		<string id="ReignRebelVlandia3" text="Grand Duchy of Montferrand" />
+		<string id="ReignRebelVlandia4" text="Kingdom of Bellegarde" />
+		<string id="ReignRebelVlandia5" text="Principality of Clairmont" />
+		<string id="ReignRebelRealm" text="{CLAN} Rebellion" />
+		<string id="ReignRebelClanRealm" text="Realm of {CLAN}" />
+		<string id="ReignRebelSeatRealm" text="Realm of {SEAT}" />
+		<string id="ReignRebelRealmNumber" text="{REALM} ({NUMBER})" />
 	</strings>
 </base>

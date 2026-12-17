@@ -33,6 +33,7 @@ namespace Reign.Client.Relationships.Integration
             {
                 if (_approachOptionsConfirmed) ReignSpeech.ApplyOptions(null);
                 _approachOptionsConfirmed = false;
+                SetLocalSightingDistance(null);
                 return;
             }
             _approachOptionsDelay = Math.Max(0, _approachOptionsDelay - dt);
@@ -50,13 +51,18 @@ namespace Reign.Client.Relationships.Integration
             try
             {
                 JObject response = await GetJsonAsync("/api/gameplay-options", ApproachOptionsClient).ConfigureAwait(false);
-                if (response.Value<bool?>("ok") != true) return;
+                if (response.Value<bool?>("ok") != true)
+                {
+                    SetLocalSightingDistance(null);
+                    return;
+                }
                 var values = response["playerApproaches"] as JObject;
                 // Older servers have no approach preferences and retain enabled defaults.
                 var options = new PlayerApproachOptions(key => values?[key]?.Type != JTokenType.Boolean || values.Value<bool>(key));
                 await ReignMainThread.InvokeAsync(() =>
                 {
                     if (Platform.Settings.ReignSettings.Instance?.UseLocalServer == false) return;
+                    SetLocalSightingDistance(response["localSightingDistance"]);
                     _approachOptions = options;
                     _approachOptionsConfirmed = true;
                     ReignSpeech.ApplyOptions(response["speech"] as JObject);
@@ -65,7 +71,11 @@ namespace Reign.Client.Relationships.Integration
                     Reign.Client.WorldSimulation.Economy.ReignWarEconomyOptions.Apply(response["warEconomy"] as JObject);
                 }).ConfigureAwait(false);
             }
-            catch (Exception ex) { ReignLog.Warn("Approach options refresh failed; retaining confirmed preferences: " + ex.Message); }
+            catch (Exception ex)
+            {
+                SetLocalSightingDistance(null);
+                ReignLog.Warn("Gameplay options refresh failed: " + ex.Message);
+            }
             finally { await ReignMainThread.InvokeAsync(() => _approachOptionsRefreshing = false).ConfigureAwait(false); }
         }
 

@@ -16,6 +16,7 @@ namespace Reign.Client.Dialogue.UI
     {
         private readonly ConversationRetryState _failedTurn = new ConversationRetryState();
         private ActionAgreement _failedActionDraft;
+        private string _failedSightingSubjectId;
         private JObject _failedRecoveredInput;
         private object _failedCampaignInstance;
         private string _generationErrorStatus = "";
@@ -55,17 +56,20 @@ namespace Reign.Client.Dialogue.UI
         private void ClearFailedConversationTurn()
         {
             _failedTurn.Clear(); _failedActionDraft = null; _failedCampaignInstance = null; _failedRecoveredInput = null;
+            _failedSightingSubjectId = null;
             _generationErrorStatus = "";
             OnPropertyChanged(nameof(SendButtonText));
         }
 
         private void RetainFailedConversationTurn(string text, string correlation, string sceneTurn,
-            string scope, object campaign, ActionAgreement draft, string error, JObject recoveredInput = null)
+            string scope, object campaign, ActionAgreement draft, string error, JObject recoveredInput = null,
+            string pickedLocalSightingSubjectId = null)
         {
             if (_isFinalized || campaign != TaleWorlds.CampaignSystem.Campaign.Current || scope != ConversationRetryScope)
             { ClearFailedConversationTurn(); return; }
             _failedTurn.Failed(new ConversationRetryTurn(scope, text, correlation, sceneTurn));
             _failedActionDraft = draft == null ? null : Reign.Client.Actions.ReignActionService.Copy(draft);
+            _failedSightingSubjectId = pickedLocalSightingSubjectId;
             _failedRecoveredInput = recoveredInput == null ? null : (JObject)recoveredInput.DeepClone();
             _failedCampaignInstance = campaign;
             string reason = FriendlyServerError(error);
