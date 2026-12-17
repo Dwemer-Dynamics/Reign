@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Linq;
 using Newtonsoft.Json.Linq;
@@ -23,7 +24,8 @@ namespace Reign.Client.Characters.Integration
                 ["heroStringId"] = hero, ["playerHeroStringId"] = player, ["wandererContactOnly"] = true });
 
         internal static async Task<JObject> PostWandererConversationAsync(string route, JObject payload, Hero hero, string playerText,
-            Reign.Core.Contracts.Actions.ActionAgreement actionDraft = null, Func<bool> requestOwner = null)
+            Reign.Core.Contracts.Actions.ActionAgreement actionDraft = null, Func<bool> requestOwner = null,
+            Func<string, CancellationToken, Task> dialoguePreview = null)
         {
             ReignWandererPopulationCampaignBehavior owner = null;
             string campaign = "", timeline = "";
@@ -52,7 +54,7 @@ namespace Reign.Client.Characters.Integration
             try
             {
                 response = requestOwner == null ? await PostJsonAsync(route, payload).ConfigureAwait(false)
-                    : await PostOwnedJsonAsync(route, payload, requestOwner).ConfigureAwait(false);
+                    : await PostOwnedJsonAsync(route, payload, requestOwner, dialoguePreview: dialoguePreview).ConfigureAwait(false);
                 accepted = response;
                 await ReignMainThread.InvokeAsync(() => {
                     // Stale callbacks keep the accepted raw response under

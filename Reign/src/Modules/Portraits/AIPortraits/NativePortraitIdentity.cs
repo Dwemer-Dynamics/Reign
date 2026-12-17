@@ -25,8 +25,16 @@ internal static class NativePortraitIdentity
 
     internal static void Remember(object characterCode, string imageId, string campaignId, string cacheKey)
     {
+        if (ValidCacheKey(cacheKey)) RememberBinding(characterCode, imageId, campaignId, cacheKey);
+    }
+
+    internal static void RememberNativeOnly(object characterCode, string imageId, string campaignId) =>
+        RememberBinding(characterCode, imageId, campaignId, null);
+
+    private static void RememberBinding(object characterCode, string imageId, string campaignId, string cacheKey)
+    {
         if (characterCode == null || string.IsNullOrEmpty(imageId)
-            || !ValidCampaign(campaignId) || !ValidCacheKey(cacheKey)) return;
+            || !ValidCampaign(campaignId)) return;
 
         lock (Identities)
         {
@@ -48,7 +56,9 @@ internal static class NativePortraitIdentity
                 if (!IsIdentityArgument(part)) parts.Add(part);
         }
         // Native CharacterImageTextureProvider ignores unknown arguments; preserve its size options.
-        parts.Add(ArgumentPrefix + Encode(identity.CampaignId) + "." + Encode(identity.CacheKey) + "." + ImageHash(imageId));
+        parts.Add(identity.CacheKey == null
+            ? ArgumentPrefix
+            : ArgumentPrefix + Encode(identity.CampaignId) + "." + Encode(identity.CacheKey) + "." + ImageHash(imageId));
         return string.Join(";", parts);
     }
 

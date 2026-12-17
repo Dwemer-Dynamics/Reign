@@ -446,6 +446,43 @@ namespace Reign.Client.Platform.Integration
             }
         }
 
+        private static async Task<ReignDialogueStreamReader.Final> ReadDialogueBodyAsync(
+            HttpResponseMessage response, TimeSpan timeout, Stopwatch dispatch,
+            Func<string, CancellationToken, Task> preview)
+        {
+            TimeSpan remaining = timeout == Timeout.InfiniteTimeSpan ? timeout : timeout - dispatch.Elapsed;
+            if (timeout != Timeout.InfiniteTimeSpan && remaining <= TimeSpan.Zero)
+                throw new OperationCanceledException("Reign dialogue stream body deadline elapsed.");
+            using (var deadline = new CancellationTokenSource())
+            {
+                if (timeout != Timeout.InfiniteTimeSpan) deadline.CancelAfter(remaining);
+                Task<ReignDialogueStreamReader.Final> body = ReadDialogueStreamAsync(response, preview, deadline.Token);
+                if (timeout == Timeout.InfiniteTimeSpan) return await body.ConfigureAwait(false);
+                Task expired = Task.Delay(Timeout.Infinite, deadline.Token);
+                if (await Task.WhenAny(body, expired).ConfigureAwait(false) == body)
+                {
+                    deadline.Cancel();
+                    return await body.ConfigureAwait(false);
+                }
+                // Cancel the queued preview callback as well as the read. Disposing
+                // the response in the caller also wakes streams that ignore the token.
+                _ = body.ContinueWith(t => { _ = t.Exception; }, CancellationToken.None,
+                    TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+                    TaskScheduler.Default);
+                throw new OperationCanceledException("Reign dialogue stream body deadline elapsed.");
+            }
+        }
+
+        private static async Task<ReignDialogueStreamReader.Final> ReadDialogueStreamAsync(
+            HttpResponseMessage response, Func<string, CancellationToken, Task> preview, CancellationToken cancellation)
+        {
+            var charset = response.Content.Headers.ContentType.CharSet;
+            if (!string.IsNullOrEmpty(charset) && !string.Equals(charset, "utf-8", StringComparison.OrdinalIgnoreCase))
+                throw new IOException("Reign dialogue stream did not use UTF-8.");
+            using (Stream stream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false))
+                return await ReignDialogueStreamReader.ReadAsync(stream, preview, cancellation).ConfigureAwait(false);
+        }
+
         private static JObject ParseResponse(HttpMethod method, string route, string body, RequestAttempt attempt)
         {
             try { return JObject.Parse(body); }
@@ -456,9 +493,11 @@ namespace Reign.Client.Platform.Integration
         }
 
         private static Exception HttpRejection(HttpMethod method, string route,
-            HttpResponseMessage response, string body, RequestAttempt attempt)
+            HttpResponseMessage response, string body, RequestAttempt attempt) =>
+            HttpRejection(method, route, (int)response.StatusCode, body, attempt);
+
+        private static Exception HttpRejection(HttpMethod method, string route, int status, string body, RequestAttempt attempt)
         {
-            int status = (int)response.StatusCode;
             var error = new InvalidOperationException("HTTP " + status + ": " + body);
             // Failure after dispatch can be generated after a write, including by
             // a gateway. Preserve definitive client refusals and their error text.
@@ -607,7 +646,8 @@ namespace Reign.Client.Platform.Integration
         // response is parsed, before it is returned.
         internal static async Task<JObject> PostAsync(string route, JObject payload,
             Func<Task<bool>> isCurrentRequest, Func<bool> requestOwner, bool encodeOffThread,
-            Func<JObject, Task> onAccepted, HttpClient requestClient = null, ReignMainThread.GameScope requestScope = null)
+            Func<JObject, Task> onAccepted, HttpClient requestClient = null, ReignMainThread.GameScope requestScope = null,
+            Func<string, CancellationToken, Task> dialoguePreview = null)
         {
             bool liveTestRoute = route.StartsWith(
                 "/tests/live/", StringComparison.OrdinalIgnoreCase);
@@ -646,32 +686,44 @@ namespace Reign.Client.Platform.Integration
                             throw new OperationCanceledException("Request belongs to a previous loaded save after encoding.");
                         await EnsureRequestOwnerAsync(requestOwner, "transport dispatch", requestScope).ConfigureAwait(false);
                         request.Content = content;
-                        if (StreamNanoDialogue && (route == "/dialogue/respond" || route == "/party-chat/respond"))
+                        bool nanoStream = StreamNanoDialogue && (route == "/dialogue/respond" || route == "/party-chat/respond");
+                        if (nanoStream)
                             request.Headers.TryAddWithoutValidation("X-Reign-Nano-Stream", "1");
+                        bool offerPreview = nanoStream && route == "/dialogue/respond" && dialoguePreview != null;
+                        if (offerPreview)
+                            request.Headers.TryAddWithoutValidation(ReignDialogueStreamReader.Header, "1");
                         var dispatch = Stopwatch.StartNew();
                         try
                         {
                             using (HttpResponseMessage response = await attempt.SendAsync(routeClient, request,
                                 HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false))
                             {
-                                string body = await ReadPostBodyAsync(response, routeClient.Timeout, dispatch).ConfigureAwait(false);
+                                var final = offerPreview && response.StatusCode == HttpStatusCode.OK
+                                    && string.Equals(response.Content?.Headers.ContentType?.MediaType,
+                                        ReignDialogueStreamReader.MediaType, StringComparison.OrdinalIgnoreCase)
+                                    ? await ReadDialogueBodyAsync(response, routeClient.Timeout, dispatch, dialoguePreview).ConfigureAwait(false)
+                                    : null;
+                                string body = final == null
+                                    ? await ReadPostBodyAsync(response, routeClient.Timeout, dispatch).ConfigureAwait(false)
+                                    : null;
+                                int status = final?.Status ?? (int)response.StatusCode;
                                 timer.Stop();
                                 // Successful empty control-plane polls are intentionally quiet.
                                 if (!IsHighFrequencyControlRoute(route)
                                     || timer.ElapsedMilliseconds >= 250
-                                    || !response.IsSuccessStatusCode)
+                                    || status < 200 || status >= 300)
                                 {
                                     ReignLog.Info("HTTP POST " + route
-                                        + " status=" + (int)response.StatusCode
+                                        + " status=" + status
                                         + " clientMs=" + timer.ElapsedMilliseconds
                                         + " requestBytes=" + content.SerializedBytes
                                         + " serializationMs=" + content.SerializationDurationMs
-                                        + " responseChars=" + body.Length);
+                                        + " responseChars=" + (final?.FrameChars ?? body.Length));
                                 }
 
                                 ReignServerEndpoint.ReportSuccess(baseUrl, probeClaim);
-                                if (!response.IsSuccessStatusCode)
-                                    throw HttpRejection(HttpMethod.Post, route, response, body, attempt);
+                                if (status < 200 || status >= 300)
+                                    throw HttpRejection(HttpMethod.Post, route, status, body ?? final.Body.ToString(Formatting.None), attempt);
 
                                 if (route == "/party-chat/respond" || route == "/dialogue/respond")
                                     WakeActionPolls();
@@ -679,7 +731,8 @@ namespace Reign.Client.Platform.Integration
                                     WakeActionPolls();
                                 if (route == "/party-chat/respond" || route == "/dialogue/respond")
                                     WakeActionPolls();
-                                return RecordResponseOrigin(route, baseUrl, url, response, ParseResponse(HttpMethod.Post, route, body, attempt));
+                                return RecordResponseOrigin(route, baseUrl, url, response, final?.Body
+                                    ?? ParseResponse(HttpMethod.Post, route, body, attempt));
                             }
                         }
                         finally

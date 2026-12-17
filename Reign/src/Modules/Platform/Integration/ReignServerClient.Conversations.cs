@@ -937,7 +937,7 @@ namespace Reign.Client.Platform.Integration
             }
         }
 
-        public static async Task<ReignDialogueReply> RequestDialogueResponseAsync(
+        public static Task<ReignDialogueReply> RequestDialogueResponseAsync(
             Hero hero,
             string playerText,
             string conversationSessionId = "",
@@ -953,7 +953,20 @@ namespace Reign.Client.Platform.Integration
             string guardedPromptOverrideOwnerCommandId = "",
             Reign.Core.Contracts.Actions.ActionAgreement actionDraft = null,
             string retryOfCorrelationId = "", string retrySceneTurnId = "",
-            Func<bool> requestOwner = null, bool requestViewInsertionReceipt = false)
+            Func<bool> requestOwner = null, bool requestViewInsertionReceipt = false) =>
+            RequestDialogueResponseAsync(hero, playerText, conversationSessionId, playerPromptLabel,
+                correlationId, dialogueAuditRunId, dialogueAuditSceneIndex, dialogueAuditTurnIndex,
+                applyNativeEncyclopediaText, conversationContext, guardedPromptOverride,
+                guardedPromptOverrideDirective, guardedPromptOverrideOwnerCommandId, actionDraft,
+                retryOfCorrelationId, retrySceneTurnId, requestOwner, requestViewInsertionReceipt, null);
+
+        internal static async Task<ReignDialogueReply> RequestDialogueResponseAsync(
+            Hero hero, string playerText, string conversationSessionId, string playerPromptLabel,
+            string correlationId, string dialogueAuditRunId, int dialogueAuditSceneIndex, int dialogueAuditTurnIndex,
+            bool applyNativeEncyclopediaText, JObject conversationContext, bool guardedPromptOverride,
+            string guardedPromptOverrideDirective, string guardedPromptOverrideOwnerCommandId,
+            Reign.Core.Contracts.Actions.ActionAgreement actionDraft, string retryOfCorrelationId, string retrySceneTurnId,
+            Func<bool> requestOwner, bool requestViewInsertionReceipt, Func<string, CancellationToken, Task> dialoguePreview)
         {
             ReignDialogueReply reply = new ReignDialogueReply();
             RequestFence fence = null;
@@ -1026,7 +1039,10 @@ namespace Reign.Client.Platform.Integration
                 contextClock.Stop();
                 PartyAgencySendOrigin.Value?.Invoke(payload);
                 Stopwatch timer = Stopwatch.StartNew();
-                JObject response = await ReignWandererClient.PostWandererConversationAsync("/dialogue/respond", payload, hero, playerText, actionDraft, requestOwner).ConfigureAwait(false);
+                if (!CanPreviewDirectDialogue(payload) || actionDraft != null)
+                    dialoguePreview = null;
+                JObject response = await ReignWandererClient.PostWandererConversationAsync("/dialogue/respond",
+                    payload, hero, playerText, actionDraft, requestOwner, dialoguePreview).ConfigureAwait(false);
                 timer.Stop();
                 reply.Ok = response.Value<bool?>("ok") == true;
                 reply.Text = response.Value<string>("reply") ?? string.Empty;
@@ -1129,6 +1145,22 @@ namespace Reign.Client.Platform.Integration
                 return reply;
             }
         }
+
+        private static bool CanPreviewDirectDialogue(JObject payload) =>
+            payload.Value<string>("conversationMode") == "in_person"
+            && payload.Value<string>("channel") == "in_person"
+            && payload.Value<bool?>("mcmTestMode") != true
+            && payload["dialogueAuditRunId"] == null
+            && payload["guardedPromptOverride"] == null
+            && payload["retryOfCorrelationId"] == null
+            && payload["governmentPrivateContext"] == null
+            && payload["chancellorOfficeContext"] == null
+            && payload["nobleVisitorContext"] == null
+            && payload["approachRequestId"] == null
+            && payload["rescueContext"] == null
+            && payload["npcLifeRequestId"] == null
+            && payload["npcStoryId"] == null
+            && string.IsNullOrWhiteSpace(payload.Value<string>("playerPromptLabel"));
 
         internal static JObject BuildDialogueRequestPayload(
             Hero hero,

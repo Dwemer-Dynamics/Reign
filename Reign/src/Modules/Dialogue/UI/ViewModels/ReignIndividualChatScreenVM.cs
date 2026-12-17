@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using AIPortraits;
 using Newtonsoft.Json.Linq;
@@ -383,7 +384,8 @@ namespace Reign.Client.Dialogue.UI
                 return;
             }
 
-            await SendTextAsync(text, true, actionDraft: ActionDraft == null ? null : Reign.Client.Actions.ReignActionService.Copy(ActionDraft), recoveredInput: _recoveredDraftReview.SelectedDraft);
+            await SendTextAsync(text, true, actionDraft: ActionDraft == null ? null : Reign.Client.Actions.ReignActionService.Copy(ActionDraft),
+                recoveredInput: _recoveredDraftReview.SelectedDraft, allowLivePreview: true);
         }
 
         public Task<ReignDialogueReply> SendAutomationLineAsync(string text)
@@ -449,7 +451,7 @@ namespace Reign.Client.Dialogue.UI
             string guardedPromptOverrideOwnerCommandId = "",
             Reign.Core.Contracts.Actions.ActionAgreement actionDraft = null,
             string retrySceneTurnId = "", bool retrySavedTurn = false, JObject recoveredInput = null,
-            bool endsOnCloseRequest = false)
+            bool endsOnCloseRequest = false, bool allowLivePreview = false)
         {
             ReignDialogueReply reply = new ReignDialogueReply();
             if (_calibrationMode) return reply;
@@ -462,6 +464,7 @@ namespace Reign.Client.Dialogue.UI
             string retryScope = "";
             object requestCampaign = null;
             ConversationRequestOwner owner = null;
+            Func<string, CancellationToken, Task> dialoguePreview = null;
             // Immutable reintroduced-draft inputs, captured on the Bannerlord thread.
             JObject reintroducedOriginal = null;
             string reintroducedContribution = string.Empty, reintroducedHero = string.Empty;
@@ -519,6 +522,10 @@ namespace Reign.Client.Dialogue.UI
                     { EndsOnCloseRequest = endsOnCloseRequest };
                 _activeTurn = owner;
                 _conversationTurnCompletion = owner.Completion;
+                if (allowLivePreview && ReignHttpTransport.StreamNanoDialogue && !npcOpening
+                    && actionDraft == null && recoveredInput == null && !retrySavedTurn && CanShowLivePreview())
+                    dialoguePreview = (preview, cancellation) => ReignMainThread.InvokeAsync(
+                        () => ShowDialoguePreview(owner, preview, cancellation));
                 if (recoveredInput != null)
                 {
                     reintroducedOriginal = (JObject)recoveredInput.DeepClone();
@@ -565,7 +572,8 @@ namespace Reign.Client.Dialogue.UI
                     guardedPromptOverride,
                     guardedPromptOverrideDirective,
                     guardedPromptOverrideOwnerCommandId, actionDraft, retrySavedTurn ? correlationId : "", retrySceneTurnId,
-                    ownerCurrent, requestViewInsertionReceipt: !_isOfficialAmbassadorMode);
+                    ownerCurrent, requestViewInsertionReceipt: !_isOfficialAmbassadorMode,
+                    dialoguePreview: dialoguePreview);
                 timer.Stop();
 
                 // Durable original-payload reconciliation is not presentation: it
@@ -584,6 +592,7 @@ namespace Reign.Client.Dialogue.UI
                     bool reload = await ReignMainThread.InvokeAsync(() =>
                     {
                         if (!ownerCurrent()) return false;
+                        ClearDialoguePreview(owner);
                         ClearFailedConversationTurn();
                         if (npcOpening)
                         {
@@ -697,7 +706,7 @@ namespace Reign.Client.Dialogue.UI
                         {
                             // The exact accepted line is inserted once; its insertion receipt
                             // is derived only from that raw line, never from status text.
-                            AddChatLine(_hero?.Name?.ToString() ?? "NPC", reply.Text, "npc", viewExchange);
+                            InsertAcceptedDialogueLine(owner, reply.Text, viewExchange);
                             ReignLog.Info("Dialogue visible channel=direct elapsedMs=" + timer.ElapsedMilliseconds);
                             if (!_isOfficialAmbassadorMode) AcknowledgeViewInsertion(owner, reply);
                             if (!_isOfficialAmbassadorMode && !_calibrationMode && !_conversationFinishRequested &&
@@ -723,6 +732,7 @@ namespace Reign.Client.Dialogue.UI
                     }
                     else
                     {
+                        ClearDialoguePreview(owner);
                         RetainFailedConversationTurn(text, correlationId, reply.RequestSceneTurnId, retryScope,
                             requestCampaign, actionDraft, reply.Error, recoveredInput);
                     }
@@ -734,6 +744,7 @@ namespace Reign.Client.Dialogue.UI
                 reply.Error = ex.Message;
                 await ReignMainThread.InvokeAsync(() =>
                 {
+                    ClearDialoguePreview(owner);
                     // Failed-draft state belongs only to a still-current owner.
                     if (ownerCurrent())
                     {
@@ -752,6 +763,7 @@ namespace Reign.Client.Dialogue.UI
                 owner.Completion.TrySetResult(true);
                 await ReignMainThread.InvokeAsync(() =>
                 {
+                    ClearDialoguePreview(owner);
                     if (!ReferenceEquals(_activeTurn, owner)) return;
                     _activeTurn = null;
                     // A changed load never receives this turn's busy/presentation reset.
@@ -779,6 +791,7 @@ namespace Reign.Client.Dialogue.UI
             internal Hero Player { get; }
             internal TaskCompletionSource<bool> Completion { get; }
             internal string SessionId { get; set; } = string.Empty;
+            internal ReignChatLineVM PreviewLine { get; set; }
             // A system follow-up turn (Pull Out) also ends once close requests finish.
             internal bool EndsOnCloseRequest { get; set; }
         }
@@ -792,7 +805,68 @@ namespace Reign.Client.Dialogue.UI
                 && (owner.SessionId.Length == 0 || string.Equals(owner.SessionId, _conversationSessionId, StringComparison.Ordinal));
         }
 
-        // Bannerlord thread, immediately after AddChatLine inserted reply.Text for this owner.
+        private bool CanShowLivePreview()
+        {
+            if (!_initializePresentation || _isOfficialAmbassadorMode || _conversationFinishRequested) return false;
+            foreach (var property in _conversationContext.Properties())
+            {
+                switch (property.Name)
+                {
+                    case "campaignId":
+                    case "timelineId":
+                    case "playerId":
+                    case "sessionId":
+                        continue;
+                    case "conversationMode" when property.Value.Type == JTokenType.String && (string)property.Value == "in_person":
+                    case "approachOpening" when property.Value.Type == JTokenType.Boolean && !(bool)property.Value:
+                    case "rescueOpening" when property.Value.Type == JTokenType.Boolean && !(bool)property.Value:
+                        continue;
+                    default:
+                        return false;
+                }
+            }
+            return true;
+        }
+
+        // Both the deadline token and the native scene owner are checked inside
+        // the game-thread callback, where a delayed frame could otherwise reach
+        // a closed or newly opened view.
+        private void ShowDialoguePreview(ConversationRequestOwner owner, string text, CancellationToken cancellation)
+        {
+            if (cancellation.IsCancellationRequested || !IsRequestOwnerCurrent(owner)
+                || _conversationFinishRequested || !ReignHttpTransport.StreamNanoDialogue) return;
+            if (owner.PreviewLine == null)
+            {
+                owner.PreviewLine = new ReignChatLineVM(_hero?.Name?.ToString() ?? "NPC", text, "npc");
+                ChatLines.Add(owner.PreviewLine);
+            }
+            else
+                owner.PreviewLine.Text = text;
+            ChatScrollVersion++;
+        }
+
+        private void InsertAcceptedDialogueLine(ConversationRequestOwner owner, string text, string exchangeId)
+        {
+            ReignChatLineVM pending = owner.PreviewLine;
+            owner.PreviewLine = null;
+            if (pending != null && ChatLines.Contains(pending))
+            {
+                pending.ExchangeId = exchangeId;
+                pending.Text = text;
+                ChatScrollVersion++;
+            }
+            else
+                AddChatLine(_hero?.Name?.ToString() ?? "NPC", text, "npc", exchangeId);
+        }
+
+        private void ClearDialoguePreview(ConversationRequestOwner owner)
+        {
+            if (owner?.PreviewLine == null) return;
+            ChatLines.Remove(owner.PreviewLine);
+            owner.PreviewLine = null;
+        }
+
+        // Bannerlord thread, immediately after inserting the accepted reply.Text for this owner.
         // Captures the exact acknowledgment from the original request scope. Delivery is
         // detached: the insertion already happened, so it may finish after this view closes
         // while the original load, player and shared generation still match. Any failure
@@ -1155,6 +1229,7 @@ namespace Reign.Client.Dialogue.UI
                 return;
             }
             _conversationFinishRequested = true;
+            _ = ReignMainThread.InvokeAsync(() => ClearDialoguePreview(_activeTurn));
             _conversationFinishTask = FinishConversationAsync(reason);
         }
 

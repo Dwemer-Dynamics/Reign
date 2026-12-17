@@ -502,15 +502,16 @@ namespace Reign.Client.Platform.Integration
         // already left may finish: its original-payload conversation journal
         // acknowledgement is durable and does not depend on the owner.
         internal static Task<JObject> PostOwnedJsonAsync(string route, JObject payload, Func<bool> requestOwner,
-            ReignMainThread.GameScope requestScope = null)
+            ReignMainThread.GameScope requestScope = null, Func<string, CancellationToken, Task> dialoguePreview = null)
         {
-            return PostJsonCoreAsync(route, payload, null, requestOwner, requestScope);
+            return PostJsonCoreAsync(route, payload, null, requestOwner, requestScope, dialoguePreview);
         }
 
         private const string ConversationClockContextPrefix = "Current campaign date and time for this turn: ";
 
         private static async Task<JObject> PostJsonCoreAsync(string route, JObject payload,
-            Func<Task<bool>> isCurrentRequest, Func<bool> requestOwner, ReignMainThread.GameScope requestScope = null)
+            Func<Task<bool>> isCurrentRequest, Func<bool> requestOwner, ReignMainThread.GameScope requestScope = null,
+            Func<string, CancellationToken, Task> dialoguePreview = null)
         {
             bool conversationInput = payload != null && (route == "/dialogue/respond" || route == "/party-chat/respond"
                 || route == "/events/social/respond" || route == "/events/social/turn" || route == "/events/social/turn-plan"
@@ -630,7 +631,7 @@ namespace Reign.Client.Platform.Integration
                         catch (ReignRequestOwnerAbandonedException) { }
                         catch (Exception ex) { ReignLog.Warn("Pregnancy knowledge refresh deferred: " + ex.GetType().Name); }
                     }
-                }, requestScope: requestScope).ConfigureAwait(false);
+                }, requestScope: requestScope, dialoguePreview: dialoguePreview).ConfigureAwait(false);
         }
 
         // Request-owner helpers for the route clients (see ReignRequestOwnership).

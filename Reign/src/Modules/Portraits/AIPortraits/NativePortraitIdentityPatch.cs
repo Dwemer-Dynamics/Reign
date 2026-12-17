@@ -2,6 +2,7 @@ using System;
 using HarmonyLib;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.ViewModelCollection;
+using TaleWorlds.CampaignSystem.ViewModelCollection.Party;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.ImageIdentifiers;
 using TaleWorlds.Library;
@@ -11,8 +12,7 @@ namespace AIPortraits;
 
 internal static class NativePortraitIdentityPatch
 {
-    // Settlement/party/overlay portraits use CampaignUIHelper's string-based code factory,
-    // not CharacterCode.CreateFrom(BasicCharacterObject, Equipment). Both routes are needed.
+    // Campaign surfaces such as settlements use CampaignUIHelper's string-based code factory.
     [HarmonyPatch(typeof(CampaignUIHelper), nameof(CampaignUIHelper.GetCharacterCode),
         new[] { typeof(CharacterObject), typeof(bool) })]
     internal static class CampaignCodePatch
@@ -26,6 +26,29 @@ internal static class NativePortraitIdentityPatch
     {
         private static void Postfix(BasicCharacterObject character, CharacterCode __result) =>
             Remember(character as CharacterObject, __result);
+    }
+
+    // The native roster creates its own faction-colored code directly from equipment and body
+    // properties before constructing the image VM. Capture the row's character at that boundary.
+    [HarmonyPatch(typeof(PartyCharacterVM), "GetCharacterCode")]
+    internal static class PartyCodePatch
+    {
+        private static void Postfix(CharacterObject __0, CharacterCode __result)
+        {
+            try
+            {
+                if (__result == null || __result.IsEmpty || !ReignCampaignIdentity.HasActiveCampaign()) return;
+                string campaignId = ReignCampaignIdentity.CurrentCampaignId();
+                string imageId = __result.Code;
+                // Every roster row owns its lookup. Troops and hidden heroes keep the native render,
+                // even when their appearance happens to match an indexed hero.
+                NativePortraitIdentity.RememberNativeOnly(__result, imageId, campaignId);
+                Hero hero = __0?.HeroObject;
+                if (hero != null && !CampaignUIHelper.IsHeroInformationHidden(hero, out _))
+                    NativePortraitIdentity.Remember(__result, imageId, campaignId, CharacterCacheId.ForHero(hero));
+            }
+            catch (Exception ex) { Debug.Print("[AIPortraits] Party character identity capture failed: " + ex.Message); }
+        }
     }
 
     [HarmonyPatch(typeof(CharacterImageIdentifierVM), MethodType.Constructor, new[] { typeof(CharacterCode) })]
