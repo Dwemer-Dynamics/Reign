@@ -16,6 +16,7 @@ using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Library;
 using Reign.Client.Characters.Campaign;
 using Reign.Client.Characters.Integration;
+using Reign.Client.Dialogue.Integration;
 using Reign.Client.Dialogue.UI;
 using Reign.Client.Platform.Integration;
 using Reign.Client.Platform.Settings;
@@ -201,6 +202,7 @@ namespace Reign.Client.Characters.UI
                     int index = _pendingSpeakerIndex;
                     Hero speaker = _pendingSpeakers[index];
                     JObject request = (JObject)_pendingTurn.DeepClone();
+                    bool restoringRequest = _pendingRequestId != null && request.Value<bool>("localSightingRestoredRetry");
                     request["speakerHeroStringId"] = speaker.StringId;
                     request["requestId"] = _pendingRequestId ?? request.Value<string>("playerTurnId") + "_" + index;
                     JObject response = await ReignTavernHouseClient.PostTavernHouseAsync("respond", request,
@@ -220,7 +222,10 @@ namespace Reign.Client.Characters.UI
                         if (response["recruitmentAgreement"] is JObject recruitment) _recruitmentAgreement = recruitment;
                         _statusText = response.Value<string>("quoteError") ?? "";
                         _pendingRequestId = null;
-                        _pendingSpeakerIndex++;
+                        // A restored sighting can replay this speaker's reply, but the
+                        // original picker attachment is unavailable for another speaker.
+                        _pendingSpeakerIndex = restoringRequest && ReignLocalSightings.TranscriptOnly(response)
+                            ? _pendingSpeakers.Count : index + 1;
                         return true;
                     }).ConfigureAwait(false);
                     if (!next) return;

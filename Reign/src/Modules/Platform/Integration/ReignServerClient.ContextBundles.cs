@@ -60,10 +60,6 @@ namespace Reign.Client.Platform.Integration
                 return;
             }
 
-            if (ReignLocalSightings.MayBeFollowUp(payload)
-                && await ReignMainThread.InvokeAsync(() => ReignLocalSightings.BindFollowUp(payload, speaker)).ConfigureAwait(false))
-                return;
-
             List<Hero> participants = (activeHeroes ?? Enumerable.Empty<Hero>()).Where(x => x != null).Distinct().ToList();
             payload["opportunitySnapshot"] = await ReignMainThread.InvokeAsync(() =>
             {
