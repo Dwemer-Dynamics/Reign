@@ -58,7 +58,11 @@ namespace Reign.Client.Dialogue.UI
             if (!Owns(scope)) return;
             _busy = true; Refresh();
             scope["requestId"] = Guid.NewGuid().ToString("N");
-            scope["throughExchangeId"] = _lines.LastOrDefault(line => line.IsNpcLine && !string.IsNullOrEmpty(line.ExchangeId))?.ExchangeId ?? "";
+            string through = _lines.LastOrDefault(line => line.IsNpcLine && !string.IsNullOrEmpty(line.ExchangeId))?.ExchangeId ?? "";
+            scope["throughExchangeId"] = through;
+            // Capture the visible edge before awaiting transport. A late group reply
+            // in the same exchange must not silently move a click forward.
+            scope["throughNpcCount"] = _lines.Count(line => line.IsNpcLine && line.ExchangeId == through);
             ReignChatLineVM pending = new ReignChatLineVM("View", "Preparing a view of this scene…", "view");
             _lines.Add(pending);
             _scroll();
