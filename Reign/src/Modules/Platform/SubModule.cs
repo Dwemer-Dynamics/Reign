@@ -432,6 +432,7 @@ namespace Reign.Client
                 _portraitHarmony = new Harmony("com.bannerlordreign.reign.portraits");
                 PatchPortraitHarmony(typeof(NativePortraitIdentityPatch.CampaignCodePatch), true);
                 PatchPortraitHarmony(typeof(NativePortraitIdentityPatch.CharacterCodePatch), true);
+                PatchPortraitHarmony(typeof(NativePortraitIdentityPatch.PartyCodePatch), true);
                 PatchPortraitHarmony(typeof(NativePortraitIdentityPatch.ImageIdentifierPatch), true);
                 PatchPortraitHarmony(typeof(PortraitPatch.TextureSetterPatch), true);
                 PatchPortraitHarmony(typeof(PortraitPatch.CharacterTableauRenderPatch), true);

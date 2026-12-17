@@ -116,6 +116,44 @@ public sealed class NativePortraitIdentityTests
     }
 
     [Fact]
+    public void Party_row_retains_its_identity_when_a_portrait_arrives_and_the_roster_reopens()
+    {
+        const string hero = "Roster_Hero (hero_42)";
+        const string otherHero = "Other_Hero (hero_43)";
+        var available = new HashSet<string> { otherHero };
+        string? CurrentPortrait(string args)
+        {
+            bool claimed = NativePortraitIdentity.TryResolve(SharedCode, args, Campaign, out string key);
+            string selected = claimed ? key : otherHero;
+            return available.Contains(selected) ? selected : null;
+        }
+
+        string row = Bind(new object(), hero);
+        Assert.Null(CurrentPortrait(row));
+        available.Add(hero);
+        Assert.Equal(hero, CurrentPortrait(row));
+        Assert.Equal(hero, CurrentPortrait(Bind(new object(), hero)));
+
+        available.Remove(hero);
+        string recycledRow = Bind(new object(), otherHero);
+        Assert.Equal(otherHero, CurrentPortrait(recycledRow));
+        available.Add(hero); // Completion for the former occupant must not change the new one.
+        Assert.Equal(otherHero, CurrentPortrait(recycledRow));
+    }
+
+    [Fact]
+    public void Native_only_party_row_clears_previous_hero_metadata_even_for_identical_codes()
+    {
+        var code = new object();
+        string previousArgs = Bind(new object(), "Roster_Hero (hero_42)", "customSizeX=448");
+        NativePortraitIdentity.RememberNativeOnly(code, SharedCode, Campaign);
+        string args = NativePortraitIdentity.CreateArguments(code, SharedCode, Campaign, previousArgs);
+        Assert.Equal("customSizeX=448;reignPortraitV1=", args);
+        Assert.True(NativePortraitIdentity.TryResolve(SharedCode, args, Campaign, out string key));
+        Assert.Null(key);
+    }
+
+    [Fact]
     public void Unicode_and_argument_delimiters_in_names_round_trip_without_corrupting_native_options()
     {
         const string key = "Éléna;=漢字 (hero_42)";
@@ -126,7 +164,7 @@ public sealed class NativePortraitIdentityTests
     }
 
     [Fact]
-    public void Production_registers_both_native_code_factories_and_binds_vm_metadata_before_texture_lookup()
+    public void Production_registers_native_code_factories_and_binds_vm_metadata_before_texture_lookup()
     {
         string root = TestOptions.FindWorkspace();
         string patch = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Portraits/AIPortraits/NativePortraitIdentityPatch.cs"));
@@ -134,10 +172,13 @@ public sealed class NativePortraitIdentityTests
         string consumer = File.ReadAllText(Path.Combine(root, "Reign/src/Modules/Portraits/AIPortraits/PortraitPatch.cs"));
         Assert.Contains("nameof(CampaignUIHelper.GetCharacterCode)", patch);
         Assert.Contains("typeof(BasicCharacterObject), typeof(Equipment)", patch);
+        Assert.Contains("HarmonyPatch(typeof(PartyCharacterVM), \"GetCharacterCode\")", patch);
+        Assert.Contains("NativePortraitIdentity.RememberNativeOnly(__result, imageId, campaignId)", patch);
+        Assert.Contains("!CampaignUIHelper.IsHeroInformationHidden(hero, out _)", patch);
         Assert.Contains("typeof(CharacterImageIdentifierVM), MethodType.Constructor", patch);
         Assert.Contains("character?.HeroObject == null || code == null || code.IsEmpty", patch);
         Assert.Contains("__instance.AdditionalArgs = NativePortraitIdentity.CreateArguments", patch);
-        foreach (string hook in new[] { "CampaignCodePatch", "CharacterCodePatch", "ImageIdentifierPatch" })
+        foreach (string hook in new[] { "CampaignCodePatch", "CharacterCodePatch", "PartyCodePatch", "ImageIdentifierPatch" })
             Assert.Contains("PatchPortraitHarmony(typeof(NativePortraitIdentityPatch." + hook + "), true)", bootstrap);
         Assert.Contains("ResolveCacheKey(__instance, value2, text)", consumer);
         Assert.Contains("Property(\"AdditionalArgs\")", consumer);

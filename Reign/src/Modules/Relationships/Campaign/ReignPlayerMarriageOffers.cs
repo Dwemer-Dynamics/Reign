@@ -29,12 +29,13 @@ namespace Reign.Client.Relationships.Campaign
     {
         public string Id = "", LeaderId = "", PlayerMatchId = "", ProspectId = "", CampaignId = "", TimelineId = "",
             State = "courier", Response = "", MeetingTown = "", UnavailableReason = "";
+        public string PlayerClanId = "", OfferingClanId = "";
         public ActionAgreement Terms;
         public double OfferedDay, DeliveredDay, ExpiresDay, ResponseDay, MeetingDispatch, ArrivalDay;
         public bool LetterSent, ResponseSent, MeetingDispatched, MeetingSent, MeetingArrived, MeetingFinished, DirectorReported;
         [JsonIgnore] public bool DirectorOffer => Id.StartsWith("director_action_", StringComparison.Ordinal);
         [JsonIgnore] public bool Open => State == "open" && ArrangedMarriagePolicy.PlayerReplyWindow(DeliveredDay, CampaignTime.Now.ToDays);
-        [JsonIgnore] public bool Outstanding => State == "courier" || Open || State == "reply_courier";
+        [JsonIgnore] public bool Outstanding => ArrangedMarriagePolicy.PlayerOfferIsOutstanding(State, DeliveredDay, CampaignTime.Now.ToDays);
     }
 
     public sealed partial class ReignRelationshipCampaignBehavior
@@ -79,7 +80,10 @@ namespace Reign.Client.Relationships.Campaign
         internal IEnumerable<ReignPlayerMarriageOffer> OpenMarriageOffers(IEnumerable<Hero> contacts)
         {
             var ids = new HashSet<string>(contacts.Where(h => h != null).Select(h => h.StringId));
-            return _marriageOffers.Values.Where(o => o.Open && o.TimelineId == WeddingTimeline && ids.Contains(o.LeaderId)).ToList();
+            var campaign = ReignCampaignIdentity.CurrentCampaignId();
+            return _marriageOffers.Values.Where(o => o.Open && o.CampaignId == campaign && o.TimelineId == WeddingTimeline
+                    && ids.Contains(o.LeaderId) && MarriageOfferInvalidity(o).Length == 0)
+                .OrderBy(o => o.ExpiresDay).ThenBy(o => o.Id, StringComparer.Ordinal).ToList();
         }
 
         internal bool OwnsWeddingAttendance(string id)
@@ -97,25 +101,24 @@ namespace Reign.Client.Relationships.Campaign
             var offers = _marriageOffers.Values
                 .Where(offer => offer.CampaignId == campaign && offer.TimelineId == timeline).ToList();
             var coolingPairs = offers.Where(offer =>
+                ArrangedMarriagePolicy.PlayerOfferIsCooling(offer.State, offer.ResponseDay, offer.ExpiresDay, day));
+            var activePairs = offers.Where(offer => offer.Outstanding && MarriageOfferInvalidity(offer).Length == 0);
+            JObject Pair(ReignPlayerMarriageOffer offer) => new JObject
             {
-                double closed = offer.State == "refused" ? offer.ResponseDay
-                    : offer.State == "expired" || offer.State == "open" && !offer.Open ? offer.ExpiresDay
-                    : double.NegativeInfinity;
-                return day >= closed && day - closed < ArrangedMarriagePolicy.PlayerOfferPairCooldownDays;
-            });
+                ["recipientId"] = offer.PlayerMatchId,
+                ["prospectId"] = offer.ProspectId
+            };
             var hostileClans = Clan.All.Where(other => other != null && other != clan
                 && FactionManager.IsAtWarAgainstFaction(clan.MapFaction, other.MapFaction));
             return new JObject
             {
                 ["timelineId"] = timeline,
                 ["worldDay"] = day,
-                ["hasOutstandingOffer"] = offers.Any(offer => offer.Outstanding),
                 ["hostileClanIds"] = new JArray(hostileClans.Select(other => other.StringId)),
-                ["coolingPairs"] = new JArray(coolingPairs.Select(offer => new JObject
-                {
-                    ["recipientId"] = offer.PlayerMatchId,
-                    ["prospectId"] = offer.ProspectId
-                }))
+                // Older servers still expect the original campaign-wide signal.
+                ["hasOutstandingOffer"] = activePairs.Any(),
+                ["activePairs"] = new JArray(activePairs.Select(Pair)),
+                ["coolingPairs"] = new JArray(coolingPairs.Select(Pair))
             };
         }
 
@@ -125,13 +128,31 @@ namespace Reign.Client.Relationships.Campaign
         private bool PreparePlayerMarriageOffer(string id, Hero foreign, Hero playerMatch, Hero leader, out string reason)
         {
             reason = "";
-            if (_marriageOffers.ContainsKey(id)) return true;
-            if (_marriageOffers.Values.Any(o => o.Outstanding)) { reason = "outstanding_offer"; return false; }
+            string campaign = ReignCampaignIdentity.CurrentCampaignId();
+            string timeline = WeddingTimeline;
+            if (_marriageOffers.TryGetValue(id, out var existing))
+            {
+                bool same = existing.CampaignId == campaign && existing.TimelineId == timeline
+                    && existing.PlayerMatchId == playerMatch?.StringId && existing.ProspectId == foreign?.StringId
+                    && existing.LeaderId == leader?.StringId;
+                if (!same) reason = "offer_identity_mismatch";
+                return same;
+            }
             if (leader?.Clan == null || leader.Clan.Leader != leader) { reason = "leader_unavailable"; return false; }
             if (foreign?.Clan != leader.Clan || playerMatch?.Clan != Clan.PlayerClan || leader.Clan == Clan.PlayerClan)
             {
                 reason = "clan_mismatch";
                 return false;
+            }
+            foreach (var prior in _marriageOffers.Values.Where(o => o.CampaignId == campaign && o.TimelineId == timeline
+                && o.PlayerMatchId == playerMatch.StringId && o.ProspectId == foreign.StringId))
+            {
+                if (prior.Outstanding && !RetireInvalidMarriageOffer(prior)) { reason = "pair_offer_exists"; return false; }
+                if (ArrangedMarriagePolicy.PlayerOfferIsCooling(prior.State, prior.ResponseDay, prior.ExpiresDay, WeddingNow))
+                {
+                    reason = "pair_offer_cooldown";
+                    return false;
+                }
             }
             if (!SuitableWeddingPair(playerMatch, foreign, out reason)) return false;
             var terms = QuotePlayerMarriage(id, playerMatch, foreign, leader);
@@ -139,7 +160,8 @@ namespace Reign.Client.Relationships.Campaign
             var offer = new ReignPlayerMarriageOffer
             {
                 Id = id, LeaderId = leader.StringId, PlayerMatchId = playerMatch.StringId, ProspectId = foreign.StringId,
-                OfferedDay = WeddingNow, CampaignId = ReignCampaignIdentity.CurrentCampaignId(), TimelineId = WeddingTimeline, Terms = terms
+                OfferedDay = WeddingNow, CampaignId = campaign, TimelineId = timeline, Terms = terms,
+                PlayerClanId = playerMatch.Clan.StringId, OfferingClanId = leader.Clan.StringId
             };
             _marriageOffers.Add(id, offer);
             RecordProposalHistory(offer, "proposed", leader.Name + " proposed " + DescribeMarriageOffer(offer));
@@ -274,11 +296,47 @@ namespace Reign.Client.Relationships.Campaign
             }
         }
 
+        private string MarriageOfferInvalidity(ReignPlayerMarriageOffer offer)
+        {
+            var player = FindHero(offer.PlayerMatchId);
+            var prospect = FindHero(offer.ProspectId);
+            var leader = FindHero(offer.LeaderId);
+            if (player == null || prospect == null) return "missing_spouse_candidate";
+            if (!player.IsAlive || !prospect.IsAlive) return "candidate_not_alive";
+            if (player.Spouse != null || prospect.Spouse != null) return "already_married";
+            if (leader?.Clan == null || !leader.IsAlive || leader.Clan.Leader != leader) return "leader_unavailable";
+            // Older offers have no saved clan IDs. Their existing player/leader and candidate bindings still apply.
+            if (player.Clan == null || prospect.Clan == null || player.Clan != Clan.PlayerClan || prospect.Clan != leader.Clan
+                || leader.Clan == Clan.PlayerClan
+                || (!string.IsNullOrEmpty(offer.PlayerClanId) && offer.PlayerClanId != player.Clan.StringId)
+                || (!string.IsNullOrEmpty(offer.OfferingClanId) && offer.OfferingClanId != leader.Clan.StringId))
+                return "clan_mismatch";
+            if (player.Clan.IsEliminated || prospect.Clan.IsEliminated) return "clan_eliminated";
+            if (ReservedForWedding(player) || ReservedForWedding(prospect)) return "candidate_already_booked";
+            return "";
+        }
+
+        private bool RetireInvalidMarriageOffer(ReignPlayerMarriageOffer offer)
+        {
+            if (_restoreWeddings || Hero.MainHero?.Clan == null || ReignSaveSyncCoordinator.IsAlignmentPending
+                || ReignCampaignInitializationGate.IsPending) return false;
+            if (!offer.Outstanding || offer.CampaignId != ReignCampaignIdentity.CurrentCampaignId()
+                || offer.TimelineId != WeddingTimeline) return false;
+            string reason = MarriageOfferInvalidity(offer);
+            if (reason.Length == 0) return false;
+            offer.UnavailableReason = reason;
+            offer.State = "unavailable";
+            ReignServices.NpcLives?.EndWeddingAttendance(offer.Id);
+            RecordProposalHistory(offer, "unavailable", "The proposed match is no longer available.");
+            return true;
+        }
+
         internal string AnswerMarriageOffer(string id, Hero contact, string response, bool mail, string venue = "")
         {
             if (!_marriageOffers.TryGetValue(id, out var offer) || !offer.Open || contact?.StringId != offer.LeaderId
-                || contact.Clan?.Leader != contact || offer.TimelineId != WeddingTimeline)
+                || offer.CampaignId != ReignCampaignIdentity.CurrentCampaignId() || offer.TimelineId != WeddingTimeline)
                 return "This offer is no longer open with this clan leader.";
+            if (RetireInvalidMarriageOffer(offer)) return "The proposed match is no longer available.";
             if (response == "meeting")
             {
                 var town = MeetingTowns(offer, mail).FirstOrDefault(row => row.Item1.StringId == venue);
@@ -294,11 +352,14 @@ namespace Reign.Client.Relationships.Campaign
             offer.ResponseDay = WeddingNow;
             if (mail) offer.State = "reply_courier";
             else FinalizeMarriageOfferAnswer(offer);
-            return mail ? "The signed reply is queued for the courier." : offer.State == "accepted" ? "The match is agreed." : "The offer is closed.";
+            return mail ? "The signed reply is queued for the courier." : offer.State == "accepted" ? "The match is agreed."
+                : offer.State == "unavailable" ? "The proposed match is no longer available." : "The offer is closed.";
         }
 
         private void FinalizeMarriageOfferAnswer(ReignPlayerMarriageOffer offer)
         {
+            if (!offer.Outstanding || offer.CampaignId != ReignCampaignIdentity.CurrentCampaignId()
+                || offer.TimelineId != WeddingTimeline || RetireInvalidMarriageOffer(offer)) return;
             ReignServices.NpcLives?.EndWeddingAttendance(offer.Id);
             var leader = FindHero(offer.LeaderId);
             var first = FindHero(offer.PlayerMatchId);
@@ -315,13 +376,17 @@ namespace Reign.Client.Relationships.Campaign
             if (!accepted && leader != null) ApplyPlayerMarriageRelation(offer.LeaderId, ArrangedMarriagePolicy.PlayerRefusalRelation);
             RecordProposalHistory(offer, offer.State, Hero.MainHero.Name + (booked ? " accepted the proposed match. " :
                 accepted ? " accepted, but the match is no longer available. " : " refused the proposed match. ") + DescribeMarriageOffer(offer));
+            if (booked)
+                foreach (var alternative in _marriageOffers.Values.ToList())
+                    RetireInvalidMarriageOffer(alternative);
         }
 
         internal void ObserveMarriageLetters(IEnumerable<ReignLetter> letters)
         {
             foreach (var letter in letters)
             {
-                if (!_marriageOffers.TryGetValue(letter.Reason ?? "", out var offer) || offer.TimelineId != WeddingTimeline) continue;
+                if (!_marriageOffers.TryGetValue(letter.Reason ?? "", out var offer) || offer.TimelineId != WeddingTimeline
+                    || offer.CampaignId != ReignCampaignIdentity.CurrentCampaignId() || RetireInvalidMarriageOffer(offer)) continue;
                 if (letter.Source == "reign_marriage_offer" && offer.State == "courier" && letter.SenderId == offer.LeaderId
                     && letter.RecipientId == Hero.MainHero.StringId)
                 {
@@ -341,7 +406,8 @@ namespace Reign.Client.Relationships.Campaign
             bool maySend = DateTime.UtcNow >= _marriageRetryUtc;
             foreach (var offer in _marriageOffers.Values.ToList())
             {
-                if (offer.TimelineId != WeddingTimeline) continue;
+                if (offer.TimelineId != WeddingTimeline || offer.CampaignId != ReignCampaignIdentity.CurrentCampaignId()
+                    || RetireInvalidMarriageOffer(offer)) continue;
                 if (offer.State == "open" && !offer.Open)
                 {
                     offer.State = "expired";
@@ -580,7 +646,7 @@ namespace Reign.Client.Relationships.Campaign
                     && (existing.PlayerMatchId != first.StringId || existing.ProspectId != prospect.StringId || existing.LeaderId != leader.StringId))
                     throw new InvalidOperationException("That fixture operation already binds a different couple or leader.");
                 if (!PreparePlayerMarriageOffer(id, prospect, first, leader))
-                    throw new InvalidOperationException("The ordinary offer evaluator found no feasible package, or another letter is already open.");
+                    throw new InvalidOperationException("The ordinary offer evaluator rejected the exact pair or found no feasible package.");
                 evidence["preparation"] = "normal_offer_evaluation";
             }
             else if (profile != "observe" || args.Count != 1)

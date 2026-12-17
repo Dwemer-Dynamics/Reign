@@ -161,6 +161,7 @@ public sealed class IndividualChatApproachTests
             public List<string> _recoverableInputs = new List<string>();
             public FailedTurn _failedTurn = new FailedTurn();
             public int Sessions, History, Openings, Sends, Outfit, Recoveries;
+            public bool SentLivePreview;
             public void ExecuteSubmitOutfit() { Outfit++; }
             public void RefreshInputAvailability() { }
             public Task<string> EnsureConversationSessionAsync() { Sessions++; return Task.FromResult("session"); }
@@ -181,8 +182,10 @@ public sealed class IndividualChatApproachTests
                 Recoveries++; InputText = "saved draft"; return true;
             }
             public Task SendTextAsync(string text, bool clear, string correlationId = null, Draft actionDraft = null,
-                string retrySceneTurnId = null, bool retrySavedTurn = false, string recoveredInput = null) {
+                string retrySceneTurnId = null, bool retrySavedTurn = false, string recoveredInput = null,
+                bool allowLivePreview = false) {
                 Sends++; SentText = text; SentId = correlationId; SentSceneTurnId = retrySceneTurnId;
+                SentLivePreview = allowLivePreview;
                 SentAction = actionDraft; SentRecover = recoveredInput; _firstMoveChosen = true;
                 if (OpeningSucceeds && IsNpcInvitationOpening(text)) {
                     _conversationContext.Set("approachOpening", false);
@@ -219,10 +222,15 @@ public sealed class IndividualChatApproachTests
                     screen.InputText = blank; screen.Send(); screen.Send();
                     Check(screen.Openings == 1 && screen.Sends == 0 && screen.SendButtonText == "Send", "empty Approach sent text or ran twice");
                 }
+                var ordinary = Open();
+                ordinary.InputText = "Hello.";
+                ordinary.Send();
+                Check(ordinary.Sends == 1 && ordinary.SentLivePreview, "ordinary typed Send did not permit a live preview");
                 var retry = Open();
                 retry._failedTurn.HasPending = true; retry._recoverableInputs.Add("old draft"); retry.Send();
                 Check(retry.SendButtonText == "Retry" && retry.SentId == "original" && retry.SentSceneTurnId == "original-turn"
-                    && retry.SentText == "saved failed message" && retry.Openings == 0 && retry.Recoveries == 0, "Retry lost its priority or identity");
+                    && retry.SentText == "saved failed message" && retry.Openings == 0 && retry.Recoveries == 0
+                    && !retry.SentLivePreview, "Retry lost its priority, identity or buffered delivery");
                 var recover = Open();
                 recover._recoverableInputs.Add("old draft");
                 Check(recover.SendButtonText == "Recover", "Recover was hidden");
@@ -232,14 +240,15 @@ public sealed class IndividualChatApproachTests
                 invitation._conversationContext.Set("approachOpening", true);
                 invitation._conversationContext.Set("approachRequestId", "accepted-jealousy-request");
                 Check(invitation.InitializePresentationAsync().GetAwaiter().GetResult() && invitation.History == 1
-                    && invitation.Sends == 1 && invitation.SentText == "" && invitation.Openings == 0, "accepted jealousy invitation lost its opening");
+                    && invitation.Sends == 1 && invitation.SentText == "" && invitation.Openings == 0
+                    && !invitation.SentLivePreview, "accepted jealousy invitation lost its buffered opening");
                 invitation.InputText = "a later player message";
                 invitation._failedTurn.HasPending = true;
                 Check(invitation.SendButtonText == "Retry", "player text preempted the NPC's retry");
                 invitation.OpeningSucceeds = true;
                 invitation.Send();
                 Check(invitation.Sends == 2 && invitation.SentText == "" && invitation.SentId == "original"
-                    && invitation.SentSceneTurnId == "original-turn" && invitation.InputText == "a later player message",
+                    && invitation.SentSceneTurnId == "original-turn" && invitation.InputText == "a later player message" && !invitation.SentLivePreview,
                     "jealousy retry changed the original turn or swallowed the draft");
                 invitation._failedTurn.HasPending = false;
                 invitation.Send();
@@ -251,7 +260,7 @@ public sealed class IndividualChatApproachTests
                 rescue._conversationContext.Set("rescueOpening", true);
                 rescue._conversationContext["rescueContext"] = evidence;
                 Check(rescue.InitializePresentationAsync().GetAwaiter().GetResult() && rescue.Sends == 1
-                    && rescue.SentText == "" && rescue.Openings == 0, "rescue invitation lost its opening");
+                    && rescue.SentText == "" && rescue.Openings == 0 && !rescue.SentLivePreview, "rescue invitation lost its buffered opening");
 
                 foreach (string request in new[] { "npc-story-invitation", "npc-leave-request" }) {
                     ReignNpcLivesClient.NpcLivesOptions.Enabled = false;
