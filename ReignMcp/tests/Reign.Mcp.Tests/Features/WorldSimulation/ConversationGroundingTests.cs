@@ -48,6 +48,32 @@ public sealed class ConversationGroundingTests
         });
     }
 
+    [Fact]
+    public void UnconfirmedPullOutKeepsItsExactReceiptSourceWithoutBecomingAnEditableMessage()
+    {
+        InJournal(directory =>
+        {
+            const string actionText = "*I pull out before finishing, spending myself on them instead of inside.*";
+            var action = Draft("action", text: actionText);
+            action["playerPromptLabel"] = "pull_out";
+            SaveDraft(directory, action);
+            SaveDraft(directory, Draft("typed", text: "Pull Out"));
+
+            var editable = ReignConversationInputJournal.ReadRecoverableDirectory(
+                directory, "campaign", "timeline", "player", "rhagaea", includeActionTurns: false);
+            Assert.Equal("typed", Assert.Single(editable).Value<string>("contributionId"));
+            Assert.Equal(actionText, Pending(directory).Single(row => row.Value<string>("contributionId") == "action").Value<string>("text"));
+
+            var receipt = new JObject
+            {
+                ["contributionId"] = "action", ["persisted"] = true,
+                ["sourceHash"] = ReignConversationInputJournal.Hash(actionText)
+            };
+            Assert.Empty(ReignConversationInputJournal.AcknowledgeDirectory(directory, "action", receipt));
+            Assert.Equal("typed", Assert.Single(Pending(directory)).Value<string>("contributionId"));
+        });
+    }
+
     [Theory]
     [InlineData("campaignId", "other")]
     [InlineData("timelineId", "other")]
