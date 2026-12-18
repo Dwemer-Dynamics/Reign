@@ -365,7 +365,8 @@ namespace Reign.Client.Dialogue.UI
             if (string.IsNullOrWhiteSpace(text) && _failedTurn.HasPending && !IsBusy && !IsPregnancyWarningVisible)
             {
                 var turn = BeginFailedConversationRetry();
-                if (turn != null) await SendTextAsync(turn.Text, false, correlationId: turn.CorrelationId,
+                if (turn != null) await SendTextAsync(turn.Text, false, _failedPlayerPromptLabel, correlationId: turn.CorrelationId,
+                    endsOnCloseRequest: _failedPlayerPromptLabel == PullOutPromptLabel,
                     actionDraft: _failedActionDraft, retrySceneTurnId: turn.SceneTurnId, retrySavedTurn: true,
                     recoveredInput: _failedRecoveredInput, pickedLocalSightingSubjectId: _failedSightingSubjectId);
                 return;
@@ -516,7 +517,7 @@ namespace Reign.Client.Dialogue.UI
                     try { ReignConversationInputJournal.Save(ReignServerClient.GetCampaignId(),
                         ReignServices.WorldHistory?.TimelineId ?? "main",
                         Hero.MainHero?.StringId ?? "", correlationId, text, _hero?.StringId ?? "",
-                        _conversationContext.Value<string>("sessionId") ?? ""); }
+                        _conversationContext.Value<string>("sessionId") ?? "", playerPromptLabel); }
                     catch (Exception ex) { reply.Error = "Your message could not be saved locally: " + ex.Message; AddSystemLine(reply.Error); return false; }
                 }
                 prepareLifeContext = !npcOpening && CanStartLifeOpening;
@@ -751,7 +752,7 @@ namespace Reign.Client.Dialogue.UI
                     {
                         ClearDialoguePreview(owner);
                         RetainFailedConversationTurn(text, correlationId, reply.RequestSceneTurnId, retryScope,
-                            requestCampaign, actionDraft, reply.Error, recoveredInput, pickedLocalSightingSubjectId);
+                            requestCampaign, actionDraft, reply.Error, recoveredInput, pickedLocalSightingSubjectId, playerPromptLabel);
                     }
                 }).ConfigureAwait(false);
             }
@@ -766,7 +767,7 @@ namespace Reign.Client.Dialogue.UI
                     if (ownerCurrent())
                     {
                         RetainFailedConversationTurn(text, correlationId, reply.RequestSceneTurnId, retryScope,
-                            requestCampaign, actionDraft, ex.Message, recoveredInput, pickedLocalSightingSubjectId);
+                            requestCampaign, actionDraft, ex.Message, recoveredInput, pickedLocalSightingSubjectId, playerPromptLabel);
                     }
 
                     if (ex is ReignRequestOwnerAbandonedException) ReignLog.Info("Individual chat send abandoned: " + ex.Message);
@@ -990,6 +991,9 @@ namespace Reign.Client.Dialogue.UI
             }).ConfigureAwait(false);
         }
 
+        private const string PullOutPromptLabel = "pull_out";
+        private const string PullOutActionText = "*I pull out before finishing, spending myself on them instead of inside.*";
+
         public async void ExecutePullOut()
         {
             ReignConceptionAttemptResult pending = null;
@@ -1047,7 +1051,7 @@ namespace Reign.Client.Dialogue.UI
             {
                 if (!owner()) return null;
                 FinishPregnancyDecision("pull_out", true, false, string.Empty);
-                return SendTextAsync("Pull Out", false, "pull_out", endsOnCloseRequest: true);
+                return SendTextAsync(PullOutActionText, false, PullOutPromptLabel, endsOnCloseRequest: true);
             }).ConfigureAwait(false);
             if (followUp != null) await followUp.ConfigureAwait(false);
         }
