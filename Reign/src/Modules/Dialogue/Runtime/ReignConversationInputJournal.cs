@@ -22,7 +22,7 @@ namespace Reign.Client.Dialogue.Runtime
                 return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(text ?? ""))).Replace("-", "").ToLowerInvariant();
         }
         internal static string Save(string campaign, string timeline, string player, string id, string text,
-            string hero = "", string session = "")
+            string hero = "", string session = "", string playerPromptLabel = "")
         {
             if (string.IsNullOrWhiteSpace(text)) return id;
             if (string.IsNullOrWhiteSpace(id)) throw new InvalidOperationException("The message needs a stable contribution ID before it can be sent.");
@@ -36,6 +36,8 @@ namespace Reign.Client.Dialogue.Runtime
                     var saved = JObject.Parse(File.ReadAllText(file, Encoding.UTF8));
                     if (saved.Value<string>("text") != text || saved.Value<string>("sourceHash") != Hash(text))
                         throw new InvalidOperationException("The saved contribution has different text. Your existing original was retained.");
+                    if (ExactString(saved, "playerPromptLabel") != playerPromptLabel)
+                        throw new InvalidOperationException("The saved contribution has a different action type. Your existing original was retained.");
                     var listeners = saved["associatedHeroIds"] as JArray ?? new JArray();
                     if (!string.IsNullOrWhiteSpace(hero) && !listeners.Values<string>().Contains(hero)) listeners.Add(hero);
                     saved["associatedHeroIds"] = listeners;
@@ -46,6 +48,7 @@ namespace Reign.Client.Dialogue.Runtime
                 var row = new JObject { ["schema"] = "reign-client-input-v1", ["campaignId"] = campaign, ["timelineId"] = timeline,
                     ["playerId"] = player, ["contributionId"] = id, ["heroId"] = hero, ["sessionId"] = session,
                     ["text"] = text, ["sourceHash"] = Hash(text), ["savedUtc"] = DateTime.UtcNow.ToString("O") };
+                if (playerPromptLabel.Length > 0) row["playerPromptLabel"] = playerPromptLabel;
                 AtomicWrite(file, row);
             }
             return id;
@@ -64,7 +67,8 @@ namespace Reign.Client.Dialogue.Runtime
             payload["contributionId"] = Save(payload.Value<string>("campaignId") ?? "", payload.Value<string>("timelineId") ?? "main",
                 payload.Value<string>("playerHeroStringId") ?? payload.Value<string>("mainHeroStringId") ?? "", id, text,
                 payload.Value<string>("heroStringId") ?? payload.Value<string>("speakerHeroStringId") ?? payload.Value<string>("petitionerHeroId")
-                    ?? payload["speaker"]?.Value<string>("characterId") ?? "", payload.Value<string>("conversationSessionId") ?? "");
+                    ?? payload["speaker"]?.Value<string>("characterId") ?? "", payload.Value<string>("conversationSessionId") ?? "",
+                ExactString(payload, "playerPromptLabel"));
         }
         // A local acknowledgment-write failure must not turn an accepted server reply
         // into a failed send and offer another execution of its actions.
@@ -125,16 +129,17 @@ namespace Reign.Client.Dialogue.Runtime
         }
 
         internal static JArray ReadRecoverable(string campaign, string timeline, string player, string hero)
-            => ReadRecoverableDirectory(Path.Combine(Root, Hash(campaign + "|" + timeline + "|" + player)), campaign, timeline, player, hero);
+            => ReadRecoverableDirectory(Path.Combine(Root, Hash(campaign + "|" + timeline + "|" + player)), campaign, timeline, player, hero, includeActionTurns: false);
 
         // Directory injection is limited to this IO boundary so the production
         // journal can be exercised against an isolated temporary directory.
-        internal static JArray ReadRecoverableDirectory(string directory, string campaign, string timeline, string player, string hero, string requiredSession = "")
+        internal static JArray ReadRecoverableDirectory(string directory, string campaign, string timeline, string player, string hero, string requiredSession = "", bool includeActionTurns = true)
         {
             lock (Gate)
             {
                 var rows = ReadScopedRows(directory, campaign, timeline, player, hero, requiredSession);
-                return new JArray(rows.Values.Where(row => (requiredSession.Length == 0 || ExactString(row, "sessionId") == requiredSession) && !Confirmed(row)
+                return new JArray(rows.Values.Where(row => (includeActionTurns || ExactString(row, "playerPromptLabel").Length == 0)
+                    && (requiredSession.Length == 0 || ExactString(row, "sessionId") == requiredSession) && !Confirmed(row)
                     && !(rows.TryGetValue(ExactString(row, "reintroducedAs"), out var accepted)
                         && Confirmed(accepted) && ExactString(row, "reviewedSourceHash") == accepted.Value<string>("sourceHash")
                         && ExactString(row, "reviewedOriginalHash") == row.Value<string>("sourceHash")))

@@ -34,7 +34,8 @@ public sealed class IndividualChatApproachTests
         string methods = Slice(screen, sendSignature, "public Task<ReignDialogueReply> SendAutomationLineAsync(")
                 .Replace(sendSignature, "public async Task ExecuteSend()", StringComparison.Ordinal)
             + Slice(screen, "private async Task<bool> InitializePresentationAsync()", "private async Task PrepareLifeOpeningAsync(")
-            + Slice(retry, "public string SendButtonText", "private bool TryRecoverSavedInput()");
+            + Slice(retry, "public string SendButtonText", "private bool TryRecoverSavedInput()")
+            + Slice(screen, "private const string PullOutPromptLabel", "public async void ExecutePullOut()");
         string evidence = Path.Combine(new DirectoryInfo(AppContext.BaseDirectory).Parent!.FullName,
             "individual-chat-opening-probe", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(evidence);
@@ -163,6 +164,8 @@ public sealed class IndividualChatApproachTests
             public string InputText = "", BusyText, SentText, SentId, SentSceneTurnId, SentRecover;
             public Draft ActionDraft, _failedActionDraft, SentAction;
             public string _failedRecoveredInput, _failedSightingSubjectId, SentSightingSubjectId;
+            public string _failedPlayerPromptLabel = "", SentPromptLabel;
+            public bool SentEndsOnClose;
             public readonly SightingComposer Composer = new SightingComposer();
             public ReignRecoveredDraftReview _recoveredDraftReview = new ReignRecoveredDraftReview();
             public Context _conversationContext = new Context();
@@ -184,15 +187,20 @@ public sealed class IndividualChatApproachTests
                 if (OpeningSucceeds) _firstMoveChosen = true;
                 return Task.CompletedTask;
             }
-            public FailedTurn BeginFailedConversationRetry() => _failedTurn;
+            public FailedTurn BeginFailedConversationRetry() {
+                if (!_failedTurn.HasPending) return null;
+                _failedTurn.HasPending = false;
+                return _failedTurn;
+            }
             public bool TryRecoverSavedInput() {
                 if (_failedTurn.HasPending || _recoverableInputs.Count == 0 || !string.IsNullOrWhiteSpace(InputText)
                     || IsBusy || IsPregnancyWarningVisible) return false;
                 Recoveries++; InputText = "saved draft"; return true;
             }
-            public Task SendTextAsync(string text, bool clear, string correlationId = null, Draft actionDraft = null,
-                string retrySceneTurnId = null, bool retrySavedTurn = false, string recoveredInput = null,
-                bool allowLivePreview = false, string pickedLocalSightingSubjectId = null) {
+            public Task SendTextAsync(string text, bool clear, string playerPromptLabel = "", string correlationId = null,
+                Draft actionDraft = null, string retrySceneTurnId = null, bool retrySavedTurn = false, string recoveredInput = null,
+                bool endsOnCloseRequest = false, bool allowLivePreview = false, string pickedLocalSightingSubjectId = null) {
+                SentPromptLabel = playerPromptLabel; SentEndsOnClose = endsOnCloseRequest;
                 Sends++; SentText = text; SentId = correlationId; SentSceneTurnId = retrySceneTurnId;
                 SentLivePreview = allowLivePreview;
                 SentSightingSubjectId = pickedLocalSightingSubjectId;
@@ -233,10 +241,11 @@ public sealed class IndividualChatApproachTests
                     Check(screen.Openings == 1 && screen.Sends == 0 && screen.SendButtonText == "Send", "empty Approach sent text or ran twice");
                 }
                 var ordinary = Open();
-                ordinary.InputText = "Hello.";
+                ordinary.InputText = "Pull Out";
                 ordinary.Send();
-                Check(ordinary.Sends == 1 && ordinary.SentLivePreview && ordinary.SentSightingSubjectId == null,
-                    "ordinary typed Send did not permit preview without a picker ID");
+                Check(ordinary.Sends == 1 && ordinary.SentText == "Pull Out" && ordinary.SentPromptLabel == ""
+                    && !ordinary.SentEndsOnClose && ordinary.SentLivePreview && ordinary.SentSightingSubjectId == null,
+                    "ordinary typed Send changed text or acquired a command label");
                 var sighting = Open();
                 sighting.InputText = "Have you seen Lena lately?";
                 sighting.Composer.SubjectId = "selected_lord";
@@ -251,10 +260,21 @@ public sealed class IndividualChatApproachTests
                 var retry = Open();
                 retry._failedTurn.HasPending = true; retry._recoverableInputs.Add("old draft");
                 retry._failedSightingSubjectId = "saved_lord"; retry.Send();
-                Check(retry.SendButtonText == "Retry" && retry.SentId == "original" && retry.SentSceneTurnId == "original-turn"
+                Check(retry.SendButtonText == "Recover" && retry.SentPromptLabel == "" && !retry.SentEndsOnClose
+                    && retry.SentId == "original" && retry.SentSceneTurnId == "original-turn"
                     && retry.SentText == "saved failed message" && retry.Openings == 0 && retry.Recoveries == 0
                     && !retry.SentLivePreview && retry.SentSightingSubjectId == "saved_lord",
                     "Retry lost its priority, contribution, picked identity or buffered delivery");
+                var pullOut = Open();
+                pullOut._failedTurn.HasPending = true;
+                pullOut._failedTurn.Text = PullOutActionText;
+                pullOut._failedPlayerPromptLabel = PullOutPromptLabel;
+                pullOut.Send();
+                pullOut.Send();
+                Check(pullOut.Sends == 1 && pullOut.SentText == PullOutActionText && pullOut.SentPromptLabel == "pull_out"
+                    && pullOut.SentEndsOnClose && !pullOut.SentLivePreview
+                    && pullOut.SentId == "original" && pullOut.SentSceneTurnId == "original-turn",
+                    "Pull Out retry changed the action, lost required controls or sent twice");
                 var recover = Open();
                 recover._recoverableInputs.Add("old draft");
                 Check(recover.SendButtonText == "Recover", "Recover was hidden");
