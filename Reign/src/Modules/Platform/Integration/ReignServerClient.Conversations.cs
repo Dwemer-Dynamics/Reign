@@ -1248,6 +1248,23 @@ namespace Reign.Client.Platform.Integration
                     : BuildActionResolutionIndex(hero, participants,
                         RequiresFullActionResolutionIndex(playerText))
             };
+            // BuildDialogueRequestPayload runs on the native game thread for each Individual Chat turn.
+            if (payload.Value<string>("conversationMode") == "in_person" && hero != null
+                && hero != Hero.MainHero && hero.IsAlive && !string.IsNullOrWhiteSpace(hero.StringId))
+            {
+                int hitPoints = hero.HitPoints;
+                int maxHitPoints = hero.MaxHitPoints;
+                if (maxHitPoints > 0 && hitPoints >= 0 && hitPoints <= maxHitPoints)
+                {
+                    payload["nativeSpeakerHealth"] = new JObject
+                    {
+                        ["heroStringId"] = hero.StringId,
+                        ["hitPoints"] = hitPoints,
+                        ["maxHitPoints"] = maxHitPoints,
+                        ["isWounded"] = hero.IsWounded
+                    };
+                }
+            }
             JObject chancellorContext = ReignServices.Court
                 ?.BuildChancellorConversationContext(hero) ?? new JObject();
             if (chancellorContext.Value<bool?>("enabled") == true)
