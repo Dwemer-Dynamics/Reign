@@ -34,7 +34,7 @@ You need Mount &amp; Blade II: Bannerlord on Windows and an account with a cloud
 
 1. **Install [DwemerDistro](https://github.com/Dwemer-Dynamics/DwemerDistro-Installer/releases/latest).** It runs the REIGN server. Check the [requirements](https://dwemerdynamics.com/reign/requirements/) first.
 2. **Install the REIGN server.** In the DwemerDistro **Quickstart**, click **Update Distro**, select **REIGN**, click **Install Selected Mods**, then **Continue to Start Server**.
-3. **Set up your AI.** In the DwemerDistro launcher, open the **API Keys** tab and add a key for OpenRouter, NanoGPT or Ollama Cloud. Then on the **Mods** page, click **Open REIGN** and finish **Quick Install** in the Control Center.
+3. **Set up your AI.** In the DwemerDistro launcher, open the **API Keys** tab and add a key for OpenRouter, NanoGPT or Ollama Cloud. Then on the **Mods** page, click **Open REIGN** and finish **Quick Setup** in the Control Center.
 4. **Install the required mods:** Harmony, ButterLib, UIExtenderEx and Mod Configuration Menu. The [first session guide](https://dwemerdynamics.com/reign/getting-started/) lists them.
 5. **Install REIGN and play.** Download REIGN from [Nexus Mods](https://www.nexusmods.com/mountandblade2bannerlord/mods/15175?tab=files) and install it. Enable REIGN and its dependencies in the Bannerlord launcher, load your campaign and let REIGN finish preparing.
 
